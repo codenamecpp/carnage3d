@@ -181,6 +181,7 @@ private:
     GraphicsContext mGraphicsContext;
     GLFWwindow* mGraphicsWindow;
     GLFWmonitor* mGraphicsMonitor;
+    Point mWindowedScreenResolution; // windowed mode resolution, restored when leaving fullscreen
 };
 
 // Saves the current scissor box and restores it on destruction
