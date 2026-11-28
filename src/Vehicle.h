@@ -119,6 +119,9 @@ public:
     // Get current vehicle speed in meters per hour
     float GetCurrentSpeed() const;
 
+    // Get speed, pixels per tick
+    int GetSpeedPixels() const;
+
     // Get collision box corners in local space
     void GetChassisCornersLocal(glm::vec2 corners[4]) const;
 
@@ -163,9 +166,6 @@ private:
     // Break car part that is near the point
     // @param worldPoint: Position, meters
     void SetDamageDeltaAtPoint(const glm::vec2& worldPoint);
-
-    // Get speed, pixels per tick
-    int GetSpeedPixels() const;
 
     // Get engine force, it gets lower with damage
     float GetCurrentThrust() const;

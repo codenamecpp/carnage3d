@@ -322,21 +322,46 @@ bool PedestrianStatesManager::TryProcessDamage(const DamageInfo& damageInfo)
         Vehicle* carObject = ToVehicle(damageInfo.mSourceObject);
         debug_assert(carObject);
 
-        glm::vec2 carPosition = carObject->mTransform.GetPosition2();
-        glm::vec2 pedPosition = mPedestrian->mTransform.GetPosition2();
-        glm::vec2 directionNormal = glm::normalize(pedPosition - carPosition);
-        glm::vec2 directionVelocity = glm::dot(directionNormal, carObject->mPhysicsBody->GetLinearVelocity()) * directionNormal;
+        const eVehicleClass carClass = carObject->mCarInfo->mClassID;
+        const bool isBusOrJuggernaut = (carClass == eVehicleClass_Bus) ||
+            (carClass == eVehicleClass_FrontOfJuggernaut) ||
+            (carClass == eVehicleClass_BackOfJuggernaut);
+        const bool isTank = (carClass == eVehicleClass_Tank);
 
-        float speedInDirection = fabs(glm::dot(directionVelocity, directionNormal));
-        float killSpeed = 8.0f; // todo: magic numbers
-        if (speedInDirection > killSpeed)
+        // player car speed has no sign, other car speed is negative in reverse
+        const Pedestrian* carDriver = carObject->GetCarDriver();
+        const bool isPlayerCar = carDriver && carDriver->IsHumanPlayerCharacter();
+        const int carSpeed = isPlayerCar ? carObject->GetSpeedPixels() : (int) Convert::MetersPerSecondToPixelsPerTick(carObject->GetCurrentSpeed());
+        const int carDepth = Convert::MetersToPixels(carObject->mCarInfo->mDimensions.y);
+
+        bool isRunOver = false;
+        bool isSlideUnder = false;
+        if (mPedestrian->IsHumanPlayerCharacter())
         {
+            isRunOver = (carSpeed > 4);
+            isSlideUnder = isBusOrJuggernaut || isTank || (carDepth >= 20);
+        }
+        else
+        {
+            isRunOver = (carSpeed >= 5) || isTank;
+            isSlideUnder = isBusOrJuggernaut || (carDepth > 19);
+        }
+
+        if (isRunOver)
+        {
+            // motorcycle does not kill pedestrian
+            if (carClass == eVehicleClass_Motorcycle)
+                return true;
+
             mPedestrian->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Level, SfxLevel_Squashed, SfxFlags_RandomPitch);
             mPedestrian->DieFromDamage(damageInfo);
         }
-        else if (speedInDirection > 0.0f)
+        else if (isSlideUnder)
         {
-            // jump over
+            ChangeState(ePedestrianState_SlideUnderCar, eventData);
+        }
+        else
+        {
             ChangeState(ePedestrianState_SlideOnCar, eventData);
         }
 
@@ -568,6 +593,9 @@ bool PedestrianStatesManager::StateSlideCar_ProcessEvent(const PedestrianStateEv
 
     if (stateEvent.mID == ePedestrianStateEvent_ReceiveDamage)
     {
+        if (stateEvent.mDamageInfo.mDamageCause == eDamageCause_CarHit)
+            return false;
+
         return TryProcessDamage(stateEvent.mDamageInfo);
     }
 
