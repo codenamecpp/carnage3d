@@ -103,6 +103,12 @@ void PedestrianStatesManager::InitFuncsTable()
         &PedestrianStatesManager::StateSlideCar_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
+    mFuncsTable[ePedestrianState_SlideUnderCar] = {&PedestrianStatesManager::StateSlideUnderCar_ProcessEnter,
+        &PedestrianStatesManager::StateDummy_ProcessExit,
+        &PedestrianStatesManager::StateSlideUnderCar_ProcessFrame,
+        &PedestrianStatesManager::StateSlideUnderCar_ProcessEvent,
+        &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
+
     mFuncsTable[ePedestrianState_Dead] = {&PedestrianStatesManager::StateDead_ProcessEnter, 
         &PedestrianStatesManager::StateDummy_ProcessExit, 
         &PedestrianStatesManager::StateDummy_ProcessFrame, 
@@ -199,9 +205,30 @@ ePedestrianAnimID PedestrianStatesManager::DetectIdleAnimation(bool isShooting) 
     return ePedestrianAnim_StandingStill;
 }
 
-bool PedestrianStatesManager::CanStartSlideOnCarState() const
+Vehicle* PedestrianStatesManager::GetCarInBox(int boxOffset, int boxHalfSize) const
 {
-    return mPedestrian->mContactingCars;
+    const glm::vec2 boxCenter = mPedestrian->mTransform.GetPosition2() +
+        mPedestrian->mPhysicsBody->GetSignVector() * Convert::PixelsToMeters(boxOffset);
+    const glm::vec2 boxExtents (Convert::PixelsToMeters(boxHalfSize), Convert::PixelsToMeters(boxHalfSize));
+
+    PhysicsQueryResult queryResult;
+    gPhysics.QueryObjectsWithinBox(boxCenter, boxExtents, queryResult, CollisionGroup_Car);
+
+    for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
+    {
+        Vehicle* carObject = ToVehicle(queryResult.mElements[icurr].mPhysicsObject->mGameObject);
+        if (carObject == nullptr)
+            continue;
+
+        // car is more than one block above or below
+        const float heightDistance = fabsf(carObject->mPhysicsBody->mPositionY - mPedestrian->mPhysicsBody->mPositionY);
+        if (Convert::MetersToPixels(heightDistance) > 63)
+            continue;
+
+        if (carObject->IsChassisOverlappingBox(boxCenter, boxExtents))
+            return carObject;
+    }
+    return nullptr;
 }
 
 void PedestrianStatesManager::SetInCarPositionToDoor()
@@ -310,10 +337,7 @@ bool PedestrianStatesManager::TryProcessDamage(const DamageInfo& damageInfo)
         else if (speedInDirection > 0.0f)
         {
             // jump over
-            if (CanStartSlideOnCarState())
-            {
-                ChangeState(ePedestrianState_SlideOnCar, eventData);
-            } 
+            ChangeState(ePedestrianState_SlideOnCar, eventData);
         }
 
         return true;
@@ -504,7 +528,7 @@ void PedestrianStatesManager::StateSlideCar_ProcessFrame()
     }
     else if (mPedestrian->mCurrentAnimID == ePedestrianAnim_SlideOnCar)
     {
-        if (!CanStartSlideOnCarState()) // check if no car to slide over
+        if (GetCarInBox(2, 3) == nullptr)
         {
             mPedestrian->SetAnimation(ePedestrianAnim_DropOffCarSliding, eSpriteAnimLoop_None); // end slide
         }
@@ -544,6 +568,52 @@ bool PedestrianStatesManager::StateSlideCar_ProcessEvent(const PedestrianStateEv
 
     if (stateEvent.mID == ePedestrianStateEvent_ReceiveDamage)
     {
+        return TryProcessDamage(stateEvent.mDamageInfo);
+    }
+
+    return false;
+}
+
+//////////////////////////////////////////////////////////////////////////
+
+void PedestrianStatesManager::StateSlideUnderCar_ProcessFrame()
+{
+    // pedestrian moves under car before first test
+    if (mPedestrian->mCurrentStateTime < 2.0f / GTA_TICKS_PER_SECOND)
+        return;
+
+    if (GetCarInBox(0, 4) == nullptr)
+    {
+        PedestrianStateEvent evData { ePedestrianStateEvent_None };
+        ChangeState(ePedestrianState_StandingStill, evData);
+    }
+}
+
+void PedestrianStatesManager::StateSlideUnderCar_ProcessEnter(const PedestrianStateEvent& stateEvent)
+{
+    mPedestrian->mSlideUnderCarMoveSpeed = mPedestrian->GetMoveSpeed();
+    mPedestrian->SetAnimation(ePedestrianAnim_SlideUnderTheCar, eSpriteAnimLoop_FromStart);
+}
+
+bool PedestrianStatesManager::StateSlideUnderCar_ProcessEvent(const PedestrianStateEvent& stateEvent)
+{
+    if (stateEvent.mID == ePedestrianStateEvent_FallFromHeightStart)
+    {
+        ChangeState(ePedestrianState_Falling, stateEvent);
+        return true;
+    }
+
+    if (stateEvent.mID == ePedestrianStateEvent_WaterContact)
+    {
+        ChangeState(ePedestrianState_Drowning, stateEvent);
+        return true;
+    }
+
+    if (stateEvent.mID == ePedestrianStateEvent_ReceiveDamage)
+    {
+        if (stateEvent.mDamageInfo.mDamageCause == eDamageCause_CarHit)
+            return false;
+
         return TryProcessDamage(stateEvent.mDamageInfo);
     }
 
@@ -701,13 +771,14 @@ void PedestrianStatesManager::StateIdle_ProcessFrame()
         mPedestrian->GetWeapon().Fire(mPedestrian);
     }
 
-    // slide over car
-    if (ctlState.mRun || ctlState.mWalkForward)
+    // slide over or under car
+    if (ctlState.mJump && (Convert::MetersPerSecondToPixelsPerTick(mPedestrian->GetMoveSpeed()) > 2.0f))
     {
-        if (ctlState.mJump && CanStartSlideOnCarState())
+        if (Vehicle* carObject = GetCarInBox(6, 4))
         {
+            const int carDepth = Convert::MetersToPixels(carObject->mCarInfo->mDimensions.y);
             PedestrianStateEvent evData { ePedestrianStateEvent_None };
-            ChangeState(ePedestrianState_SlideOnCar, evData);
+            ChangeState((carDepth < 20) ? ePedestrianState_SlideOnCar : ePedestrianState_SlideUnderCar, evData);
             return;
         }
     }

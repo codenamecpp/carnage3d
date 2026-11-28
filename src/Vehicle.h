@@ -122,6 +122,9 @@ public:
     // Get collision box corners in local space
     void GetChassisCornersLocal(glm::vec2 corners[4]) const;
 
+    // Whether collision box overlaps axis aligned box
+    bool IsChassisOverlappingBox(const glm::vec2& boxCenter, const glm::vec2& boxExtents) const;
+
 private:
     // override SpriteAnimListener
     bool OnAnimFrameAction(SpriteAnimation* animation, int frameIndex, eSpriteAnimAction actionID) override;

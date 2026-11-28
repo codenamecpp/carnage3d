@@ -58,8 +58,6 @@ public:
     void ProcessFrame();
     void ProcessSimulationFrame();
 
-    bool CanStartSlideOnCarState() const;
-
 private:
     void InitFuncsTable();
     
@@ -72,6 +70,11 @@ private:
     void SetInCarPositionToSeat();
 
     bool TryProcessDamage(const DamageInfo& damageInfo);
+
+    // get car in square box ahead of pedestrian
+    // @param boxOffset: Distance from pedestrian to box center, pixels
+    // @param boxHalfSize: Half size of box, pixels
+    Vehicle* GetCarInBox(int boxOffset, int boxHalfSize) const;
 
     // state unspecified
     void StateDummy_ProcessFrame() {}
@@ -101,6 +104,11 @@ private:
     void StateSlideCar_ProcessFrame();
     void StateSlideCar_ProcessEnter(const PedestrianStateEvent& stateEvent);
     bool StateSlideCar_ProcessEvent(const PedestrianStateEvent& stateEvent);
+
+    // state slide under car
+    void StateSlideUnderCar_ProcessFrame();
+    void StateSlideUnderCar_ProcessEnter(const PedestrianStateEvent& stateEvent);
+    bool StateSlideUnderCar_ProcessEvent(const PedestrianStateEvent& stateEvent);
 
     // state knocked down
     void StateStunned_ProcessFrame();

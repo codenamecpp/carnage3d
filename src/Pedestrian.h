@@ -149,6 +149,8 @@ private:
 
     bool CanRun() const;
 
+    float GetMoveSpeed() const;
+
     void SetRemap(int remapIndex);
     void SetAnimation(ePedestrianAnimID animation, eSpriteAnimLoop loopMode);
     void SetDead(ePedestrianDeathReason deathReason);
@@ -174,9 +176,9 @@ private:
     float mCurrentStateTime = 0.0f; // time since current state has started
     float mBurnStartTime = 0.0f;
     float mStandingOnRailwaysTimer = 0.0f; // how long standing on tracks, seconds
+    float mSlideUnderCarMoveSpeed = 0.0f; // move speed when slide under car starts
 
     bool mContactingOtherPeds = false;
-    bool mContactingCars = false;
 
     int mRemapIndex;
 

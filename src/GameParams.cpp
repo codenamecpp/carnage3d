@@ -22,7 +22,8 @@ void GameParams::SetToDefaults()
     mPedestrianBoundsSphereRadius = Convert::MapUnitsToMeters(0.10f);
     mPedestrianTurnSpeed = 260.0f;
     mPedestrianTurnSpeedSlideOnCar = 120.0f;
-    mPedestrianSlideOnCarSpeed = Convert::MapUnitsToMeters(1.2f);
+    mPedestrianSlideOnCarSpeed = Convert::PixelsPerTickToMetersPerSecond(4.0f);
+    mPedestrianSlideUnderCarSpeed = Convert::PixelsPerTickToMetersPerSecond(1.0f);
     mPedestrianWalkSpeed = Convert::MapUnitsToMeters(0.5f);
     mPedestrianRunSpeed = Convert::MapUnitsToMeters(1.5f);
     mPedestrianSpotTheCarDistance = Convert::MapUnitsToMeters(3.0f);

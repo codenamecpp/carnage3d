@@ -1774,6 +1774,40 @@ void Vehicle::GetChassisCornersLocal(glm::vec2 corners[4]) const
     corners[3] = {shapeData.mBox.mCenter.x - shapeData.mBox.mHalfExtents.x, shapeData.mBox.mCenter.z + shapeData.mBox.mHalfExtents.z};
 }
 
+bool Vehicle::IsChassisOverlappingBox(const glm::vec2& boxCenter, const glm::vec2& boxExtents) const
+{
+    glm::vec2 corners[4];
+    GetChassisCorners(corners);
+
+    // box axes
+    glm::vec2 cornersMin = corners[0];
+    glm::vec2 cornersMax = corners[0];
+    for (int icorner = 1; icorner < 4; ++icorner)
+    {
+        cornersMin = glm::min(cornersMin, corners[icorner]);
+        cornersMax = glm::max(cornersMax, corners[icorner]);
+    }
+
+    const glm::vec2 boxMin = boxCenter - boxExtents;
+    const glm::vec2 boxMax = boxCenter + boxExtents;
+    if ((cornersMin.x > boxMax.x) || (cornersMin.y > boxMax.y) || (cornersMax.x < boxMin.x) || (cornersMax.y < boxMin.y))
+        return false;
+
+    // chassis axes
+    for (int iaxis = 0; iaxis < 2; ++iaxis)
+    {
+        const glm::vec2 axis = corners[iaxis + 1] - corners[iaxis];
+        const float chassisMin = glm::dot(corners[iaxis], axis);
+        const float chassisMax = glm::dot(corners[iaxis + 1], axis);
+        const float boxCenterDistance = glm::dot(boxCenter, axis);
+        const float boxRadius = fabsf(axis.x) * boxExtents.x + fabsf(axis.y) * boxExtents.y;
+        if ((boxCenterDistance - boxRadius > chassisMax) || (boxCenterDistance + boxRadius < chassisMin))
+            return false;
+    }
+
+    return true;
+}
+
 void Vehicle::GetTireCorners(eCarTire tireID, glm::vec2 corners[4]) const
 {
     debug_assert(tireID < eCarTire_COUNT);

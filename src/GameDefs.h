@@ -807,6 +807,7 @@ enum ePedestrianState
     ePedestrianState_ExitingCar,
     ePedestrianState_DrivingCar,
     ePedestrianState_SlideOnCar,
+    ePedestrianState_SlideUnderCar,
     ePedestrianState_Dead,
     ePedestrianState_Stunned,
     ePedestrianState_Drowning,
