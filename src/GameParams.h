@@ -23,6 +23,7 @@ public:
     float mPedestrianTurnSpeed; // degrees per second
     float mPedestrianTurnSpeedSlideOnCar; // degrees per second
     float mPedestrianSlideOnCarSpeed; // meters per second
+    float mPedestrianSlideUnderCarSpeed; // meters per second
     float mPedestrianWalkSpeed; // meters per second
     float mPedestrianRunSpeed; // meters per second
     float mPedestrianKnockedDownTime; // knocked down duration after the punch in face, seconds

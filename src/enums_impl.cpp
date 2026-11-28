@@ -440,6 +440,7 @@ impl_enum_strings(ePedestrianState)
     {ePedestrianState_ExitingCar, "exiting_car"},
     {ePedestrianState_DrivingCar, "driving_car"},
     {ePedestrianState_SlideOnCar, "slide_on_car"},
+    {ePedestrianState_SlideUnderCar, "slide_under_car"},
     {ePedestrianState_Electrocuted, "electrocuted"},
     {ePedestrianState_Dead, "dead"},
     {ePedestrianState_Stunned, "stunned"},

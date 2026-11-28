@@ -197,7 +197,6 @@ void Pedestrian::UpdateFrame()
 void Pedestrian::SimulationStep()
 {
     mContactingOtherPeds = false;
-    mContactingCars = false;
 
     mStatesManager.ProcessSimulationFrame();
 
@@ -218,7 +217,6 @@ void Pedestrian::SimulationStep()
         // check car hit
         if (Vehicle* contactCar = ToVehicle(currContact.mThatObject))
         {
-            mContactingCars = true;
             if (IsSlidingOverCar())
             {
                 mSlideOverCarSortHeight = std::max(mSlideOverCarSortHeight, contactCar->GetSortHeight() + Convert::PixelsToMeters(1.0f));
@@ -289,38 +287,28 @@ void Pedestrian::UpdateLocomotion()
 
     float walkingSpeed = 0.0f;
 
-    bool inverseDirection = false;
     bool isSlideOverCar = (ePedestrianState_SlideOnCar == GetCurrentStateID());
+    bool isSlideUnderCar = (ePedestrianState_SlideUnderCar == GetCurrentStateID());
 
     if (isSlideOverCar)
     {
         walkingSpeed = gGameParams.mPedestrianSlideOnCarSpeed;
     }
+    else if (isSlideUnderCar)
+    {
+        walkingSpeed = mSlideUnderCarMoveSpeed + gGameParams.mPedestrianSlideUnderCarSpeed;
+    }
     else if (IsIdle() || IsDrowning())
     {
-        const PedestrianCtlState& ctlState = GetCtlState();
-        // generic case
-        if (ctlState.mWalkForward || ctlState.mWalkBackward || ctlState.mRun)
-        {
-            if (ctlState.mRun && CanRun())
-            {
-                walkingSpeed = gGameParams.mPedestrianRunSpeed;
-            }
-            else
-            {
-                walkingSpeed = gGameParams.mPedestrianWalkSpeed;
-                inverseDirection = ctlState.mWalkBackward;
-            }
-        }
+        walkingSpeed = GetMoveSpeed();
     }
 
     glm::vec2 desiredVelocity (0.0f, 0.0f);
     if (walkingSpeed)
     {
-        glm::vec2 moveDirection = mPhysicsBody->GetSignVector() * (inverseDirection ? -1.0f : 1.0f);
-        desiredVelocity = moveDirection * walkingSpeed;
+        desiredVelocity = mPhysicsBody->GetSignVector() * walkingSpeed;
         
-        if (!isSlideOverCar)
+        if (!isSlideOverCar && !isSlideUnderCar)
         {
             // prevent walking through cars
             for (const Contact& currContact: mObjectsContacts)
@@ -329,7 +317,7 @@ void Pedestrian::UpdateLocomotion()
                     continue;
 
                 const ContactPoint& cp = currContact.mContactPoints[0];
-                if (glm::dot(-cp.mNormal, moveDirection) > 0.0f)
+                if (glm::dot(-cp.mNormal, desiredVelocity) > 0.0f)
                 {
                     desiredVelocity = glm::vec2(0.0f, 0.0f);
                 }
@@ -340,12 +328,28 @@ void Pedestrian::UpdateLocomotion()
     mPhysicsBody->SetLinearVelocity(desiredVelocity);
 }
 
+float Pedestrian::GetMoveSpeed() const
+{
+    const PedestrianCtlState& ctlState = GetCtlState();
+    if (ctlState.mRun && CanRun())
+        return gGameParams.mPedestrianRunSpeed;
+
+    if (ctlState.mWalkBackward)
+        return -gGameParams.mPedestrianWalkSpeed;
+
+    if (ctlState.mWalkForward || ctlState.mRun)
+        return gGameParams.mPedestrianWalkSpeed;
+
+    return 0.0f;
+}
+
 void Pedestrian::UpdateRotation()
 {
     cxx::angle_t angularVelocity;
 
     bool isSlideOverCar = (ePedestrianState_SlideOnCar == GetCurrentStateID());
-    if (isSlideOverCar || IsDrowning() || IsIdle())
+    bool isSlideUnderCar = (ePedestrianState_SlideUnderCar == GetCurrentStateID());
+    if (isSlideOverCar || isSlideUnderCar || IsDrowning() || IsIdle())
     {
         const PedestrianCtlState& ctlState = GetCtlState();
         if (ctlState.mTurnLeft || ctlState.mTurnRight || ctlState.mRotateToDesiredAngle)
