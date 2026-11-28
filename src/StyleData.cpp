@@ -1155,13 +1155,13 @@ bool StyleData::InitGameObjects()
     return true;
 }
 
-int StyleData::GetWreckedVehicleSpriteIndex(eVehicleClass vehicleClass) const
+int StyleData::GetWreckedVehicleSpriteIndex(const VehicleInfo& carInfo) const
 {
     static unsigned int StandardCarSpriteVariationCounter = 0;
     const unsigned int StandardCarSpriteVariationsCount = 2;
 
     int spriteID = 0;
-    switch (vehicleClass)
+    switch (carInfo.mClassID)
     {
         case eVehicleClass_Bus:
         case eVehicleClass_Train:
@@ -1172,6 +1172,11 @@ int StyleData::GetWreckedVehicleSpriteIndex(eVehicleClass vehicleClass) const
         case eVehicleClass_FrontOfJuggernaut:
         case eVehicleClass_BackOfJuggernaut:
         case eVehicleClass_StandardCar: 
+            if (carInfo.mModelID == eVehicle_ModelCar)
+            {
+                spriteID = 2;
+                break;
+            }
             // tiny randomness
             spriteID = 0 + ((StandardCarSpriteVariationCounter++) % StandardCarSpriteVariationsCount);
         break;

@@ -27,6 +27,8 @@ public:
     // public for convenience, should not be modified directly
     VehicleInfo* mCarInfo; // cannot be null
     std::vector<Pedestrian*> mPassengers;
+    Pedestrian* mRemoteDriver = nullptr; // drives this RC car from other car
+    int mGroundClearancePixels = 3; // sort height above ground
 
 public:
     // @param id: Unique object identifier, constant
@@ -74,6 +76,15 @@ public:
 
     bool HasHardTop() const;
     bool CanResistElectricity() const;
+
+    // RC car collides only with RC cars and trains
+    bool IsModelCar() const;
+
+    // Train or tram
+    bool IsRailCar() const;
+
+    // Static car does not move and gets no damage from hits
+    void SetStatic(bool isStatic);
 
     // emergency lights animation
     bool HasEmergencyLightsAnimation() const;
@@ -134,6 +145,10 @@ private:
 
     void SetWrecked();
     void Explode();
+    void SetupMassData();
+
+    // Get driver that sends control inputs, null when driver controls RC car
+    Pedestrian* GetControllingDriver() const;
     void SetupDeltaAnimations();
     void UpdateDeltaAnimations();
     void UpdateEngineSound();
@@ -239,6 +254,7 @@ private:
     int mCurrentDamage = 0;
 
     bool mCarWrecked = false;
+    bool mStatic = false;
 
     // physics params
     float mFrontTireOffset = 0.0f; // steer

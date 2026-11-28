@@ -22,12 +22,13 @@ public:
     ePedestrianType mPedestrianTypeID = ePedestrianType_Civilian;
 
     CharacterController* mController; // controls pedestrian actions
-    
+
     ePedestrianDeathReason mDeathReason = ePedestrianDeathReason_null; // has meaning only in 'dead state'
 
     // in car
     Vehicle* mCurrentCar = nullptr;
     eCarSeat mCurrentSeat;
+    VehicleHandle mRemoteCar;
 
     // properties
     PedestrianFearFlags mFearFlags = PedestrianFearFlags_None;
@@ -84,7 +85,7 @@ public:
     void EnterCar(Vehicle* targetCar, eCarSeat targetSeat);
     void LeaveCar();
 
-    // Force put pedestrian into vehicle or put on the ground 
+    // Force put pedestrian into vehicle or put on the ground
     void PutInsideCar(Vehicle* car, eCarSeat carSeat);
     void PutOnFoot();
 
@@ -112,7 +113,7 @@ public:
 
     // Drowned pedestrian leaves no body
     void HideInWater();
-    
+
     // Whether pedestrian is under human player control
     bool IsHumanPlayerCharacter() const;
 

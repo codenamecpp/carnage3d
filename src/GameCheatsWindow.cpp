@@ -135,6 +135,11 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
             ImGui::SliderInt("car remap", &playerCharacter->mCurrentCar->mRemapIndex, -1, MAX_CAR_REMAPS - 1);
         }
 
+        if (playerCharacter->IsCarDriver() && !playerCharacter->mRemoteCar && ImGui::Button("Start RC car"))
+        {
+            gCarnageGame.mHumanPlayers[0]->StartRemoteCar();
+        }
+
         static glm::vec3 setLocalPosition;
         if (ImGui::Button("Set position..."))
         {

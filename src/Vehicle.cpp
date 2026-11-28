@@ -185,11 +185,7 @@ void Vehicle::HandleSpawn()
     PhysicsBody* physicsBody = gPhysics.CreateBody(this, shapeData, materialData, CollisionGroup_Car, CollisionGroup_All, ColliderFlags_None, PhysicsBodyFlags_None);
     debug_assert(physicsBody);
     SetPhysics(physicsBody);
-
-    // style data has center of mass and moment of inertia in pixels
-    glm::vec2 centerOfMass = Convert::PixelsToMeters(glm::ivec2(mCarInfo->mCy, mCarInfo->mCx));
-    float rotationalInertia = mCarInfo->mMoment * MAP_SPRITE_SCALE * MAP_SPRITE_SCALE;
-    physicsBody->SetMassData(mCarInfo->mMass * CarMassScale, centerOfMass, rotationalInertia * CarMassScale);
+    SetupMassData();
 
     mSteeringAngleWorld = physicsBody->GetOrientation().to_radians();
     mSkidValue = 0.0f;
@@ -203,6 +199,9 @@ void Vehicle::HandleSpawn()
     mPrevMapContact = false;
 
     mCarWrecked = false;
+    mStatic = false;
+    mRemoteDriver = nullptr;
+    mGroundClearancePixels = IsModelCar() ? 2 : (mCarInfo->mModelID == eVehicle_Tank) ? 4 : 3;
     mCurrentDamage = 0;
     mDamageDeltaBits = 0;
     mPrevDeltaBits = 0;
@@ -215,6 +214,14 @@ void Vehicle::HandleSpawn()
     SetSprite(mSpriteIndex, GetSpriteDeltas());
 
     CreateTurret(cxx::angle_t());
+}
+
+void Vehicle::SetupMassData()
+{
+    // style data has center of mass and moment of inertia in pixels
+    glm::vec2 centerOfMass = Convert::PixelsToMeters(glm::ivec2(mCarInfo->mCy, mCarInfo->mCx));
+    float rotationalInertia = mCarInfo->mMoment * MAP_SPRITE_SCALE * MAP_SPRITE_SCALE;
+    mPhysicsBody->SetMassData(mCarInfo->mMass * CarMassScale, centerOfMass, rotationalInertia * CarMassScale);
 }
 
 void Vehicle::HandleDespawn()
@@ -275,17 +282,13 @@ void Vehicle::SimulationStep()
 {
     DriveCtlState currCtlState;
 
-    if (!IsWrecked())
+    if (Pedestrian* carDriver = GetControllingDriver())
     {
-        Pedestrian* carDriver = GetCarDriver();
-        if (carDriver)
-        {
-            const PedestrianCtlState& ctlState = carDriver->GetCtlState();
-            currCtlState.mDriveDirection = ctlState.mAcceleration;
-            bool isTurretControl = (mTurret != nullptr) && ctlState.mHorn;
-            currCtlState.mSteerDirection = isTurretControl ? 0.0f : ctlState.mSteerDirection;
-            currCtlState.mHandBrake = ctlState.mHandBrake;
-        }
+        const PedestrianCtlState& ctlState = carDriver->GetCtlState();
+        currCtlState.mDriveDirection = ctlState.mAcceleration;
+        bool isTurretControl = (mTurret != nullptr) && ctlState.mHorn;
+        currCtlState.mSteerDirection = isTurretControl ? 0.0f : ctlState.mSteerDirection;
+        currCtlState.mHandBrake = ctlState.mHandBrake;
     }
     mCtlState = currCtlState;
 
@@ -693,6 +696,7 @@ void Vehicle::RegisterPassenger(Pedestrian* pedestrian, eCarSeat carSeat)
 
     AttachObject(pedestrian);
     mPassengers.push_back(pedestrian);
+    SetStatic(false); // car that ped enters is normal again
 }
 
 void Vehicle::UnregisterPassenger(Pedestrian* pedestrian)
@@ -707,6 +711,9 @@ void Vehicle::UnregisterPassenger(Pedestrian* pedestrian)
 
 Pedestrian* Vehicle::GetCarDriver() const
 {
+    if (mRemoteDriver)
+        return mRemoteDriver;
+
     for (Pedestrian* currPassenger: mPassengers)
     {
         if (currPassenger->mCurrentSeat == eCarSeat_Driver)
@@ -730,7 +737,7 @@ void Vehicle::Explode()
     glm::vec3 explosionPos = mPhysicsBody->GetPosition();
     explosionPos.y = mDrawSprite.mHeight;
 
-    mSpriteIndex = gGameMap.mStyleData.GetWreckedVehicleSpriteIndex(mCarInfo->mClassID);
+    mSpriteIndex = gGameMap.mStyleData.GetWreckedVehicleSpriteIndex(*mCarInfo);
     SetRemap(NO_REMAP);
     SetSprite(mSpriteIndex, GetSpriteDeltas());
     if (mTurret)
@@ -768,6 +775,33 @@ bool Vehicle::CanResistElectricity() const
         return true;
     }
     return false;
+}
+
+bool Vehicle::IsModelCar() const
+{
+    return mCarInfo->mModelID == eVehicle_ModelCar;
+}
+
+bool Vehicle::IsRailCar() const
+{
+    return (mCarInfo->mClassID == eVehicleClass_Train) || (mCarInfo->mClassID == eVehicleClass_Tram);
+}
+
+void Vehicle::SetStatic(bool isStatic)
+{
+    if (mStatic == isStatic)
+        return;
+
+    mStatic = isStatic;
+    if (isStatic)
+    {
+        mPhysicsBody->ChangeFlags(PhysicsBodyFlags_Static, PhysicsBodyFlags_None);
+    }
+    else
+    {
+        mPhysicsBody->ChangeFlags(PhysicsBodyFlags_None, PhysicsBodyFlags_Static);
+        SetupMassData(); // body type change resets mass
+    }
 }
 
 bool Vehicle::IsWrecked() const
@@ -942,10 +976,15 @@ void Vehicle::SetDamageDeltaAtPoint(const glm::vec2& worldPoint)
 
 bool Vehicle::ShouldCollide(GameObject* otherObject) const
 {
-    if (otherObject->IsVehicleClass() || otherObject->IsObstacleClass())
-        return true;
+    if (const Vehicle* otherCar = ToVehicle(otherObject))
+    {
+        if (IsModelCar() != otherCar->IsModelCar())
+            return IsRailCar() || otherCar->IsRailCar();
 
-    return false;
+        return true;
+    }
+
+    return otherObject->IsObstacleClass();
 }
 
 void Vehicle::HandleCollision(const Collision& collision)
@@ -1146,7 +1185,7 @@ void Vehicle::SetTurretAngle(cxx::angle_t turretAngle)
 
 void Vehicle::UpdateTurret()
 {
-    Pedestrian* carDriver = IsWrecked() ? nullptr : GetCarDriver();
+    Pedestrian* carDriver = GetControllingDriver();
     if ((mTurret == nullptr) || (carDriver == nullptr))
     {
         SetWaterJetActive(false);
@@ -1355,6 +1394,15 @@ void Vehicle::Repair()
     mExplosionWaitTime = 0.0f;
 }
 
+Pedestrian* Vehicle::GetControllingDriver() const
+{
+    Pedestrian* carDriver = IsWrecked() ? nullptr : GetCarDriver();
+    if (carDriver && carDriver->mRemoteCar && (carDriver->mRemoteCar != this))
+        return nullptr;
+
+    return carDriver;
+}
+
 int Vehicle::GetCurrentDamage() const
 {
     return mCurrentDamage;
@@ -1368,7 +1416,7 @@ int Vehicle::GetMaxDamage() const
 
 void Vehicle::AddDamage(int damage)
 {
-    if (IsCriticalDamageState())
+    if (IsCriticalDamageState() || mStatic)
         return;
 
     mCurrentDamage = std::min(mCurrentDamage + damage, GetMaxDamage());
@@ -1515,7 +1563,7 @@ void Vehicle::UpdateEngineSound()
             return;
     }
 
-    if (IsWrecked() || !HasPassengers())
+    if (IsWrecked() || (!HasPassengers() && !mRemoteDriver))
     {
         mSfxEmitter->StopSound(eCarSfxChannelIndex_Engine);
         mSfxEmitter->StopSound(eCarSfxChannelIndex_Skid);
@@ -1672,7 +1720,7 @@ void Vehicle::UpdateHorn()
     const int SirenHornValue = 127;
     const int HornSoundsCount = SfxLevel_CarAlarm - SfxLevel_FirstCarHornSound;
 
-    Pedestrian* carDriver = IsWrecked() ? nullptr : GetCarDriver();
+    Pedestrian* carDriver = GetControllingDriver();
     if (carDriver == nullptr)
     {
         EnableEmergencyLights(false);
