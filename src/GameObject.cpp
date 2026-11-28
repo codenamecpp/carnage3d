@@ -181,10 +181,7 @@ void GameObject::RefreshDrawSprite()
                     groundPoint = glm::vec3(corner.x, cornerHeight, corner.y);
                 }
             }
-            // car is sorted a few pixels above ground
-            const eVehicleModel model = vehicle->mCarInfo->mModelID;
-            const float clearancePixels = (model == eVehicle_ModelCar) ? 2.0f : (model == eVehicle_Tank) ? 4.0f : 3.0f;
-            mDrawSprite.mSortHeight = groundPoint.y + Convert::PixelsToMeters(clearancePixels);
+            mDrawSprite.mSortHeight = groundPoint.y + Convert::PixelsToMeters(vehicle->mGroundClearancePixels);
         }
 
         // sprite on slope is sorted one pixel above slope block

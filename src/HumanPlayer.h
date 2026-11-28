@@ -44,7 +44,7 @@ public:
     void SetWantedLevel(int wantedLevel);
 
     void OnKillPedestrian(Pedestrian* pedestrian);
-   
+
     // Mouse aiming control
     void SetMouseAiming(bool isEnabled);
     bool IsMouseAmingEnabled() const;
@@ -68,12 +68,18 @@ public:
     // cheats
     void Cheat_GiveAllAmmunitions();
 
+    // Deploy remote car from your current one
+    bool StartRemoteCar();
+
 private:
     void SwitchNextWeapon();
     void SwitchPrevWeapon();
     void EnterOrExitCar(bool alternative);
 
     void Respawn();
+
+    void StopRemoteCar();
+    void UpdateRemoteCar();
 
     void ProcessRepetitiveActions();
     void ProcessInputAction(eInputAction action, bool isActivated);
@@ -91,8 +97,10 @@ private:
 
     int mGourangaKillsCount = 0; // hare krishnas killed in a row
     float mLastGourangaKillTime = 0.0f;
-    
+
     float mRespawnTime = 0.0f;
+    float mRemoteCarWaitTime = 0.0f; // time since RC car is destroyed
+    bool mRemoteCarActive = false;
     bool mUpdateInputs = false;
     bool mMouseAimingEnabled = false;
 

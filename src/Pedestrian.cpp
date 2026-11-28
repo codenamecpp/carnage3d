@@ -13,7 +13,7 @@
 #include "Collision.h"
 #include "GameObjectHelpers.h"
 
-Pedestrian::Pedestrian(GameObjectID id, ePedestrianType typeIdentifier) 
+Pedestrian::Pedestrian(GameObjectID id, ePedestrianType typeIdentifier)
     : GameObject(eGameObjectClass_Pedestrian, id)
     , mCurrentAnimID(ePedestrianAnim_Null)
     , mController()
@@ -62,15 +62,15 @@ void Pedestrian::HandleSpawn()
 
     mCurrentWeapon = eWeapon_Fists;
     mChangeWeapon = eWeapon_Fists;
-    
+
     // create physical body
     CollisionShape collisionShape;
     collisionShape.SetAsCircle(gGameParams.mPedestrianBoundsSphereRadius);
     PhysicsMaterial physicsMaterial;
     physicsMaterial.mDensity = 0.3f; // todo: magic numbers
-    PhysicsBody* physicsBody = gPhysics.CreateBody(this, collisionShape, physicsMaterial, 
-        CollisionGroup_Pedestrian, CollisionGroup_All, 
-        ColliderFlags_None, 
+    PhysicsBody* physicsBody = gPhysics.CreateBody(this, collisionShape, physicsMaterial,
+        CollisionGroup_Pedestrian, CollisionGroup_All,
+        ColliderFlags_None,
         PhysicsBodyFlags_FixRotation);
     debug_assert(physicsBody);
     SetPhysics(physicsBody);
@@ -189,7 +189,7 @@ void Pedestrian::UpdateFrame()
 
     // update current state logic
     mStatesManager.ProcessFrame();
-    
+
     UpdateBurnEffect();
     UpdateDrawOrder();
 }
@@ -208,14 +208,15 @@ void Pedestrian::SimulationStep()
     {
         if (Pedestrian* otherPedestrian = ToPedestrian(currContact.mThatObject))
         {
-            mContactingOtherPeds = otherPedestrian->IsOnTheGround() && 
-                !otherPedestrian->IsDead() && 
-                !otherPedestrian->IsStunned() && 
+            mContactingOtherPeds = otherPedestrian->IsOnTheGround() &&
+                !otherPedestrian->IsDead() &&
+                !otherPedestrian->IsStunned() &&
                 !otherPedestrian->IsDies(); // slowdown
         }
 
         // check car hit
-        if (Vehicle* contactCar = ToVehicle(currContact.mThatObject))
+        Vehicle* contactCar = ToVehicle(currContact.mThatObject);
+        if (contactCar && !contactCar->IsModelCar())
         {
             if (IsSlidingOverCar())
             {
@@ -307,7 +308,7 @@ void Pedestrian::UpdateLocomotion()
     if (walkingSpeed)
     {
         desiredVelocity = mPhysicsBody->GetSignVector() * walkingSpeed;
-        
+
         if (!isSlideOverCar && !isSlideUnderCar)
         {
             // prevent walking through cars
@@ -374,15 +375,15 @@ void Pedestrian::UpdateRotation()
             }
             else
             {
-                float turnSpeed = isSlideOverCar ? 
-                    gGameParams.mPedestrianTurnSpeedSlideOnCar : 
+                float turnSpeed = isSlideOverCar ?
+                    gGameParams.mPedestrianTurnSpeedSlideOnCar :
                     gGameParams.mPedestrianTurnSpeed;
 
                 angularVelocity = cxx::angle_t::from_degrees(turnSpeed * (ctlState.mTurnLeft ? -1.0f : 1.0f));
             }
         }
     }
-        
+
     mPhysicsBody->SetAngularVelocity(angularVelocity);
 }
 
@@ -395,7 +396,7 @@ void Pedestrian::DebugDraw(DebugRenderer& debugRender)
         WeaponInfo& meleeWeapon = gGameMap.mStyleData.mWeaponTypes[eWeaponFireType_Melee];
 
         glm::vec2 signVector = mPhysicsBody->GetSignVector();
-        debugRender.DrawLine(position, position + 
+        debugRender.DrawLine(position, position +
             glm::vec3(signVector.x * meleeWeapon.mBaseHitRange, 0.0f, signVector.y * meleeWeapon.mBaseHitRange), Color32_White, false);
 
         cxx::bounding_sphere_t bsphere (mPhysicsBody->GetPosition(), gGameParams.mPedestrianBoundsSphereRadius);
@@ -608,28 +609,28 @@ void Pedestrian::DieFromDamage(const DamageInfo& damageInfo)
 
     switch (damageInfo.mDamageCause)
     {
-        case eDamageCause_Gravity: 
+        case eDamageCause_Gravity:
             evData.mDeathReason = ePedestrianDeathReason_FallFromHeight;
         break;
-        case eDamageCause_Electricity: 
+        case eDamageCause_Electricity:
             evData.mDeathReason = ePedestrianDeathReason_Electrocuted;
         break;
-        case eDamageCause_Flame: 
+        case eDamageCause_Flame:
             evData.mDeathReason = ePedestrianDeathReason_Fried;
         break;
-        case eDamageCause_Water: 
+        case eDamageCause_Water:
             evData.mDeathReason = ePedestrianDeathReason_Drowned;
         break;
-        case eDamageCause_CarHit: 
+        case eDamageCause_CarHit:
             evData.mDeathReason = ePedestrianDeathReason_Smashed;
         break;
-        case eDamageCause_Explosion: 
+        case eDamageCause_Explosion:
             evData.mDeathReason = ePedestrianDeathReason_BlownUp;
         break;
-        case eDamageCause_Bullet: 
+        case eDamageCause_Bullet:
             evData.mDeathReason = ePedestrianDeathReason_Shot;
         break;
-        case eDamageCause_Punch: 
+        case eDamageCause_Punch:
             evData.mDeathReason = ePedestrianDeathReason_Beaten;
         break;
     }
@@ -660,7 +661,7 @@ void Pedestrian::SetBurnEffectActive(bool activate)
     {
         debug_assert(mFireEffect);
         if (mFireEffect)
-        {   
+        {
             DetachObject(mFireEffect);
         }
         mFireEffect->MarkForDeletion();
@@ -851,4 +852,3 @@ const PedestrianCtlState& Pedestrian::GetCtlState() const
 
     return dummyCtlState;
 }
-

@@ -117,7 +117,7 @@ void Projectile::SimulationStep()
             if (mShooter && (mShooter->mCurrentCar == otherCar)) // ignore shooter car
                 continue;
 
-            if (mWeaponInfo->IsFireDamage() && otherCar->IsWrecked())
+            if (mWeaponInfo->IsFireDamage() && (otherCar->IsWrecked() || otherCar->IsModelCar()))
                 continue;
         }
 

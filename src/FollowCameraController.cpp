@@ -64,12 +64,14 @@ void FollowCameraController::UpdateFrame()
     float desiredHeight = FollowPedCameraHeight;
     float catchPositionStiffness = CameraCatchPedPositionStiffness;
 
-    const bool isInCar = mFollowPedestrian->IsCarPassenger();
-    if (isInCar)
+    Vehicle* currentCar = mFollowPedestrian->mRemoteCar;
+    if ((currentCar == nullptr) && mFollowPedestrian->IsCarPassenger())
     {
-        Vehicle* currentCar = mFollowPedestrian->mCurrentCar;
+        currentCar = mFollowPedestrian->mCurrentCar;
         debug_assert(currentCar);
-
+    }
+    if (currentCar)
+    {
         actorPosition = currentCar->mTransformSmooth.mPosition;
         desiredHeight = FollowCarMinCameraHeight;
 

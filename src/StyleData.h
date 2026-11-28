@@ -96,8 +96,8 @@ public:
     int GetVehicleSpriteIndex(eVehicleClass vehicleClass, int spriteId) const;
 
     // Get sprite index for wrecked car of cpecific vtype
-    // @param vehicleClass: Vehicle class identifier
-    int GetWreckedVehicleSpriteIndex(eVehicleClass vehicleClass) const;
+    // @param carInfo: Car style
+    int GetWreckedVehicleSpriteIndex(const VehicleInfo& carInfo) const;
 
     // Get number of sprites for specific type 
     // @param spriteType: Sprite type

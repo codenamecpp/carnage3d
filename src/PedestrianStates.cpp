@@ -217,7 +217,7 @@ Vehicle* PedestrianStatesManager::GetCarInBox(int boxOffset, int boxHalfSize) co
     for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
     {
         Vehicle* carObject = ToVehicle(queryResult.mElements[icurr].mPhysicsObject->mGameObject);
-        if (carObject == nullptr)
+        if ((carObject == nullptr) || carObject->IsModelCar())
             continue;
 
         // car is more than one block above or below

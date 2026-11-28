@@ -5,6 +5,7 @@
 #include "PhysicsBody.h"
 #include "PhysicsDefs.h"
 #include "Vehicle.h"
+#include "GameObjectsManager.h"
 #include "GameMapManager.h"
 #include "CarnageGame.h"
 #include "TimeManager.h"
@@ -54,8 +55,8 @@ void HumanPlayer::LeaveGameScenario()
 
 void HumanPlayer::SetCurrentCameraMode(ePlayerCameraMode cameraMode)
 {
-    CameraController* newController = (cameraMode == ePlayerCameraMode_Follow) ? 
-        (CameraController*) &mFollowCameraController : 
+    CameraController* newController = (cameraMode == ePlayerCameraMode_Follow) ?
+        (CameraController*) &mFollowCameraController :
         (CameraController*) &mFreeLookCameraController;
 
     if (mCameraController == newController)
@@ -79,6 +80,8 @@ ePlayerCameraMode HumanPlayer::GetCurrentCameraMode() const
 
 void HumanPlayer::OnCharacterUpdateFrame()
 {
+    UpdateRemoteCar();
+
     if (mCameraController)
     {
         mCameraController->UpdateFrame();
@@ -197,7 +200,7 @@ void HumanPlayer::InputEventLost()
 }
 
 void HumanPlayer::ProcessInputAction(eInputAction action, bool isActivated)
-{    
+{
     switch (action)
     {
         case eInputAction_SteerLeft:
@@ -212,7 +215,6 @@ void HumanPlayer::ProcessInputAction(eInputAction action, bool isActivated)
         case eInputAction_Jump:
         case eInputAction_HandBrake:
         case eInputAction_Shoot:
-        case eInputAction_FireCarWeapon:
         case eInputAction_Special:
             // those are updating in ProcessRepetitiveActions
         break;
@@ -225,6 +227,15 @@ void HumanPlayer::ProcessInputAction(eInputAction action, bool isActivated)
                 {
                     currentCar->EnableEmergencyLights(!currentCar->IsEmergencyLightsEnabled());
                 }
+            }
+        break;
+
+        case eInputAction_FireCarWeapon:
+            if (isActivated && mCharacter->mRemoteCar)
+            {
+                DamageInfo damageInfo;
+                damageInfo.SetExplosionDamage(nullptr);
+                mCharacter->mRemoteCar->ReceiveDamage(damageInfo);
             }
         break;
 
@@ -323,6 +334,15 @@ void HumanPlayer::SwitchPrevWeapon()
 
 void HumanPlayer::EnterOrExitCar(bool alternative)
 {
+    if (Vehicle* remoteCar = mCharacter->mRemoteCar)
+    {
+        if (remoteCar->GetSpeedPixels() > 4)
+            return;
+
+        StopRemoteCar();
+        remoteCar->MarkForDeletion();
+    }
+
     if (mCharacter->IsCarPassenger())
     {
         mCharacter->LeaveCar();
@@ -346,6 +366,8 @@ void HumanPlayer::EnterOrExitCar(bool alternative)
         debug_assert(physicsBody->mGameObject->IsVehicleClass());
 
         Vehicle* carObject = (Vehicle*) physicsBody->mGameObject;
+        if (carObject->IsModelCar())
+            continue;
 
         eCarSeat carSeat = alternative ? eCarSeat_Passenger : eCarSeat_Driver;
         if (carObject->IsSeatPresent(carSeat))
@@ -353,6 +375,66 @@ void HumanPlayer::EnterOrExitCar(bool alternative)
             mCharacter->EnterCar(carObject, carSeat);
         }
         return;
+    }
+}
+
+bool HumanPlayer::StartRemoteCar()
+{
+    if (mRemoteCarActive || !mCharacter->IsCarDriver())
+        return false;
+
+    Vehicle* ownCar = mCharacter->mCurrentCar;
+    Vehicle* remoteCar = gGameObjectsManager.CreateVehicle(ownCar->mTransform.mPosition, ownCar->mTransform.mOrientation, eVehicle_ModelCar);
+    if (remoteCar == nullptr)
+        return false;
+
+    ownCar->SetStatic(true);
+    remoteCar->mGroundClearancePixels = 1;
+    remoteCar->mRemoteDriver = mCharacter;
+    mCharacter->mRemoteCar = remoteCar;
+    mRemoteCarActive = true;
+    mRemoteCarWaitTime = 0.0f;
+    return true;
+}
+
+void HumanPlayer::StopRemoteCar()
+{
+    if (Vehicle* remoteCar = mCharacter->mRemoteCar)
+    {
+        remoteCar->mRemoteDriver = nullptr;
+    }
+    mCharacter->mRemoteCar.reset();
+    mRemoteCarActive = false;
+}
+
+void HumanPlayer::UpdateRemoteCar()
+{
+    if (!mRemoteCarActive)
+        return;
+
+    if (mCharacter->IsDead())
+    {
+        StopRemoteCar();
+        return;
+    }
+
+    Vehicle* remoteCar = mCharacter->mRemoteCar;
+    if (remoteCar && !remoteCar->IsMarkedForDeletion() && !remoteCar->IsWrecked() && !remoteCar->IsCriticalDamageState())
+        return;
+
+    // control goes back after delay if model is destroyed
+    mRemoteCarWaitTime += gTimeManager.mGameFrameDelta;
+    if (mRemoteCarWaitTime < (100.0f / GTA_TICKS_PER_SECOND))
+        return;
+
+    StopRemoteCar();
+    if (!mCharacter->IsCarPassenger())
+        return;
+
+    mCharacter->mCurrentCar->SetStatic(false);
+    if (remoteCar && !remoteCar->IsMarkedForDeletion() && !remoteCar->IsBurn())
+    {
+        remoteCar->MarkForDeletion();
     }
 }
 
@@ -491,7 +573,7 @@ void HumanPlayer::UpdateMouseAiming()
     float distanceFromCameraToCharacter = mViewCamera.mPosition.y - mCharacter->mTransform.mPosition.y;
     glm::vec2 worldPosition
     (
-        raycastResult.mOrigin.x + (raycastResult.mDirection.x * distanceFromCameraToCharacter), 
+        raycastResult.mOrigin.x + (raycastResult.mDirection.x * distanceFromCameraToCharacter),
         raycastResult.mOrigin.z + (raycastResult.mDirection.z * distanceFromCameraToCharacter)
     );
     glm::vec2 toTarget = worldPosition - mCharacter->mTransform.GetPosition2();
