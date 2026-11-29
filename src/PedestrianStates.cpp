@@ -21,7 +21,7 @@ void PedestrianStatesManager::ChangeState(ePedestrianState nextState, const Pede
 {
     if (nextState == mCurrentStateID)
         return;
-    
+
     ePedestrianState prevState = mCurrentStateID;
     mPedestrian->mCurrentStateTime = 0;
     debug_assert(nextState > ePedestrianState_Unspecified && nextState < ePedestrianState_COUNT);
@@ -49,57 +49,57 @@ void PedestrianStatesManager::ProcessSimulationFrame()
 
 void PedestrianStatesManager::InitFuncsTable()
 {
-    mFuncsTable[ePedestrianState_Unspecified] = {&PedestrianStatesManager::StateDummy_ProcessEnter, 
-        &PedestrianStatesManager::StateDummy_ProcessExit, 
-        &PedestrianStatesManager::StateDummy_ProcessFrame, 
+    mFuncsTable[ePedestrianState_Unspecified] = {&PedestrianStatesManager::StateDummy_ProcessEnter,
+        &PedestrianStatesManager::StateDummy_ProcessExit,
+        &PedestrianStatesManager::StateDummy_ProcessFrame,
         &PedestrianStatesManager::StateDummy_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
-    mFuncsTable[ePedestrianState_StandingStill] = {&PedestrianStatesManager::StateIdle_ProcessEnter, 
-        &PedestrianStatesManager::StateDummy_ProcessExit, 
-        &PedestrianStatesManager::StateIdle_ProcessFrame, 
+    mFuncsTable[ePedestrianState_StandingStill] = {&PedestrianStatesManager::StateIdle_ProcessEnter,
+        &PedestrianStatesManager::StateDummy_ProcessExit,
+        &PedestrianStatesManager::StateIdle_ProcessFrame,
         &PedestrianStatesManager::StateIdle_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
     mFuncsTable[ePedestrianState_Walks] = {&PedestrianStatesManager::StateIdle_ProcessEnter,
-        &PedestrianStatesManager::StateDummy_ProcessExit, 
-        &PedestrianStatesManager::StateIdle_ProcessFrame, 
-        &PedestrianStatesManager::StateIdle_ProcessEvent,
-        &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
-
-    mFuncsTable[ePedestrianState_Runs] = {&PedestrianStatesManager::StateIdle_ProcessEnter, 
         &PedestrianStatesManager::StateDummy_ProcessExit,
-        &PedestrianStatesManager::StateIdle_ProcessFrame, 
+        &PedestrianStatesManager::StateIdle_ProcessFrame,
         &PedestrianStatesManager::StateIdle_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
-    mFuncsTable[ePedestrianState_Falling] = {&PedestrianStatesManager::StateFalling_ProcessEnter, 
-        &PedestrianStatesManager::StateFalling_ProcessExit, 
-        &PedestrianStatesManager::StateDummy_ProcessFrame, 
+    mFuncsTable[ePedestrianState_Runs] = {&PedestrianStatesManager::StateIdle_ProcessEnter,
+        &PedestrianStatesManager::StateDummy_ProcessExit,
+        &PedestrianStatesManager::StateIdle_ProcessFrame,
+        &PedestrianStatesManager::StateIdle_ProcessEvent,
+        &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
+
+    mFuncsTable[ePedestrianState_Falling] = {&PedestrianStatesManager::StateFalling_ProcessEnter,
+        &PedestrianStatesManager::StateFalling_ProcessExit,
+        &PedestrianStatesManager::StateDummy_ProcessFrame,
         &PedestrianStatesManager::StateFalling_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
-    mFuncsTable[ePedestrianState_EnteringCar] = {&PedestrianStatesManager::StateEnterCar_ProcessEnter, 
-        &PedestrianStatesManager::StateDummy_ProcessExit, 
-        &PedestrianStatesManager::StateEnterCar_ProcessFrame, 
+    mFuncsTable[ePedestrianState_EnteringCar] = {&PedestrianStatesManager::StateEnterCar_ProcessEnter,
+        &PedestrianStatesManager::StateDummy_ProcessExit,
+        &PedestrianStatesManager::StateEnterCar_ProcessFrame,
         &PedestrianStatesManager::StateDummy_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
-    mFuncsTable[ePedestrianState_ExitingCar] =  {&PedestrianStatesManager::StateExitCar_ProcessEnter, 
-        &PedestrianStatesManager::StateExitCar_ProcessExit, 
-        &PedestrianStatesManager::StateExitCar_ProcessFrame, 
+    mFuncsTable[ePedestrianState_ExitingCar] =  {&PedestrianStatesManager::StateExitCar_ProcessEnter,
+        &PedestrianStatesManager::StateExitCar_ProcessExit,
+        &PedestrianStatesManager::StateExitCar_ProcessFrame,
         &PedestrianStatesManager::StateDummy_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
-    mFuncsTable[ePedestrianState_DrivingCar] = {&PedestrianStatesManager::StateDriveCar_ProcessEnter, 
-        &PedestrianStatesManager::StateDriveCar_ProcessExit, 
-        &PedestrianStatesManager::StateDummy_ProcessFrame, 
+    mFuncsTable[ePedestrianState_DrivingCar] = {&PedestrianStatesManager::StateDriveCar_ProcessEnter,
+        &PedestrianStatesManager::StateDriveCar_ProcessExit,
+        &PedestrianStatesManager::StateDummy_ProcessFrame,
         &PedestrianStatesManager::StateDriveCar_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
-    mFuncsTable[ePedestrianState_SlideOnCar] = {&PedestrianStatesManager::StateSlideCar_ProcessEnter, 
-        &PedestrianStatesManager::StateDummy_ProcessExit, 
-        &PedestrianStatesManager::StateSlideCar_ProcessFrame, 
+    mFuncsTable[ePedestrianState_SlideOnCar] = {&PedestrianStatesManager::StateSlideCar_ProcessEnter,
+        &PedestrianStatesManager::StateDummy_ProcessExit,
+        &PedestrianStatesManager::StateSlideCar_ProcessFrame,
         &PedestrianStatesManager::StateSlideCar_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
@@ -109,27 +109,27 @@ void PedestrianStatesManager::InitFuncsTable()
         &PedestrianStatesManager::StateSlideUnderCar_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
-    mFuncsTable[ePedestrianState_Dead] = {&PedestrianStatesManager::StateDead_ProcessEnter, 
-        &PedestrianStatesManager::StateDummy_ProcessExit, 
-        &PedestrianStatesManager::StateDummy_ProcessFrame, 
+    mFuncsTable[ePedestrianState_Dead] = {&PedestrianStatesManager::StateDead_ProcessEnter,
+        &PedestrianStatesManager::StateDummy_ProcessExit,
+        &PedestrianStatesManager::StateDummy_ProcessFrame,
         &PedestrianStatesManager::StateDummy_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
-    mFuncsTable[ePedestrianState_Stunned] = {&PedestrianStatesManager::StateStunned_ProcessEnter, 
-        &PedestrianStatesManager::StateDummy_ProcessExit, 
-        &PedestrianStatesManager::StateStunned_ProcessFrame, 
+    mFuncsTable[ePedestrianState_Stunned] = {&PedestrianStatesManager::StateStunned_ProcessEnter,
+        &PedestrianStatesManager::StateDummy_ProcessExit,
+        &PedestrianStatesManager::StateStunned_ProcessFrame,
         &PedestrianStatesManager::StateStunned_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
-    mFuncsTable[ePedestrianState_Drowning] = {&PedestrianStatesManager::StateDrowning_ProcessEnter, 
-        &PedestrianStatesManager::StateDummy_ProcessExit, 
-        &PedestrianStatesManager::StateDrowning_ProcessFrame, 
+    mFuncsTable[ePedestrianState_Drowning] = {&PedestrianStatesManager::StateDrowning_ProcessEnter,
+        &PedestrianStatesManager::StateDummy_ProcessExit,
+        &PedestrianStatesManager::StateDrowning_ProcessFrame,
         &PedestrianStatesManager::StateDummy_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
-    mFuncsTable[ePedestrianState_Electrocuted] = {&PedestrianStatesManager::StateElectrocuted_ProcessEnter, 
-        &PedestrianStatesManager::StateDummy_ProcessExit, 
-        &PedestrianStatesManager::StateElectrocuted_ProcessFrame, 
+    mFuncsTable[ePedestrianState_Electrocuted] = {&PedestrianStatesManager::StateElectrocuted_ProcessEnter,
+        &PedestrianStatesManager::StateDummy_ProcessExit,
+        &PedestrianStatesManager::StateElectrocuted_ProcessFrame,
         &PedestrianStatesManager::StateDummy_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 }
@@ -149,7 +149,7 @@ ePedestrianState PedestrianStatesManager::GetNextIdleState()
 }
 
 ePedestrianAnimID PedestrianStatesManager::DetectIdleAnimation(bool isShooting) const
-{    
+{
     if (mCurrentStateID == ePedestrianState_StandingStill)
     {
         if (isShooting)
@@ -162,7 +162,7 @@ ePedestrianAnimID PedestrianStatesManager::DetectIdleAnimation(bool isShooting) 
                 case eWeapon_Flamethrower: return ePedestrianAnim_ShootFlamethrowerWhileStanding;
                 case eWeapon_RocketLauncher: return ePedestrianAnim_ShootRPGWhileStanding;
                 default: break;
-            }  
+            }
         }
         return ePedestrianAnim_StandingStill;
     }
@@ -294,7 +294,7 @@ bool PedestrianStatesManager::TryProcessDamage(const DamageInfo& damageInfo)
     }
 
     // handle water contact and boom
-    if ((damageInfo.mDamageCause == eDamageCause_Water) || 
+    if ((damageInfo.mDamageCause == eDamageCause_Water) ||
         (damageInfo.mDamageCause == eDamageCause_Explosion))
     {
         mPedestrian->DieFromDamage(damageInfo);
@@ -411,6 +411,10 @@ void PedestrianStatesManager::StateDriveCar_ProcessEnter(const PedestrianStateEv
 {
     bool isBike = (mPedestrian->mCurrentCar->mCarInfo->mClassID == eVehicleClass_Motorcycle);
     mPedestrian->SetAnimation(isBike ? ePedestrianAnim_SittingOnBike : ePedestrianAnim_SittingInCar, eSpriteAnimLoop_None);
+    if (isBike)
+    {
+        mPedestrian->mCurrentCar->PickUpBike();
+    }
 
     // dont draw pedestrian if it in car with hard top
     if (mPedestrian->mCurrentCar->HasHardTop())
@@ -438,7 +442,7 @@ void PedestrianStatesManager::StateDriveCar_ProcessExit()
 
 bool PedestrianStatesManager::StateDriveCar_ProcessEvent(const PedestrianStateEvent& stateEvent)
 {
-    if (stateEvent.mID == ePedestrianStateEvent_PullOutFromCar)
+    if ((stateEvent.mID == ePedestrianStateEvent_PullOutFromCar) || (stateEvent.mID == ePedestrianStateEvent_FallOffBike))
     {
         ChangeState(ePedestrianState_Stunned, stateEvent);
         return true;
@@ -470,6 +474,11 @@ void PedestrianStatesManager::StateExitCar_ProcessEnter(const PedestrianStateEve
 {
     bool isBike = (mPedestrian->mCurrentCar->mCarInfo->mClassID == eVehicleClass_Motorcycle);
     mPedestrian->SetAnimation(isBike ? ePedestrianAnim_ExitBike : ePedestrianAnim_ExitCar, eSpriteAnimLoop_None);
+    if (isBike)
+    {
+        mPedestrian->mCurrentCar->ParkBike();
+        mPedestrian->SetOrientation(cxx::angle_t::from_degrees(-90.0f)); // ped faces away from bike
+    }
 
     int doorIndex = mPedestrian->mCurrentCar->GetDoorIndexForSeat(mPedestrian->mCurrentSeat);
     if (mPedestrian->mCurrentCar->HasDoorAnimation(doorIndex))
@@ -482,13 +491,14 @@ void PedestrianStatesManager::StateExitCar_ProcessEnter(const PedestrianStateEve
 
 void PedestrianStatesManager::StateExitCar_ProcessExit()
 {
-    if (mPedestrian->mCurrentCar)
-    {
-        cxx::angle_t currentCarAngle = mPedestrian->mCurrentCar->mTransform.mOrientation;
+    if (mPedestrian->mCurrentCar == nullptr)
+        return;
 
-        mPedestrian->SetOrientation(currentCarAngle - cxx::angle_t::from_degrees(30.0f));
-        mPedestrian->SetCarExited();
+    if (mPedestrian->mCurrentCar->mCarInfo->mClassID != eVehicleClass_Motorcycle)
+    {
+        mPedestrian->SetOrientation(cxx::angle_t::from_degrees(-30.0f));
     }
+    mPedestrian->SetCarExited();
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -496,7 +506,7 @@ void PedestrianStatesManager::StateExitCar_ProcessExit()
 void PedestrianStatesManager::StateEnterCar_ProcessFrame()
 {
     int doorIndex = mPedestrian->mCurrentCar->GetDoorIndexForSeat(mPedestrian->mCurrentSeat);
-    if (mPedestrian->mCurrentCar->HasDoorAnimation(doorIndex) && 
+    if (mPedestrian->mCurrentCar->HasDoorAnimation(doorIndex) &&
         mPedestrian->mCurrentCar->IsDoorOpened(doorIndex))
     {
         mPedestrian->mCurrentCar->CloseDoor(doorIndex);
@@ -651,7 +661,30 @@ bool PedestrianStatesManager::StateSlideUnderCar_ProcessEvent(const PedestrianSt
 
 void PedestrianStatesManager::StateStunned_ProcessFrame()
 {
-    if (!mPedestrian->mCurrentAnimState.IsActive())
+    SpriteAnimation& animState = mPedestrian->mCurrentAnimState;
+    if (mPedestrian->mCurrentAnimID == ePedestrianAnim_FallOffBike)
+    {
+        // ped slows down at each next frame
+        for (; mFallOffBikeFrame < animState.mFrameCursor; ++mFallOffBikeFrame)
+        {
+            mPedestrian->mFallOffBikeSpeed = std::max(mPedestrian->mFallOffBikeSpeed - 1, 2);
+        }
+        if (animState.IsActive())
+            return;
+
+        mFallOffBikeFrame = 0;
+        if (GetCarInBox(0, 1))
+        {
+            mPedestrian->SetAnimation(ePedestrianAnim_FallOffBike, eSpriteAnimLoop_None);
+            return;
+        }
+        mPedestrian->mFallOffBikeSpeed = 0;
+        mPedestrian->SetAnimation(ePedestrianAnim_LiesOnFloor, eSpriteAnimLoop_FromStart);
+        mStandUpTime = mPedestrian->mCurrentStateTime + (42.0f / GTA_TICKS_PER_SECOND);
+        return;
+    }
+
+    if (!animState.IsActive())
     {
         if (mPedestrian->mCurrentAnimID == ePedestrianAnim_FallShort)
         {
@@ -663,8 +696,12 @@ void PedestrianStatesManager::StateStunned_ProcessFrame()
 
     if (mPedestrian->mCurrentAnimID == ePedestrianAnim_LiesOnFloor)
     {
-        if (mPedestrian->mCurrentStateTime >= gGameParams.mPedestrianKnockedDownTime)
+        if (mPedestrian->mCurrentStateTime >= mStandUpTime)
         {
+            if (mFallOffBike)
+            {
+                mPedestrian->SetOrientation(mPedestrian->mTransform.mOrientation - cxx::angle_t::from_degrees(90.0f));
+            }
             PedestrianStateEvent evData { ePedestrianStateEvent_None };
             ChangeState(ePedestrianState_StandingStill, evData);
         }
@@ -674,6 +711,22 @@ void PedestrianStatesManager::StateStunned_ProcessFrame()
 
 void PedestrianStatesManager::StateStunned_ProcessEnter(const PedestrianStateEvent& stateEvent)
 {
+    mStandUpTime = gGameParams.mPedestrianKnockedDownTime;
+    mFallOffBike = (stateEvent.mID == ePedestrianStateEvent_FallOffBike);
+    mPedestrian->mFallOffBikeSpeed = 0;
+
+    if (mFallOffBike)
+    {
+        // ped starts at bike center and slides ahead
+        mPedestrian->SetPosition2(glm::vec2(0.0f));
+        mPedestrian->SetOrientation(cxx::angle_t());
+        mPedestrian->SetCarExited();
+        mPedestrian->mFallOffBikeSpeed = 8;
+        mFallOffBikeFrame = 0;
+        mPedestrian->SetAnimation(ePedestrianAnim_FallOffBike, eSpriteAnimLoop_None);
+        return;
+    }
+
     if (stateEvent.mID == ePedestrianStateEvent_PullOutFromCar)
     {
         SetInCarPositionToDoor();
@@ -718,6 +771,10 @@ bool PedestrianStatesManager::StateStunned_ProcessEvent(const PedestrianStateEve
 
     if (stateEvent.mID == ePedestrianStateEvent_ReceiveDamage)
     {
+        // cars do not hit ped while it falls off bike
+        if ((stateEvent.mDamageInfo.mDamageCause == eDamageCause_CarHit) && (mPedestrian->mCurrentAnimID == ePedestrianAnim_FallOffBike))
+            return false;
+
         return TryProcessDamage(stateEvent.mDamageInfo);
     }
 
@@ -737,7 +794,7 @@ void PedestrianStatesManager::StateFalling_ProcessExit()
 }
 
 bool PedestrianStatesManager::StateFalling_ProcessEvent(const PedestrianStateEvent& stateEvent)
-{    
+{
     if (stateEvent.mID == ePedestrianStateEvent_FallFromHeightEnd)
     {
         ChangeState(ePedestrianState_StandingStill, stateEvent);
@@ -771,8 +828,8 @@ void PedestrianStatesManager::StateIdle_ProcessFrame()
     {
         if (!mPedestrian->CheckGameObjectSoundPlaying(ePedSfxChannelIndex_Voice))
         {
-            const SfxSampleIndex specialSound = gCarnageGame.mGameRand.random_chance(50) ? 
-                SfxLevel_SpecialSound1 : 
+            const SfxSampleIndex specialSound = gCarnageGame.mGameRand.random_chance(50) ?
+                SfxLevel_SpecialSound1 :
                 SfxLevel_SpecialSound2;
             mPedestrian->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Level, specialSound, SfxFlags_RandomPitch);
         }
@@ -789,7 +846,7 @@ void PedestrianStatesManager::StateIdle_ProcessFrame()
         }
         else if (mPedestrian->mCurrentAnimState.IsLastFrame())
         {
-            mPedestrian->SetAnimation(animID, eSpriteAnimLoop_FromStart); 
+            mPedestrian->SetAnimation(animID, eSpriteAnimLoop_FromStart);
         }
     }
 
@@ -809,7 +866,7 @@ void PedestrianStatesManager::StateIdle_ProcessFrame()
             return;
         }
     }
-    
+
     // check next state
     ePedestrianState nextIdleState = GetNextIdleState();
     if (nextIdleState != mCurrentStateID)
@@ -825,7 +882,7 @@ void PedestrianStatesManager::StateIdle_ProcessEnter(const PedestrianStateEvent&
     bool isShooting = ctlState.mShoot && !mPedestrian->GetWeapon().IsOutOfAmmunition();
 
     ePedestrianAnimID animID = DetectIdleAnimation(isShooting);
-    mPedestrian->SetAnimation(animID, eSpriteAnimLoop_FromStart); 
+    mPedestrian->SetAnimation(animID, eSpriteAnimLoop_FromStart);
 }
 
 bool PedestrianStatesManager::StateIdle_ProcessEvent(const PedestrianStateEvent& stateEvent)
@@ -836,7 +893,7 @@ bool PedestrianStatesManager::StateIdle_ProcessEvent(const PedestrianStateEvent&
         bool isShooting = ctlState.mShoot && !mPedestrian->GetWeapon().IsOutOfAmmunition();
 
         ePedestrianAnimID animID = DetectIdleAnimation(isShooting);
-        mPedestrian->SetAnimation(animID, eSpriteAnimLoop_FromStart); 
+        mPedestrian->SetAnimation(animID, eSpriteAnimLoop_FromStart);
         return true;
     }
 
@@ -935,7 +992,7 @@ void PedestrianStatesManager::StateElectrocuted_ProcessFrame()
             mPedestrian->SetAnimation(ePedestrianAnim_Electrocuted, eSpriteAnimLoop_None);
             return;
         }
-        
+
         if (mPedestrian->mCurrentAnimID == ePedestrianAnim_Electrocuted)
         {
             DamageInfo damageInfo;

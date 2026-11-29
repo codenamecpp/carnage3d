@@ -296,6 +296,10 @@ void Pedestrian::UpdateLocomotion()
     {
         walkingSpeed = mSlideUnderCarMoveSpeed + gGameParams.mPedestrianSlideUnderCarSpeed;
     }
+    else if (IsStunned())
+    {
+        walkingSpeed = Convert::PixelsPerTickToMetersPerSecond((float) mFallOffBikeSpeed);
+    }
     else if (IsIdle() || IsDrowning())
     {
         walkingSpeed = GetMoveSpeed();
@@ -306,7 +310,7 @@ void Pedestrian::UpdateLocomotion()
     {
         desiredVelocity = mPhysicsBody->GetSignVector() * walkingSpeed;
 
-        if (!isSlideOverCar && !isSlideUnderCar)
+        if (IsIdle() || IsDrowning())
         {
             // prevent walking through cars
             for (const Contact& currContact: mObjectsContacts)
@@ -696,6 +700,12 @@ bool Pedestrian::IsOnTheGround() const
 bool Pedestrian::IsInWater() const
 {
     return mPhysicsBody->mWaterContact;
+}
+
+void Pedestrian::FallOffBike()
+{
+    PedestrianStateEvent evData { ePedestrianStateEvent_FallOffBike };
+    mStatesManager.ProcessEvent(evData);
 }
 
 void Pedestrian::HideInWater()

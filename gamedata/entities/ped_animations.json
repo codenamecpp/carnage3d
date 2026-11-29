@@ -73,6 +73,10 @@
     {
         "start_frame": 38, "num_frames": 2, "fps": 8.0
     },
+    "fall_off_bike":
+    {
+        "start_frame": 38, "num_frames": 4, "fps": 11.6667
+    },
     "lies_on_floor":
     {
         "start_frame": 42, "num_frames": 1, "fps": 1.0

@@ -89,6 +89,8 @@ public:
     void PutInsideCar(Vehicle* car, eCarSeat carSeat);
     void PutOnFoot();
 
+    void FallOffBike();
+
     // check if pedestrian entering/exiting or driving car at this moment
     bool IsCarPassenger() const;
     bool IsCarDriver() const;
@@ -178,6 +180,7 @@ private:
     float mBurnStartTime = 0.0f;
     float mStandingOnRailwaysTimer = 0.0f; // how long standing on tracks, seconds
     float mSlideUnderCarMoveSpeed = 0.0f; // move speed when slide under car starts
+    int mFallOffBikeSpeed = 0; // pixels per tick
 
     bool mContactingOtherPeds = false;
 

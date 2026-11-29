@@ -17,6 +17,7 @@ enum ePedestrianStateEvent
     ePedestrianStateEvent_FallFromHeightEnd,
     ePedestrianStateEvent_WeaponChange, 
     ePedestrianStateEvent_WaterContact,
+    ePedestrianStateEvent_FallOffBike,
 };
 
 // defines state event
@@ -167,6 +168,9 @@ private:
     Pedestrian* mPedestrian;
     float mDrowningTickTime = 0.0f;
     int mDrowningAnimCounter = 0;
+    float mStandUpTime = 0.0f; // stunned state time when ped stands up
+    int mFallOffBikeFrame = 0; // last anim frame that slows ped down
+    bool mFallOffBike = false;
     ePedestrianState mCurrentStateID = ePedestrianState_Unspecified;
     StateFuncs mFuncsTable[ePedestrianState_COUNT];
 };

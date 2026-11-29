@@ -63,6 +63,12 @@ public:
     // Repair vehicle but only if it not wrecked
     void Repair();
 
+    // Bike stands on its stand when rider gets off
+    void ParkBike();
+
+    // Rider gets on parked or fallen bike
+    void PickUpBike();
+
     // doors animations
     void OpenDoor(int doorIndex);
     void CloseDoor(int doorIndex);
@@ -173,10 +179,18 @@ private:
     void UpdateMapContactDamage();
     void UpdateFallDamage();
 
+    // Bike falls on side and its driver falls off
+    void KnockOverBike();
+    bool IsStandingBike() const;
+    void SetBikeSprite(int spriteOffset);
+
     // Add damage, it stops at max damage
     void AddDamage(int damage);
 
     int ComputeCollisionDamage(const Vehicle* otherCar) const;
+
+    // Get speed before last simulation step, pixels per tick
+    int GetHitSpeedPixels() const;
 
     // Break car part that is near the point
     // @param worldPoint: Position, meters
@@ -255,6 +269,7 @@ private:
 
     bool mCarWrecked = false;
     bool mStatic = false;
+    bool mBikeFallen = false;
 
     // physics params
     float mFrontTireOffset = 0.0f; // steer
