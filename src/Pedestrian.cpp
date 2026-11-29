@@ -200,8 +200,13 @@ void Pedestrian::SimulationStep()
 
     mStatesManager.ProcessSimulationFrame();
 
+    // car hits ped when cars cover 2x2 pixel boxes 1 pixel ahead and 2 pixels behind ped
+    const glm::vec2 direction = mPhysicsBody->GetSignVector();
+    const glm::vec2 aheadBoxCenter = mTransform.GetPosition2() + direction * Convert::PixelsToMeters(1.0f);
+    const glm::vec2 behindBoxCenter = mTransform.GetPosition2() - direction * Convert::PixelsToMeters(2.0f);
+    const glm::vec2 boxExtents (Convert::PixelsToMeters(1.0f));
+    bool isCoveredAhead = false;
     Vehicle* hitCarObject = nullptr;
-    float maxCarSpeed = 0.0f;
 
     // inspect current contacts
     for (const Contact& currContact: mObjectsContacts)
@@ -221,23 +226,15 @@ void Pedestrian::SimulationStep()
             {
                 mSlideOverCarSortHeight = std::max(mSlideOverCarSortHeight, contactCar->GetSortHeight() + Convert::PixelsToMeters(1.0f));
             }
-            if (currContact.mContactPoints->mSeparation > 0.0f)
-                continue;
-
-            float penetration = fabsf(currContact.mContactPoints->mSeparation);
-            if (penetration < gGameParams.mPedestrianBoundsSphereRadius * 0.9f) // todo: magic numbers
-                continue;
-
-            float carSpeed = fabsf(contactCar->GetCurrentSpeed());
-            if (carSpeed < maxCarSpeed)
-                continue;
-
-            hitCarObject = contactCar;
-            maxCarSpeed = carSpeed;
+            isCoveredAhead = isCoveredAhead || contactCar->IsChassisOverlappingBox(aheadBoxCenter, boxExtents);
+            if ((hitCarObject == nullptr) && contactCar->IsChassisOverlappingBox(behindBoxCenter, boxExtents))
+            {
+                hitCarObject = contactCar;
+            }
         }
     }
 
-    if (hitCarObject)
+    if (isCoveredAhead && hitCarObject)
     {
         DamageInfo damageInfo;
         damageInfo.SetCarHitDamage(hitCarObject);
