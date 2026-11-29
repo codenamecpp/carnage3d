@@ -399,6 +399,13 @@ bool PhysicsBody::IsAwake() const
     return mBox2Body->IsAwake();
 }
 
+bool PhysicsBody::IsMoving() const
+{
+    const float linearSpeed = mBox2Body->GetLinearVelocity().Length();
+    const float angularSpeed = std::fabs(mBox2Body->GetAngularVelocity());
+    return (linearSpeed > b2_linearSleepTolerance) || (angularSpeed > b2_angularSleepTolerance);
+}
+
 void PhysicsBody::SetAwake(bool isAwake)
 {
     mBox2Body->SetAwake(isAwake);

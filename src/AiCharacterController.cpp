@@ -5,6 +5,9 @@
 #include "CarnageGame.h"
 #include "DebugRenderer.h"
 #include "BroadcastEventsManager.h"
+#include "PhysicsManager.h"
+#include "Vehicle.h"
+#include "GameObjectHelpers.h"
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -126,6 +129,9 @@ bool AiCharacterController::ScanForThreats()
     if (mCharacter->HasFear_Explosions() && ScanForExplosions())
         return true;
 
+    if (mCharacter->HasFear_CarsOnPavement() && ScanForCarsOnPavement())
+        return true;
+
     return false;
 }
 
@@ -160,6 +166,22 @@ bool AiCharacterController::ScanForGunshots()
             return false;
 
         return true;
+    }
+    return false;
+}
+
+bool AiCharacterController::ScanForCarsOnPavement()
+{
+    // car points move ahead by speed, so search wider than scare box
+    const glm::vec2 queryExtents (gGameParams.mAiReactOnCarOnPavementDistance * 2);
+
+    PhysicsQueryResult queryResult;
+    gPhysics.QueryObjectsWithinBox(mCharacter->mTransform.GetPosition2(), queryExtents, queryResult, CollisionGroup_Car);
+    for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
+    {
+        Vehicle* carObject = ToVehicle(queryResult.mElements[icurr].mPhysicsObject->mGameObject);
+        if (carObject && carObject->IsScaringPedestrianAt(mCharacter->mTransform.mPosition))
+            return true;
     }
     return false;
 }
@@ -245,7 +267,7 @@ void AiCharacterController::UpdateWandering()
 {
     if (ScanForThreats())
     {
-        StartPanic();
+        StartScaredPanic();
         return;
     }
 
@@ -270,6 +292,17 @@ void AiCharacterController::StartPanic()
     {
         mAiMode = ePedestrianAiMode_Disabled; // disable ai
     }
+}
+
+void AiCharacterController::StartScaredPanic()
+{
+    // scared pedestrians scream with 3 sounds in turn
+    static int screamCounter = 0;
+    const SfxSampleIndex screamSounds[] = { SfxLevel_ScaredScream3, SfxLevel_ScaredScream2, SfxLevel_ScaredScream1 };
+    mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Level, screamSounds[screamCounter], SfxFlags_RandomPitch);
+    screamCounter = (screamCounter + 1) % (int) std::size(screamSounds);
+
+    StartPanic();
 }
 
 void AiCharacterController::StartWandering()
@@ -480,7 +513,7 @@ void AiCharacterController::UpdateFollowTarget()
     bool isTouchedByTarget = HasAiFlags(PedestrianAiFlags_FollowHumanCharacter) && IsTouchedByHumanCharacter(mFollowPedestrian);
     if (!isTouchedByTarget && ScanForThreats())
     {
-        StartPanic();
+        StartScaredPanic();
         return;
     }
 

@@ -140,6 +140,10 @@ public:
     {
         return (mFearFlags & PedestrianFearFlags_DeadPeds) > 0;
     }
+    bool HasFear_CarsOnPavement() const
+    {
+        return (mFearFlags & PedestrianFearFlags_CarsOnPavement) > 0;
+    }
 
     ePedestrianAnimID GetCurrentAnimationID() const;
 

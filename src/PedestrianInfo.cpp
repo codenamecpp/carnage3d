@@ -69,6 +69,12 @@ bool PedestrianInfo::SetupFromConfg(cxx::json_document_node configNode)
                 continue;
             }
 
+            if (fearName == "carsOnPavement")
+            {
+                AddFears(PedestrianFearFlags_CarsOnPavement);
+                continue;
+            }
+
             debug_assert(false);
             gConsole.LogMessage(eLogMessage_Warning, "Unknown pedestrian fear flag '%s'", fearName.c_str());
         }

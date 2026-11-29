@@ -78,6 +78,8 @@ private:
     bool ScanForThreats();
     bool ScanForGunshots();
     bool ScanForExplosions();
+    bool ScanForCarsOnPavement();
+    void StartScaredPanic();
 
 private:
     ePedestrianAiMode mAiMode = ePedestrianAiMode_None;

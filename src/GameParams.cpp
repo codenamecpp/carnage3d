@@ -71,6 +71,7 @@ void GameParams::SetToDefaults()
     // ai
     mAiReactOnGunshotsDistance = Convert::MapUnitsToMeters(4.0f);
     mAiReactOnExplosionsDistance = Convert::MapUnitsToMeters(5.0f);
+    mAiReactOnCarOnPavementDistance = Convert::PixelsToMeters(64);
     // hud
     mHudBigFontMessageShowDuration = 3.0f;
     mHudCarNameShowDuration = 3.0f;
