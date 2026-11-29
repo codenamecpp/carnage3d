@@ -25,7 +25,7 @@ static const float CarSteeringLockAngle = 0.873f; // radians
 static const float CarSteeringCenterAngle = 0.139f; // radians
 static const float CarSteeringRecenterSpeed = 3.24f; // radians per second, 0.139 per tick
 static const float CarRoadAssistSpeed = 0.65f; // radians per second, 0.0278 per tick
-static const float CarRampRiseSpeed = 5.83f; // meters per second, 4 pixels per tick
+static const float CarRampRiseSpeed = Convert::PixelsPerTickToMetersPerSecond(4.0f); // meters per second
 static const float CarRoadAssistAngle = glm::radians(11.25f);
 static const float CarRoadAssistLockAngle = glm::pi<float>() / 1024.0f;
 static const int BikeFallenSpriteOffset = 7;
@@ -306,6 +306,7 @@ void Vehicle::SimulationStep()
 
     UpdateMapContactDamage();
     UpdateFallDamage();
+    UpdateOutOfControl();
     // ai driver moves car by itself until car is out of control (hit)
     if (!IsDrivenByAi())
     {
@@ -1572,6 +1573,22 @@ void Vehicle::UpdateMapContactDamage()
     }
     mPrevMapContact = mMapContact;
     mMapContact = false;
+}
+
+void Vehicle::UpdateOutOfControl()
+{
+    if (!mIsOutOfControl)
+        return;
+
+    Pedestrian* carDriver = GetCarDriver();
+    if (carDriver && carDriver->IsHumanPlayerCharacter())
+        return;
+
+    const glm::vec2 velocity = mPhysicsBody->GetLinearVelocity();
+    if ((std::fabs(velocity.x) < gGameParams.mCarRestSpeed) && (std::fabs(velocity.y) < gGameParams.mCarRestSpeed))
+    {
+        mIsOutOfControl = false;
+    }
 }
 
 void Vehicle::UpdateFallDamage()

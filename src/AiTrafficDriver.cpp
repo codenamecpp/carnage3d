@@ -43,7 +43,6 @@ static const int SpeedFractionSteps = 16; // acceleration is in 1/16 pixel per t
 static const int SpeedChangeTicks = 4;
 static const int MaxLookAhead = 3; // blocks
 static const int BusLookAhead = 8; // pixels, bus tests road further ahead
-static const float RestTurnSpeed = 1.0f; // degrees per second, car that turns slower is at rest
 
 static int WrapDirection(int direction)
 {
@@ -279,8 +278,7 @@ static const MapBlockInfo* GetGroundBlockAt(const glm::ivec2& position, Vehicle*
 
 void AiTrafficDriver::Start(Vehicle* car)
 {
-    mPosition = MetersToFixed(car->mTransform.GetPosition2());
-    mHeading = Convert::AngleToFix16(-car->mTransform.mOrientation);
+    SetPositionFromCar(car);
     mFrontDirection = mHeading;
     mSteer = 0;
     mCompass = GetCompass(mHeading);
@@ -291,10 +289,15 @@ void AiTrafficDriver::Start(Vehicle* car)
     mSpeedFraction = 0;
     mSpeedTicks = 0;
     mLookAhead = 0;
+}
+
+void AiTrafficDriver::SetPositionFromCar(Vehicle* car)
+{
+    mPosition = MetersToFixed(car->mTransform.GetPosition2());
+    mHeading = Convert::AngleToFix16(-car->mTransform.mOrientation);
     mPrevPosition = mPosition;
     mPrevHeading = mHeading;
     mTickTime = 0.0f;
-    mIsStarted = true;
 }
 
 void AiTrafficDriver::UpdateFrame(Vehicle* car)
@@ -302,16 +305,9 @@ void AiTrafficDriver::UpdateFrame(Vehicle* car)
     // take over driving when car stops after hit
     if (car->IsOutOfControl())
     {
-        mIsStarted = false;
-        if ((car->GetSpeedPixels() > 0) || (std::fabs(car->mPhysicsBody->GetAngularVelocity().to_degrees()) > RestTurnSpeed))
-            return;
-
-        car->SetOutOfControl(false);
-    }
-
-    if (!mIsStarted)
-    {
-        Start(car);
+        SetPositionFromCar(car);
+        mSpeed = 0;
+        return;
     }
 
     const float tickTime = 1.0f / GTA_TICKS_PER_SECOND;

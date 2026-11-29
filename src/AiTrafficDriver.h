@@ -14,6 +14,9 @@ public:
     void UpdateFrame(Vehicle* car);
 
 private:
+    // set position and heading from car body
+    void SetPositionFromCar(Vehicle* car);
+
     // game tick steps
     void UpdateTick(Vehicle* car);
     void ChooseTurn(Vehicle* car);
@@ -47,6 +50,5 @@ private:
     int mSpeed = 0; // pixels per tick
     int mSpeedFraction = 0;
     int mSpeedTicks = 0;
-    bool mIsStarted = false;
     float mTickTime = 0.0f;
 };

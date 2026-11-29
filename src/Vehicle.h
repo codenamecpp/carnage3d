@@ -192,6 +192,7 @@ private:
     void UpdateDamageFromRailways();
     void UpdateMapContactDamage();
     void UpdateFallDamage();
+    void UpdateOutOfControl();
 
     // Bike falls on side and its driver falls off
     void KnockOverBike();
