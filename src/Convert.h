@@ -51,6 +51,12 @@ public:
         return cxx::angle_t::from_degrees((ang16 / 1024.0f) * 360.0f - SPRITE_ZERO_ANGLE);
     }
 
+    // Convert angle to fix16
+    static unsigned short AngleToFix16(cxx::angle_t angle)
+    {
+        return (unsigned short) (std::lround((angle.to_degrees() + SPRITE_ZERO_ANGLE) / 360.0f * 1024.0f) & 1023);
+    }
+
     // Convert pixels to map units
     static float PixelsToMapUnits(int pixels) { return (1.0f * pixels) / PIXELS_PER_MAP_UNIT; }
 

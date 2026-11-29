@@ -160,7 +160,7 @@ bool AiCharacterController::ScanForGunshots()
     if (gBroadcastEvents.PeekClosestEvent(eBroadcastEvent_GunShot, position2, eventData))
     {
         if (eventData.mCharacter == mCharacter) // hear own gunshots
-            return false; 
+            return false;
 
         if (glm::distance2(eventData.mPosition, position2) > reactionDistance2) // too far away
             return false;
@@ -420,16 +420,15 @@ void AiCharacterController::StartDrivingCar()
     mFollowPedestrian.reset();
 
     mCtlState.Clear();
-    if (!ChooseDriveWaypoint() || !ContinueDriveToWaypoint())
-    {
-        StopDriving();
-    }
+    mTrafficDriver.Start(mCharacter->mCurrentCar);
 }
 
 void AiCharacterController::StopDriving()
 {
     if (!mCharacter->IsCarDriver())
         return;
+
+    mCharacter->mCurrentCar->SetOutOfControl(true);
 
     mCtlState.Clear();
 
@@ -451,7 +450,7 @@ void AiCharacterController::UpdateDrivingCar()
         StartPanic();
         return;
     }
-    
+
     // leave heavily damaged car
     int currentDamage = mCharacter->mCurrentCar->GetCurrentDamage();
     if (currentDamage >= 80)
@@ -460,25 +459,7 @@ void AiCharacterController::UpdateDrivingCar()
         return;
     }
 
-    if (ContinueDriveToWaypoint())
-        return;
-
-    if (!ChooseDriveWaypoint() || !ContinueDriveToWaypoint())
-    {
-        StopDriving();
-    }
-}
-
-bool AiCharacterController::ChooseDriveWaypoint()
-{
-    // todo: implement
-    return false;
-}
-
-bool AiCharacterController::ContinueDriveToWaypoint()
-{
-    // todo: implement
-    return false;
+    mTrafficDriver.UpdateFrame(mCharacter->mCurrentCar);
 }
 
 void AiCharacterController::FollowPedestrian(Pedestrian* pedestrian)
@@ -590,4 +571,3 @@ bool AiCharacterController::TryFollowHumanCharacterNearby()
     }
     return false;
 }
-

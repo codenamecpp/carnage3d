@@ -2,6 +2,7 @@
 
 #include "CharacterController.h"
 #include "Pedestrian.h"
+#include "AiTrafficDriver.h"
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -70,8 +71,6 @@ private:
     bool ContinueWalkToWaypoint(float distance);
 
     // drive
-    bool ChooseDriveWaypoint();
-    bool ContinueDriveToWaypoint();
     void StopDriving();
 
     // utility
@@ -95,4 +94,6 @@ private:
     float mFollowFarDistance;
 
     bool mRunToTarget = false;
+
+    AiTrafficDriver mTrafficDriver;
 };

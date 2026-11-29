@@ -171,10 +171,10 @@ void Vehicle::HandleSpawn()
     mRearTireOffset = Convert::PixelsToMeters(mCarInfo->mDriveWheelOffset);
     mFrontTireOffset = Convert::PixelsToMeters(mCarInfo->mSteeringWheelOffset);
     mSteeringAngleRadians = 0.0f;
-    
-    glm::vec3 halfExtents { 
-        mCarInfo->mDimensions.z * 0.5f, 
-        mCarInfo->mDimensions.y * 0.5f, 
+
+    glm::vec3 halfExtents {
+        mCarInfo->mDimensions.z * 0.5f,
+        mCarInfo->mDimensions.y * 0.5f,
         mCarInfo->mDimensions.x * 0.5f }; // swap z and x
 
     CollisionShape shapeData;
@@ -206,6 +206,7 @@ void Vehicle::HandleSpawn()
     mRemoteDriver = nullptr;
     mGroundClearancePixels = IsModelCar() ? 2 : (mCarInfo->mModelID == eVehicle_Tank) ? 4 : 3;
     mBikeFallen = false;
+    mIsOutOfControl = false;
     mCurrentDamage = 0;
     mDamageDeltaBits = 0;
     mPrevDeltaBits = 0;
@@ -230,7 +231,7 @@ void Vehicle::SetupMassData()
 
 void Vehicle::HandleDespawn()
 {
-    SetBurnEffectActive(false);  
+    SetBurnEffectActive(false);
     DestroyTurret();
 
     // eject passengers
@@ -305,8 +306,12 @@ void Vehicle::SimulationStep()
 
     UpdateMapContactDamage();
     UpdateFallDamage();
-    UpdateSteer(currCtlState);
-    UpdateTyreForces(currCtlState);
+    // ai driver moves car by itself until car is out of control (hit)
+    if (!IsDrivenByAi())
+    {
+        UpdateSteer(currCtlState);
+        UpdateTyreForces(currCtlState);
+    }
     UpdateSkidMarks();
 
     mStepStartVelocity = mPhysicsBody->GetLinearVelocity();
@@ -461,7 +466,7 @@ void Vehicle::SetupDeltaAnimations()
         mDoorsAnims[0].mAnimDesc.mFrameRate = CAR_DELTA_ANIMS_SPEED;
         mDoorsAnims[0].mAnimDesc.SetFrames(
         {
-            0, 
+            0,
             BIT(CAR_DOOR1_SPRITE_DELTA_0), BIT(CAR_DOOR1_SPRITE_DELTA_1),
             BIT(CAR_DOOR1_SPRITE_DELTA_2), BIT(CAR_DOOR1_SPRITE_DELTA_3)
         });
@@ -474,7 +479,7 @@ void Vehicle::SetupDeltaAnimations()
         mDoorsAnims[1].mAnimDesc.mFrameRate = CAR_DELTA_ANIMS_SPEED;
         mDoorsAnims[1].mAnimDesc.SetFrames(
         {
-            0, 
+            0,
             BIT(CAR_DOOR2_SPRITE_DELTA_0), BIT(CAR_DOOR2_SPRITE_DELTA_1),
             BIT(CAR_DOOR2_SPRITE_DELTA_2), BIT(CAR_DOOR2_SPRITE_DELTA_3)
         });
@@ -484,7 +489,7 @@ void Vehicle::SetupDeltaAnimations()
 }
 
 void Vehicle::UpdateDeltaAnimations()
-{  
+{
     float deltaTime = gTimeManager.mGameFrameDelta;
     for (int idoor = 0; idoor < MAX_CAR_DOORS; ++idoor)
     {
@@ -559,28 +564,28 @@ bool Vehicle::HasDoorAnimation(int doorIndex) const
 bool Vehicle::IsDoorOpened(int doorIndex) const
 {
     debug_assert(doorIndex < MAX_CAR_DOORS);
-    return HasDoorAnimation(doorIndex) && !mDoorsAnims[doorIndex].IsActive() && 
+    return HasDoorAnimation(doorIndex) && !mDoorsAnims[doorIndex].IsActive() &&
         mDoorsAnims[doorIndex].IsLastFrame();
 }
 
 bool Vehicle::IsDoorClosed(int doorIndex) const
 {
     debug_assert(doorIndex < MAX_CAR_DOORS);
-    return HasDoorAnimation(doorIndex) && !mDoorsAnims[doorIndex].IsActive() && 
+    return HasDoorAnimation(doorIndex) && !mDoorsAnims[doorIndex].IsActive() &&
         mDoorsAnims[doorIndex].IsFirstFrame();
 }
 
 bool Vehicle::IsDoorOpening(int doorIndex) const
 {
     debug_assert(doorIndex < MAX_CAR_DOORS);
-    return HasDoorAnimation(doorIndex) && mDoorsAnims[doorIndex].IsActive() && 
+    return HasDoorAnimation(doorIndex) && mDoorsAnims[doorIndex].IsActive() &&
         mDoorsAnims[doorIndex].IsRunsForwards();
 }
 
 bool Vehicle::IsDoorClosing(int doorIndex) const
 {
     debug_assert(doorIndex < MAX_CAR_DOORS);
-    return HasDoorAnimation(doorIndex) && mDoorsAnims[doorIndex].IsActive() && 
+    return HasDoorAnimation(doorIndex) && mDoorsAnims[doorIndex].IsActive() &&
         mDoorsAnims[doorIndex].IsRunsInReverse();
 }
 
@@ -798,6 +803,12 @@ bool Vehicle::IsRailCar() const
     return (mCarInfo->mClassID == eVehicleClass_Train) || (mCarInfo->mClassID == eVehicleClass_Tram);
 }
 
+bool Vehicle::IsLongVehicle() const
+{
+    const eVehicleClass carClass = mCarInfo->mClassID;
+    return (carClass == eVehicleClass_Bus) || (carClass == eVehicleClass_FrontOfJuggernaut) || IsRailCar();
+}
+
 void Vehicle::SetStatic(bool isStatic)
 {
     if (mStatic == isStatic)
@@ -897,6 +908,8 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         // ignore cars that only touch each other
         if (damageInfo.mImpactSpeed < gGameParams.mCarMinImpactSpeed)
             return false;
+
+        mIsOutOfControl = true;
 
         // bike gets damage at hit, fast hit knocks it over
         if (IsStandingBike())
@@ -1026,6 +1039,12 @@ void Vehicle::HandleCollisionWithMap(const MapCollision& collision)
         SetDamageDeltaAtPoint(collision.mContactPoints[0].mPosition);
     }
     mMapContact = true;
+
+    // car that only touches wall stays in control
+    if (GetHitSpeedPixels() > 0)
+    {
+        mIsOutOfControl = true;
+    }
 
     // fast bike falls over at wall hit
     if (IsStandingBike() && (GetHitSpeedPixels() > 12))
@@ -1471,6 +1490,22 @@ void Vehicle::SetBikeSprite(int spriteOffset)
     SetSprite(mSpriteIndex, GetSpriteDeltas());
 }
 
+bool Vehicle::IsDrivenByAi() const
+{
+    Pedestrian* carDriver = GetControllingDriver();
+    return carDriver && !carDriver->IsHumanPlayerCharacter() && !mIsOutOfControl;
+}
+
+bool Vehicle::IsOutOfControl() const
+{
+    return mIsOutOfControl;
+}
+
+void Vehicle::SetOutOfControl(bool isOutOfControl)
+{
+    mIsOutOfControl = isOutOfControl;
+}
+
 bool Vehicle::IsStandingBike() const
 {
     return (mCarInfo->mClassID == eVehicleClass_Motorcycle) && !mBikeFallen && !IsWrecked();
@@ -1588,7 +1623,7 @@ void Vehicle::UpdateDamageFromRailways()
     }
 
     glm::ivec3 logPosition = Convert::MetersToMapUnits(mTransform.mPosition);
-    
+
     const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(logPosition.x, logPosition.z, logPosition.y);
     if ((blockInfo->mGroundType == eGroundType_Field) && blockInfo->mIsRailway)
     {

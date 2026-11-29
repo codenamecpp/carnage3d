@@ -89,6 +89,9 @@ public:
     // Train or tram
     bool IsRailCar() const;
 
+    // Bus type (bus, coach, fire truck, tanker), juggernaut cab, train or tram
+    bool IsLongVehicle() const;
+
     // Static car does not move and gets no damage from hits
     void SetStatic(bool isStatic);
 
@@ -148,6 +151,13 @@ public:
     // Whether car that moves on pavement scares pedestrian at position
     // @param position: Pedestrian position, meters
     bool IsScaringPedestrianAt(const glm::vec3& position) const;
+
+    // Car is out of control after hit with car or wall, it moves only with physics forces and ai driver does not move it
+    bool IsOutOfControl() const;
+    void SetOutOfControl(bool isOutOfControl);
+
+    // Ai driver moves car, car does not steer or get tyre forces
+    bool IsDrivenByAi() const;
 
 private:
     // override SpriteAnimListener
@@ -274,6 +284,7 @@ private:
     bool mCarWrecked = false;
     bool mStatic = false;
     bool mBikeFallen = false;
+    bool mIsOutOfControl = false;
 
     // physics params
     float mFrontTireOffset = 0.0f; // steer

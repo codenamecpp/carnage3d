@@ -2,6 +2,7 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/AiCharacterController.cpp
 	${CMAKE_CURRENT_LIST_DIR}/AiManager.cpp
 	${CMAKE_CURRENT_LIST_DIR}/AiPedestrianBehavior.cpp
+	${CMAKE_CURRENT_LIST_DIR}/AiTrafficDriver.cpp
 	${CMAKE_CURRENT_LIST_DIR}/AudioDataStream.cpp
 	${CMAKE_CURRENT_LIST_DIR}/AudioDevice.cpp
 	${CMAKE_CURRENT_LIST_DIR}/AudioManager.cpp
