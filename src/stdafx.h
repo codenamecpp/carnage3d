@@ -49,6 +49,7 @@
 #include <chrono>
 #include <thread>
 #include <functional>
+#include <array>
 
 // opengl
 #include <GL/glew.h>
