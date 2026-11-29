@@ -365,6 +365,9 @@
     <ClInclude Include="AiManager.h">
       <Filter>Game\Ai</Filter>
     </ClInclude>
+    <ClInclude Include="AiTrafficDriver.h">
+      <Filter>Game\Ai</Filter>
+    </ClInclude>
     <ClInclude Include="GameTextsManager.h">
       <Filter>Game</Filter>
     </ClInclude>
@@ -665,6 +668,9 @@
       <Filter>Game\Ai</Filter>
     </ClCompile>
     <ClCompile Include="AiManager.cpp">
+      <Filter>Game\Ai</Filter>
+    </ClCompile>
+    <ClCompile Include="AiTrafficDriver.cpp">
       <Filter>Game\Ai</Filter>
     </ClCompile>
     <ClCompile Include="GameTextsManager.cpp">
