@@ -14,15 +14,22 @@ public:
     void UpdateFrame(Vehicle* car);
 
 private:
+    enum eRoadAhead
+    {
+        eRoadAhead_Free,
+        eRoadAhead_BlockedFar,
+        eRoadAhead_BlockedNear,
+    };
+
     // set position and heading from car body
     void SetPositionFromCar(Vehicle* car);
 
     // game tick steps
     void UpdateTick(Vehicle* car);
     void ChooseTurn(Vehicle* car);
-    bool CheckRoadAhead(Vehicle* car);
+    eRoadAhead CheckRoadAhead(Vehicle* car);
     bool IsBlockedAt(Vehicle* car, int distance) const;
-    void UpdateSpeed(Vehicle* car, bool isBlocked);
+    void UpdateSpeed(Vehicle* car, eRoadAhead roadAhead);
     void MoveCar(Vehicle* car);
     void ShiftToLaneCenter(glm::ivec2& front, const glm::ivec2& rear, int layer);
     void UpdateTurnEnd();
