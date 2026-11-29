@@ -741,6 +741,7 @@ enum ePedestrianAnimID
     ePedestrianAnim_SlideOnCar,
     ePedestrianAnim_DropOffCarSliding,
     ePedestrianAnim_FallShort,
+    ePedestrianAnim_FallOffBike,
     ePedestrianAnim_LiesOnFloor,
     ePedestrianAnim_LiesOnFloorBones,
     ePedestrianAnim_PunchingWhileStanding,

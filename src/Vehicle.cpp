@@ -27,6 +27,8 @@ static const float CarRoadAssistSpeed = 0.65f; // radians per second, 0.0278 per
 static const float CarRampRiseSpeed = 5.83f; // meters per second, 4 pixels per tick
 static const float CarRoadAssistAngle = glm::radians(11.25f);
 static const float CarRoadAssistLockAngle = glm::pi<float>() / 1024.0f;
+static const int BikeFallenSpriteOffset = 7;
+static const int BikeParkedSpriteOffset = 9;
 static const int CarEngineSampleRates[] = { 18000, 33000, 41000, 48000, 53000, 58000, 62000, 66000, 69500, 72000, 74000, 76500, 77000 };
 
 // engine and skid sounds get louder with speed
@@ -202,10 +204,11 @@ void Vehicle::HandleSpawn()
     mStatic = false;
     mRemoteDriver = nullptr;
     mGroundClearancePixels = IsModelCar() ? 2 : (mCarInfo->mModelID == eVehicle_Tank) ? 4 : 3;
+    mBikeFallen = false;
     mCurrentDamage = 0;
     mDamageDeltaBits = 0;
     mPrevDeltaBits = 0;
-    mSpriteIndex = mCarInfo->mSpriteIndex; // todo: handle bike fallen state 
+    mSpriteIndex = mCarInfo->mSpriteIndex;
 
     SetupDeltaAnimations();
     SetRemap(NO_REMAP);
@@ -280,6 +283,13 @@ void Vehicle::UpdateFrame()
 
 void Vehicle::SimulationStep()
 {
+    // bike at 99 damage falls and breaks
+    if (IsStandingBike() && (mCurrentDamage == 99) && !IsInAir())
+    {
+        KnockOverBike();
+        mCurrentDamage = GetMaxDamage();
+    }
+
     DriveCtlState currCtlState;
 
     if (Pedestrian* carDriver = GetControllingDriver())
@@ -887,6 +897,20 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         if (damageInfo.mImpactSpeed < gGameParams.mCarMinImpactSpeed)
             return false;
 
+        // bike gets damage at hit, fast hit knocks it over
+        if (IsStandingBike())
+        {
+            int hitSpeed = std::max(GetHitSpeedPixels(), otherCar->GetHitSpeedPixels());
+            if (hitSpeed > 6)
+            {
+                if (hitSpeed > 12)
+                {
+                    KnockOverBike();
+                }
+                AddDamage(1);
+            }
+        }
+
         if ((mCarInfo->mModelID != eVehicle_ModelCar) && ((std::max(GetSpeedPixels(), otherCar->GetSpeedPixels()) / 2) > 6))
         {
             SetDamageDeltaAtPoint(damageInfo.mContactPoint.mPosition);
@@ -1001,6 +1025,12 @@ void Vehicle::HandleCollisionWithMap(const MapCollision& collision)
         SetDamageDeltaAtPoint(collision.mContactPoints[0].mPosition);
     }
     mMapContact = true;
+
+    // fast bike falls over at wall hit
+    if (IsStandingBike() && (GetHitSpeedPixels() > 12))
+    {
+        KnockOverBike();
+    }
 
     // car cannot turn while it touches wall
     mPhysicsBody->SetAngularVelocity(cxx::angle_t());
@@ -1403,6 +1433,45 @@ Pedestrian* Vehicle::GetControllingDriver() const
     return carDriver;
 }
 
+void Vehicle::KnockOverBike()
+{
+    mBikeFallen = true;
+    SetBikeSprite(BikeFallenSpriteOffset);
+
+    if (Pedestrian* carDriver = GetCarDriver())
+    {
+        carDriver->FallOffBike();
+    }
+}
+
+void Vehicle::ParkBike()
+{
+    if (IsStandingBike())
+    {
+        SetBikeSprite(BikeParkedSpriteOffset);
+    }
+}
+
+void Vehicle::PickUpBike()
+{
+    if (IsWrecked())
+        return;
+
+    mBikeFallen = false;
+    SetBikeSprite(0);
+}
+
+void Vehicle::SetBikeSprite(int spriteOffset)
+{
+    mSpriteIndex = mCarInfo->mSpriteIndex + spriteOffset;
+    SetSprite(mSpriteIndex, GetSpriteDeltas());
+}
+
+bool Vehicle::IsStandingBike() const
+{
+    return (mCarInfo->mClassID == eVehicleClass_Motorcycle) && !mBikeFallen && !IsWrecked();
+}
+
 int Vehicle::GetCurrentDamage() const
 {
     return mCurrentDamage;
@@ -1434,8 +1503,7 @@ int Vehicle::ComputeCollisionDamage(const Vehicle* otherCar) const
     // difference of momentums, velocity is along heading with integer speed
     auto getMomentum = [](const Vehicle* car)
     {
-        int speed = (int) Convert::MetersPerSecondToPixelsPerTick(glm::length(car->mStepStartVelocity));
-        glm::vec2 velocity = glm::floor(car->mTransform.GetDirectionVector() * (float) speed);
+        glm::vec2 velocity = glm::floor(car->mTransform.GetDirectionVector() * (float) car->GetHitSpeedPixels());
         return car->mCarInfo->mMass * velocity;
     };
     glm::vec2 momentum = getMomentum(this) - getMomentum(otherCar);
@@ -1449,6 +1517,11 @@ int Vehicle::ComputeCollisionDamage(const Vehicle* otherCar) const
         damage = std::max(damage, 10.0f);
     }
     return (int) damage;
+}
+
+int Vehicle::GetHitSpeedPixels() const
+{
+    return (int) Convert::MetersPerSecondToPixelsPerTick(glm::length(mStepStartVelocity));
 }
 
 void Vehicle::UpdateMapContactDamage()
