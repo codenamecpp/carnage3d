@@ -8,6 +8,7 @@ public:
     bool mEnableMapCollisions;
     bool mEnableGravity;
     bool mEnableFenceCollisions = true;
+    bool mEnableBikeFall = true;
     bool mEnableBlocksAnimation;
     bool mEnableDebugDraw;
     bool mEnableDrawDecorations = true;

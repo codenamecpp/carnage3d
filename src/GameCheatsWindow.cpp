@@ -209,6 +209,7 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
         //ImGui::Checkbox("Enable map collisions", &mEnableMapCollisions);
         ImGui::Checkbox("Enable gravity", &mEnableGravity);
         ImGui::Checkbox("Enable fence and post collisions", &mEnableFenceCollisions);
+        ImGui::Checkbox("Enable bike fall", &mEnableBikeFall);
     }
 
     if (ImGui::CollapsingHeader("Draw"))
