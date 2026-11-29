@@ -25,6 +25,7 @@ enum PedestrianFearFlags
     PedestrianFearFlags_GunShots = BIT(2),
     PedestrianFearFlags_Explosions = BIT(3),
     PedestrianFearFlags_DeadPeds = BIT(4),
+    PedestrianFearFlags_CarsOnPavement = BIT(5),
 };
 
 decl_enum_as_flags(PedestrianFearFlags);

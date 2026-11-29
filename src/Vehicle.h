@@ -145,6 +145,10 @@ public:
     // Whether collision box overlaps axis aligned box
     bool IsChassisOverlappingBox(const glm::vec2& boxCenter, const glm::vec2& boxExtents) const;
 
+    // Whether car that moves on pavement scares pedestrian at position
+    // @param position: Pedestrian position, meters
+    bool IsScaringPedestrianAt(const glm::vec3& position) const;
+
 private:
     // override SpriteAnimListener
     bool OnAnimFrameAction(SpriteAnimation* animation, int frameIndex, eSpriteAnimAction actionID) override;

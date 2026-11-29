@@ -22,7 +22,7 @@
     {
         "ped_type": "civilian",
         "remap_type": "random_civilian",
-        "fears": ["gunShots", "explosions", "deadPeds"]
+        "fears": ["gunShots", "explosions", "deadPeds", "carsOnPavement"]
     },
     {
         "ped_type": "police",
@@ -32,16 +32,16 @@
     {
         "ped_type": "hare_krishnas_gang",
         "remap_index": 18, // fixed remap index
-        "fears": ["gunShots", "explosions", "deadPeds"]
+        "fears": ["gunShots", "explosions", "deadPeds", "carsOnPavement"]
     },
     {
         "ped_type": "medical",
         "remap_index": 0,
-        "fears": ["gunShots", "explosions", "deadPeds"]
+        "fears": ["gunShots", "explosions", "deadPeds", "carsOnPavement"]
     },
     {
         "ped_type": "fireman",
         "remap_index": 1,
-        "fears": ["gunShots", "explosions", "deadPeds"]
+        "fears": ["gunShots", "explosions", "deadPeds", "carsOnPavement"]
     }
 ]

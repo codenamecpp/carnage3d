@@ -111,6 +111,9 @@ public:
     void SetAwake(bool isAwake);
     bool IsAwake() const;
 
+    // Whether body moves or turns faster than physics sleep tolerance
+    bool IsMoving() const;
+
 private:
     PhysicsBodyFlags mBodyFlags = PhysicsBodyFlags_None;
     b2Body* mBox2Body = nullptr;

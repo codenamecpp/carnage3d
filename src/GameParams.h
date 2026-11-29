@@ -79,6 +79,7 @@ public:
     // ai
     float mAiReactOnGunshotsDistance; // how far pedestrians can hear gunshots
     float mAiReactOnExplosionsDistance; // how far pedestrians can hear explosions
+    float mAiReactOnCarOnPavementDistance; // half size of box around car point where car on pavement scares pedestrians, meters
 
     // hud
     float mHudBigFontMessageShowDuration; // how long show 'wasted' on screen, seconds

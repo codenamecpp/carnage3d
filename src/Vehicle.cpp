@@ -1606,6 +1606,52 @@ void Vehicle::UpdateDamageFromRailways()
     }
 }
 
+bool Vehicle::IsScaringPedestrianAt(const glm::vec3& position) const
+{
+    if (std::fabs(position.y - mTransform.mPosition.y) > Convert::MapUnitsToMeters(0.5f))
+        return false;
+
+    // ai car scares at any forward speed
+    // player car or car without driver scares while it moves, at speed above 2 or with horn or siren
+    Pedestrian* carDriver = GetControllingDriver();
+    const bool isAiCar = carDriver && !carDriver->IsHumanPlayerCharacter();
+    int pointsOffset = 0;
+    if (isAiCar)
+    {
+        pointsOffset = (int) Convert::MetersPerSecondToPixelsPerTick(GetCurrentSpeed());
+        if (pointsOffset <= 0)
+            return false;
+    }
+    else
+    {
+        const bool isHorn = carDriver && carDriver->GetCtlState().mHorn && (mTurret == nullptr);
+        if (!mPhysicsBody->IsMoving() || ((GetSpeedPixels() <= 2) && !isHorn && !IsEmergencyLightsEnabled()))
+            return false;
+    }
+
+    // car center must be on pavement
+    const glm::ivec3 logPosition = Convert::MetersToMapUnits(mTransform.mPosition);
+    if (gGameMap.GetBlockInfo(logPosition.x, logPosition.z, logPosition.y)->mGroundType != eGroundType_Pawement)
+        return false;
+
+    // center and front edge points, ai car also uses rear edge point, ai car front and rear points move ahead by speed
+    const glm::vec2 direction = mTransform.GetDirectionVector();
+    const glm::vec2 center = mTransform.GetPosition2();
+    const glm::vec2 halfLengthOffset = direction * (mCarInfo->mDimensions.z * 0.5f);
+    const glm::vec2 speedOffset = direction * Convert::PixelsToMeters(pointsOffset);
+    const glm::vec2 points[] = { center, center + halfLengthOffset + speedOffset, center - halfLengthOffset + speedOffset };
+    const int pointsCount = isAiCar ? 3 : 2;
+
+    const glm::vec2 position2 (position.x, position.z);
+    for (int ipoint = 0; ipoint < pointsCount; ++ipoint)
+    {
+        const glm::vec2 distance = glm::abs(position2 - points[ipoint]);
+        if ((distance.x < gGameParams.mAiReactOnCarOnPavementDistance) && (distance.y < gGameParams.mAiReactOnCarOnPavementDistance))
+            return true;
+    }
+    return false;
+}
+
 bool Vehicle::HasDoorsOpened() const
 {
     for (int icurrDoor = 0; icurrDoor < MAX_CAR_DOORS; ++icurrDoor)
