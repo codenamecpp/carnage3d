@@ -57,11 +57,12 @@ void GameParams::SetToDefaults()
     mCarBurnDuration = 20.0f;
     mCarSpeedPassengerCanEnter = 8.0f;
     mCarExplosionChainDelayTime = 0.5f;
-    mCarFallSpeed = 11.67f; // 8 pixels per tick
+    mCarFallSpeed = Convert::PixelsPerTickToMetersPerSecond(8.0f);
     mCarFallStartHeight = Convert::PixelsToMeters(32);
     mCarFallLookAheadTime = 0.043f; // 1 tick
     mCarWallRestitution = 0.625f;
-    mCarMinImpactSpeed = 1.46f; // 1 pixel per tick
+    mCarMinImpactSpeed = Convert::PixelsPerTickToMetersPerSecond(1.0f);
+    mCarRestSpeed = Convert::PixelsPerTickToMetersPerSecond(0.1f);
     mCarSkidMarksMaxCount = 0; // original game has 200
     mTurretRotationSpeed = 120.0f;
     mCarHeightSlideUnderThreshold = Convert::PixelsToMeters(20);
