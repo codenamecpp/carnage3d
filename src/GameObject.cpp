@@ -189,7 +189,7 @@ void GameObject::RefreshDrawSprite()
         const int groundLayer = (int) std::floor(Convert::MetersToMapUnits(groundPoint.y));
         if (gGameMap.GetBlockInfo(groundBlock.x, groundBlock.y, groundLayer)->mSlopeType)
         {
-            mDrawSprite.mSortHeight = Convert::MapUnitsToMeters(groundLayer + 1.0f) + Convert::PixelsToMeters(1.0f);
+            mDrawSprite.mSortHeight = Convert::MapUnitsToMeters(groundLayer + 1.0f) + Convert::PixelsToMeters(1);
         }
 
         // ped is drawn over car while it slides over it

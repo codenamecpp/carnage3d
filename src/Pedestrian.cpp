@@ -202,9 +202,9 @@ void Pedestrian::SimulationStep()
 
     // car hits ped when cars cover 2x2 pixel boxes 1 pixel ahead and 2 pixels behind ped
     const glm::vec2 direction = mPhysicsBody->GetSignVector();
-    const glm::vec2 aheadBoxCenter = mTransform.GetPosition2() + direction * Convert::PixelsToMeters(1.0f);
-    const glm::vec2 behindBoxCenter = mTransform.GetPosition2() - direction * Convert::PixelsToMeters(2.0f);
-    const glm::vec2 boxExtents (Convert::PixelsToMeters(1.0f));
+    const glm::vec2 aheadBoxCenter = mTransform.GetPosition2() + direction * Convert::PixelsToMeters(1);
+    const glm::vec2 behindBoxCenter = mTransform.GetPosition2() - direction * Convert::PixelsToMeters(2);
+    const glm::vec2 boxExtents (Convert::PixelsToMeters(1));
     bool isCoveredAhead = false;
     Vehicle* hitCarObject = nullptr;
 
@@ -225,7 +225,7 @@ void Pedestrian::SimulationStep()
         {
             if (IsSlidingOverCar())
             {
-                mSlideOverCarSortHeight = std::max(mSlideOverCarSortHeight, contactCar->GetSortHeight() + Convert::PixelsToMeters(1.0f));
+                mSlideOverCarSortHeight = std::max(mSlideOverCarSortHeight, contactCar->GetSortHeight() + Convert::PixelsToMeters(1));
             }
             isCoveredAhead = isCoveredAhead || contactCar->IsChassisOverlappingBox(aheadBoxCenter, boxExtents);
             if ((hitCarObject == nullptr) && contactCar->IsChassisOverlappingBox(behindBoxCenter, boxExtents))

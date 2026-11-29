@@ -332,19 +332,18 @@ bool PedestrianStatesManager::TryProcessDamage(const DamageInfo& damageInfo)
         const Pedestrian* carDriver = carObject->GetCarDriver();
         const bool isPlayerCar = carDriver && carDriver->IsHumanPlayerCharacter();
         const int carSpeed = isPlayerCar ? carObject->GetSpeedPixels() : (int) Convert::MetersPerSecondToPixelsPerTick(carObject->GetCurrentSpeed());
-        const int carDepth = Convert::MetersToPixels(carObject->mCarInfo->mDimensions.y);
-
+        const float carHeight = carObject->mCarInfo->mDimensions.y;
         bool isRunOver = false;
         bool isSlideUnder = false;
         if (mPedestrian->IsHumanPlayerCharacter())
         {
             isRunOver = (carSpeed > 4);
-            isSlideUnder = isBusOrJuggernaut || isTank || (carDepth >= 20);
+            isSlideUnder = isBusOrJuggernaut || isTank || (carHeight >= gGameParams.mCarHeightSlideUnderThreshold);
         }
         else
         {
-            isRunOver = (carSpeed >= 5) || isTank;
-            isSlideUnder = isBusOrJuggernaut || (carDepth > 19);
+            isRunOver = (carSpeed > 4) || isTank;
+            isSlideUnder = isBusOrJuggernaut || (carHeight >= gGameParams.mCarHeightSlideUnderThreshold);
         }
 
         if (isRunOver)
@@ -804,9 +803,9 @@ void PedestrianStatesManager::StateIdle_ProcessFrame()
     {
         if (Vehicle* carObject = GetCarInBox(6, 4))
         {
-            const int carDepth = Convert::MetersToPixels(carObject->mCarInfo->mDimensions.y);
+            const bool canJumpOver = carObject->mCarInfo->mDimensions.y < gGameParams.mCarHeightSlideUnderThreshold;
             PedestrianStateEvent evData { ePedestrianStateEvent_None };
-            ChangeState((carDepth < 20) ? ePedestrianState_SlideOnCar : ePedestrianState_SlideUnderCar, evData);
+            ChangeState(canJumpOver ? ePedestrianState_SlideOnCar : ePedestrianState_SlideUnderCar, evData);
             return;
         }
     }

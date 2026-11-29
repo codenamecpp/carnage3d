@@ -70,6 +70,7 @@ public:
     int mCarSkidMarksMaxCount; // max skid marks on map, 0 for no limit
     // vehicles misc
     float mTurretRotationSpeed; // tank/firetruck turret, degrees per second
+    float mCarHeightSlideUnderThreshold; // peds slide under cars taller than this height, jump over lower ones, meters
 
     // broadcast events
     float mBroadcastGunShotEventDuration; // how long event affects, seconds
