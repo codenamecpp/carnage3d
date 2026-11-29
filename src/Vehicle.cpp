@@ -13,6 +13,7 @@
 #include "Collider.h"
 #include "GameObjectHelpers.h"
 #include "BroadcastEventsManager.h"
+#include "GameCheatsWindow.h"
 #include "CarnageGame.h"
 
 // original game physics constants
@@ -284,7 +285,7 @@ void Vehicle::UpdateFrame()
 void Vehicle::SimulationStep()
 {
     // bike at 99 damage falls and breaks
-    if (IsStandingBike() && (mCurrentDamage == 99) && !IsInAir())
+    if (gGameCheatsWindow.mEnableBikeFall && (mCurrentDamage == 99) && IsStandingBike() && !IsInAir())
     {
         KnockOverBike();
         mCurrentDamage = GetMaxDamage();
@@ -1435,6 +1436,9 @@ Pedestrian* Vehicle::GetControllingDriver() const
 
 void Vehicle::KnockOverBike()
 {
+    if (!gGameCheatsWindow.mEnableBikeFall)
+        return;
+
     mBikeFallen = true;
     SetBikeSprite(BikeFallenSpriteOffset);
 
