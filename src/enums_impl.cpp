@@ -376,6 +376,7 @@ impl_enum_strings(ePedestrianAnimID)
     {ePedestrianAnim_SlideOnCar, "slide_on_car"},
     {ePedestrianAnim_DropOffCarSliding, "drop_off_car_sliding"},
     {ePedestrianAnim_FallShort, "fall_short"},
+    {ePedestrianAnim_FallOffBike, "fall_off_bike"},
     {ePedestrianAnim_LiesOnFloor, "lies_on_floor"},
     {ePedestrianAnim_LiesOnFloorBones, "lies_on_floor_bones"},
     {ePedestrianAnim_PunchingWhileStanding, "punching_while_standing"},
