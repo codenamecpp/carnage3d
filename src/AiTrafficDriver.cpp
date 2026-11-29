@@ -43,6 +43,7 @@ static const int SpeedFractionSteps = 16; // acceleration is in 1/16 pixel per t
 static const int SpeedChangeTicks = 4;
 static const int MaxLookAhead = 3; // blocks
 static const int BusLookAhead = 8; // pixels, bus tests road further ahead
+static const int NoControlDamage = 98; // car with more damage does not speed up or steer
 
 static int WrapDirection(int direction)
 {
@@ -261,6 +262,11 @@ static int GetLengthPixels(Vehicle* car)
     return Convert::MetersToPixels(car->mCarInfo->mDimensions.z);
 }
 
+static bool IsAlmostWrecked(Vehicle* car)
+{
+    return car->GetCurrentDamage() > NoControlDamage;
+}
+
 // first ground block at or below half block above car
 static const MapBlockInfo* GetGroundBlockAt(const glm::ivec2& position, Vehicle* car)
 {
@@ -340,8 +346,7 @@ void AiTrafficDriver::UpdateTick(Vehicle* car)
     mPrevHeading = mHeading;
 
     ChooseTurn(car);
-    const bool isBlocked = CheckRoadAhead(car);
-    UpdateSpeed(car, isBlocked);
+    UpdateSpeed(car, CheckRoadAhead(car));
     MoveCar(car);
 }
 
@@ -399,22 +404,29 @@ void AiTrafficDriver::ChooseTurn(Vehicle* car)
     mTurnStartCompass = mCompass;
 }
 
-bool AiTrafficDriver::CheckRoadAhead(Vehicle* car)
+AiTrafficDriver::eRoadAhead AiTrafficDriver::CheckRoadAhead(Vehicle* car)
 {
+    // negative speed stops the car (eg buildings ahead logic)
+    if (mSpeed < 0)
+    {
+        mSpeed = 0;
+        mSpeedFraction = 0;
+    }
+
     const int halfLength = std::min(GetLengthPixels(car) / 2, PIXELS_PER_MAP_UNIT);
 
     // box right ahead of car
     if (IsBlockedAt(car, halfLength))
     {
-        --mSpeed;
-        return true;
+        mSpeed = std::max(mSpeed - 1, 0);
+        return eRoadAhead_BlockedNear;
     }
 
     // box further ahead, its distance changes each tick while road is free
     if (!IsBlockedAt(car, halfLength + mLookAhead * PIXELS_PER_MAP_UNIT))
     {
         mLookAhead = (mLookAhead % MaxLookAhead) + 1;
-        return false;
+        return eRoadAhead_Free;
     }
 
     if (mSpeed > mLookAhead * 2)
@@ -424,12 +436,13 @@ bool AiTrafficDriver::CheckRoadAhead(Vehicle* car)
     if (mLookAhead >= 2)
     {
         --mLookAhead;
+        return eRoadAhead_BlockedFar;
     }
-    else if ((mSpeed > 5) && (mTurnOffset > 0))
+    if ((mSpeed > 5) && (mTurnOffset > 0))
     {
         mSpeed -= 2;
     }
-    return true;
+    return eRoadAhead_BlockedNear;
 }
 
 bool AiTrafficDriver::IsBlockedAt(Vehicle* car, int distance) const
@@ -461,35 +474,90 @@ bool AiTrafficDriver::IsBlockedAt(Vehicle* car, int distance) const
     return false;
 }
 
-void AiTrafficDriver::UpdateSpeed(Vehicle* car, bool isBlocked)
+void AiTrafficDriver::UpdateSpeed(Vehicle* car, eRoadAhead roadAhead)
 {
     const int maxSpeed = car->mCarInfo->mMaxSpeed;
-    const int speedLimit = std::min(maxSpeed, TrafficSpeedLimit + (maxSpeed % 8) - 4);
+    const int speedLimit = TrafficSpeedLimit + (maxSpeed % 8) - 4;
 
-    // speed changes once in 4 ticks
-    if (!isBlocked && (mSpeedTicks >= SpeedChangeTicks) && (mSpeed < speedLimit))
+    // speed up on empty lanes, slow down to take turns
+    int acceleration = 0;
+    if (roadAhead == eRoadAhead_BlockedNear)
     {
-        mSpeedFraction += car->mCarInfo->mAcceleration;
-        mSpeed += mSpeedFraction / SpeedFractionSteps;
-        if (mSpeedFraction > SpeedFractionSteps)
+        if ((mSteer != 0) && (mSpeed > 0))
         {
-            mSpeedFraction %= SpeedFractionSteps;
+            --mSpeed;
         }
-        mSpeedTicks = 0;
     }
-    ++mSpeedTicks;
-    if (mSpeedTicks > SpeedChangeTicks * 2)
+    else if (mSteer == 0)
     {
-        mSpeedTicks = SpeedChangeTicks;
+        if (mSpeed >= maxSpeed)
+        {
+            --mSpeed;
+        }
+        else if (roadAhead == eRoadAhead_Free)
+        {
+            acceleration = car->mCarInfo->mAcceleration;
+        }
     }
-    mSpeed = glm::clamp(mSpeed, 0, speedLimit);
+    else if (mSpeed > TrafficTurnSpeed)
+    {
+        mSpeed = TrafficTurnSpeed - 1;
+    }
+    else if (roadAhead == eRoadAhead_Free)
+    {
+        acceleration = car->mCarInfo->mAcceleration;
+    }
+
+    // update speed only while accelerating
+    if (acceleration != 0)
+    {
+        if (!IsAlmostWrecked(car) && (mSpeedTicks >= SpeedChangeTicks) && (mSpeed < maxSpeed))
+        {
+            if (!car->IsInAir())
+            {
+                if (mSpeed <= speedLimit)
+                {
+                    mSpeedFraction += acceleration;
+                }
+
+                mSpeed += mSpeedFraction / SpeedFractionSteps;
+                if (mSpeedFraction > SpeedFractionSteps)
+                {
+                    mSpeedFraction %= SpeedFractionSteps;
+                }
+            }
+            mSpeedTicks = 0;
+        }
+
+        ++mSpeedTicks;
+        if (mSpeedTicks > SpeedChangeTicks * 2)
+        {
+            mSpeedTicks = SpeedChangeTicks;
+        }
+        mSpeed = std::min({mSpeed, maxSpeed, speedLimit});
+    }
+
+    // roll to stop
+    if (IsAlmostWrecked(car) && (mSpeedTicks >= SpeedChangeTicks) && (mSpeed > 0))
+    {
+        --mSpeed;
+    }
 }
 
 void AiTrafficDriver::MoveCar(Vehicle* car)
 {
+    const int steer = mSteer;
+    if (IsAlmostWrecked(car) || car->IsInAir())
+    {
+        mSteer = 0;
+    }
+
     if (mSpeed < 1)
     {
-        mTurnOffset = mHeading % EighthTurn;
+        if (steer != 0)
+        {
+            mTurnOffset = mHeading % EighthTurn;
+        }
         return;
     }
 
@@ -502,19 +570,19 @@ void AiTrafficDriver::MoveCar(Vehicle* car)
     {
         ShiftToLaneCenter(front, rear, GetLayer(car));
     }
-    else
+    if (steer != 0)
     {
         const bool isLongVehicle = car->IsLongVehicle();
         if ((mTurnOffset == 0) || !IsOnAxis(mFrontDirection))
         {
-            mFrontDirection = WrapDirection(mHeading + mSteer * (isLongVehicle ? 4 : 3));
+            mFrontDirection = WrapDirection(mHeading + steer * (isLongVehicle ? 4 : 3));
         }
         else if (!isLongVehicle && !IsOnAxis(mHeading))
         {
-            mFrontDirection = WrapDirection(mFrontDirection + mSteer);
+            mFrontDirection = WrapDirection(mFrontDirection + steer);
         }
         mTurnOffset = mHeading % QuarterTurn;
-        rearDirection = WrapDirection(mHeading - mSteer * (isLongVehicle ? 3 : 2));
+        rearDirection = WrapDirection(mHeading - steer * (isLongVehicle ? 3 : 2));
     }
 
     const glm::ivec2 nextFront = front + GetDirectionVector(mFrontDirection) * mSpeed;
