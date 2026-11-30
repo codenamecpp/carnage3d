@@ -28,6 +28,8 @@ static const float CarRoadAssistSpeed = 0.65f; // radians per second, 0.0278 per
 static const float CarRampRiseSpeed = Convert::PixelsPerTickToMetersPerSecond(4.0f); // meters per second
 static const float CarRoadAssistAngle = glm::radians(11.25f);
 static const float CarRoadAssistLockAngle = glm::pi<float>() / 1024.0f;
+static const int DriverExitMaxSpeed = 8; // pixels per tick
+static const int ShotDriverExitChance = 69; // percent
 static const int BikeFallenSpriteOffset = 7;
 static const int BikeParkedSpriteOffset = 9;
 static const int CarEngineSampleRates[] = { 18000, 33000, 41000, 48000, 53000, 58000, 62000, 66000, 69500, 72000, 74000, 76500, 77000 };
@@ -899,6 +901,19 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         const bool isDurable = (carClass == eVehicleClass_Bus) || (carClass == eVehicleClass_FrontOfJuggernaut) ||
             (carClass == eVehicleClass_BackOfJuggernaut) || (mCarInfo->mModelID == eVehicle_Jugular);
         AddDamage(isDurable ? damageInfo.mVehicleDamageDurable : damageInfo.mVehicleDamage);
+
+        Pedestrian* carDriver = GetCarDriver();
+        if (carDriver && !carDriver->IsHumanPlayerCharacter())
+        {
+            const bool shouldLeaveShotCar = (damageInfo.mDamageCause == eDamageCause_Bullet) && (GetSpeedPixels() < 1) &&
+                gCarnageGame.mGameRand.random_chance(ShotDriverExitChance);
+            const bool shouldLeaveBurningCar = (damageInfo.mDamageCause == eDamageCause_Flame) && (mCarInfo->mModelID != eVehicle_Police) &&
+                (GetSpeedPixels() <= DriverExitMaxSpeed);
+            if (shouldLeaveShotCar || shouldLeaveBurningCar)
+            {
+                carDriver->LeaveCar();
+            }
+        }
         return true;
     }
 
@@ -1509,11 +1524,6 @@ bool Vehicle::IsDrivenByAi() const
 bool Vehicle::IsOutOfControl() const
 {
     return mIsOutOfControl;
-}
-
-void Vehicle::SetOutOfControl(bool isOutOfControl)
-{
-    mIsOutOfControl = isOutOfControl;
 }
 
 bool Vehicle::IsStandingBike() const
