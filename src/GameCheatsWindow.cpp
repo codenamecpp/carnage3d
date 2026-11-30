@@ -20,6 +20,16 @@ GameCheatsWindow::GameCheatsWindow()
     , mEnableGravity(true)
     , mEnableBlocksAnimation(true)
     , mEnableDebugDraw(false)
+    , mEnableFenceCollisions(true)
+    , mEnableBikeFall(true)
+    , mEnableDrawDecorations(true)
+    , mEnableDrawObstacles(true)
+    , mEnableDrawPedestrians(true)
+    , mEnableDrawVehicles(true)
+    , mEnableDrawCityMesh(true)
+    , mEnableDrawTrafficLanes(true)
+    , mEnableTrafficPedsGeneration(true)
+    , mEnableTrafficCarsGeneration(true)
 {
 }
 

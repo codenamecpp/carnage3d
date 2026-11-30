@@ -7,18 +7,18 @@ class GameCheatsWindow: public DebugWindow
 public:
     bool mEnableMapCollisions;
     bool mEnableGravity;
-    bool mEnableFenceCollisions = true;
-    bool mEnableBikeFall = true;
+    bool mEnableFenceCollisions;
+    bool mEnableBikeFall;
     bool mEnableBlocksAnimation;
     bool mEnableDebugDraw;
-    bool mEnableDrawDecorations = true;
-    bool mEnableDrawObstacles = true;
-    bool mEnableDrawPedestrians = true;
-    bool mEnableDrawVehicles = true;
-    bool mEnableDrawCityMesh = true;
-    bool mEnableDrawTrafficLanes = true;
-    bool mEnableTrafficPedsGeneration = true;
-    bool mEnableTrafficCarsGeneration = false;
+    bool mEnableDrawDecorations;
+    bool mEnableDrawObstacles;
+    bool mEnableDrawPedestrians;
+    bool mEnableDrawVehicles;
+    bool mEnableDrawCityMesh;
+    bool mEnableDrawTrafficLanes;
+    bool mEnableTrafficPedsGeneration;
+    bool mEnableTrafficCarsGeneration;
 
 public:
     GameCheatsWindow();
