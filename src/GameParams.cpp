@@ -64,6 +64,7 @@ void GameParams::SetToDefaults()
     mCarMinImpactSpeed = Convert::PixelsPerTickToMetersPerSecond(1.0f);
     mCarRestSpeed = Convert::PixelsPerTickToMetersPerSecond(0.1f);
     mCarSkidMarksMaxCount = 0; // original game has 200
+    mCarBulletWreckDamage = 75;
     mTurretRotationSpeed = 120.0f;
     mCarHeightSlideUnderThreshold = Convert::PixelsToMeters(20);
     // broadcast events

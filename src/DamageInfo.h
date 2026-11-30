@@ -59,4 +59,5 @@ public:
     float mFallHeight = 0.0f; // has meaning only if fall
 
     int mVehicleDamage = 0; // bullet/flame damage to vehicle
+    int mVehicleDamageDurable = 0; // damage to durable vehicles
 };

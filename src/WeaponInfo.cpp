@@ -77,11 +77,20 @@ bool WeaponInfo::SetupFromConfg(cxx::json_document_node configNode)
     cxx::json_get_attribute(configNode, "shot_sfx", mShotSound);
     cxx::json_get_attribute(configNode, "shots_per_clip", mShotsPerClip);
     debug_assert(mShotsPerClip >= 1);
-    if (!cxx::json_get_attribute(configNode, "vehicle_damage", mVehicleDamage))
+    mVehicleDamage = IsFireDamage() ? 15 : 5; // default
+    if (cxx::json_node_object vehicleDamageNode = configNode["vehicle_damage"])
     {
-        mVehicleDamage = IsFireDamage() ? 15 : 5; // default
+        cxx::json_get_attribute(vehicleDamageNode, "normal", mVehicleDamage);
+        mVehicleDamageDurable = mVehicleDamage;
+        cxx::json_get_attribute(vehicleDamageNode, "durable", mVehicleDamageDurable);
+    }
+    else // one value for all vehicles
+    {
+        cxx::json_get_attribute(configNode, "vehicle_damage", mVehicleDamage);
+        mVehicleDamageDurable = mVehicleDamage;
     }
     debug_assert(mVehicleDamage >= 0);
+    debug_assert(mVehicleDamageDurable >= 0);
     return true;
 }
 
@@ -93,7 +102,7 @@ void WeaponInfo::Clear()
     mBaseHitRange = 1.0f;
     mBaseFireRate = 1.0f;
     mProjectileSize = 1.0f;
-    mProjectileSpeed = 1.0f; 
+    mProjectileSpeed = 1.0f;
     mProjectileHitObjectSound = -1;
     mProjectileObject = GameObjectType_BulletProjectile;
     mBaseMaxAmmo = 0;
@@ -101,6 +110,7 @@ void WeaponInfo::Clear()
     mShotSound = 0;
     mShotsPerClip = 1;
     mVehicleDamage = 0;
+    mVehicleDamageDurable = 0;
     mProjectileOffsets.clear();
 }
 

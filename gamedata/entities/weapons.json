@@ -27,7 +27,7 @@
         "base_hit_range": 4.5,
         "base_fire_rate": 2.3,
         "base_ammo_limit": 99,
-        "vehicle_damage": 5,
+        "vehicle_damage": { "normal": 5, "durable": 2 },
         "shot_sfx": 33, // sound index
         "hud_sprite": 30
     },
@@ -53,7 +53,7 @@
         "base_fire_rate": 16.0,
         "base_ammo_limit": 999,
         "shots_per_clip": 5,
-        "vehicle_damage": 2,
+        "vehicle_damage": { "normal": 5, "durable": 2 },
         "shot_sfx": 34, // sound index
         "hud_sprite": 31
     },

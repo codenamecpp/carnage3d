@@ -889,7 +889,16 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
     if ((damageInfo.mDamageCause == eDamageCause_Bullet) ||
         (damageInfo.mDamageCause == eDamageCause_Flame))
     {
-        mCurrentDamage += damageInfo.mVehicleDamage;
+        if ((damageInfo.mDamageCause == eDamageCause_Bullet) && (mCurrentDamage >= gGameParams.mCarBulletWreckDamage))
+        {
+            AddDamage(GetMaxDamage());
+            return true;
+        }
+
+        const eVehicleClass carClass = mCarInfo->mClassID;
+        const bool isDurable = (carClass == eVehicleClass_Bus) || (carClass == eVehicleClass_FrontOfJuggernaut) ||
+            (carClass == eVehicleClass_BackOfJuggernaut) || (mCarInfo->mModelID == eVehicle_Jugular);
+        AddDamage(isDurable ? damageInfo.mVehicleDamageDurable : damageInfo.mVehicleDamage);
         return true;
     }
 
