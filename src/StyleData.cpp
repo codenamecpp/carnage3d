@@ -36,6 +36,12 @@ inline bool ParseObjectFlags(cxx::json_document_node node, const std::string& at
                 continue;
             }
 
+            if (flag_string == "translucent")
+            {
+                flags = (flags | GameObjectFlags_Translucent);
+                continue;
+            }
+
             debug_assert(false);
         }
         return true;

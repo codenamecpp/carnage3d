@@ -63,7 +63,8 @@
     {
         "name": "smoke1",
         "class": "decoration",
-        "frameCount": 11
+        "frameCount": 11,
+        "flags": ["translucent"]
     },
     // #11
     {
@@ -301,14 +302,14 @@
         "name": "water_jet",
         "class": "decoration",
         "frameCount": 8,
-        "flags": ["carobject"]
+        "flags": ["carobject", "translucent"]
     },
     // #49
     {
         "name": "water_jet_end",
         "class": "decoration",
         "frameCount": 8,
-        "flags": ["carobject"]
+        "flags": ["carobject", "translucent"]
     },
     // #50
     {
@@ -322,7 +323,8 @@
         "name": "big_smoke",
         "class": "decoration",
         "frameCount": 12,
-        "drawOrder": "projectiles"
+        "drawOrder": "projectiles",
+        "flags": ["translucent"]
     },
     // #52
     {
@@ -426,7 +428,8 @@
     {
         "name": "smoke2",
         "class": "decoration",
-        "frameCount": 11
+        "frameCount": 11,
+        "flags": ["translucent"]
     },
     // #68
     {

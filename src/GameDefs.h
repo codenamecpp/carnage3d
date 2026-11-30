@@ -208,6 +208,7 @@ enum GameObjectFlags: unsigned int
     GameObjectFlags_Traffic = BIT(2), // temporary lifetime
     GameObjectFlags_Mission = BIT(3), // was spawned for mission
     GameObjectFlags_Startup = BIT(4), // was spawned on game start
+    GameObjectFlags_Translucent = BIT(5), // sprite is half see-through
 };
 
 decl_enum_as_flags(GameObjectFlags);

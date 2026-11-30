@@ -122,6 +122,7 @@ void SpriteBatch::GenerateSpritesBatches()
                 vertexData[vertexOffset + i].mDepthPosition.y = sprite.mSortHeight;
                 // common part
                 vertexData[vertexOffset + i].mClutIndex = sprite.mPaletteIndex;
+                vertexData[vertexOffset + i].mTranslucent = sprite.mTranslucent;
                 vertexData[vertexOffset + i].mTextureSize[0] = sprite.mTexture->mSize.x;
                 vertexData[vertexOffset + i].mTextureSize[1] = sprite.mTexture->mSize.y;
             }
@@ -136,6 +137,7 @@ void SpriteBatch::GenerateSpritesBatches()
                 vertexData[vertexOffset + i].mDepthPosition = vertexData[vertexOffset + i].mPosition;
                 // common part
                 vertexData[vertexOffset + i].mClutIndex = sprite.mPaletteIndex;
+                vertexData[vertexOffset + i].mTranslucent = sprite.mTranslucent;
                 vertexData[vertexOffset + i].mTextureSize[0] = sprite.mTexture->mSize.x;
                 vertexData[vertexOffset + i].mTextureSize[1] = sprite.mTexture->mSize.y;
             }
