@@ -547,42 +547,28 @@ void Vehicle::SetupDeltaAnimations()
     // doors
     if (mCarInfo->mDoorsCount >= 1)
     {
-        mDoorsAnims[0].mAnimDesc.mFrameRate = CAR_DELTA_ANIMS_SPEED;
         mDoorsAnims[0].mAnimDesc.SetFrames(
         {
             0,
             BIT(CAR_DOOR1_SPRITE_DELTA_0), BIT(CAR_DOOR1_SPRITE_DELTA_1),
             BIT(CAR_DOOR1_SPRITE_DELTA_2), BIT(CAR_DOOR1_SPRITE_DELTA_3)
         });
-        mDoorsAnims[0].SetFrameAction(0, eSpriteAnimAction_CarDoors);
-        mDoorsAnims[0].SetListener(this);
     }
 
     if (mCarInfo->mDoorsCount >= 2)
     {
-        mDoorsAnims[1].mAnimDesc.mFrameRate = CAR_DELTA_ANIMS_SPEED;
         mDoorsAnims[1].mAnimDesc.SetFrames(
         {
             0,
             BIT(CAR_DOOR2_SPRITE_DELTA_0), BIT(CAR_DOOR2_SPRITE_DELTA_1),
             BIT(CAR_DOOR2_SPRITE_DELTA_2), BIT(CAR_DOOR2_SPRITE_DELTA_3)
         });
-        mDoorsAnims[1].SetFrameAction(0, eSpriteAnimAction_CarDoors);
-        mDoorsAnims[1].SetListener(this);
     }
 }
 
 void Vehicle::UpdateDeltaAnimations()
 {
     float deltaTime = gTimeManager.mGameFrameDelta;
-    for (int idoor = 0; idoor < MAX_CAR_DOORS; ++idoor)
-    {
-        if (mDoorsAnims[idoor].IsActive())
-        {
-            mDoorsAnims[idoor].UpdateFrame(deltaTime);
-        }
-    }
-
     if (mEmergLightsAnim.IsActive())
     {
         mEmergLightsAnim.UpdateFrame(deltaTime);
@@ -616,61 +602,18 @@ void Vehicle::UpdateDeltaAnimations()
     }
 }
 
-void Vehicle::OpenDoor(int doorIndex)
+void Vehicle::SetDoorFrame(int doorIndex, int frameIndex)
 {
-    if (HasDoorAnimation(doorIndex))
+    debug_assert(doorIndex < MAX_CAR_DOORS);
+    if (!mDoorsAnims[doorIndex].IsNull())
     {
-        if (IsDoorOpening(doorIndex) || IsDoorOpened(doorIndex))
-            return;
-
-        mDoorsAnims[doorIndex].PlayAnimation(eSpriteAnimLoop_None);
+        mDoorsAnims[doorIndex].mFrameCursor = frameIndex;
     }
 }
 
-void Vehicle::CloseDoor(int doorIndex)
+void Vehicle::StartDoorSound(bool isOpening)
 {
-    if (HasDoorAnimation(doorIndex))
-    {
-        if (IsDoorClosing(doorIndex) || IsDoorClosed(doorIndex))
-            return;
-
-        mDoorsAnims[doorIndex].RewindToEnd();
-        mDoorsAnims[doorIndex].PlayAnimation(eSpriteAnimLoop_None, eSpriteAnimMode_Reverse);
-    }
-}
-
-bool Vehicle::HasDoorAnimation(int doorIndex) const
-{
-    debug_assert(doorIndex < MAX_CAR_DOORS);
-    return !mDoorsAnims[doorIndex].IsNull();
-}
-
-bool Vehicle::IsDoorOpened(int doorIndex) const
-{
-    debug_assert(doorIndex < MAX_CAR_DOORS);
-    return HasDoorAnimation(doorIndex) && !mDoorsAnims[doorIndex].IsActive() &&
-        mDoorsAnims[doorIndex].IsLastFrame();
-}
-
-bool Vehicle::IsDoorClosed(int doorIndex) const
-{
-    debug_assert(doorIndex < MAX_CAR_DOORS);
-    return HasDoorAnimation(doorIndex) && !mDoorsAnims[doorIndex].IsActive() &&
-        mDoorsAnims[doorIndex].IsFirstFrame();
-}
-
-bool Vehicle::IsDoorOpening(int doorIndex) const
-{
-    debug_assert(doorIndex < MAX_CAR_DOORS);
-    return HasDoorAnimation(doorIndex) && mDoorsAnims[doorIndex].IsActive() &&
-        mDoorsAnims[doorIndex].IsRunsForwards();
-}
-
-bool Vehicle::IsDoorClosing(int doorIndex) const
-{
-    debug_assert(doorIndex < MAX_CAR_DOORS);
-    return HasDoorAnimation(doorIndex) && mDoorsAnims[doorIndex].IsActive() &&
-        mDoorsAnims[doorIndex].IsRunsInReverse();
+    StartGameObjectSound(eCarSfxChannelIndex_Doors, eSfxSampleType_Level, isOpening ? SfxLevel_CarDoorOpen : SfxLevel_CarDoorClose, SfxFlags_RandomPitch);
 }
 
 bool Vehicle::HasEmergencyLightsAnimation() const
@@ -2223,26 +2166,6 @@ bool Vehicle::IsScaringPedestrianAt(const glm::vec3& position) const
             return true;
     }
     return false;
-}
-
-bool Vehicle::HasDoorsOpened() const
-{
-    for (int icurrDoor = 0; icurrDoor < MAX_CAR_DOORS; ++icurrDoor)
-    {
-        if (HasDoorAnimation(icurrDoor) && !IsDoorClosed(icurrDoor))
-            return true;
-    }
-    return false;
-}
-
-bool Vehicle::OnAnimFrameAction(SpriteAnimation* animation, int frameIndex, eSpriteAnimAction actionID)
-{
-    if (actionID == eSpriteAnimAction_CarDoors)
-    {
-        bool openDoors = animation->IsRunsForwards();
-        StartGameObjectSound(eCarSfxChannelIndex_Doors, eSfxSampleType_Level, openDoors ? SfxLevel_CarDoorOpen : SfxLevel_CarDoorClose, SfxFlags_RandomPitch);
-    }
-    return true;
 }
 
 bool Vehicle::IsCriticalDamageState() const
