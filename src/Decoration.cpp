@@ -14,6 +14,7 @@ Decoration::Decoration(GameObjectID id, GameObjectInfo* gameObjectDesc)
         mDrawSprite.mDrawOrder = gameObjectDesc->mDrawOrder;
         mObjectType = gameObjectDesc->mObjectType;
         mObjectFlags = gameObjectDesc->mFlags;
+        mDrawSprite.mTranslucent = (mObjectFlags & GameObjectFlags_Translucent) != 0;
     }
 }
 

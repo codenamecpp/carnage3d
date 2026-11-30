@@ -11,11 +11,13 @@ in vec3 in_pos1; // position for depth test only
 in vec2 in_texcoord0;
 in uint in_color0; // palette index
 in uvec2 in_textureSize; // sprite texture size in pixels
+in uint in_color1; // translucent flag
 
 // pass to fragment shader
 out vec2 Texcoord;
 out vec3 Position;
 flat out uint PaletteIndex;
+flat out float Alpha;
 out vec2 SpriteTextureSize;
 out vec2 SpriteTexelSize;
 
@@ -25,6 +27,7 @@ void main()
 	Texcoord = in_texcoord0;
     Position = in_pos0;
     PaletteIndex = in_color0;
+    Alpha = (in_color1 != 0u) ? 0.5 : 1.0;
 	SpriteTextureSize = vec2(in_textureSize);
 	SpriteTexelSize = 1.0f / SpriteTextureSize;
 
@@ -48,6 +51,7 @@ uniform sampler2D tex_3; // palettes table
 in vec2 Texcoord;
 in vec3 Position;
 flat in uint PaletteIndex;
+flat in float Alpha;
 in vec2 SpriteTextureSize;
 in vec2 SpriteTexelSize;
 
@@ -64,7 +68,7 @@ vec4 fetchSpriteTexel(vec2 tc)
 
     // fetch pixel color
     vec4 texelColor = texelFetch(tex_3, ivec2(int(pal_color), int(PaletteIndex)), 0);
-    texelColor.a = 1.0;
+    texelColor.a = Alpha;
 	return texelColor;
 }
 

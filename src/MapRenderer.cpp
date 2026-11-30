@@ -124,7 +124,8 @@ void MapRenderer::RenderFrame(GameCamera* renderview)
 
     RenderStates renderStates = RenderStates()
         .Disable(RenderStateFlags_FaceCulling)
-        .Disable(RenderStateFlags_DepthWrite);
+        .Disable(RenderStateFlags_DepthWrite)
+        .SetAlphaBlend(eBlendMode_Alpha);
     gGraphicsDevice.SetRenderStates(renderStates);
 
     mSpriteBatch.Flush();
