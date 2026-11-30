@@ -423,39 +423,11 @@ void AiCharacterController::StartDrivingCar()
     mTrafficDriver.Start(mCharacter->mCurrentCar);
 }
 
-void AiCharacterController::StopDriving()
-{
-    if (!mCharacter->IsCarDriver())
-        return;
-
-    mCharacter->mCurrentCar->SetOutOfControl(true);
-
-    mCtlState.Clear();
-
-    float currentSpeed = mCharacter->mCurrentCar->GetCurrentSpeed();
-    if (currentSpeed > gGameParams.mCarSpeedPassengerCanEnter)
-    {
-        mCtlState.mAcceleration = -1.0f;
-    }
-    else
-    {
-        mCharacter->LeaveCar();
-    }
-}
-
 void AiCharacterController::UpdateDrivingCar()
 {
     if (!mCharacter->IsCarDriver())
     {
         StartPanic();
-        return;
-    }
-
-    // leave heavily damaged car
-    int currentDamage = mCharacter->mCurrentCar->GetCurrentDamage();
-    if (currentDamage >= 80)
-    {
-        StopDriving();
         return;
     }
 

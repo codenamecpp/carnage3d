@@ -70,9 +70,6 @@ private:
     bool ChooseWalkWaypoint(bool isPanic);
     bool ContinueWalkToWaypoint(float distance);
 
-    // drive
-    void StopDriving();
-
     // utility
     bool ScanForThreats();
     bool ScanForGunshots();

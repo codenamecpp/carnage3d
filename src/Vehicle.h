@@ -154,7 +154,6 @@ public:
 
     // Car is out of control after hit with car or wall, it moves only with physics forces and ai driver does not move it
     bool IsOutOfControl() const;
-    void SetOutOfControl(bool isOutOfControl);
 
     // Ai driver moves car, car does not steer or get tyre forces
     bool IsDrivenByAi() const;
