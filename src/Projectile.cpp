@@ -7,6 +7,23 @@
 #include "DebugRenderer.h"
 #include "GameObjectsManager.h"
 #include "AudioManager.h"
+#include "CarnageGame.h"
+#include "GameObjectHelpers.h"
+
+static const int WallFireStartFrames = 7; // wall fire starts at random one of first frames
+
+// fire in map block at any height
+static bool IsFireInBlock(const glm::ivec2& mapBlock)
+{
+    for (GameObject* gameObject: gGameObjectsManager.mAllObjects)
+    {
+        Decoration* decoration = ToDecoration(gameObject);
+        if (decoration && !decoration->IsMarkedForDeletion() && (decoration->GetObjectType() == GameObjectType_Fire1) &&
+            (glm::ivec2(Convert::MetersToMapUnits(decoration->mTransform.GetPosition2())) == mapBlock))
+            return true;
+    }
+    return false;
+}
 
 Projectile::Projectile(WeaponInfo* weaponInfo, Pedestrian* shooter) 
     : GameObject(eGameObjectClass_Projectile, GAMEOBJECT_ID_NULL)
@@ -128,6 +145,55 @@ void Projectile::SimulationStep()
     }
 }
 
+bool Projectile::ExplodeAtBlockFaces()
+{
+    struct BlockSide
+    {
+        eBlockFace mFace;
+        glm::ivec2 mOutward;
+        int mFireOffset;
+    };
+    static const BlockSide blockSides[] =
+    {
+        { eBlockFace_W, { -1, 0 }, 4 },
+        { eBlockFace_E, { 1, 0 }, 4 },
+        { eBlockFace_N, { 0, -1 }, 10 },
+        { eBlockFace_S, { 0, 1 }, 10 },
+    };
+
+    const glm::vec2 insidePoint = mHitPoint.mPosition + mTransform.GetDirectionVector() * Convert::PixelsToMeters(1);
+    const glm::ivec2 mapBlock = Convert::MetersToMapUnits(insidePoint);
+    const int layer = (int) Convert::MetersToMapUnits(mHitPoint.mPositionY);
+    const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, layer);
+    const float height = Convert::MapUnitsToMeters(layer + 1) + Convert::PixelsToMeters(1);
+    GameObjectInfo& fireInfo = gGameMap.mStyleData.mObjects[GameObjectType_Fire1];
+    const cxx::angle_t fireAngle = -Convert::Fix16ToAngle(0); // sprite is not rotated
+
+    // explosion and fire at each wall of hit block
+    bool hasWall = false;
+    for (const BlockSide& side: blockSides)
+    {
+        if (blockInfo->mFaces[side.mFace] == 0)
+            continue;
+
+        hasWall = true;
+        const glm::vec2 wallCenter = Convert::MapUnitsToMeters(glm::vec2(mapBlock) + 0.5f + glm::vec2(side.mOutward) * 0.5f);
+        gGameObjectsManager.CreateExplosion(nullptr, mShooter, eExplosionType_Rocket, glm::vec3(wallCenter.x, height, wallCenter.y));
+
+        // one fire in map block outside wall
+        const glm::vec2 firePosition = wallCenter + glm::vec2(side.mOutward) * Convert::PixelsToMeters(side.mFireOffset);
+        if ((INVERT_MAP_LAYER(layer) < 2) || IsFireInBlock(Convert::MetersToMapUnits(firePosition)))
+            continue;
+
+        Decoration* fire = gGameObjectsManager.CreateDecoration(glm::vec3(firePosition.x, height, firePosition.y), fireAngle, &fireInfo);
+        if (fire)
+        {
+            fire->SetAnimationFrame(gCarnageGame.mGameRand.generate_int(WallFireStartFrames - 1));
+        }
+    }
+    return hasWall;
+}
+
 bool Projectile::ShouldCollide(GameObject* otherObject) const
 {
     // disable collision resolving
@@ -173,7 +239,7 @@ void Projectile::UpdateFrame()
 
     glm::vec3 hitPosition(mHitPoint.mPosition.x, mHitPoint.mPositionY, mHitPoint.mPosition.y);
 
-    if (mWeaponInfo->IsExplosionDamage())
+    if (mWeaponInfo->IsExplosionDamage() && (mHitObject || !ExplodeAtBlockFaces()))
     {
         if (!mHitObject)
         {

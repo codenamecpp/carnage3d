@@ -27,6 +27,9 @@ public:
 private:
     void ClearCurrentHit();
 
+    // explode at walls of hit map block, false when block has no walls
+    bool ExplodeAtBlockFaces();
+
 private:
     SpriteAnimation mAnimationState;
     glm::vec3 mStartPosition;

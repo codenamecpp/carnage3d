@@ -18,6 +18,9 @@ public:
     void SetScale(float scale);
     void SetLifeDuration(int numAnimationCycles);
 
+    // Show animation frame, animation continues from it
+    void SetAnimationFrame(int frameIndex);
+
     // Set decoration move in direction
     // @param moveVelocity: Move velocity, meters per second
     void SetMoveVelocity(const glm::vec3& moveVelocity);
