@@ -198,6 +198,12 @@ void GameObject::RefreshDrawSprite()
         {
             mDrawSprite.mSortHeight = std::max(mDrawSprite.mHeight, pedestrian->mSlideOverCarSortHeight);
         }
+
+        // lift explosion to cover car/wall
+        if (IsExplosionClass())
+        {
+            mDrawSprite.mSortHeight = mDrawSprite.mHeight + METERS_PER_MAP_UNIT;
+        }
     }
 
     mDrawSprite.GetApproximateBounds(mDrawBounds);
@@ -206,7 +212,7 @@ void GameObject::RefreshDrawSprite()
 void GameObject::OnParentTransformChanged()
 {
     debug_assert(mParentObject);
-    
+
     if (mParentObject)
     {
         mTransform.mPosition = mParentObject->mTransform.GetPoint(mTransformLocal.mPosition, eTransformSpace_World);
@@ -333,8 +339,8 @@ void GameObject::InterpolateTransform(float factor)
     }
     else
     {
-        if (mAttachedObjects.empty() && 
-            (mPreviousTransform == mTransform) && 
+        if (mAttachedObjects.empty() &&
+            (mPreviousTransform == mTransform) &&
             (mTransformSmooth == mTransform))
         {
             return; // nothing to update
@@ -373,7 +379,7 @@ void GameObject::SetTransform(const glm::vec3& newPosition, cxx::angle_t newOrie
 
         if (computeWorldTransform)
         {
-            mTransform.mOrientation = mParentObject->mTransform.mOrientation + newOrientation; 
+            mTransform.mOrientation = mParentObject->mTransform.mOrientation + newOrientation;
             mTransform.mPosition = mParentObject->mTransform.GetPoint(newPosition, eTransformSpace_World);
         }
     }
@@ -445,7 +451,7 @@ void GameObject::SetPosition2(const glm::vec2& newPosition2, eTransformSpace tra
         currTransform = &mTransformLocal;
     }
 
-    if ((currTransform->mPosition.x == newPosition2.x) && 
+    if ((currTransform->mPosition.x == newPosition2.x) &&
         (currTransform->mPosition.z == newPosition2.y))
     {
         return;
@@ -471,7 +477,7 @@ void GameObject::SetOrientation(cxx::angle_t newOrientation, eTransformSpace tra
 
 void GameObject::SetOrientation(const glm::vec2& directionVector)
 {
-    Transform newTransform;    
+    Transform newTransform;
     newTransform.SetOrientation(directionVector);
     SetTransform(mTransform.mPosition, newTransform.mOrientation, eTransformSpace_World);
 }
@@ -526,7 +532,7 @@ void GameObject::SetParentObject(GameObject* gameObject)
     {
         mParentObject->mAttachedObjects.push_back(this);
     }
-    
+
     mTransformLocal.SetIdentity();
 
     if (mParentObject == nullptr)
@@ -595,14 +601,14 @@ bool GameObject::IsSameHierarchy(GameObject* gameObject)
     }
 
     // check own parents
-    for (GameObject* parentObject = mParentObject; (parentObject != nullptr); 
+    for (GameObject* parentObject = mParentObject; (parentObject != nullptr);
         parentObject = parentObject->mParentObject)
     {
         if (parentObject == gameObject)
             return true;
     }
     // check other parents
-    for (GameObject* parentObject = gameObject->mParentObject; (parentObject != nullptr); 
+    for (GameObject* parentObject = gameObject->mParentObject; (parentObject != nullptr);
         parentObject = parentObject->mParentObject)
     {
         if (parentObject == this)

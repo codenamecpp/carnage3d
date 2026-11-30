@@ -57,6 +57,12 @@ void Decoration::SetLifeDuration(int numCycles)
     mAnimationState.SetMaxRepeatCycles(numCycles);
 }
 
+void Decoration::SetAnimationFrame(int frameIndex)
+{
+    mAnimationState.mFrameCursor = frameIndex;
+    SetSprite(mAnimationState.GetSpriteIndex(), 0);
+}
+
 void Decoration::SetDrawOrder(eSpriteDrawOrder drawOrder)
 {
     mDrawSprite.mDrawOrder = drawOrder;

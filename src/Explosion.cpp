@@ -9,6 +9,12 @@
 #include "BroadcastEventsManager.h"
 #include "GameObjectsManager.h"
 #include "AudioManager.h"
+#include "CarnageGame.h"
+
+static const int DrawHeightPixels = 16; // explosion is drawn above hit point
+static const int DrawHeightRandomPixels = 15; // max random extra height
+static const int TicksPerFrame = 2;
+static const int BigSmokeFrame = 9; // big smoke appears with this frame
 
 Explosion::Explosion(GameObject* explodingObject, Pedestrian* causer, eExplosionType explosionType) 
     : GameObject(eGameObjectClass_Explosion, GAMEOBJECT_ID_NULL)
@@ -26,7 +32,7 @@ void Explosion::UpdateFrame()
         gSpriteManager.GetExplosionTexture(mAnimationState.GetSpriteIndex(), mDrawSprite);
         RefreshDrawSprite();
 
-        if (mAnimationState.mFrameCursor == 6) // todo: magic numbers
+        if (mAnimationState.mFrameCursor == BigSmokeFrame)
         {
             glm::vec3 currentPosition = mTransform.mPosition;
             // create smoke effect
@@ -66,11 +72,15 @@ void Explosion::HandleSpawn()
 
     mDrawSprite.mDrawOrder = eSpriteDrawOrder_Explosion;
 
+    glm::vec3 position = mTransform.mPosition;
+    position.y += Convert::PixelsToMeters(DrawHeightPixels + gCarnageGame.mGameRand.generate_int(DrawHeightRandomPixels));
+    position.y = std::min(position.y, Convert::MapUnitsToMeters(MAP_LAYERS_COUNT));
+    SetTransform(position, mTransform.mOrientation);
+
+    // last frame is not shown
     mAnimationState.Clear();
-    // todo: what should be done here ?
-    int numFrames = gSpriteManager.GetExplosionFramesCount();
-    mAnimationState.mAnimDesc.SetFrames(0, numFrames);
-    mAnimationState.PlayAnimation(eSpriteAnimLoop_FromStart);
+    mAnimationState.mAnimDesc.SetFrames(0, gSpriteManager.GetExplosionFramesCount() - 1);
+    mAnimationState.PlayAnimation(eSpriteAnimLoop_FromStart, eSpriteAnimMode_Normal, GTA_TICKS_PER_SECOND / TicksPerFrame);
     mAnimationState.SetMaxRepeatCycles(1);
 
     gSpriteManager.GetExplosionTexture(0, mDrawSprite);
