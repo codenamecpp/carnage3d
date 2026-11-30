@@ -13,7 +13,7 @@
         // projectile data
         "projectile_type": "bullet",
         "projectile_size": 0.025,
-        "projectile_speed": 8.0,
+        "projectile_speed": 5.47,
         "projectile_object": 74,
         "projectile_hit_effect": 13, // spark
         "projectile_hit_object_sfx": 43, // sound index
@@ -24,7 +24,7 @@
             { "anim": "shoot_pistol_while_running", "px": [11, 5] }
         ],
         // base params
-        "base_hit_range": 4.5,
+        "base_hit_range": 4.69,
         "base_fire_rate": 2.3,
         "base_ammo_limit": 99,
         "vehicle_damage": { "normal": 5, "durable": 2 },
@@ -38,7 +38,7 @@
         // projectile data
         "projectile_type": "bullet",
         "projectile_size": 0.025,
-        "projectile_speed": 8.0,
+        "projectile_speed": 5.47,
         "projectile_object": 74,
         "projectile_hit_effect": 13, // spark
         "projectile_hit_object_sfx": 43, // sound index
@@ -49,7 +49,7 @@
             { "anim": "shoot_machinegun_while_running", "px": [11, 7] }
         ],
         // base params
-        "base_hit_range": 4.5,
+        "base_hit_range": 4.69,
         "base_fire_rate": 16.0,
         "base_ammo_limit": 999,
         "shots_per_clip": 5,
