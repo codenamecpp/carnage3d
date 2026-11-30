@@ -165,7 +165,7 @@ bool Projectile::ExplodeAtBlockFaces()
     const glm::ivec2 mapBlock = Convert::MetersToMapUnits(insidePoint);
     const int layer = (int) Convert::MetersToMapUnits(mHitPoint.mPositionY);
     const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, layer);
-    const float height = Convert::MapUnitsToMeters(layer + 1) + Convert::PixelsToMeters(1);
+    const float height = Convert::MapUnitsToMeters(layer + 1.0f) + Convert::PixelsToMeters(1);
     GameObjectInfo& fireInfo = gGameMap.mStyleData.mObjects[GameObjectType_Fire1];
     const cxx::angle_t fireAngle = -Convert::Fix16ToAngle(0); // sprite is not rotated
 
