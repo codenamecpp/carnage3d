@@ -27,12 +27,13 @@ Explosion::Explosion(GameObject* explodingObject, Pedestrian* causer, eExplosion
 void Explosion::UpdateFrame()
 {
     float deltaTime = gTimeManager.mGameFrameDelta;
+    const int prevFrame = mAnimationState.mFrameCursor;
     if (mAnimationState.UpdateFrame(deltaTime))
     {
         gSpriteManager.GetExplosionTexture(mAnimationState.GetSpriteIndex(), mDrawSprite);
         RefreshDrawSprite();
 
-        if (mAnimationState.mFrameCursor == BigSmokeFrame)
+        if ((mAnimationState.mFrameCursor != prevFrame) && (mAnimationState.mFrameCursor == BigSmokeFrame))
         {
             glm::vec3 currentPosition = mTransform.mPosition;
             // create smoke effect

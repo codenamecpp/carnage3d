@@ -15,6 +15,7 @@ void Sprite2D::Clear()
     mSortHeight = 0.0f;
     mScale = MAP_SPRITE_SCALE;
     mPaletteIndex = 0;
+    mTranslucent = false;
 
     mRotateAngle.set_zero();
 }

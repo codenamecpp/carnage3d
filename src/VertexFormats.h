@@ -86,6 +86,7 @@ public:
     glm::vec2 mTexcoord; // 8 bytes
     unsigned short mTextureSize[2]; // sprite texture size in pixels
     unsigned short mClutIndex; // 2 bytes
+    unsigned short mTranslucent; // 2 bytes
 };
 
 const unsigned int Sizeof_SpriteVertex3D = sizeof(SpriteVertex3D);
@@ -114,5 +115,6 @@ public:
         this->SetAttribute(eVertexAttribute_Texcoord0, eVertexAttributeFormat_2F, offsetof(TVertexType, mTexcoord));
         this->SetAttribute(eVertexAttribute_Color0, eVertexAttributeFormat_1US, offsetof(TVertexType, mClutIndex));
         this->SetAttribute(eVertexAttribute_TextureSize, eVertexAttributeFormat_2US, offsetof(TVertexType, mTextureSize));
+        this->SetAttribute(eVertexAttribute_Color1, eVertexAttributeFormat_1US, offsetof(TVertexType, mTranslucent));
     }
 };

@@ -48,7 +48,7 @@ public:
 
 public:
     GpuTexture2D* mTexture = nullptr;
-    TextureRegion mTextureRegion; 
+    TextureRegion mTextureRegion;
 
     glm::vec2 mPosition;
     cxx::angle_t mRotateAngle;
@@ -58,6 +58,7 @@ public:
     float mScale = MAP_SPRITE_SCALE;
 
     unsigned short mPaletteIndex = 0;
+    bool mTranslucent = false; // half see-through
 
     eSpriteOriginMode mOriginMode = eSpriteOrigin_Center;
     eSpriteDrawOrder mDrawOrder = eSpriteDrawOrder_Background;
