@@ -22,22 +22,22 @@ public:
     bool IsMelee() const { return mFireTypeID == eWeaponFireType_Melee; }
     bool IsRange() const { return mFireTypeID == eWeaponFireType_Projectile; }
 
-    // causes death 
+    // causes death
     bool IsLethal() const { return mWeaponID != eWeapon_Fists; }
 
-    bool IsBulletDamage() const 
-    { 
-        return (mFireTypeID == eWeaponFireType_Projectile) && (mProjectileTypeID == eProjectileType_Bullet); 
+    bool IsBulletDamage() const
+    {
+        return (mFireTypeID == eWeaponFireType_Projectile) && (mProjectileTypeID == eProjectileType_Bullet);
     }
     // burn rather kill instantly
-    bool IsFireDamage() const 
-    { 
-        return (mFireTypeID == eWeaponFireType_Projectile) && (mProjectileTypeID == eProjectileType_Flame); 
+    bool IsFireDamage() const
+    {
+        return (mFireTypeID == eWeaponFireType_Projectile) && (mProjectileTypeID == eProjectileType_Flame);
     }
     // explodes when hit
-    bool IsExplosionDamage() const 
-    { 
-        return (mFireTypeID == eWeaponFireType_Projectile) && (mProjectileTypeID == eProjectileType_Missile); 
+    bool IsExplosionDamage() const
+    {
+        return (mFireTypeID == eWeaponFireType_Projectile) && (mProjectileTypeID == eProjectileType_Missile);
     }
 
 public:
@@ -59,6 +59,7 @@ public:
     float mProjectileSpeed = 1.0f; // how fast projectile moves, meters
     int mShotsPerClip = 1; // how much shots can be done for single ammo point
     int mVehicleDamage = 0; // damage to vehicle for each bullet or flame hit
+    int mVehicleDamageDurable = 0; // damage to durable vehicles
     int mProjectileHitEffect = GameObjectType_Null;
     int mProjectileHitObjectSound = -1; // level sfx
     int mProjectileObject = GameObjectType_BulletProjectile;

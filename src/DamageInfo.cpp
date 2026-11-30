@@ -28,6 +28,7 @@ void DamageInfo::SetDamage(const WeaponInfo& weaponInfo, GameObject* object)
     {
         SetBulletDamage(object);
         mVehicleDamage = weaponInfo.mVehicleDamage;
+        mVehicleDamageDurable = weaponInfo.mVehicleDamageDurable;
         return;
     }
 
@@ -35,6 +36,7 @@ void DamageInfo::SetDamage(const WeaponInfo& weaponInfo, GameObject* object)
     {
         SetFireDamage(object);
         mVehicleDamage = weaponInfo.mVehicleDamage;
+        mVehicleDamageDurable = weaponInfo.mVehicleDamageDurable;
         return;
     }
 
@@ -126,6 +128,7 @@ void DamageInfo::Clear()
     mImpactSpeed = 0.0f;
     mFallHeight = 0.0f;
     mVehicleDamage = 0;
+    mVehicleDamageDurable = 0;
 }
 
 Pedestrian* DamageInfo::GetDamageCauser() const
