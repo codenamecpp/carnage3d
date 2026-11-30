@@ -484,7 +484,7 @@ void Vehicle::SetupDeltaAnimations()
             BIT(CAR_DOOR2_SPRITE_DELTA_0), BIT(CAR_DOOR2_SPRITE_DELTA_1),
             BIT(CAR_DOOR2_SPRITE_DELTA_2), BIT(CAR_DOOR2_SPRITE_DELTA_3)
         });
-        mDoorsAnims[0].SetFrameAction(0, eSpriteAnimAction_CarDoors);
+        mDoorsAnims[1].SetFrameAction(0, eSpriteAnimAction_CarDoors);
         mDoorsAnims[1].SetListener(this);
     }
 }
