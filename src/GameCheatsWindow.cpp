@@ -108,11 +108,9 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
     ImGui::HorzSpacing();
     ImGui::TextColored(ImVec4(1.0f, 1.0f, 0.0f, 1.0f), "Frame Time: %.3f ms (%.1f FPS)", 1000.0f / io.Framerate, io.Framerate);
     
-    // pedestrian stats
-    if (playerCharacter)
+    // player stats
+    if (playerCharacter && ImGui::CollapsingHeader("Player", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        ImGui::HorzSpacing();
-
         cxx::angle_t pedHeading = playerCharacter->mTransform.mOrientation;
         ImGui::Text("heading: %.1f degs", pedHeading.to_degrees_normalize_360());
 
@@ -189,45 +187,13 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
             }
             ImGui::EndPopup();
         }
-    }
 
-    { // choose camera modes
-        const char* modeStrings[] = { "Follow", "Free Look" };
-        static const ePlayerCameraMode CameraModesList[] =
+        int cameraMode = (gCarnageGame.mHumanPlayers[0]->GetCurrentCameraMode() == ePlayerCameraMode_FreeLook) ? 1 : 0;
+        if (ImGui::Combo("Camera mode", &cameraMode, "Follow\0Free Look\0"))
         {
-            ePlayerCameraMode_Follow,
-            ePlayerCameraMode_FreeLook,
-        }; 
-        int currentCameraMode = 0;
-        for (int i = 0; i < IM_ARRAYSIZE(CameraModesList); ++i)
-        {
-            if (gCarnageGame.mHumanPlayers[0]->GetCurrentCameraMode() == CameraModesList[i])
-            {
-                currentCameraMode = i;
-                break;
-            }
-        }
-        const char* item_current = modeStrings[currentCameraMode];
-        if (ImGui::BeginCombo("Camera mode", item_current))
-        {
-            for (int n = 0; n < IM_ARRAYSIZE(modeStrings); n++)
-            {
-                bool is_selected = (currentCameraMode == n);
-                if (ImGui::Selectable(modeStrings[n], is_selected))
-                {
-                    currentCameraMode = n;
-                    gCarnageGame.mHumanPlayers[0]->SetCurrentCameraMode(CameraModesList[n]);
-                }
-                if (is_selected)
-                {
-                    ImGui::SetItemDefaultFocus();
-                }
-            }
-            ImGui::EndCombo();
+            gCarnageGame.mHumanPlayers[0]->SetCurrentCameraMode((cameraMode == 1) ? ePlayerCameraMode_FreeLook : ePlayerCameraMode_Follow);
         }
     }
-
-    ImGui::HorzSpacing();
 
     if (ImGui::CollapsingHeader("Physics"))
     {
@@ -251,20 +217,18 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
         ImGui::SameLine(); ImGui::Checkbox("Traffic lanes", &mEnableDrawTrafficLanes);
     }
 
-    if (ImGui::CollapsingHeader("Traffic"))
+    if (ImGui::CollapsingHeader("Peds"))
     {
-        ImGui::HorzSpacing();
-        ImGui::TextColored(ImVec4(1.0f,1.0f,0.0f,1.0f), "Pedestrians");
-        ImGui::HorzSpacing();
         ImGui::Text("Current count: %d", gTrafficManager.CountTrafficPedestrians());
         ImGui::SliderInt("Max count##ped", &gGameParams.mTrafficGenMaxPeds, 0, 100);
         ImGui::SliderInt("Generation distance max##ped", &gGameParams.mTrafficGenPedsMaxDistance, 1, 10);
         ImGui::SliderInt("Generation chance##ped", &gGameParams.mTrafficGenPedsChance, 0, 100);
         ImGui::SliderFloat("Generation cooldown##ped", &gGameParams.mTrafficGenPedsCooldownTime, 0.5f, 5.0f, "%.1f");
         ImGui::Checkbox("Generation enabled##ped", &mEnableTrafficPedsGeneration);
-        ImGui::HorzSpacing();
-        ImGui::TextColored(ImVec4(1.0f,1.0f,0.0f,1.0f), "Cars");
-        ImGui::HorzSpacing();
+    }
+
+    if (ImGui::CollapsingHeader("Cars"))
+    {
         ImGui::Text("Current count: %d", gTrafficManager.CountTrafficCars());
         ImGui::SliderInt("Max count##car", &gGameParams.mTrafficGenMaxCars, 0, 100);
         ImGui::SliderInt("Generation distance max##car", &gGameParams.mTrafficGenCarsMaxDistance, 1, 10);
