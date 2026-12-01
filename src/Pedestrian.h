@@ -160,6 +160,7 @@ private:
 
     void SetRemap(int remapIndex);
     void SetAnimation(ePedestrianAnimID animation, eSpriteAnimLoop loopMode);
+    void SetAnimationSprite(); // sprite of current animation frame from ped sprite set
     void SetDead(ePedestrianDeathReason deathReason);
     void SetCarEntered(Vehicle* targetCar, eCarSeat targetSeat);
     void SetCarExited();
@@ -189,6 +190,7 @@ private:
     bool mContactingOtherPeds = false;
 
     int mRemapIndex;
+    int mSpriteSet = 0;
 
     // active effects
     Decoration* mFireEffect = nullptr;

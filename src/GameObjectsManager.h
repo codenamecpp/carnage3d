@@ -30,7 +30,7 @@ public:
     // @param heading: Initial rotation
     // @param pedestrianType: Pedestrian type
     // @param remap: Remap
-    Pedestrian* CreatePedestrian(const glm::vec3& position, cxx::angle_t heading, ePedestrianType pedestrianType, int remap = NO_REMAP);
+    Pedestrian* CreatePedestrian(const glm::vec3& position, cxx::angle_t heading, ePedestrianType pedestrianType);
 
     // Add new car instance to map at specific location
     // @param position: Initial world position
@@ -77,6 +77,7 @@ private:
 private:
     GameObjectID mIDsCounter = 0;
     int mNextCarRemap = NO_REMAP;
+    int mNextCivilianRemap = 0; // index in civilian remaps
 
     // objects pools
     cxx::object_pool<Pedestrian> mPedestriansPool;

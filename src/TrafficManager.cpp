@@ -704,7 +704,9 @@ Pedestrian* TrafficManager::GenerateRandomTrafficCarDriver(Vehicle* car)
 
     debug_assert(car);
 
-    Pedestrian* pedestrian = gGameObjectsManager.CreatePedestrian(car->mTransform.mPosition, car->mTransform.mOrientation, ePedestrianType_Civilian);
+    // only police drive police cars
+    const ePedestrianType driverType = (car->mCarInfo->mModelID == eVehicle_Police) ? ePedestrianType_Police : ePedestrianType_Civilian;
+    Pedestrian* pedestrian = gGameObjectsManager.CreatePedestrian(car->mTransform.mPosition, car->mTransform.mOrientation, driverType);
     debug_assert(pedestrian);
 
     if (pedestrian)

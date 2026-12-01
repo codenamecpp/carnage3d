@@ -958,7 +958,7 @@ void PedestrianStatesManager::StateDrowning_ProcessFrame()
         animState.mFrameCursor = 0;
         StepDrowningAnimation();
     }
-    mPedestrian->SetSprite(animState.GetSpriteIndex());
+    mPedestrian->SetAnimationSprite();
 }
 
 void PedestrianStatesManager::StepDrowningAnimation()

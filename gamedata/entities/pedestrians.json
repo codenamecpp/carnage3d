@@ -21,7 +21,6 @@
     },
     {
         "ped_type": "civilian",
-        "remap_type": "random_civilian",
         "fears": ["gunShots", "explosions", "deadPeds", "carsOnPavement"]
     },
     {
@@ -36,7 +35,7 @@
     },
     {
         "ped_type": "medical",
-        "remap_index": 1,
+        "remap_index": 24,
         "fears": ["gunShots", "explosions", "deadPeds", "carsOnPavement"]
     },
     {

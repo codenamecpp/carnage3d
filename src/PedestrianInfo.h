@@ -30,12 +30,6 @@ enum PedestrianFearFlags
 
 decl_enum_as_flags(PedestrianFearFlags);
 
-enum ePedestrianRemapType
-{
-    ePedestrianRemapType_Index,
-    ePedestrianRemapType_RandomCivilian,
-};
-
 // Contains properties for specific pedestrian type
 struct PedestrianInfo
 {
@@ -76,6 +70,5 @@ public:
 public:
     ePedestrianType mTypeID = ePedestrianType_Civilian;
     PedestrianFearFlags mFearFlags = PedestrianFearFlags_None;
-    ePedestrianRemapType mRemapType = ePedestrianRemapType_Index;
-    int mRemapIndex = NO_REMAP; // valid if ePedestrianRemapType_Index
+    int mRemapIndex = NO_REMAP;
 };
