@@ -19,6 +19,7 @@ public:
     bool mEnableDrawTrafficLanes;
     bool mEnableTrafficPedsGeneration;
     bool mEnableTrafficCarsGeneration;
+    bool mEnableResprayCarColors;
 
 public:
     GameCheatsWindow();

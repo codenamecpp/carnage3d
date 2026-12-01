@@ -215,10 +215,9 @@ void Vehicle::HandleSpawn()
     mSpriteIndex = mCarInfo->mSpriteIndex;
 
     SetupDeltaAnimations();
-    SetRemap(NO_REMAP);
 
     mDrawSprite.mDrawOrder = eSpriteDrawOrder_Car;
-    SetSprite(mSpriteIndex, GetSpriteDeltas());
+    SetRemap(NO_REMAP);
 
     CreateTurret(cxx::angle_t());
 }
@@ -758,7 +757,6 @@ void Vehicle::Explode()
 
     mSpriteIndex = gGameMap.mStyleData.GetWreckedVehicleSpriteIndex(*mCarInfo);
     SetRemap(NO_REMAP);
-    SetSprite(mSpriteIndex, GetSpriteDeltas());
     if (mTurret)
     {
         DestroyTurret();
@@ -2292,5 +2290,6 @@ glm::vec2 Vehicle::GetTireLocalLateral(eCarTire tireID) const
 void Vehicle::SetRemap(int remapIndex)
 {
     mRemapIndex = remapIndex;
-    mRemapClut = (mRemapIndex == NO_REMAP) ? 0 : (mCarInfo->mRemapsBaseIndex + mRemapIndex);
+    mRemapClut = (mRemapIndex == NO_REMAP) ? NO_REMAP : (mCarInfo->mRemapsBaseIndex + mRemapIndex);
+    SetSprite(mSpriteIndex, GetSpriteDeltas());
 }

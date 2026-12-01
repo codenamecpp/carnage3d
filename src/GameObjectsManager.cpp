@@ -6,6 +6,9 @@
 #include "GameMapManager.h"
 #include "Projectile.h"
 #include "RenderingManager.h"
+#include "GameCheatsWindow.h"
+
+static const int ResprayRemapsCount = 6; // some colors are used only by spray shops
 
 GameObjectsManager gGameObjectsManager;
 
@@ -26,6 +29,7 @@ GameObjectsManager::~GameObjectsManager()
 void GameObjectsManager::EnterWorld()
 {
     mIDsCounter = 0;
+    mNextCarRemap = NO_REMAP;
 
     if (!CreateStartupObjects())
     {
@@ -100,6 +104,14 @@ Vehicle* GameObjectsManager::CreateVehicle(const glm::vec3& position, cxx::angle
     instance->mCarInfo = carStyle;
     instance->SetTransform(position, heading);
     instance->HandleSpawn();
+
+    // cycle colors
+    if ((mNextCarRemap != NO_REMAP) && (mNextCarRemap <= ResprayRemapsCount) && !gGameCheatsWindow.mEnableResprayCarColors)
+    {
+        mNextCarRemap = ResprayRemapsCount + 1;
+    }
+    instance->SetRemap(mNextCarRemap);
+    mNextCarRemap = (mNextCarRemap < MAX_CAR_REMAPS) ? (mNextCarRemap + 1) : NO_REMAP;
     return instance;
 }
 
@@ -455,6 +467,7 @@ bool GameObjectsManager::CreateStartupObjects()
             if (Vehicle* startupCar = CreateVehicle(start_position, start_rotation, carModel))
             {
                 startupCar->mObjectFlags = (startupCar->mObjectFlags | GameObjectFlags_Startup);
+                startupCar->SetRemap(NO_REMAP); // map cars keep base colors
                 continue;
             }
             debug_assert(false);

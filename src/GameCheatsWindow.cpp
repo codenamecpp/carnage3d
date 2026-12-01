@@ -30,6 +30,7 @@ GameCheatsWindow::GameCheatsWindow()
     , mEnableDrawTrafficLanes(true)
     , mEnableTrafficPedsGeneration(true)
     , mEnableTrafficCarsGeneration(true)
+    , mEnableResprayCarColors(false)
 {
 }
 
@@ -138,11 +139,19 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
         ImGui::Text("state: %s", cxx::enum_to_string(playerCharacter->GetCurrentStateID()));
         ImGui::HorzSpacing();
 
-        ImGui::SliderInt("ped remap", &playerCharacter->mRemapIndex, -1, MAX_PED_REMAPS - 1);
+        int pedRemap = playerCharacter->mRemapIndex;
+        if (ImGui::SliderInt("ped remap", &pedRemap, NO_REMAP, MAX_PED_REMAPS))
+        {
+            playerCharacter->SetRemap(pedRemap);
+        }
 
         if (playerCharacter->IsCarPassenger())
         {
-            ImGui::SliderInt("car remap", &playerCharacter->mCurrentCar->mRemapIndex, -1, MAX_CAR_REMAPS - 1);
+            int carRemap = playerCharacter->mCurrentCar->mRemapIndex;
+            if (ImGui::SliderInt("car remap", &carRemap, NO_REMAP, MAX_CAR_REMAPS))
+            {
+                playerCharacter->mCurrentCar->SetRemap(carRemap);
+            }
         }
 
         if (playerCharacter->IsCarDriver() && !playerCharacter->mRemoteCar && ImGui::Button("Start RC car"))
@@ -256,6 +265,7 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
         ImGui::SliderInt("Generation chance##car", &gGameParams.mTrafficGenCarsChance, 0, 100);
         ImGui::SliderFloat("Generation cooldown##car", &gGameParams.mTrafficGenCarsCooldownTime, 0.5f, 5.0f, "%.1f");
         ImGui::Checkbox("Generation enabled##car", &mEnableTrafficCarsGeneration);
+        ImGui::Checkbox("Spray shop colors##car", &mEnableResprayCarColors);
     }
 
     if (ImGui::CollapsingHeader("Graphics"))

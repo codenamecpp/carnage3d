@@ -47,7 +47,7 @@ void Pedestrian::HandleSpawn()
     if (pedestrianInfo.mRemapType == ePedestrianRemapType_RandomCivilian)
     {
         // todo: find out correct civilian peds indices
-        SetRemap(gCarnageGame.mGameRand.generate_int(0, MAX_PED_REMAPS - 1));
+        SetRemap(gCarnageGame.mGameRand.generate_int(1, MAX_PED_REMAPS));
     }
 
     mCurrentStateTime = 0.0f;
@@ -848,7 +848,7 @@ bool Pedestrian::CanRun() const
 void Pedestrian::SetRemap(int remapIndex)
 {
     mRemapIndex = remapIndex;
-    mRemapClut = (mRemapIndex == NO_REMAP) ? 0 : mRemapIndex + gGameMap.mStyleData.GetPedestrianRemapsBaseIndex();
+    mRemapClut = (mRemapIndex == NO_REMAP) ? NO_REMAP : (gGameMap.mStyleData.GetPedestrianRemapsBaseIndex() + mRemapIndex);
 }
 
 const PedestrianCtlState& Pedestrian::GetCtlState() const
