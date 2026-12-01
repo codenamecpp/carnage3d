@@ -13,6 +13,10 @@
 #include "Collision.h"
 #include "GameObjectHelpers.h"
 
+static const int UniformSpriteSet = 1;
+static const int UniformElectrocutedShift = 73; // frames, uniform set has electrocuted frames earlier
+static const int UniformMachinegunShift = 48; // frames, uniform set has standing machine gun frames earlier
+
 Pedestrian::Pedestrian(GameObjectID id, ePedestrianType typeIdentifier)
     : GameObject(eGameObjectClass_Pedestrian, id)
     , mCurrentAnimID(ePedestrianAnim_Null)
@@ -40,15 +44,11 @@ void Pedestrian::HandleSpawn()
 
     mFearFlags = pedestrianInfo.mFearFlags;
 
-    if (pedestrianInfo.mRemapType == ePedestrianRemapType_Index)
-    {
-        SetRemap(pedestrianInfo.mRemapIndex);
-    }
-    if (pedestrianInfo.mRemapType == ePedestrianRemapType_RandomCivilian)
-    {
-        // todo: find out correct civilian peds indices
-        SetRemap(gCarnageGame.mGameRand.generate_int(1, MAX_PED_REMAPS));
-    }
+    SetRemap(pedestrianInfo.mRemapIndex);
+
+    // police and medics wear uniforms
+    const bool isUniformed = (mPedestrianTypeID == ePedestrianType_Police) || (mPedestrianTypeID == ePedestrianType_Medical);
+    mSpriteSet = isUniformed ? UniformSpriteSet : 0;
 
     mCurrentStateTime = 0.0f;
 
@@ -162,7 +162,7 @@ void Pedestrian::UpdateFrame()
     float deltaTime = gTimeManager.mGameFrameDelta;
     if (mCurrentAnimState.UpdateFrame(deltaTime))
     {
-        SetSprite(mCurrentAnimState.GetSpriteIndex());
+        SetAnimationSprite();
     }
 
     // update weapons state
@@ -486,7 +486,29 @@ void Pedestrian::SetAnimation(ePedestrianAnimID animation, eSpriteAnimLoop loopM
     }
 
     mCurrentAnimState.PlayAnimation(loopMode);
-    SetSprite(mCurrentAnimState.GetSpriteIndex());
+    SetAnimationSprite();
+}
+
+void Pedestrian::SetAnimationSprite()
+{
+    const StyleData& styleData = gGameMap.mStyleData;
+    int spriteIndex = mCurrentAnimState.GetSpriteIndex();
+    if (mSpriteSet == UniformSpriteSet)
+    {
+        if ((mCurrentAnimID == ePedestrianAnim_Electrocuted) || (mCurrentAnimID == ePedestrianAnim_LiesOnFloorBones))
+        {
+            spriteIndex -= UniformElectrocutedShift;
+        }
+        if (mCurrentAnimID == ePedestrianAnim_ShootMachinegunWhileStanding)
+        {
+            spriteIndex -= UniformMachinegunShift;
+        }
+    }
+
+    // uniform set has fewer sprites, a frame that it does not have uses civilian sprite
+    const int setSpriteIndex = spriteIndex + (mSpriteSet * PED_SPRITE_SET_SIZE);
+    const int pedSpritesEnd = styleData.GetSpriteIndex(eSpriteType_Ped, styleData.GetNumSprites(eSpriteType_Ped));
+    SetSprite((setSpriteIndex < pedSpritesEnd) ? setSpriteIndex : spriteIndex);
 }
 
 ePedestrianState Pedestrian::GetCurrentStateID() const

@@ -21,14 +21,6 @@ bool PedestrianInfo::SetupFromConfg(cxx::json_document_node configNode)
         return false;
     }
 
-    if (cxx::json_node_string remapTypeNode = configNode["remap_type"])
-    {
-        std::string remapTypeString = remapTypeNode.get_value();
-        if (remapTypeString == "random_civilian")
-        {
-            mRemapType = ePedestrianRemapType_RandomCivilian;
-        }
-    }
     cxx::json_get_attribute(configNode, "remap_index", mRemapIndex);
 
     // read fears
@@ -88,5 +80,4 @@ void PedestrianInfo::Clear()
     mTypeID = ePedestrianType_Civilian;
     mFearFlags = PedestrianFearFlags_None;
     mRemapIndex = NO_REMAP;
-    mRemapType = ePedestrianRemapType_Index;
 }

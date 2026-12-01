@@ -145,6 +145,12 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
             playerCharacter->SetRemap(pedRemap);
         }
 
+        const int maxPedSpriteSet = (gGameMap.mStyleData.GetNumSprites(eSpriteType_Ped) - 1) / PED_SPRITE_SET_SIZE;
+        if (ImGui::SliderInt("ped sprite set", &playerCharacter->mSpriteSet, 0, maxPedSpriteSet))
+        {
+            playerCharacter->SetAnimationSprite();
+        }
+
         if (playerCharacter->IsCarPassenger())
         {
             int carRemap = playerCharacter->mCurrentCar->mRemapIndex;

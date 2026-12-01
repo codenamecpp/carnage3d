@@ -10,6 +10,7 @@
 #define MAX_CAR_DOORS 4
 #define MAX_CAR_REMAPS 12
 #define MAX_PED_REMAPS 64
+#define PED_SPRITE_SET_SIZE 189 // ped sprites in each sprite set
 #define NO_REMAP 0 // remaps start at 1
 #define MAX_SPRITE_DELTAS 32
 // map width and height is same
