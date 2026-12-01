@@ -154,7 +154,7 @@ protected:
     // drawing spricific data
     Sprite2D mDrawSprite;
     eSpriteOrientation mDrawSpriteOrientation = eSpriteOrientation_S;
-    int mRemapClut = 0;
+    int mRemapClut = 0; // 0 is no remap, remap cluts start at 1
     cxx::aabbox2d_t mDrawBounds; // sprite bounds cache
 
 private:

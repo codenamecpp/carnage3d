@@ -76,6 +76,7 @@ private:
 
 private:
     GameObjectID mIDsCounter = 0;
+    int mNextCarRemap = NO_REMAP;
 
     // objects pools
     cxx::object_pool<Pedestrian> mPedestriansPool;

@@ -611,7 +611,6 @@ Vehicle* TrafficManager::GenerateRandomTrafficCar(int posx, int posy, int posz)
     if (vehicle)
     {
         vehicle->mObjectFlags = (vehicle->mObjectFlags | GameObjectFlags_Traffic);
-        // todo: remap
 
         Pedestrian* carDriver = GenerateRandomTrafficCarDriver(vehicle);
         debug_assert(carDriver);
@@ -705,7 +704,6 @@ Pedestrian* TrafficManager::GenerateRandomTrafficCarDriver(Vehicle* car)
 
     debug_assert(car);
 
-    int remapIndex = random.generate_int(0, MAX_PED_REMAPS - 1); // todo: find out correct list of traffic peds skins
     Pedestrian* pedestrian = gGameObjectsManager.CreatePedestrian(car->mTransform.mPosition, car->mTransform.mOrientation, ePedestrianType_Civilian);
     debug_assert(pedestrian);
 

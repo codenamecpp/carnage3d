@@ -337,9 +337,9 @@ int StyleData::GetBlockTexturePaletteIndex(eBlockType blockType, int blockIndex,
 
 int StyleData::GetSpritePaletteIndex(int spriteClut, int remapClut) const
 {
-    if (remapClut)
+    if (remapClut != NO_REMAP)
     {
-        return mPaletteIndices[mTileClutsCount + mSpriteClutsCount + remapClut];
+        return mPaletteIndices[mTileClutsCount + mSpriteClutsCount + remapClut - 1];
     }
 
     return mPaletteIndices[mTileClutsCount + spriteClut];
