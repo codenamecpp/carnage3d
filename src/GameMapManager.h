@@ -101,6 +101,14 @@ public:
     // Closed doors are fences too
     bool IsFenceTile(int tile) const;
 
+    // Whether fence on block face stops projectiles
+    // @param block: Block location, x, y and layer
+    bool IsProjectileFence(const glm::ivec3& block, eBlockFace face) const;
+
+    // Whether block face touches box
+    // @param corners: Corners of rotated box, clockwise, meters
+    static bool IsBlockFaceInRotatedBox(const glm::ivec3& block, eBlockFace face, const glm::vec2 (&corners)[4]);
+
     // Whether fence on block face is in box, posts are ignored
     // @param center, extents: Box, meters
     // @param layer: Map layer of box
@@ -121,6 +129,10 @@ public:
     // @param canUseSteepSlopes: Pedestrians and motorcycles can use steep slopes (usually stairs)
     // @param isAcrossLayers: Object corners are on two map layers
     static bool IsSlopeSideOpen(int slopeType, eBlockFace face, bool canUseSteepSlopes, bool isAcrossLayers);
+
+    // Whether block face is wall at high end of slope
+    // @param block: Block location, x, y and layer
+    bool IsSlopeEnd(const glm::ivec3& block, eBlockFace face) const;
 
     // get intersection with solid blocks on specific map layer, ignores slopes
     // @param origin: Start position

@@ -58,6 +58,39 @@ namespace cxx
         return value - glm::floor(value / length) * length;
     }
 
+    // test whether rotated box overlaps axis aligned box
+    // @param corners: Corners of rotated box, clockwise
+    // @param boxExtents: Half size of axis aligned box, can be 0 on one axis
+    inline bool is_box_overlapping(const glm::vec2 (&corners)[4], const glm::vec2& boxCenter, const glm::vec2& boxExtents)
+    {
+        // axes of aligned box
+        glm::vec2 cornersMin = corners[0];
+        glm::vec2 cornersMax = corners[0];
+        for (int icorner = 1; icorner < 4; ++icorner)
+        {
+            cornersMin = glm::min(cornersMin, corners[icorner]);
+            cornersMax = glm::max(cornersMax, corners[icorner]);
+        }
+
+        const glm::vec2 boxMin = boxCenter - boxExtents;
+        const glm::vec2 boxMax = boxCenter + boxExtents;
+        if ((cornersMin.x > boxMax.x) || (cornersMin.y > boxMax.y) || (cornersMax.x < boxMin.x) || (cornersMax.y < boxMin.y))
+            return false;
+
+        // axes of rotated box
+        for (int iaxis = 0; iaxis < 2; ++iaxis)
+        {
+            const glm::vec2 axis = corners[iaxis + 1] - corners[iaxis];
+            const float cornersStart = glm::dot(corners[iaxis], axis);
+            const float cornersEnd = glm::dot(corners[iaxis + 1], axis);
+            const float boxCenterDistance = glm::dot(boxCenter, axis);
+            const float boxRadius = fabsf(axis.x) * boxExtents.x + fabsf(axis.y) * boxExtents.y;
+            if ((boxCenterDistance - boxRadius > cornersEnd) || (boxCenterDistance + boxRadius < cornersStart))
+                return false;
+        }
+        return true;
+    }
+
     // floats comparsion
     inline bool equals(float lhs, float rhs)
     {
