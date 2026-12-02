@@ -3,6 +3,7 @@
 #include "RenderingManager.h"
 #include "DebugWindow.h"
 #include "TimeManager.h"
+#include "cvars.h"
 
 ImGuiManager gImGuiManager;
 
@@ -179,7 +180,9 @@ void ImGuiManager::UpdateFrame()
         anyWindowShown = true;
     }
 
-    io.MouseDrawCursor = anyWindowShown;
+    // fullscreen has no system pointer, the game draws its own when there is something to point at
+    const bool fullscreen = gGraphicsDevice.IsFullscreen();
+    io.MouseDrawCursor = fullscreen && (anyWindowShown || gCvarMouseAiming.mValue);
 }
 
 void ImGuiManager::InputEvent(MouseMovedInputEvent& inputEvent)
