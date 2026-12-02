@@ -180,4 +180,24 @@ private:
     GLFWmonitor* mGraphicsMonitor;
 };
 
+// Saves the current scissor box and restores it on destruction
+class ScopedScissorRect final: public cxx::noncopyable
+{
+public:
+    explicit ScopedScissorRect(GraphicsDevice& device)
+        : mDevice(device)
+        , mSavedBox(device.mScissorBox)
+    {
+    }
+
+    ~ScopedScissorRect()
+    {
+        mDevice.SetScissorRect(mSavedBox);
+    }
+
+private:
+    GraphicsDevice& mDevice;
+    Rect mSavedBox;
+};
+
 extern GraphicsDevice gGraphicsDevice;
