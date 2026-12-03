@@ -550,6 +550,12 @@ void HumanPlayer::Cheat_GiveAllAmmunitions()
 void HumanPlayer::SetMouseAiming(bool isEnabled)
 {
     mMouseAimingEnabled = isEnabled;
+
+    // stop the turn to the last aim direction
+    if (!isEnabled)
+    {
+        mCtlState.mRotateToDesiredAngle = false;
+    }
 }
 
 bool HumanPlayer::IsMouseAmingEnabled() const
