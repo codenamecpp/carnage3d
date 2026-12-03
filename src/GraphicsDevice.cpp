@@ -7,6 +7,11 @@
 #include "GpuTextureArray2D.h"
 #include "cvars.h"
 
+#ifdef __APPLE__
+// CoreGraphics function, the SDK header conflicts with the game Point and Rect types
+extern "C" int CGCursorIsVisible(void);
+#endif
+
 GraphicsDevice gGraphicsDevice;
 
 //////////////////////////////////////////////////////////////////////////
@@ -396,6 +401,15 @@ void GraphicsDevice::SetCursorVisible(bool isVisible)
     {
         ::glfwSetInputMode(mGraphicsWindow, GLFW_CURSOR, cursorMode);
     }
+
+#ifdef __APPLE__
+    // macOS can show the cursor at the Dock edge without GLFW knowing, so hide it again
+    if (!isVisible && IsCursorHidden() && CGCursorIsVisible())
+    {
+        ::glfwSetInputMode(mGraphicsWindow, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+        ::glfwSetInputMode(mGraphicsWindow, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
+    }
+#endif
 }
 
 bool GraphicsDevice::IsCursorHidden() const
