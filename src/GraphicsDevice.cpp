@@ -398,6 +398,16 @@ void GraphicsDevice::SetCursorVisible(bool isVisible)
     }
 }
 
+bool GraphicsDevice::IsCursorHidden() const
+{
+    if (mGraphicsWindow == nullptr)
+        return false;
+
+    return ::glfwGetInputMode(mGraphicsWindow, GLFW_CURSOR) != GLFW_CURSOR_NORMAL
+        && ::glfwGetWindowAttrib(mGraphicsWindow, GLFW_FOCUSED)
+        && ::glfwGetWindowAttrib(mGraphicsWindow, GLFW_HOVERED);
+}
+
 void GraphicsDevice::EnableFullscreen(bool fullscreenEnabled)
 {
 #ifdef __EMSCRIPTEN__
@@ -781,8 +791,6 @@ void GraphicsDevice::Present()
         debug_assert(false);
         return;
     }
-
-    SetCursorVisible(!IsFullscreen());
 
     ::glfwSwapBuffers(mGraphicsWindow);
     // process window messages

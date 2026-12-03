@@ -37,7 +37,7 @@ public:
     // @param vsyncEnabled: True to enable or false to disable
     void EnableVSync(bool vsyncEnabled);
 
-    // Show or hide the system cursor, the client is expected to draw its own
+    // Show or hide the system cursor
     // @param isVisible: True to show the system cursor or false to hide it
     void SetCursorVisible(bool isVisible);
 
@@ -46,6 +46,9 @@ public:
     {
         return mGraphicsMonitor != nullptr;
     }
+
+    // Whether the system cursor is hidden now, this needs window focus and hover
+    bool IsCursorHidden() const;
 
     // Turn fullscreen mode on or off
     // @param fullscreenEnabled: True to fullscreen or false to windowed

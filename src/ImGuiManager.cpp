@@ -184,9 +184,9 @@ void ImGuiManager::UpdateFrame()
         anyWindowShown = true;
     }
 
-    // fullscreen has no system pointer, the game draws its own when there is something to point at
-    const bool fullscreen = gGraphicsDevice.IsFullscreen();
-    io.MouseDrawCursor = fullscreen && (anyWindowShown || gCvarMouseAiming.mValue);
+    // fullscreen hides the system cursor, the game draws its own when there is something to point at
+    gGraphicsDevice.SetCursorVisible(!gGraphicsDevice.IsFullscreen());
+    io.MouseDrawCursor = gGraphicsDevice.IsCursorHidden() && (anyWindowShown || gCvarMouseAiming.mValue);
 }
 
 void ImGuiManager::InputEvent(MouseMovedInputEvent& inputEvent)
