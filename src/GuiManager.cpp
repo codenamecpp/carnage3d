@@ -48,10 +48,11 @@ void GuiManager::RenderFrame()
     mSpriteBatch.BeginBatch(SpriteBatch::DepthAxis_Z, eSpritesSortMode_None);
 
     Rect prevScreenRect = gGraphicsDevice.mViewportRect;
-    Rect prevScissorsBox = gGraphicsDevice.mScissorBox;
 
     // draw renderviews
     {
+        const ScopedScissorRect scissorScope(gGraphicsDevice);
+
         gGraphicsDevice.BindTexture(eTextureUnit_3, gSpriteManager.mPalettesTable);
         gGraphicsDevice.BindTexture(eTextureUnit_2, gSpriteManager.mPaletteIndicesTable);
 
@@ -110,7 +111,6 @@ void GuiManager::RenderFrame()
             .SetAlphaBlend(eBlendMode_Alpha);
         gGraphicsDevice.SetRenderStates(guiRenderStates);
 
-        gGraphicsDevice.SetScissorRect(prevScissorsBox);
         gGraphicsDevice.SetViewportRect(prevScreenRect);
 
         gImGuiManager.RenderFrame();

@@ -91,8 +91,7 @@ void ImGuiManager::RenderFrame()
 
     ImDrawData* imGuiDrawData = ImGui::GetDrawData();
 
-    // imgui sets the scissor per draw command and does not restore it; the next frame
-    // clears and draws with that leftover rect, so keep the caller's state intact
+    // imgui sets the scissor per draw command, so restore it for the next frame
     const ScopedScissorRect scissorScope(gGraphicsDevice);
 
     // Avoid rendering when minimized, scale coordinates for retina displays (screen coordinates != framebuffer coordinates)
