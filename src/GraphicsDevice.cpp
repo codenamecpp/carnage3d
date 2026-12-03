@@ -7,6 +7,11 @@
 #include "GpuTextureArray2D.h"
 #include "cvars.h"
 
+#ifdef __APPLE__
+// CoreGraphics function, the SDK header conflicts with the game Point and Rect types
+extern "C" int CGCursorIsVisible(void);
+#endif
+
 GraphicsDevice gGraphicsDevice;
 
 //////////////////////////////////////////////////////////////////////////
@@ -380,6 +385,41 @@ void GraphicsDevice::EnableVSync(bool vsyncEnabled)
         return;
 
     ::glfwSwapInterval(vsyncEnabled ? 1 : 0);
+}
+
+void GraphicsDevice::SetCursorVisible(bool isVisible)
+{
+    if (mGraphicsWindow == nullptr)
+        return;
+
+    const int currentMode = ::glfwGetInputMode(mGraphicsWindow, GLFW_CURSOR);
+    if (currentMode == GLFW_CURSOR_DISABLED)
+        return;
+
+    const int cursorMode = isVisible ? GLFW_CURSOR_NORMAL : GLFW_CURSOR_HIDDEN;
+    if (currentMode != cursorMode)
+    {
+        ::glfwSetInputMode(mGraphicsWindow, GLFW_CURSOR, cursorMode);
+    }
+
+#ifdef __APPLE__
+    // macOS can show the cursor at the Dock edge without GLFW knowing, so hide it again
+    if (!isVisible && IsCursorHidden() && CGCursorIsVisible())
+    {
+        ::glfwSetInputMode(mGraphicsWindow, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+        ::glfwSetInputMode(mGraphicsWindow, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
+    }
+#endif
+}
+
+bool GraphicsDevice::IsCursorHidden() const
+{
+    if (mGraphicsWindow == nullptr)
+        return false;
+
+    return ::glfwGetInputMode(mGraphicsWindow, GLFW_CURSOR) != GLFW_CURSOR_NORMAL
+        && ::glfwGetWindowAttrib(mGraphicsWindow, GLFW_FOCUSED)
+        && ::glfwGetWindowAttrib(mGraphicsWindow, GLFW_HOVERED);
 }
 
 void GraphicsDevice::EnableFullscreen(bool fullscreenEnabled)

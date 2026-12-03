@@ -3,6 +3,7 @@
 #include "RenderingManager.h"
 #include "DebugWindow.h"
 #include "TimeManager.h"
+#include "cvars.h"
 
 ImGuiManager gImGuiManager;
 
@@ -89,6 +90,9 @@ void ImGuiManager::RenderFrame()
     ImGui::Render();
 
     ImDrawData* imGuiDrawData = ImGui::GetDrawData();
+
+    // imgui sets the scissor per draw command, so restore it for the next frame
+    const ScopedScissorRect scissorScope(gGraphicsDevice);
 
     // Avoid rendering when minimized, scale coordinates for retina displays (screen coordinates != framebuffer coordinates)
     int fb_width = (int)(imGuiDrawData->DisplaySize.x * imGuiDrawData->FramebufferScale.x);
@@ -179,7 +183,9 @@ void ImGuiManager::UpdateFrame()
         anyWindowShown = true;
     }
 
-    io.MouseDrawCursor = anyWindowShown;
+    // fullscreen hides the system cursor, the game draws its own when there is something to point at
+    gGraphicsDevice.SetCursorVisible(!gGraphicsDevice.IsFullscreen());
+    io.MouseDrawCursor = gGraphicsDevice.IsCursorHidden() && (anyWindowShown || gCvarMouseAiming.mValue);
 }
 
 void ImGuiManager::InputEvent(MouseMovedInputEvent& inputEvent)

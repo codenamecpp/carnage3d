@@ -8,6 +8,7 @@ target_precompile_headers(carnage3d PUBLIC src/stdafx.h)
 
 if(APPLE)
     add_definitions(-D"GL_SILENCE_DEPRECATION")
+    target_link_libraries(carnage3d "-framework CoreGraphics")
 endif()
 find_package(OpenAL REQUIRED)
 

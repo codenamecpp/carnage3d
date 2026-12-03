@@ -37,6 +37,19 @@ public:
     // @param vsyncEnabled: True to enable or false to disable
     void EnableVSync(bool vsyncEnabled);
 
+    // Show or hide the system cursor
+    // @param isVisible: True to show the system cursor or false to hide it
+    void SetCursorVisible(bool isVisible);
+
+    // Whether the window currently owns a monitor
+    bool IsFullscreen() const
+    {
+        return mGraphicsMonitor != nullptr;
+    }
+
+    // Whether the system cursor is hidden now, this needs window focus and hover
+    bool IsCursorHidden() const;
+
     // Turn fullscreen mode on or off
     // @param fullscreenEnabled: True to fullscreen or false to windowed
     void EnableFullscreen(bool fullscreenEnabled);
@@ -168,6 +181,26 @@ private:
     GraphicsContext mGraphicsContext;
     GLFWwindow* mGraphicsWindow;
     GLFWmonitor* mGraphicsMonitor;
+};
+
+// Saves the current scissor box and restores it on destruction
+class ScopedScissorRect final: public cxx::noncopyable
+{
+public:
+    explicit ScopedScissorRect(GraphicsDevice& device)
+        : mDevice(device)
+        , mSavedBox(device.mScissorBox)
+    {
+    }
+
+    ~ScopedScissorRect()
+    {
+        mDevice.SetScissorRect(mSavedBox);
+    }
+
+private:
+    GraphicsDevice& mDevice;
+    Rect mSavedBox;
 };
 
 extern GraphicsDevice gGraphicsDevice;
