@@ -25,7 +25,7 @@ static const char* InputsConfigPath = "config/inputs.json";
 // cvars
 //////////////////////////////////////////////////////////////////////////
 
-CvarBoolean gCvarMouseAiming("mouse_aiming", false, "Enable mouse aiming", CvarFlags_Archive | CvarFlags_RequiresAppRestart);
+CvarBoolean gCvarMouseAiming("mouse_aiming", false, "Enable mouse aiming", CvarFlags_Archive);
 
 CvarString gCvarMapname("g_mapname", "", "Current map name", CvarFlags_Init);
 CvarString gCvarCurrentBaseDir("g_basedir", "", "Current gta data location", CvarFlags_Init);
@@ -122,6 +122,15 @@ bool CarnageGame::IsInGameState() const
 
 void CarnageGame::UpdateFrame()
 {
+    if (gCvarMouseAiming.IsModified())
+    {
+        gCvarMouseAiming.ClearModified();
+        if (mHumanPlayers[0])
+        {
+            mHumanPlayers[0]->SetMouseAiming(gCvarMouseAiming.mValue);
+        }
+    }
+
     if (mCurrentGamestate)
     {
         mCurrentGamestate->OnGamestateFrame();
