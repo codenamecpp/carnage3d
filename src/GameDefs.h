@@ -215,6 +215,7 @@ enum GameObjectFlags: unsigned int
     GameObjectFlags_Mission = BIT(3), // was spawned for mission
     GameObjectFlags_Startup = BIT(4), // was spawned on game start
     GameObjectFlags_Translucent = BIT(5), // sprite is half see-through
+    GameObjectFlags_VehicleHit = BIT(6), // object reacts when vehicle hits it
 };
 
 decl_enum_as_flags(GameObjectFlags);
@@ -341,6 +342,10 @@ struct GameObjectInfo
     float mWidth = 0.0f;
     float mHeight = 0.0f;
     float mDepth = 0.0f;
+
+    int mWeight = 0; // 0 to 3, kicked object slides less when it is heavier, 3 does not move
+    eGameObjectStatus mStatus = eGameObjectStatus_Normal;
+    int mBaseSprite = 0; // first sprite of object frames
 
     int mLifeDuration = 0; // 0 for infinite, non-zero n for n animation cycles
 

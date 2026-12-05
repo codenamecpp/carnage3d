@@ -74,10 +74,13 @@ private:
     void DestroyMarkedForDeletionObjects();
     GameObjectID GenerateUniqueID();
 
+    void UpdateObstaclesTick();
+
 private:
     GameObjectID mIDsCounter = 0;
     int mNextCarRemap = NO_REMAP;
     int mNextCivilianRemap = 0; // index in civilian remaps
+    GameTicksCounter mObstaclesTicks;
 
     // objects pools
     cxx::object_pool<Pedestrian> mPedestriansPool;

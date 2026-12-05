@@ -6,6 +6,8 @@
 #include "GameMapManager.h"
 #include "Projectile.h"
 #include "RenderingManager.h"
+#include "TimeManager.h"
+#include "GameObjectHelpers.h"
 #include "GameCheatsWindow.h"
 
 static const int ResprayRemapsCount = 6; // some colors are used only by spray shops
@@ -32,6 +34,7 @@ void GameObjectsManager::EnterWorld()
     mIDsCounter = 0;
     mNextCarRemap = NO_REMAP;
     mNextCivilianRemap = 0;
+    mObstaclesTicks.Reset();
 
     if (!CreateStartupObjects())
     {
@@ -46,6 +49,12 @@ void GameObjectsManager::ClearWorld()
 
 void GameObjectsManager::UpdateFrame()
 {
+    mObstaclesTicks.AddTime(gTimeManager.mGameFrameDelta);
+    while (mObstaclesTicks.NextTick())
+    {
+        UpdateObstaclesTick();
+    }
+
     bool hasDeadObjects = false;
 
     // if is safe to add new objects during loop by adding them to the end of the list
@@ -440,6 +449,29 @@ GameObjectID GameObjectsManager::GenerateUniqueID()
         debug_assert(false);
     }
     return newID;
+}
+
+void GameObjectsManager::UpdateObstaclesTick()
+{
+    if (gGameCheatsWindow.mEnableObjectCollisions)
+    {
+        for (Vehicle* currentCar: mVehiclesList)
+        {
+            if (!currentCar->IsMarkedForDeletion() && !currentCar->mPhysicsBody->CheckFlags(PhysicsBodyFlags_Disabled))
+            {
+                currentCar->UpdateHits();
+            }
+        }
+    }
+
+    for (size_t i = 0, NumElements = mAllObjects.size(); i < NumElements; ++i)
+    {
+        Obstacle* obstacle = ToObstacle(mAllObjects[i]);
+        if (obstacle && obstacle->IsMoving() && !obstacle->IsMarkedForDeletion())
+        {
+            obstacle->UpdateMovement();
+        }
+    }
 }
 
 bool GameObjectsManager::CreateStartupObjects()

@@ -52,6 +52,8 @@ enum : SfxSampleIndex
     SfxLevel_CarCrash4 = 9,
     SfxLevel_Explosion = 10,
     SfxLevel_CrateBreak = 11,
+    SfxLevel_ObjectHit = 12,
+    SfxLevel_RubbishHit = 13,
     SfxLevel_CarLanding = 14,
     SfxLevel_CarJacking = 15,
     SfxLevel_Punch = 16,

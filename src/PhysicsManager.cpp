@@ -205,7 +205,7 @@ void PhysicsManager::ProcessSimulationStep()
     for (PhysicsBody* currObjectBody: mBodiesList)
     {
         GameObject* currGameObject = currObjectBody->mGameObject;
-        if (currGameObject->IsAttachedToObject() || currObjectBody->CheckFlags(PhysicsBodyFlags_Disabled))
+        if (currGameObject->IsAttachedToObject() || currObjectBody->CheckFlags(PhysicsBodyFlags_Disabled | PhysicsBodyFlags_Static))
             continue;
 
         UpdateHeightPosition(currObjectBody);
@@ -474,8 +474,11 @@ void PhysicsManager::PreSolve(b2Contact* contact, const b2Manifold* oldManifold)
     }
     contact->SetEnabled(enableCollisionResponse);
 
-    // cars bounce from walls
-    if (enableCollisionResponse && objectWithMapFixture && CheckCollisionGroup(objectWithMapFixture, CollisionGroup_Car))
+    // cars bounce from walls and solid objects
+    bool isCarVsWall = objectWithMapFixture && CheckCollisionGroup(objectWithMapFixture, CollisionGroup_Car);
+    bool isCarVsObstacle = (CheckCollisionGroup(fixtureA, CollisionGroup_Car) && CheckCollisionGroup(fixtureB, CollisionGroup_Obstacle)) ||
+        (CheckCollisionGroup(fixtureB, CollisionGroup_Car) && CheckCollisionGroup(fixtureA, CollisionGroup_Obstacle));
+    if (enableCollisionResponse && (isCarVsWall || isCarVsObstacle))
     {
         contact->SetRestitution(gGameParams.mCarWallRestitution);
         contact->SetRestitutionThreshold(gGameParams.mCarMinImpactSpeed);
@@ -824,6 +827,32 @@ void PhysicsManager::QueryObjectsWithinBox(const glm::vec2& center, const glm::v
     aabb.upperBound.x = (center.x + extents.x);
     aabb.upperBound.y = (center.y + extents.y);
     mBox2World->QueryAABB(&query_callback, aabb);
+}
+
+void PhysicsManager::QueryObjectsTouching(PhysicsBody* physicsBody, PhysicsQueryResult& outputResult) const
+{
+    outputResult.Clear();
+
+    for (b2ContactEdge* contactEdge = physicsBody->mBox2Body->GetContactList(); contactEdge; contactEdge = contactEdge->next)
+    {
+        // map fixtures have no physics body
+        PhysicsBody* otherBody = (PhysicsBody*) contactEdge->other->GetUserData().pointer;
+        if ((otherBody == nullptr) || !contactEdge->contact->IsTouching())
+            continue;
+
+        PhysicsQueryElement* listEnd = outputResult.mElements + outputResult.mElementsCount;
+        bool isListed = std::any_of(outputResult.mElements, listEnd, [otherBody](const PhysicsQueryElement& currElement)
+        {
+            return currElement.mPhysicsObject == otherBody;
+        });
+        if (isListed)
+            continue;
+
+        PhysicsQueryElement& currElement = outputResult.mElements[outputResult.mElementsCount++];
+        currElement.mPhysicsObject = otherBody;
+        if (outputResult.IsFull())
+            break;
+    }
 }
 
 bool PhysicsManager::IsSimulationStepInProgress() const

@@ -3,61 +3,71 @@
     {
         "name": "tire1",
         "class": "obstacle",
-        "frameCount": 8
+        "frameCount": 8,
+        "flags": ["vehiclehit"]
     },
     // #1
     {
         "name": "tire2",
         "class": "obstacle",
-        "frameCount": 1
+        "frameCount": 1,
+        "flags": ["vehiclehit"]
     },
     // #2
     {
         "name": "bin_lid",
         "class": "obstacle",
-        "frameCount": 13
+        "frameCount": 13,
+        "flags": ["vehiclehit"]
     },
     // #3
     {
         "name": "bin",
         "class": "obstacle",
-        "frameCount": 13
+        "frameCount": 13,
+        "flags": ["vehiclehit"]
     },
     // #4
     {
         "name": "cone",
         "class": "obstacle",
-        "frameCount": 13
+        "frameCount": 13,
+        "flags": ["vehiclehit"]
     },
     // #5
     {
         "name": "flowers",
         "class": "obstacle",
-        "frameCount": 13
+        "frameCount": 13,
+        "flags": ["vehiclehit"]
     },
     // #6
     {
         "name": "barrier",
         "class": "obstacle",
-        "frameCount": 13
+        "frameCount": 13,
+        "flags": ["vehiclehit"]
     },
     // #7
     {
         "name": "gravestone1",
         "class": "obstacle",
-        "frameCount": 13
+        "frameCount": 13,
+        "flags": ["vehiclehit"]
     },
     // #8
     {
         "name": "bench",
         "class": "obstacle",
-        "frameCount": 13
+        "frameCount": 13,
+        "flags": ["vehiclehit"]
     },
     // #9
     {
         "name": "gravestone2",
         "class": "obstacle",
-        "frameCount": 13
+        "frameCount": 13,
+        "flags": ["vehiclehit"]
     },
     // #10
     {
@@ -151,7 +161,8 @@
     {
         "name": "barrier3",
         "class": "obstacle",
-        "frameCount": 13
+        "frameCount": 13,
+        "flags": ["vehiclehit"]
     },
     // #25
     {
@@ -164,19 +175,22 @@
         "name": "tree1",
         "class": "obstacle",
         "frameCount": 1,
-        "drawOrder": "trees"
+        "drawOrder": "trees",
+        "flags": ["vehiclehit"]
     },
     // #27
     {
         "name": "tree2",
         "class": "obstacle",
-        "frameCount": 1
+        "frameCount": 1,
+        "flags": ["vehiclehit"]
     },
     // #28
     {
         "name": "tree3",
         "class": "obstacle",
-        "frameCount": 1
+        "frameCount": 1,
+        "flags": ["vehiclehit"]
     },
     // #29
     {
@@ -251,8 +265,9 @@
     // #40
     {
         "name": "phone",
-        "class": "decoration",
-        "frameCount": 3
+        "class": "obstacle",
+        "frameCount": 3,
+        "flags": ["vehiclehit"]
     },
     // #41
     {
@@ -432,15 +447,17 @@
     },
     // #68
     {
-        "name": "unknown68",
-        "class": "decoration",
-        "frameCount": 1
+        "name": "tree_trunk",
+        "class": "obstacle",
+        "frameCount": 1,
+        "flags": ["vehiclehit"]
     },
     // #69
     {
         "name": "barrel2",
         "class": "obstacle",
-        "frameCount": 13
+        "frameCount": 13,
+        "flags": ["vehiclehit"]
     },
     // #70
     {
@@ -531,7 +548,8 @@
     {
         "name": "Crate",
         "class": "obstacle",
-        "frameCount": 1
+        "frameCount": 1,
+        "flags": ["vehiclehit"]
     },
     // #85
     {
@@ -549,7 +567,8 @@
     {
         "name": "bollard",
         "class": "obstacle",
-        "frameCount": 1
+        "frameCount": 1,
+        "flags": ["vehiclehit"]
     },
     // #88
     {
@@ -561,7 +580,8 @@
     {
         "name": "rubbish",
         "class": "obstacle",
-        "frameCount": 1
+        "frameCount": 1,
+        "flags": ["vehiclehit"]
     },
     // #90
     {
