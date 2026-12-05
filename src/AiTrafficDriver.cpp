@@ -29,10 +29,6 @@ static const int Direction_East = QuarterTurn;
 static const int Direction_North = QuarterTurn * 2;
 static const int Direction_West = QuarterTurn * 3;
 
-// positions keep fraction of pixel: 65536 is 1 pixel
-static const int FixedOne = 65536;
-static const double TwoPi = 6.283185308; // rounded, sin and tan tables depend on it
-
 static const int TrafficSpeedLimit = 15; // pixels per tick, each car adds its own bonus
 static const int TrafficTurnSpeed = 6; // pixels per tick
 static const int TrafficTurnStep = 32; // steer angle in turn, 11.25 degrees
@@ -71,49 +67,9 @@ static int GetSideDirection(int direction, bool isRight)
     return direction + (isRight ? -QuarterTurn : QuarterTurn);
 }
 
-static int GetSin(int direction)
-{
-    return (int) (std::sin(WrapDirection(direction) * TwoPi / DirectionCount) * FixedOne);
-}
-
-static glm::ivec2 GetDirectionVector(int direction)
-{
-    return {GetSin(direction), GetSin(direction + QuarterTurn)};
-}
-
-static int FixedToPixels(int value)
-{
-    return value >> 16;
-}
-
-static int FixedToBlocks(int value)
-{
-    return value >> 22;
-}
-
 static glm::ivec2 GetMiddle(const glm::ivec2& front, const glm::ivec2& rear)
 {
     return front - ((front - rear) >> 1);
-}
-
-static float FixedToMeters(int value)
-{
-    return (float) (value / (double) FixedOne * MAP_SPRITE_SCALE);
-}
-
-static glm::vec2 FixedToMeters(const glm::ivec2& position)
-{
-    return {FixedToMeters(position.x), FixedToMeters(position.y)};
-}
-
-static int MetersToFixed(float meters)
-{
-    return (int) std::lround(meters / MAP_SPRITE_SCALE * FixedOne);
-}
-
-static glm::ivec2 MetersToFixed(const glm::vec2& position)
-{
-    return {MetersToFixed(position.x), MetersToFixed(position.y)};
 }
 
 static int GetDirectionTo(const glm::ivec2& delta)
@@ -123,13 +79,13 @@ static int GetDirectionTo(const glm::ivec2& delta)
         std::array<int, QuarterTurn> table;
         for (int icurr = 0; icurr < QuarterTurn; ++icurr)
         {
-            table[icurr] = (int) (std::tan(icurr * TwoPi / DirectionCount) * FixedOne);
+            table[icurr] = (int) (std::tan(icurr * FIXED_TWO_PI / DirectionCount) * FIXED_ONE);
         }
         return table;
     }();
 
-    const int pixelsX = FixedToPixels(delta.x);
-    const int pixelsY = FixedToPixels(delta.y);
+    const int pixelsX = Convert::FixedToPixels(delta.x);
+    const int pixelsY = Convert::FixedToPixels(delta.y);
     if (pixelsX == 0)
         return (delta.y < 0) ? Direction_North : Direction_South;
 
@@ -184,7 +140,7 @@ static int GetDirectionTo(const glm::ivec2& delta)
 
 static glm::ivec2 GetMapBlock(const glm::ivec2& position)
 {
-    return {FixedToBlocks(position.x), FixedToBlocks(position.y)};
+    return {Convert::FixedToBlocks(position.x), Convert::FixedToBlocks(position.y)};
 }
 
 static const MapBlockInfo* GetBlockInfo(const glm::ivec2& mapBlock, int layer)
@@ -299,7 +255,7 @@ void AiTrafficDriver::Start(Vehicle* car)
 
 void AiTrafficDriver::SetPositionFromCar(Vehicle* car)
 {
-    mPosition = MetersToFixed(car->mTransform.GetPosition2());
+    mPosition = Convert::MetersToFixed(car->mTransform.GetPosition2());
     mHeading = Convert::AngleToFix16(-car->mTransform.mOrientation);
     mPrevPosition = mPosition;
     mPrevHeading = mHeading;
@@ -326,8 +282,8 @@ void AiTrafficDriver::UpdateFrame(Vehicle* car)
 
     // prevent jittering
     const float tickFraction = mTickTime / tickTime;
-    const glm::vec2 prevPosition = FixedToMeters(mPrevPosition);
-    const glm::vec2 moveOffset = FixedToMeters(mPosition) - prevPosition;
+    const glm::vec2 prevPosition = Convert::FixedToMeters(mPrevPosition);
+    const glm::vec2 moveOffset = Convert::FixedToMeters(mPosition) - prevPosition;
     const glm::vec2 pathPosition = prevPosition + moveOffset * tickFraction;
     const glm::vec2 pathError = pathPosition - car->mPhysicsBody->GetPosition2();
     car->mPhysicsBody->SetLinearVelocity((moveOffset + pathError) * GTA_TICKS_PER_SECOND);
@@ -360,7 +316,7 @@ void AiTrafficDriver::ChooseTurn(Vehicle* car)
     {
         aheadDistance += BusLookAhead;
     }
-    const MapBlockInfo* aheadBlock = GetGroundBlockAt(mPosition + GetDirectionVector(mFrontDirection) * aheadDistance, car);
+    const MapBlockInfo* aheadBlock = GetGroundBlockAt(mPosition + Convert::Fix16ToVector(mFrontDirection) * aheadDistance, car);
     if (aheadBlock->mGroundType == eGroundType_Building)
     {
         --mSpeed;
@@ -396,7 +352,7 @@ void AiTrafficDriver::ChooseTurn(Vehicle* car)
     }
 
     const int sideDirection = GetSideDirection(mFrontDirection, isRightTurn);
-    const MapBlockInfo* sideBlock = GetGroundBlockAt(mPosition + GetDirectionVector(sideDirection) * PIXELS_PER_MAP_UNIT, car);
+    const MapBlockInfo* sideBlock = GetGroundBlockAt(mPosition + Convert::Fix16ToVector(sideDirection) * PIXELS_PER_MAP_UNIT, car);
     if (GetRoadDirections(sideBlock) & mCompass)
         return;
 
@@ -447,7 +403,7 @@ AiTrafficDriver::eRoadAhead AiTrafficDriver::CheckRoadAhead(Vehicle* car)
 
 bool AiTrafficDriver::IsBlockedAt(Vehicle* car, int distance) const
 {
-    const glm::vec2 center = FixedToMeters(mPosition + GetDirectionVector(mFrontDirection) * distance);
+    const glm::vec2 center = Convert::FixedToMeters(mPosition + Convert::Fix16ToVector(mFrontDirection) * distance);
     const glm::vec2 halfSize = glm::vec2(car->mCarInfo->mDimensions.x, car->mCarInfo->mDimensions.z) * 0.5f;
     const glm::vec2 extents = IsNorthOrSouth(mCompass) ? halfSize : glm::vec2(halfSize.y, halfSize.x);
 
@@ -562,7 +518,7 @@ void AiTrafficDriver::MoveCar(Vehicle* car)
     }
 
     // front and rear points at half length from center
-    glm::ivec2 front = mPosition + GetDirectionVector(mHeading) * (GetLengthPixels(car) / 2);
+    glm::ivec2 front = mPosition + Convert::Fix16ToVector(mHeading) * (GetLengthPixels(car) / 2);
     const glm::ivec2 rear = mPosition - (front - mPosition);
 
     int rearDirection = mHeading;
@@ -585,8 +541,8 @@ void AiTrafficDriver::MoveCar(Vehicle* car)
         rearDirection = WrapDirection(mHeading - steer * (isLongVehicle ? 3 : 2));
     }
 
-    const glm::ivec2 nextFront = front + GetDirectionVector(mFrontDirection) * mSpeed;
-    const glm::ivec2 nextRear = rear + GetDirectionVector(rearDirection) * mSpeed;
+    const glm::ivec2 nextFront = front + Convert::Fix16ToVector(mFrontDirection) * mSpeed;
+    const glm::ivec2 nextRear = rear + Convert::Fix16ToVector(rearDirection) * mSpeed;
     const int nextHeading = GetDirectionTo(nextFront - nextRear);
 
     UpdateTurnEnd();
@@ -598,7 +554,7 @@ void AiTrafficDriver::MoveCar(Vehicle* car)
 void AiTrafficDriver::ShiftToLaneCenter(glm::ivec2& front, const glm::ivec2& rear, int layer)
 {
     // position in block across lane
-    const int lanePosition = FixedToPixels(IsNorthOrSouth(mCompass) ? mPosition.x : mPosition.y) % PIXELS_PER_MAP_UNIT;
+    const int lanePosition = Convert::FixedToPixels(IsNorthOrSouth(mCompass) ? mPosition.x : mPosition.y) % PIXELS_PER_MAP_UNIT;
     const int laneOffset = lanePosition - LaneCenter;
 
     if ((mShiftMode != eShiftMode_None) && (std::abs(laneOffset) <= LaneShift))
@@ -623,7 +579,7 @@ void AiTrafficDriver::ShiftToLaneCenter(glm::ivec2& front, const glm::ivec2& rea
 
     // car shifts inside its block or to road block that goes same direction
     const int sideDirection = GetSideDirection(mFrontDirection, mShiftMode == eShiftMode_Right);
-    const glm::ivec2 sidePosition = (front + rear) / 2 + GetDirectionVector(sideDirection) * LaneSideTest;
+    const glm::ivec2 sidePosition = (front + rear) / 2 + Convert::Fix16ToVector(sideDirection) * LaneSideTest;
     const glm::ivec2 sideMapBlock = GetMapBlock(sidePosition);
     const MapBlockInfo* sideBlock = GetBlockInfo(sideMapBlock, layer);
     const bool isSideRoad = (sideBlock->mGroundType == eGroundType_Road);
@@ -638,7 +594,7 @@ void AiTrafficDriver::ShiftToLaneCenter(glm::ivec2& front, const glm::ivec2& rea
         return;
     }
 
-    front += GetDirectionVector(sideDirection) * LaneShift;
+    front += Convert::Fix16ToVector(sideDirection) * LaneShift;
 }
 
 void AiTrafficDriver::UpdateTurnEnd()
