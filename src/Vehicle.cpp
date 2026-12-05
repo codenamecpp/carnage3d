@@ -857,7 +857,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         {
             mDamageDeltaBits = CAR_DAMAGE_SPRITE_DELTA_MASK; // set all damages
         }
-        gAudioManager.StartSound(eSfxSampleType_Level, SfxLevel_CarLanding, SfxFlags_None, mTransform.mPosition);
+        gAudioManager.StartPositionalSound(eSfxSampleType_Level, SfxLevel_CarLanding, SfxFlags_RandomPitch, mTransform.mPosition);
         return true;
     }
 
