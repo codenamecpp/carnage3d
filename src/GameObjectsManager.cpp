@@ -447,8 +447,11 @@ bool GameObjectsManager::CreateStartupObjects()
     debug_assert(gGameMap.IsLoaded());
 
     StyleData& styleData = gGameMap.mStyleData;
-    for (const StartupObjectPosStruct& currObject: gGameMap.mStartupObjects)
+
+    // first object in map file is drawn on top of others at same height, so it is created last
+    for (auto it = gGameMap.mStartupObjects.rbegin(); it != gGameMap.mStartupObjects.rend(); ++it)
     {
+        const StartupObjectPosStruct& currObject = *it;
         int mapLevel = (int) Convert::PixelsToMapUnits(currObject.mZ);
         mapLevel = INVERT_MAP_LAYER(mapLevel);
         glm::vec3 start_position 

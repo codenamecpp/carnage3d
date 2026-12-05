@@ -460,11 +460,18 @@ bool GameMapManager::ReadStartupObjects(std::istream& file, int dataSize)
         READ_I16(file, currRecord.mRoll);
     }
 
-    // remove duplicates -
-    // objects list contains a number of identical car records for some reason
-    // so it better get rid of them
-    std::set<StartupObjectPosStruct> uniqueObjects {mStartupObjects.begin(), mStartupObjects.end()};
-    mStartupObjects.assign(uniqueObjects.begin(), uniqueObjects.end());
+    // remove duplicates, objects list contains a number of identical car records for some reason
+    // keep file order, it sets draw order of objects at same height
+    std::set<StartupObjectPosStruct> seenObjects;
+    std::vector<StartupObjectPosStruct> uniqueObjects;
+    for (const StartupObjectPosStruct& currRecord: mStartupObjects)
+    {
+        if (seenObjects.insert(currRecord).second)
+        {
+            uniqueObjects.push_back(currRecord);
+        }
+    }
+    mStartupObjects.swap(uniqueObjects);
     return true;
 }
 
