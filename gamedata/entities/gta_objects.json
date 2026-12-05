@@ -268,19 +268,19 @@
     },
     // #43
     {
-        "name": "rubble3",
+        "name": "rubble_big_brick",
         "class": "decoration",
         "frameCount": 7
     },
     // #44
     {
-        "name": "rubble2",
+        "name": "rubble_stone",
         "class": "decoration",
         "frameCount": 7
     },
     // #45
     {
-        "name": "rubble1",
+        "name": "rubble_small_brick",
         "class": "decoration",
         "frameCount": 7
     },
