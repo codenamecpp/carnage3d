@@ -1118,8 +1118,7 @@ bool StyleData::InitGameObjects()
         cxx::json_get_attribute(currObjectNode, "drawOrder", currObject.mDrawOrder);
 
         ParseObjectFlags(currObjectNode, "flags", currObject.mFlags);
-        // status 3 is invisible object
-        if (objectRaw.mStatus == 3)
+        if (objectRaw.mStatus == eGameObjectStatus_Invisible)
         {
             currObject.mFlags = (currObject.mFlags | GameObjectFlags_Invisible);
         }
@@ -1132,7 +1131,7 @@ bool StyleData::InitGameObjects()
         //      * height - stores the number of game cycles per frame
         //      * width - stores the number of frames
         //      * depth - stores a life descriptor ( 0 for infinite, non-zero n for n animation cycles )
-        if (objectRaw.mStatus == 5)
+        if (objectRaw.mStatus == eGameObjectStatus_Particle)
         {
             // frame changes each tick when height is 0
             int ticksPerFrame = std::max(objectRaw.mHeight, 1);

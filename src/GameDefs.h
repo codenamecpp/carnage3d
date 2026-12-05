@@ -214,37 +214,112 @@ enum GameObjectFlags: unsigned int
 
 decl_enum_as_flags(GameObjectFlags);
 
-// game object type indices, mapped to gta1 values
+// game object type indices, mapped to gta1 values, types with unknown use have no name
 enum
 {
-    GameObjectType_Null = 0,
+    GameObjectType_Null = -1,
+    GameObjectType_Tire1 = 0,
+    GameObjectType_Tire2 = 1,
+    GameObjectType_BinLid = 2,
+    GameObjectType_Bin = 3,
+    GameObjectType_Cone = 4,
+    GameObjectType_Flowers = 5,
+    GameObjectType_Barrier = 6,
+    GameObjectType_Gravestone1 = 7,
+    GameObjectType_Bench = 8,
+    GameObjectType_Gravestone2 = 9,
     GameObjectType_TyreSmoke = 10,
     GameObjectType_SkidMark = 11,
     GameObjectType_BloodSkidMark = 12,
+    GameObjectType_Spark = 13,
+    GameObjectType_TrainDoors = 14,
     GameObjectType_Blood = 15,
+    GameObjectType_MapMarker = 16,
     GameObjectType_DirtSkidMark = 17,
     GameObjectType_Fire1 = 18,
+    GameObjectType_Fire2 = 19,
+    GameObjectType_Water = 20,
+    GameObjectType_Barrier3 = 24,
+    GameObjectType_Bumper = 25,
     GameObjectType_Tree1 = 26,
     GameObjectType_Tree2 = 27,
     GameObjectType_Tree3 = 28,
-    GameObjectType_LFire = 46,
-    GameObjectType_BigSmoke = 51,
-    GameObjectType_Splash = 54,
-    GameObjectType_FirstBlood = 63,
-    GameObjectType_Body = 64,
-    // todo...
+    GameObjectType_Crane = 30,
     GameObjectType_MissileProjectile = 31,
+    GameObjectType_Turret = 32,
     GameObjectType_TankGun = 33,
     GameObjectType_TankGunBarrel = 34,
+    GameObjectType_Coffin = 35,
+    GameObjectType_XCrate = 36,
+    GameObjectType_MissileCrate = 37,
     GameObjectType_TankGunWrecked = 38,
     GameObjectType_TankGunBarrelWrecked = 39,
+    GameObjectType_Phone = 40,
+    GameObjectType_Briefcase = 41,
+    GameObjectType_RubbleBigBrick = 43,
+    GameObjectType_RubbleStone = 44,
+    GameObjectType_RubbleSmallBrick = 45,
+    GameObjectType_LFire = 46,
+    GameObjectType_DropoffPoint = 47,
     GameObjectType_WaterJet = 48,
     GameObjectType_WaterJetEnd = 49,
     GameObjectType_FireHose = 50,
+    GameObjectType_BigSmoke = 51,
+    GameObjectType_Exhaust = 53,
+    GameObjectType_Splash = 54,
+    GameObjectType_FireTruckArm1 = 55,
+    GameObjectType_FireTruckArm2 = 56,
+    GameObjectType_FireTruckArm3 = 57,
+    GameObjectType_FireTruckArm4 = 58,
+    GameObjectType_SwatGun = 59,
+    GameObjectType_FirstBlood = 63,
+    GameObjectType_Body = 64,
+    GameObjectType_Smoke2 = 67,
+    GameObjectType_TreeTrunk = 68,
+    GameObjectType_Barrel2 = 69,
+    GameObjectType_TvCamera = 70,
     GameObjectType_BulletProjectile = 74,
     GameObjectType_FireballProjectile = 75,
-    // todo...
+    GameObjectType_GasCan = 76,
+    GameObjectType_BloodSmear = 77,
+    GameObjectType_PowerupPistol = 78,
+    GameObjectType_PowerupMachineGun = 79,
+    GameObjectType_PowerupRocketLauncher = 80,
+    GameObjectType_PowerupFlamethrower = 81,
+    GameObjectType_PowerupGasCan = 82,
+    GameObjectType_PowerupQuestionMark = 83,
+    GameObjectType_Crate = 84,
+    GameObjectType_CrateExploding = 85,
+    GameObjectType_Beachball = 86,
+    GameObjectType_Bollard = 87,
+    GameObjectType_FlagWaving = 88,
+    GameObjectType_Rubbish = 89,
+    GameObjectType_HelicopterBlade = 92,
+    GameObjectType_RubbishExploding = 93,
+    GameObjectType_Helipad = 94,
+    GameObjectType_PowerupInfo = 95,
+    GameObjectType_PowerupShield = 96,
+    GameObjectType_PowerupLightning = 97,
+    GameObjectType_PowerupKey = 98,
+    GameObjectType_PowerupHeart = 99,
+    GameObjectType_PowerupExtra = 100,
+    GameObjectType_PowerupCoin = 101,
     GameObjectType_MAX = 102
+};
+
+// game object kind from style file, it changes how object moves and collides
+enum eGameObjectStatus : unsigned char
+{
+    eGameObjectStatus_Normal = 0,
+    eGameObjectStatus_Ignorable = 1, // lies flat, no collisions
+    // 2 not used
+    eGameObjectStatus_Invisible = 3,
+    // 4 not used
+    eGameObjectStatus_Particle = 5, // animation, no collisions
+    eGameObjectStatus_CarPart = 6,
+    eGameObjectStatus_TimedBomb = 7, // explodes at end of animation
+    eGameObjectStatus_Floating = 8,
+    eGameObjectStatus_Powerup = 9,
 };
 
 // define gameobject type information
