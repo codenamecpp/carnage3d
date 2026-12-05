@@ -106,10 +106,9 @@
     },
     // #17
     {
-        "name": "junction2",
+        "name": "dirt_skid_mark",
         "class": "decoration",
-        "frameCount": 1,
-        "flags": ["invisible"]
+        "frameCount": 1
     },
     // #18
     {
