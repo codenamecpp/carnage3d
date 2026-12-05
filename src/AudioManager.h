@@ -25,6 +25,11 @@ public:
     // @param emitterPosition: Sound position
     bool StartSound(eSfxSampleType sfxType, SfxSampleIndex sfxIndex, SfxFlags sfxFlags, const glm::vec3& emitterPosition);
 
+    // Play one shot sound within world on shared channels, nearer sound takes channel of farthest sound
+    // @param sfxType, sfxIndex: Sound identifier
+    // @param emitterPosition: Sound position
+    bool StartPositionalSound(eSfxSampleType sfxType, SfxSampleIndex sfxIndex, SfxFlags sfxFlags, const glm::vec3& emitterPosition);
+
     // Get game sound by its identifier, will load audio data if it is not loaded yet
     // @param sfxType: Sound type
     // @param sfxIndex: Sound index
@@ -70,6 +75,7 @@ private:
     static const int MaxSfxAudioSources = 32;
     static constexpr float SfxMaxHearingDistance = 16.0f; // sounds fade out linearly up to this distance, map units
     static const int MaxMusicSampleBuffers = 4;
+    static const int MaxPositionalSounds = 3;
 
     enum eMusicStatus
     {
@@ -99,6 +105,9 @@ private:
 
     float mMusicGain = 1.0f;
     float mSoundsGain = 1.0f;
+
+    SfxEmitter* mPositionalEmitters[MaxPositionalSounds] = {};
+    float mPositionalDistances[MaxPositionalSounds] = {}; // x + z distance to listener when sound starts, meters
 
     // object pools
     cxx::object_pool<SfxEmitter> mEmittersPool;

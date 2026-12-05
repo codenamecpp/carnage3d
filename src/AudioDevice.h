@@ -30,6 +30,9 @@ public:
     // Create virtual audio listener instance
     AudioListener* CreateAudioListener();
 
+    // Get position of listener nearest to point
+    glm::vec3 GetNearestListenerPosition(const glm::vec3& position) const;
+
     // Create sample buffer instance
     AudioSampleBuffer* CreateSampleBuffer(int sampleRate, int bitsPerSample, int channelsCount, int dataLength, const void* bufferData);
     AudioSampleBuffer* CreateSampleBuffer();
