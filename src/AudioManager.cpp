@@ -342,12 +342,21 @@ bool AudioManager::StartSound(eSfxSampleType sfxType, SfxSampleIndex sfxIndex, S
     return false;
 }
 
-float AudioManager::NextRandomPitch()
+float AudioManager::NextRandomPitch(int sampleRate)
 {
-    static const float _pitchValues[] = {0.95f, 1.0f, 1.1f};
+    const int RandomPitchDivisor = 8; // sample rate changes up to one eighth
 
-    int randomIndex = gCarnageGame.mGameRand.generate_int() % CountOf(_pitchValues);
-    return _pitchValues[randomIndex];
+    int maxOffset = sampleRate / RandomPitchDivisor;
+    if (maxOffset < 1)
+        return 1.0f;
+
+    int offset = gCarnageGame.mGameRand.generate_int() % maxOffset;
+    if (!mRandomPitchUp)
+    {
+        offset = -offset;
+    }
+    mRandomPitchUp = !mRandomPitchUp;
+    return (1.0f * (sampleRate + offset)) / sampleRate;
 }
 
 void AudioManager::RegisterActiveEmitter(SfxEmitter* emitter)
