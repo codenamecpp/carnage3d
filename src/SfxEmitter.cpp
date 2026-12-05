@@ -160,7 +160,7 @@ bool SfxEmitter::StartSound(int ichannel, SfxSample* sfxSample, SfxFlags sfxFlag
     float pitchValue = 1.0f;
     if ((sfxFlags & SfxFlags_RandomPitch) > 0)
     {
-        pitchValue = gAudioManager.NextRandomPitch();
+        pitchValue = gAudioManager.NextRandomPitch(sfxSample->GetSampleRate());
     }
     else
     {

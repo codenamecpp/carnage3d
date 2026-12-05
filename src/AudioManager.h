@@ -54,8 +54,9 @@ private:
     void ReleaseActiveEmitters();
     void RegisterActiveEmitter(SfxEmitter* emitter);
 
-    // generate random pitch value
-    float NextRandomPitch();
+    // Generate random pitch value, it goes up and down in turn
+    // @param sampleRate: Sample rate of sound
+    float NextRandomPitch(int sampleRate);
 
     // music
     bool StartMusic(const char* music);
@@ -88,6 +89,7 @@ private:
 
     AudioSampleArchive mLevelSounds;
     AudioSampleArchive mVoiceSounds;
+    bool mRandomPitchUp = true; // next random pitch goes up
 
     // music data
     eMusicStatus mMusicStatus = eMusicStatus_NextTrackRequest;
