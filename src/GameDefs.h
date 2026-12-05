@@ -22,6 +22,8 @@
 
 #define SPRITE_ZERO_ANGLE 90.0f // all sprites in game are rotated at 90 degrees
 #define MAP_SPRITE_SCALE (METERS_PER_MAP_UNIT / PIXELS_PER_MAP_UNIT)
+#define FIXED_ONE 65536 // fixed point value of 1, low 16 bits are fraction
+#define FIXED_TWO_PI 6.283185308 // rounded
 #define HUD_SPRITE_SCALE 1.0f
 #define CAR_WHEEL_SIZE_W_PX 6
 #define CAR_WHEEL_SIZE_H_PX 12

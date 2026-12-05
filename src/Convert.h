@@ -57,6 +57,18 @@ public:
         return (unsigned short) (std::lround((angle.to_degrees() + SPRITE_ZERO_ANGLE) / 360.0f * 1024.0f) & 1023);
     }
 
+    // Get sine of fix16 angle, fixed point
+    static int Fix16Sin(int ang16)
+    {
+        return (int) (std::sin((ang16 & 1023) * FIXED_TWO_PI / 1024.0) * FIXED_ONE);
+    }
+
+    // Convert fix16 angle to direction vector, fixed point
+    static glm::ivec2 Fix16ToVector(int ang16)
+    {
+        return { Fix16Sin(ang16), Fix16Sin(ang16 + 256) };
+    }
+
     // Convert pixels to map units
     static float PixelsToMapUnits(int pixels) { return (1.0f * pixels) / PIXELS_PER_MAP_UNIT; }
 
@@ -125,6 +137,29 @@ public:
             PixelsToMeters(pixels.z)
         };
     }
+
+    // Convert fixed point pixels to meters and back
+    static float FixedToMeters(int value) { return (float) (value / (double) FIXED_ONE * MAP_SPRITE_SCALE); }
+    static int MetersToFixed(float meters) { return (int) std::lround(meters / MAP_SPRITE_SCALE * FIXED_ONE); }
+
+    static glm::vec2 FixedToMeters(const glm::ivec2& position)
+    {
+        return {
+            FixedToMeters(position.x),
+            FixedToMeters(position.y)
+        };
+    }
+    static glm::ivec2 MetersToFixed(const glm::vec2& position)
+    {
+        return {
+            MetersToFixed(position.x),
+            MetersToFixed(position.y)
+        };
+    }
+
+    // Convert fixed point to whole pixels or whole map blocks
+    static int FixedToPixels(int value) { return value >> 16; }
+    static int FixedToBlocks(int value) { return value >> 22; }
 
     // Convert speed from original game units and back
     static float PixelsPerTickToMetersPerSecond(float speed) { return (speed * MAP_SPRITE_SCALE * GTA_TICKS_PER_SECOND); }
