@@ -1134,12 +1134,9 @@ bool StyleData::InitGameObjects()
         //      * depth - stores a life descriptor ( 0 for infinite, non-zero n for n animation cycles )
         if (objectRaw.mStatus == 5)
         {
-            if (objectRaw.mHeight == 0)
-            {
-                objectRaw.mHeight = frameCount;
-            }
-            debug_assert(objectRaw.mHeight > 0);
-            currObject.mAnimationData.mFrameRate = GTA_TICKS_PER_SECOND / objectRaw.mHeight;
+            // frame changes each tick when height is 0
+            int ticksPerFrame = std::max(objectRaw.mHeight, 1);
+            currObject.mAnimationData.mFrameRate = GTA_TICKS_PER_SECOND / ticksPerFrame;
             currObject.mAnimationData.SetFrames(startSpriteIndex, objectRaw.mWidth);
             currObject.mLifeDuration = objectRaw.mDepth;
         }
