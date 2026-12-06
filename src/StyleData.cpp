@@ -42,6 +42,12 @@ inline bool ParseObjectFlags(cxx::json_document_node node, const std::string& at
                 continue;
             }
 
+            if (flag_string == "vehiclehit")
+            {
+                flags = (flags | GameObjectFlags_VehicleHit);
+                continue;
+            }
+
             debug_assert(false);
         }
         return true;
@@ -1118,13 +1124,15 @@ bool StyleData::InitGameObjects()
         cxx::json_get_attribute(currObjectNode, "drawOrder", currObject.mDrawOrder);
 
         ParseObjectFlags(currObjectNode, "flags", currObject.mFlags);
-        // status 3 is invisible object
-        if (objectRaw.mStatus == 3)
+        if (objectRaw.mStatus == eGameObjectStatus_Invisible)
         {
             currObject.mFlags = (currObject.mFlags | GameObjectFlags_Invisible);
         }
 
         int startSpriteIndex = GetSpriteIndex(eSpriteType_Object, objectRaw.mBaseSprite);
+        currObject.mBaseSprite = startSpriteIndex;
+        currObject.mWeight = objectRaw.mWeight;
+        currObject.mStatus = (eGameObjectStatus) objectRaw.mStatus;
 
         // as cds says, 
         // Animated objects are a special case. They cannot be involved in collisions and are there for graphical
@@ -1132,14 +1140,11 @@ bool StyleData::InitGameObjects()
         //      * height - stores the number of game cycles per frame
         //      * width - stores the number of frames
         //      * depth - stores a life descriptor ( 0 for infinite, non-zero n for n animation cycles )
-        if (objectRaw.mStatus == 5)
+        if (objectRaw.mStatus == eGameObjectStatus_Particle)
         {
-            if (objectRaw.mHeight == 0)
-            {
-                objectRaw.mHeight = frameCount;
-            }
-            debug_assert(objectRaw.mHeight > 0);
-            currObject.mAnimationData.mFrameRate = GTA_TICKS_PER_SECOND / objectRaw.mHeight;
+            // frame changes each tick when height is 0
+            int ticksPerFrame = std::max(objectRaw.mHeight, 1);
+            currObject.mAnimationData.mFrameRate = GTA_TICKS_PER_SECOND / ticksPerFrame;
             currObject.mAnimationData.SetFrames(startSpriteIndex, objectRaw.mWidth);
             currObject.mLifeDuration = objectRaw.mDepth;
         }

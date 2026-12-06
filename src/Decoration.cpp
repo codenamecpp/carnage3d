@@ -64,6 +64,13 @@ void Decoration::SetAnimationFrame(int frameIndex)
     SetSprite(mAnimationState.GetSpriteIndex(), 0);
 }
 
+void Decoration::PlayOnce()
+{
+    mAnimationState.ClearState();
+    mAnimationState.PlayAnimation(eSpriteAnimLoop_None);
+    SetSprite(mAnimationState.GetSpriteIndex(), 0);
+}
+
 void Decoration::SetDrawOrder(eSpriteDrawOrder drawOrder)
 {
     mDrawSprite.mDrawOrder = drawOrder;

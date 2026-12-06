@@ -35,6 +35,14 @@ void AudioManager::Deinit()
     StopAllSounds();
 
     ReleaseActiveEmitters();
+    for (SfxEmitter*& emitter: mPositionalEmitters)
+    {
+        if (emitter)
+        {
+            DestroyEmitter(emitter);
+            emitter = nullptr;
+        }
+    }
     ReleaseLevelSounds();
 
     ShutdownAudioResources();
@@ -342,12 +350,66 @@ bool AudioManager::StartSound(eSfxSampleType sfxType, SfxSampleIndex sfxIndex, S
     return false;
 }
 
-float AudioManager::NextRandomPitch()
+bool AudioManager::StartPositionalSound(eSfxSampleType sfxType, SfxSampleIndex sfxIndex, SfxFlags sfxFlags, const glm::vec3& emitterPosition)
 {
-    static const float _pitchValues[] = {0.95f, 1.0f, 1.1f};
+    SfxSample* audioSample = GetSound(sfxType, sfxIndex);
+    if (audioSample == nullptr)
+        return false;
 
-    int randomIndex = gCarnageGame.mGameRand.generate_int() % CountOf(_pitchValues);
-    return _pitchValues[randomIndex];
+    glm::vec3 listenerPosition = gAudioDevice.GetNearestListenerPosition(emitterPosition);
+    float distance = std::fabs(emitterPosition.x - listenerPosition.x) + std::fabs(emitterPosition.z - listenerPosition.z);
+    if (distance >= Convert::MapUnitsToMeters(SfxMaxHearingDistance))
+        return false;
+
+    // free channel, or farthest channel when new sound is not farther
+    int ichannel = 0;
+    bool isFree = false;
+    for (int icurr = 0; icurr < MaxPositionalSounds; ++icurr)
+    {
+        SfxEmitter* currEmitter = mPositionalEmitters[icurr];
+        if ((currEmitter == nullptr) || !currEmitter->IsPlaying(0))
+        {
+            ichannel = icurr;
+            isFree = true;
+            break;
+        }
+        if (mPositionalDistances[icurr] > mPositionalDistances[ichannel])
+        {
+            ichannel = icurr;
+        }
+    }
+
+    if (!isFree && (distance > mPositionalDistances[ichannel]))
+        return false;
+
+    SfxEmitter*& emitter = mPositionalEmitters[ichannel];
+    if (emitter == nullptr)
+    {
+        emitter = CreateEmitter(nullptr, emitterPosition);
+    }
+    else
+    {
+        emitter->UpdateEmitterParams(emitterPosition);
+    }
+    mPositionalDistances[ichannel] = distance;
+    return emitter->StartSound(0, audioSample, sfxFlags);
+}
+
+float AudioManager::NextRandomPitch(int sampleRate)
+{
+    const int RandomPitchDivisor = 8; // sample rate changes up to one eighth
+
+    int maxOffset = sampleRate / RandomPitchDivisor;
+    if (maxOffset < 1)
+        return 1.0f;
+
+    int offset = gCarnageGame.mGameRand.generate_int() % maxOffset;
+    if (!mRandomPitchUp)
+    {
+        offset = -offset;
+    }
+    mRandomPitchUp = !mRandomPitchUp;
+    return (1.0f * (sampleRate + offset)) / sampleRate;
 }
 
 void AudioManager::RegisterActiveEmitter(SfxEmitter* emitter)

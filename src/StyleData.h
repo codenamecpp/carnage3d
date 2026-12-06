@@ -145,17 +145,7 @@ private:
         int mBaseSprite = 0;
         int mWeight = 0;
         int mAux = 0;
-        int mStatus = 0; // type
-                            // 0 - normal
-                            // 1 - ignorable, can drive over
-                            // 2 - smashable, breaks on landing
-                            // 3 - invisible
-                            // 4 - ?
-                            // 5 - particle
-                            // 6 - carobject
-                            // 7 - ?
-                            // 8 - scenery, not sure
-                            // 9 - powerup
+        int mStatus = 0; // eGameObjectStatus
     };
 
     std::vector<ObjectRawData> mObjectsRaw;

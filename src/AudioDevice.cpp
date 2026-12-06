@@ -213,34 +213,30 @@ void AudioDevice::UpdateSourcesPositions()
     }
 }
 
-void AudioDevice::UpdateSourcePosition(AudioSource* audioSource)
+glm::vec3 AudioDevice::GetNearestListenerPosition(const glm::vec3& position) const
 {
-    const glm::vec3& sourceLocation = audioSource->mSourceLocation;
-
     AudioListener* nearestListener = nullptr;
     float distanceToListener2 = 0.0f;
-    // find the nearest listener
     for (AudioListener* currListener: mAllListeners)
     {
-        if (nearestListener == nullptr)
-        {
-            nearestListener = currListener;
-            distanceToListener2 = glm::distance2(sourceLocation, currListener->mPosition);
-            continue;
-        }
-        float dist2 = glm::distance2(sourceLocation, currListener->mPosition);
-        if (dist2 < distanceToListener2)
+        float dist2 = glm::distance2(position, currListener->mPosition);
+        if ((nearestListener == nullptr) || (dist2 < distanceToListener2))
         {
             nearestListener = currListener;
             distanceToListener2 = dist2;
         }
     }
 
-    glm::vec3 listenerLocation {0.0f, 0.0f, 1.0f};
     if (nearestListener)
-    {
-        listenerLocation = nearestListener->mPosition;
-    }
+        return nearestListener->mPosition;
+
+    return {0.0f, 0.0f, 1.0f};
+}
+
+void AudioDevice::UpdateSourcePosition(AudioSource* audioSource)
+{
+    const glm::vec3& sourceLocation = audioSource->mSourceLocation;
+    const glm::vec3 listenerLocation = GetNearestListenerPosition(sourceLocation);
 
     // relative position, height does not affect attenuation
     float posx = sourceLocation.x - listenerLocation.x;

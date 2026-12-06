@@ -27,11 +27,14 @@ static const float CarSteeringRecenterSpeed = 3.24f; // radians per second, 0.13
 static const float CarRoadAssistSpeed = 0.65f; // radians per second, 0.0278 per tick
 static const float CarRampRiseSpeed = Convert::PixelsPerTickToMetersPerSecond(4.0f); // meters per second
 static const float CarRoadAssistAngle = glm::radians(11.25f);
-static const float CarRoadAssistLockAngle = glm::pi<float>() / 1024.0f;
+static const float CarRoadAssistLockAngle = glm::pi<float>() / FIX16_FULL_TURN;
 static const int DriverExitMaxSpeed = 8; // pixels per tick
 static const int ShotDriverExitChance = 69; // percent
 static const int BikeFallenSpriteOffset = 7;
 static const int BikeParkedSpriteOffset = 9;
+static const float CarBarrierHitSpeedScale = 1.0f / 1.1f; // each game tick
+static const int CarCrash2MinSpeed = 7; // pixels per tick
+static const int CarCrash3MinSpeed = 17; // pixels per tick
 static const int CarEngineSampleRates[] = { 18000, 33000, 41000, 48000, 53000, 58000, 62000, 66000, 69500, 72000, 74000, 76500, 77000 };
 
 // engine and skid sounds get louder with speed
@@ -857,7 +860,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         {
             mDamageDeltaBits = CAR_DAMAGE_SPRITE_DELTA_MASK; // set all damages
         }
-        gAudioManager.StartSound(eSfxSampleType_Level, SfxLevel_CarLanding, SfxFlags_None, mTransform.mPosition);
+        StartPositionalSound(SfxLevel_CarLanding);
         return true;
     }
 
@@ -1050,6 +1053,29 @@ bool Vehicle::ShouldCollide(GameObject* otherObject) const
 
 void Vehicle::HandleCollision(const Collision& collision)
 {
+    // game tick plays hit sound
+    GameObject* otherObject = collision.mContactInfo.mThatObject;
+    if (collision.GetImpactSpeed() > 0)
+    {
+        if (otherObject->IsObstacleClass() && (GetHitSpeedPixels() > 1))
+        {
+            mHitSound = SfxLevel_CarCrash4;
+        }
+
+        // faster car plays crash sound, reversing car is slower
+        Vehicle* otherCar = ToVehicle(otherObject);
+        if (otherCar && !IsInAir() && !otherCar->IsInAir())
+        {
+            int forwardSpeed = GetHitForwardSpeedPixels();
+            int otherForwardSpeed = otherCar->GetHitForwardSpeedPixels();
+            if ((forwardSpeed > otherForwardSpeed) || ((forwardSpeed == otherForwardSpeed) && (mObjectID < otherCar->mObjectID)))
+            {
+                mHitSound = (forwardSpeed < CarCrash2MinSpeed) ? SfxLevel_CarCrash1 :
+                    (forwardSpeed < CarCrash3MinSpeed) ? SfxLevel_CarCrash2 : SfxLevel_CarCrash3;
+            }
+        }
+    }
+
     DamageInfo damageInfo;
     damageInfo.SetCollisionDamage(collision);
     ReceiveDamage(damageInfo);
@@ -1060,6 +1086,7 @@ void Vehicle::HandleCollisionWithMap(const MapCollision& collision)
     if (!mMapContact && !mPrevMapContact && !IsWrecked() && (GetSpeedPixels() > 1) && collision.HasContactPoints())
     {
         SetDamageDeltaAtPoint(collision.mContactPoints[0].mPosition);
+        StartPositionalSound(SfxLevel_CarCrash4);
     }
     mMapContact = true;
 
@@ -1581,6 +1608,12 @@ int Vehicle::GetHitSpeedPixels() const
     return (int) Convert::MetersPerSecondToPixelsPerTick(glm::length(mStepStartVelocity));
 }
 
+int Vehicle::GetHitForwardSpeedPixels() const
+{
+    glm::vec2 forward = mPhysicsBody->GetWorldVector(LocalForwardVector);
+    return (int) Convert::MetersPerSecondToPixelsPerTick(glm::dot(forward, mStepStartVelocity));
+}
+
 void Vehicle::UpdateMapContactDamage()
 {
     // wall hit damages car when it moves away from wall
@@ -1944,6 +1977,136 @@ void Vehicle::UpdateHorn()
     {
         StartGameObjectSound(eCarSfxChannelIndex_Misc, eSfxSampleType_Level, sfxIndex, SfxFlags_Loop);
     }
+}
+
+void Vehicle::UpdateHits()
+{
+    PhysicsQueryResult touchingObjects;
+    gPhysics.QueryObjectsTouching(mPhysicsBody, touchingObjects);
+
+    bool isBlocked = false;
+    int hitCount = 0;
+    Obstacle* hitObstacles[MaxPhysicsQueryElements];
+    for (int icurr = 0; icurr < touchingObjects.mElementsCount; ++icurr)
+    {
+        GameObject* otherObject = touchingObjects.mElements[icurr].mPhysicsObject->mGameObject;
+        // object is less than one block above or below
+        float heightDifference = std::fabs(otherObject->mPhysicsBody->mPositionY - mPhysicsBody->mPositionY);
+        if (otherObject->IsMarkedForDeletion() || (heightDifference >= METERS_PER_MAP_UNIT))
+            continue;
+
+        Obstacle* obstacle = ToObstacle(otherObject);
+        if (obstacle && !gGameCheatsWindow.mEnableObjectCollisions)
+            continue;
+
+        if (otherObject->IsVehicleClass() || (obstacle && obstacle->IsSolid()))
+        {
+            isBlocked = true;
+        }
+        else if (obstacle)
+        {
+            hitObstacles[hitCount++] = obstacle;
+        }
+    }
+
+    // car hits objects only when nothing blocked it on last tick
+    if (!mObstacleCollision)
+    {
+        if (mHitSound != SfxLevel_COUNT)
+        {
+            StartPositionalSound(mHitSound);
+        }
+        for (int icurr = 0; icurr < hitCount; ++icurr)
+        {
+            HandleObstacleHit(hitObstacles[icurr]);
+        }
+    }
+    // solid object or car hit also blocks when car moved away from it before tick
+    mObstacleCollision = isBlocked || (mHitSound != SfxLevel_COUNT);
+    mHitSound = SfxLevel_COUNT;
+}
+
+void Vehicle::HandleObstacleHit(Obstacle* obstacle)
+{
+    int speed = GetSpeedPixels();
+    int direction = Convert::OrientationToFix16(mTransform.mOrientation);
+
+    // sound plays when object is not moving yet
+    bool isObjectStopped = !obstacle->IsMoving();
+    switch (obstacle->GetObjectType())
+    {
+        case GameObjectType_Tire1:
+        case GameObjectType_Tire2:
+        case GameObjectType_Cone:
+        case GameObjectType_Flowers:
+        case GameObjectType_Barrel2:
+            if (speed > 1)
+            {
+                obstacle->Kick(speed, direction);
+                StartPositionalSound(SfxLevel_ObjectHit);
+            }
+        break;
+
+        case GameObjectType_BinLid:
+            if (speed > 0)
+            {
+                if (isObjectStopped)
+                {
+                    StartPositionalSound(SfxLevel_CarCrash1);
+                }
+                obstacle->Kick(speed, direction);
+            }
+        break;
+
+        case GameObjectType_Bin:
+            if (speed > 0)
+            {
+                if (isObjectStopped)
+                {
+                    StartPositionalSound(SfxLevel_CarCrash2);
+                    StartPositionalSound(SfxLevel_RubbishHit);
+                }
+                obstacle->Kick(speed, direction);
+            }
+        break;
+
+        case GameObjectType_Barrier:
+        case GameObjectType_Gravestone1:
+        case GameObjectType_Bench:
+        case GameObjectType_Barrier3:
+            // ai driver sets car speed itself
+            if (!IsDrivenByAi() && (mCarInfo->mModelID != eVehicle_Tank))
+            {
+                mPhysicsBody->SetLinearVelocity(mPhysicsBody->GetLinearVelocity() * CarBarrierHitSpeedScale);
+            }
+            if (speed > 0)
+            {
+                if (isObjectStopped)
+                {
+                    StartPositionalSound(SfxLevel_CrateBreak);
+                }
+                obstacle->Kick(speed, direction);
+            }
+        break;
+
+        case GameObjectType_Rubbish:
+        {
+            StartPositionalSound(SfxLevel_RubbishHit);
+            GameObjectInfo& objectInfo = gGameMap.mStyleData.mObjects[GameObjectType_RubbishExploding];
+            Decoration* scatteredRubbish = gGameObjectsManager.CreateDecoration(obstacle->mTransform.mPosition, obstacle->mTransform.mOrientation, &objectInfo);
+            if (scatteredRubbish)
+            {
+                scatteredRubbish->PlayOnce();
+            }
+            obstacle->MarkForDeletion();
+        }
+        break;
+    }
+}
+
+void Vehicle::StartPositionalSound(SfxSampleIndex sfxIndex)
+{
+    gAudioManager.StartPositionalSound(eSfxSampleType_Level, sfxIndex, SfxFlags_RandomPitch, mTransform.mPosition);
 }
 
 int Vehicle::GetSpeedPixels() const
