@@ -116,7 +116,7 @@ void RenderProgram::UploadCameraTransformMatrices(GameCamera& gameCamera)
     debug_assert(isInited);
 }
 
-void RenderProgram::UploadCameraTransformMatrices(GameCamera2D& gameCamera)
+void RenderProgram::UploadCameraTransformMatrices(const GameCamera2D& gameCamera)
 {
     static glm::mat4 ident_matrix { 1.0f };
 

@@ -36,7 +36,7 @@ GameCheatsWindow::GameCheatsWindow()
 
 void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
 {
-    if (!gCarnageGame.IsInGameState())
+    if (!gCarnageGame.IsGameplayState())
         return;
 
     ImGuiWindowFlags wndFlags = ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoBringToFrontOnFocus | 

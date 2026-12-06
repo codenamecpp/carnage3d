@@ -1,0 +1,37 @@
+{
+
+    "raw_pictures": 
+    [
+        {"id": "CUT0", "filename": "CUT0.RAW", "dims": [640, 480], "category": "cutscene"},
+        {"id": "CUT1", "filename": "CUT1.RAW", "dims": [640, 480], "category": "cutscene"},
+        {"id": "CUT2", "filename": "CUT2.RAW", "dims": [640, 480], "category": "cutscene"},
+        {"id": "CUT3", "filename": "CUT3.RAW", "dims": [640, 480], "category": "cutscene"},
+        {"id": "CUT4", "filename": "CUT4.RAW", "dims": [640, 480], "category": "cutscene"},
+        {"id": "CUT5", "filename": "CUT5.RAW", "dims": [640, 480], "category": "cutscene"},
+
+        {"id": "LOGO0", "filename": "F_LOGO0.RAW", "dims": [640, 168], "category": "gamelogo"},
+        {"id": "LOGO1", "filename": "F_LOGO1.RAW", "dims": [640, 168], "category": "gamelogo"},
+        {"id": "LOGO2", "filename": "F_LOGO2.RAW", "dims": [640, 168], "category": "gamelogo"},
+        {"id": "LOGO3", "filename": "F_LOGO3.RAW", "dims": [640, 168], "category": "gamelogo"},
+        {"id": "LOGO4", "filename": "F_LOGO4.RAW", "dims": [640, 168], "category": "gamelogo"},
+        {"id": "LOGO5", "filename": "F_LOGO5.RAW", "dims": [640, 168], "category": "gamelogo"},
+        {"id": "LOGO6", "filename": "F_LOGO6.RAW", "dims": [640, 168], "category": "gamelogo"},
+        {"id": "LOGO7", "filename": "F_LOGO7.RAW", "dims": [640, 168], "category": "gamelogo"},
+
+        {"id": "LOWER0", "filename": "F_LOWER0.RAW", "dims": [640, 312]},
+        {"id": "LOWER1", "filename": "F_LOWER1.RAW", "dims": [640, 312]},
+        {"id": "UPPER", "filename": "F_UPPER.RAW", "dims": [640, 168]},
+
+        {"id": "PLAY1", "filename": "F_PLAY1.RAW", "dims": [102, 141], "category": "portrait"},
+        {"id": "PLAY2", "filename": "F_PLAY2.RAW", "dims": [102, 141], "category": "portrait"},
+        {"id": "PLAY3", "filename": "F_PLAY3.RAW", "dims": [102, 141], "category": "portrait"},
+        {"id": "PLAY4", "filename": "F_PLAY4.RAW", "dims": [102, 141], "category": "portrait"},
+        {"id": "PLAY5", "filename": "F_PLAY5.RAW", "dims": [102, 141], "category": "portrait"},
+        {"id": "PLAY6", "filename": "F_PLAY6.RAW", "dims": [102, 141], "category": "portrait"},
+        {"id": "PLAY7", "filename": "F_PLAY7.RAW", "dims": [102, 141], "category": "portrait"},
+        {"id": "PLAY8", "filename": "F_PLAY8.RAW", "dims": [102, 141], "category": "portrait"},
+
+        {"id": "PLAYN", "filename": "F_PLAYN.RAW", "dims": [180, 50]}
+    ]
+
+}

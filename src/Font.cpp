@@ -3,7 +3,7 @@
 #include "MemoryManager.h"
 #include "GpuTexture2D.h"
 #include "stb_rect_pack.h"
-#include "GuiContext.h"
+#include "GuiDrawContext.h"
 
 static const int MaxFontAtlasTextureSize = 2048;
 
@@ -93,6 +93,12 @@ void Font::Unload()
     {
         gGraphicsDevice.DestroyTexture(mFontTexture);
         mFontTexture = nullptr;
+    }
+
+    if (mFontPaletteTexture)
+    {
+        gGraphicsDevice.DestroyTexture(mFontPaletteTexture);
+        mFontPaletteTexture = nullptr;
     }
 
     for (RawCharacter& currCharacter: mFontData.mRawCharacters)
@@ -226,14 +232,17 @@ void Font::SetFontBaseCharCode(int charCode)
     mBaseCharCode = charCode;
 }
 
-void Font::DrawString(GuiContext& guiContext, const std::string& text, const Point& position, int paletteIndex)
+void Font::DrawString(GuiDrawContext& guiContext, const std::string& text, const Point& position, int paletteIndex)
 {
-    Point maxSize;
+    Point maxSize {};
     DrawString(guiContext, text, position, maxSize, paletteIndex);
 }
 
-void Font::DrawString(GuiContext& guiContext, const std::string& text, const Point& position, const Point& maxSize, int paletteIndex)
+void Font::DrawString(GuiDrawContext& guiContext, const std::string& text, const Point& position, const Point& maxSize, int paletteIndex)
 {
+    if (text.empty())
+        return;
+
     int maxCharCodes = (int) mCharacters.size();
     if (maxCharCodes < 1)
         return;
@@ -288,8 +297,26 @@ void Font::DrawString(GuiContext& guiContext, const std::string& text, const Poi
         spriteData.mPosition.y = currentOffsetY * 1.0f;
         currentOffsetX += spriteData.mTextureRegion.mRectangle.w;
 
-        guiContext.mSpriteBatch.DrawSprite(spriteData);
+        guiContext.DrawSprite(spriteData);
     }
+}
+
+void Font::DrawString(GuiDrawContext& guiContext, const std::string& text, const Point& position)
+{
+    Point maxSize {};
+    DrawString(guiContext, text, position, maxSize);
+}
+
+void Font::DrawString(GuiDrawContext& guiContext, const std::string& text, const Point& position, const Point& maxSize)
+{
+    if (text.empty())
+        return;
+
+    EnsurePaletteTextureInited();
+
+    guiContext.SetSpritesPalettesTable(mFontPaletteTexture);
+    DrawString(guiContext, text, position, maxSize, 0);
+    guiContext.SetDefaultSpritesPalettesTable();
 }
 
 bool Font::CreateFontAtlas()
@@ -383,4 +410,18 @@ bool Font::CreateFontAtlas()
         return false;
     }
     return true;
+}
+
+void Font::EnsurePaletteTextureInited()
+{
+    if (mFontPaletteTexture == nullptr)
+    {
+        mFontPaletteTexture = gGraphicsDevice.CreateTexture2D(eTextureFormat_RGBA8, 256, 1, mFontData.mPalette.mColors);
+        cxx_assert(mFontPaletteTexture);
+    }
+}
+
+int Font::GetNumCharacters() const
+{
+    return static_cast<int>(mCharacters.size());
 }

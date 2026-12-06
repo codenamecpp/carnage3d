@@ -162,6 +162,9 @@
     <ClInclude Include="AudioDataStream.h" />
     <ClInclude Include="Collider.h" />
     <ClInclude Include="Collision.h" />
+    <ClInclude Include="FrontendUi.h" />
+    <ClInclude Include="FrontendDefs.h" />
+    <ClInclude Include="FrontendPictures.h" />
     <ClInclude Include="GameObjectHelpers.h" />
     <ClInclude Include="GameplayGamestate.h" />
     <ClInclude Include="GenericGamestate.h" />
@@ -245,7 +248,7 @@
     <ClInclude Include="GraphicsDevice.h" />
     <ClInclude Include="TimeManager.h" />
     <ClInclude Include="TrafficManager.h" />
-    <ClInclude Include="GuiContext.h" />
+    <ClInclude Include="GuiDrawContext.h" />
     <ClInclude Include="GuiManager.h" />
     <ClInclude Include="handle.h" />
     <ClInclude Include="imconfig.h" />
@@ -295,9 +298,11 @@
     <ClCompile Include="AudioDataStream.cpp" />
     <ClCompile Include="Collider.cpp" />
     <ClCompile Include="Collision.cpp" />
+    <ClCompile Include="FrontendUi.cpp" />
+    <ClCompile Include="FrontendPictures.cpp" />
     <ClCompile Include="GameplayGamestate.cpp" />
     <ClCompile Include="GenericGamestate.cpp" />
-    <ClCompile Include="GuiContext.cpp" />
+    <ClCompile Include="GuiDrawContext.cpp" />
     <ClCompile Include="MainMenuGamestate.cpp" />
     <ClCompile Include="SfxEmitter.cpp" />
     <ClCompile Include="AudioSource.cpp" />
@@ -399,6 +404,7 @@
   <ItemGroup>
     <None Include="..\gamedata\config\inputs.json.default" />
     <None Include="..\gamedata\config\sys_config.json.default" />
+    <None Include="..\gamedata\entities\frontend.json" />
     <None Include="..\gamedata\entities\pedestrians.json" />
     <None Include="..\gamedata\entities\weapons.json" />
     <None Include="..\gamedata\entities\gta_objects.json" />

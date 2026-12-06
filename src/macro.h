@@ -34,15 +34,15 @@
 #ifdef _DEBUG
     #if OS_NAME == OS_WINDOWS
         #define debug_assert(expr) _ASSERTE(expr)
-        #define release_assert(expr)
     #else
         #define debug_assert(expr) assert(expr)
-        #define release_assert(expr)
     #endif
 #else
     #define debug_assert(expr)
-    #define release_assert(expr)
 #endif
+
+// alias
+#define cxx_assert(expr) debug_assert(expr)
 
 #if OS_NAME == OS_WINDOWS
     #define cxx_stricmp _stricmp

@@ -580,6 +580,26 @@ bool json_get_attribute(json_node_object json_node, const std::string& attribute
     return false;
 }
 
+bool json_get_attribute(json_node_object json_node, const std::string& attribute_name, glm::ivec2& output)
+{
+    if (json_node_array arrayNode = json_node[attribute_name])
+    {
+        json_node_numeric xvalue = arrayNode[0];
+        json_node_numeric yvalue = arrayNode[1];
+        cxx_assert(xvalue && yvalue);
+        if (xvalue)
+        {
+            output.x = xvalue.get_value_integer();
+        }
+        if (yvalue)
+        {
+            output.y = yvalue.get_value_integer();
+        }
+        return true;
+    }
+    return false;
+}
+
 bool json_get_attribute(json_node_array json_node, int item_index, bool& output)
 {
     if (json_node_boolean booleanNode = json_node[item_index])

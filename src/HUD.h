@@ -35,7 +35,7 @@ public:
     virtual ~HUDPanel();
 
     void SetupHUD();
-    void DrawFrame(GuiContext& guiContext);
+    void DrawFrame(GuiDrawContext& guiContext);
     void UpdateFrame();
 
     // Set top left corner position on screen
@@ -67,7 +67,7 @@ public:
 protected:
     // overridable methods
     virtual void Self_ComputeSize(Point& outputSize) const;
-    virtual void Self_DrawFrame(GuiContext& guiContext);
+    virtual void Self_DrawFrame(GuiDrawContext& guiContext);
     virtual void Self_UpdateFrame();
     virtual void Self_SetupHUD();
 
@@ -100,7 +100,7 @@ public:
 protected:
     // override HUDPanel
     void Self_ComputeSize(Point& outputSize) const override;
-    void Self_DrawFrame(GuiContext& guiContext) override;
+    void Self_DrawFrame(GuiDrawContext& guiContext) override;
 protected:
     Font* mTextFont = nullptr;
     std::string mText;
@@ -117,7 +117,7 @@ public:
 protected:
     // override HUDPanel
     void Self_ComputeSize(Point& outputSize) const override;
-    void Self_DrawFrame(GuiContext& guiContext) override;
+    void Self_DrawFrame(GuiDrawContext& guiContext) override;
     void Self_UpdateFrame() override;
 };
 
@@ -274,10 +274,10 @@ public:
 
     // override GuiScreen
     void UpdateScreen() override;
-    void DrawScreen(GuiContext& context) override;
+    void DrawScreen(GuiDrawContext& context) override;
 
 private:
-    void DrawArrowAboveCharacter(GuiContext& guiContext);
+    void DrawArrowAboveCharacter(GuiDrawContext& guiContext);
 
     // Manager auto-hide panels
     void ShowAutoHidePanel(HUDPanel* panel, float showDuration);

@@ -5,6 +5,7 @@
 #include "GameObject.h"
 #include "PedestrianInfo.h"
 #include "PhysicsDefs.h"
+#include "FrontendDefs.h"
 
 impl_enum_strings(eGtaGameVersion)
 {
@@ -649,4 +650,12 @@ impl_enum_strings(eGameMusicMode)
     {eGameMusicMode_Disabled, "disabled"},
     {eGameMusicMode_Radio, "radio"},
     {eGameMusicMode_Constant, "constant"},
+};
+
+impl_enum_strings(eFrontendPictureCategory)
+{
+    {eFrontendPictureCategory_Common, "common"},
+    {eFrontendPictureCategory_Cutscene, "cutscene"},
+    {eFrontendPictureCategory_GameLogo, "gamelogo"},
+    {eFrontendPictureCategory_Portrait, "portrait"},
 };

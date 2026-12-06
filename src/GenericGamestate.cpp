@@ -6,6 +6,16 @@ GenericGamestate::~GenericGamestate()
     // do nothing
 }
 
+void GenericGamestate::OnGameInitialize()
+{
+
+}
+
+void GenericGamestate::OnGameDeinit()
+{
+
+}
+
 void GenericGamestate::OnGamestateEnter()
 {
     // do nothing

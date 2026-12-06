@@ -1,13 +1,21 @@
 #pragma once
 
+//////////////////////////////////////////////////////////////////////////
+
 #include "GenericGamestate.h"
+#include "FrontendDefs.h"
+
+//////////////////////////////////////////////////////////////////////////
 
 class MainMenuGamestate: public GenericGamestate
 {
 public:
-    MainMenuGamestate() = default;
+    MainMenuGamestate();
+    ~MainMenuGamestate();
 
     // override GenericGamestate
+    void OnGameInitialize() override;
+    void OnGameDeinit() override;
     void OnGamestateEnter() override;
     void OnGamestateLeave() override;
     void OnGamestateFrame() override;
@@ -20,5 +28,10 @@ public:
     void OnGamestateInputEventLost() override;
 
 private:
+    bool LoadFrontendConfig(eGtaGameVersion gameVersion);
+    bool LoadFrontendConfig(const std::string& configName);
 
+private:
+    FrontendConfig mFrontendConfig;
+    std::unique_ptr<FrontendUi> mFrontendUi;
 };

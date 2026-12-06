@@ -237,6 +237,7 @@ namespace cxx
     bool json_get_attribute(json_node_object json_node, const std::string& attribute_name, std::string& output);
     bool json_get_attribute(json_node_object json_node, const std::string& attribute_name, int& output);
     bool json_get_attribute(json_node_object json_node, const std::string& attribute_name, float& output);
+    bool json_get_attribute(json_node_object json_node, const std::string& attribute_name, glm::ivec2& output);
         
     template<typename TEnumClass>
     inline bool json_get_attribute(json_node_object json_node, const std::string& attribute_name, TEnumClass& output)

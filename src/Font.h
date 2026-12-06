@@ -21,17 +21,24 @@ public:
 
     // Set base character code
     void SetFontBaseCharCode(int charCode);
+    inline int GetFontBaseCharCode() const { return mBaseCharCode; }
 
     // Simple draw text characters on screen
     // @param guiContext: Context
     // @param text: Source string
     // @param position: Screen position in pixels
     // @param maxSize: Max text size in pixels
-    void DrawString(GuiContext& guiContext, const std::string& text, const Point& position, int paletteIndex);
-    void DrawString(GuiContext& guiContext, const std::string& text, const Point& position, const Point& maxSize, int paletteIndex);
+    void DrawString(GuiDrawContext& guiContext, const std::string& text, const Point& position, int paletteIndex);
+    void DrawString(GuiDrawContext& guiContext, const std::string& text, const Point& position, const Point& maxSize, int paletteIndex);
+
+    // note: will use own palette
+    void DrawString(GuiDrawContext& guiContext, const std::string& text, const Point& position);
+    void DrawString(GuiDrawContext& guiContext, const std::string& text, const Point& position, const Point& maxSize);
 
     // Get font line height in pixels
     int GetLineHeight() const;
+
+    int GetNumCharacters() const;
 
     // Calculcate string dimensions, will process newlines and tabulations
     // @param text: Source string
@@ -45,6 +52,7 @@ public:
 
 private:
     bool CreateFontAtlas();
+    void EnsurePaletteTextureInited();
 
 private:
 
@@ -63,6 +71,7 @@ private:
     std::vector<TextureRegion> mCharacters;
     RawFontData mFontData;
     GpuTexture2D* mFontTexture = nullptr;
+    GpuTexture2D* mFontPaletteTexture = nullptr; // optional
 
     int mBaseCharCode = 0;
     int mLineHeight = 0;

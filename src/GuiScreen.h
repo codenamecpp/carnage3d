@@ -1,6 +1,6 @@
 #pragma once
 
-class GuiContext;
+class GuiDrawContext;
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -14,12 +14,13 @@ public:
     virtual ~GuiScreen()
     {
     }
+    virtual bool GetScreenCustomScaleFactor(float& scaleFactor) { return false; }
     // update frame
     virtual void UpdateScreen()
     {
     }
     // render frame
-    virtual void DrawScreen(GuiContext& context)
+    virtual void DrawScreen(GuiDrawContext& context)
     {
     }
 };

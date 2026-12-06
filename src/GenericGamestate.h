@@ -10,6 +10,10 @@ public:
     GenericGamestate() = default;
     virtual ~GenericGamestate();
 
+    // one time init/deinit
+    virtual void OnGameInitialize();
+    virtual void OnGameDeinit();
+
     // enter or exit gamestate
     virtual void OnGamestateEnter();
     virtual void OnGamestateLeave();

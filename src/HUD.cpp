@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "HUD.h"
 #include "SpriteBatch.h"
-#include "GuiContext.h"
+#include "GuiDrawContext.h"
 #include "Pedestrian.h"
 #include "SpriteManager.h"
 #include "GameMapManager.h"
@@ -50,7 +50,7 @@ void HUDPanel::Self_ComputeSize(Point& outputSize) const
     // do nothing
 }
 
-void HUDPanel::Self_DrawFrame(GuiContext& guiContext)
+void HUDPanel::Self_DrawFrame(GuiDrawContext& guiContext)
 {
     // do nothing
 }
@@ -308,7 +308,7 @@ void HUDPanel::SetupHUD()
     Self_SetupHUD();
 }
 
-void HUDPanel::DrawFrame(GuiContext& guiContext)
+void HUDPanel::DrawFrame(GuiDrawContext& guiContext)
 {
     Self_DrawFrame(guiContext);
 
@@ -364,7 +364,7 @@ void HUDText::SetTextRemap(int fontRemap)
     mTextPaletteIndex = gGameMap.mStyleData.GetFontPaletteIndex(fontRemap);
 }
 
-void HUDText::Self_DrawFrame(GuiContext& guiContext)
+void HUDText::Self_DrawFrame(GuiDrawContext& guiContext)
 {
     if ((mTextFont == nullptr) || mText.empty())
         return;
@@ -388,11 +388,11 @@ void HUDSprite::Self_ComputeSize(Point& outputSize) const
     outputSize.y = mSprite.mTextureRegion.mRectangle.h;
 }
 
-void HUDSprite::Self_DrawFrame(GuiContext& guiContext)
+void HUDSprite::Self_DrawFrame(GuiDrawContext& guiContext)
 {
     mSprite.mPosition.x = mScreenPosition.x * 1.0f;
     mSprite.mPosition.y = mScreenPosition.y * 1.0f;
-    guiContext.mSpriteBatch.DrawSprite(mSprite);
+    guiContext.DrawSprite(mSprite);
 }
 
 void HUDSprite::Self_UpdateFrame()
@@ -929,13 +929,16 @@ void HUD::UpdateScreen()
     mPanelsContainer.UpdateFrame();
 }
 
-void HUD::DrawScreen(GuiContext& context)
+void HUD::DrawScreen(GuiDrawContext& context)
 {
-    const Rect& viewportRect = context.mVirtualScreenRect;
+    const Point viewportSize 
+    {
+        context.GetScreenSizex(),
+        context.GetScreenSizey()
+    };
+
     mPanelsContainer.SetPosition(Point(0, 0));
-    mPanelsContainer.SetSizeLimits(
-        Point(viewportRect.w, viewportRect.h), 
-        Point(viewportRect.w, viewportRect.h));
+    mPanelsContainer.SetSizeLimits(viewportSize, viewportSize);
     mPanelsContainer.ComputeSize();
     mPanelsContainer.ComputePosition();
     mPanelsContainer.DrawFrame(context);
@@ -1024,7 +1027,7 @@ bool HUD::CheckCharacterObscure() const
     return false;
 }
 
-void HUD::DrawArrowAboveCharacter(GuiContext& guiContext)
+void HUD::DrawArrowAboveCharacter(GuiDrawContext& guiContext)
 {
     Pedestrian* pedestrian = mHumanPlayer->mCharacter;
     debug_assert(pedestrian);
@@ -1045,5 +1048,5 @@ void HUD::DrawArrowAboveCharacter(GuiContext& guiContext)
     {
         arrowSprite.mPosition = guiContext.ScreenToVirtualPoint(arrowScreenPosition);
     }
-    guiContext.mSpriteBatch.DrawSprite(arrowSprite);
+    guiContext.DrawSprite(arrowSprite);
 }

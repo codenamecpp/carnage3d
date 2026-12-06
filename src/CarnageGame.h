@@ -20,10 +20,8 @@ public:
     HumanPlayer* mHumanPlayers[GAME_MAX_PLAYERS];
 
 public:
-    // Setup resources and switch to initial game state
+    // one time init/deinit
     bool Initialize();
-
-    // Cleanup current state and finish game
     void Deinit();
 
     // Common processing
@@ -39,8 +37,8 @@ public:
     void InputEventLost() override;
 
     // Current game state
-    bool IsMenuGameState() const;
-    bool IsInGameState() const;
+    bool IsFrontendState() const;
+    bool IsGameplayState() const;
 
     // Initialize player data
     void SetupHumanPlayer(int playerIndex, Pedestrian* pedestrian);
@@ -62,13 +60,13 @@ private:
     bool StartScenario(const std::string& mapName);
     void ShutdownCurrentScenario();
 
-    void SetCurrentGamestate(GenericGamestate* gamestate);
+    void ChangeGamestate(GenericGamestate* gamestate);
 
     void ProcessDebugCvars();
 
 private:
     GameplayGamestate mGameplayGamestate;
-    MainMenuGamestate mMainMenuGamestate;
+    MainMenuGamestate mFrontendGamestate;
 };
 
 extern CarnageGame gCarnageGame;

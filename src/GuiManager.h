@@ -1,8 +1,12 @@
 #pragma once
 
+//////////////////////////////////////////////////////////////////////////
+
 #include "GameCamera.h"
-#include "SpriteBatch.h"
 #include "GuiScreen.h"
+#include "GuiDrawContext.h"
+
+//////////////////////////////////////////////////////////////////////////
 
 // manages all graphical user interface operation
 class GuiManager final: public InputEventsHandler
@@ -28,9 +32,11 @@ public:
     void InputEvent(GamepadInputEvent& inputEvent) override;
 
 private:
-    SpriteBatch mSpriteBatch;
     GameCamera2D mCamera2D;
     std::vector<GuiScreen*> mScreensList;
+    GuiDrawContext mDrawContext;
 };
+
+//////////////////////////////////////////////////////////////////////////
 
 extern GuiManager gGuiManager;

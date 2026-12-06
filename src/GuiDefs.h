@@ -1,7 +1,7 @@
 #pragma once
 
 class GameCamera2D;
-class GuiContext;
+class GuiDrawContext;
 class Font;
 
 enum eHUDMessageType

@@ -80,6 +80,9 @@
     <Filter Include="Game\Ai\AiBehavior">
       <UniqueIdentifier>{4c27b973-1673-4648-a91b-3c0b7c6454a5}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Game\Frontend">
+      <UniqueIdentifier>{dd29fb43-fa0b-4eb1-968e-e5c598d93c42}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="stdafx.h">
@@ -350,9 +353,6 @@
     <ClInclude Include="GuiManager.h">
       <Filter>Game\GUI</Filter>
     </ClInclude>
-    <ClInclude Include="GuiContext.h">
-      <Filter>Game\GUI</Filter>
-    </ClInclude>
     <ClInclude Include="FontManager.h">
       <Filter>Game\GUI</Filter>
     </ClInclude>
@@ -462,13 +462,25 @@
     <ClInclude Include="GameplayGamestate.h">
       <Filter>Game\GameStates</Filter>
     </ClInclude>
-    <ClInclude Include="MainMenuGamestate.h">
-      <Filter>Game\GameStates</Filter>
-    </ClInclude>
     <ClInclude Include="AiPedestrianBehavior.h">
       <Filter>Game\Ai\AiBehavior</Filter>
     </ClInclude>
     <ClInclude Include="GuiScreen.h">
+      <Filter>Game\GUI</Filter>
+    </ClInclude>
+    <ClInclude Include="FrontendDefs.h">
+      <Filter>Game\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="FrontendPictures.h">
+      <Filter>Game\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="MainMenuGamestate.h">
+      <Filter>Game\GameStates</Filter>
+    </ClInclude>
+    <ClInclude Include="FrontendUi.h">
+      <Filter>Game\Frontend</Filter>
+    </ClInclude>
+    <ClInclude Include="GuiDrawContext.h">
       <Filter>Game\GUI</Filter>
     </ClInclude>
   </ItemGroup>
@@ -742,14 +754,20 @@
     <ClCompile Include="GameplayGamestate.cpp">
       <Filter>Game\GameStates</Filter>
     </ClCompile>
+    <ClCompile Include="AiPedestrianBehavior.cpp">
+      <Filter>Game\Ai\AiBehavior</Filter>
+    </ClCompile>
+    <ClCompile Include="FrontendPictures.cpp">
+      <Filter>Game\Frontend</Filter>
+    </ClCompile>
     <ClCompile Include="MainMenuGamestate.cpp">
       <Filter>Game\GameStates</Filter>
     </ClCompile>
-    <ClCompile Include="GuiContext.cpp">
-      <Filter>Game\GUI</Filter>
+    <ClCompile Include="FrontendUi.cpp">
+      <Filter>Game\Frontend</Filter>
     </ClCompile>
-    <ClCompile Include="AiPedestrianBehavior.cpp">
-      <Filter>Game\Ai\AiBehavior</Filter>
+    <ClCompile Include="GuiDrawContext.cpp">
+      <Filter>Game\GUI</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -788,6 +806,9 @@
     </None>
     <None Include="..\gamedata\shaders\particle.glsl">
       <Filter>Data\shaders</Filter>
+    </None>
+    <None Include="..\gamedata\entities\frontend.json">
+      <Filter>Data\entities</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

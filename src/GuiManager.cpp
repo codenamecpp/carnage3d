@@ -3,7 +3,7 @@
 #include "RenderingManager.h"
 #include "GpuProgram.h"
 #include "SpriteManager.h"
-#include "GuiContext.h"
+#include "GuiDrawContext.h"
 #include "CarnageGame.h"
 #include "ImGuiManager.h"
 #include "FontManager.h"
@@ -23,9 +23,9 @@ GuiManager gGuiManager;
 
 bool GuiManager::Initialize()
 {
-    if (!mSpriteBatch.Initialize())
+    if (!mDrawContext.Initialize())
     {
-        gConsole.LogMessage(eLogMessage_Warning, "Cannot initialize sprites batch");
+        gConsole.LogMessage(eLogMessage_Warning, "Cannot initialize gui draw context");
         return false;
     }
 
@@ -37,7 +37,7 @@ bool GuiManager::Initialize()
 
 void GuiManager::Deinit()
 {
-    mSpriteBatch.Deinit();
+    mDrawContext.Deinit();
     gFontManager.Deinit();
     // drop screens
     mScreensList.clear();
@@ -45,55 +45,52 @@ void GuiManager::Deinit()
 
 void GuiManager::RenderFrame()
 {
-    mSpriteBatch.BeginBatch(SpriteBatch::DepthAxis_Z, eSpritesSortMode_None);
-
     Rect prevScreenRect = gGraphicsDevice.mViewportRect;
 
     // draw renderviews
     {
         const ScopedScissorRect scissorScope(gGraphicsDevice);
 
-        gGraphicsDevice.BindTexture(eTextureUnit_3, gSpriteManager.mPalettesTable);
-        gGraphicsDevice.BindTexture(eTextureUnit_2, gSpriteManager.mPaletteIndicesTable);
-
-        gRenderManager.mSpritesProgram.Activate();
-
         RenderStates guiRenderStates = RenderStates()
             .Disable(RenderStateFlags_FaceCulling)
             .Disable(RenderStateFlags_DepthTest);
         gGraphicsDevice.SetRenderStates(guiRenderStates);
 
-        const float uiScale = glm::max(gCvarUiScale.mValue, 0.1f);
+        const float defaultUiScale = glm::max(gCvarUiScale.mValue, 0.1f);
 
         for (GuiScreen* currScreen: mScreensList)
         {
             mCamera2D.SetIdentity();
             mCamera2D.mViewportRect = currScreen->mScreenArea;
 
+            float screenScale;
+            if (!currScreen->GetScreenCustomScaleFactor(screenScale))
+            {
+                screenScale = defaultUiScale;
+            }
+
             const Rect virtualScreenRect 
             {
                 mCamera2D.mViewportRect.x,
                 mCamera2D.mViewportRect.y,
-                static_cast<int>(std::lround(mCamera2D.mViewportRect.w / uiScale)),
-                static_cast<int>(std::lround(mCamera2D.mViewportRect.h / uiScale))
+                static_cast<int>(std::lround(mCamera2D.mViewportRect.w / screenScale)),
+                static_cast<int>(std::lround(mCamera2D.mViewportRect.h / screenScale))
             };
 
             mCamera2D.SetProjection(0.0f, virtualScreenRect.w * 1.0f, virtualScreenRect.h * 1.0f, 0.0f);
 
-            gGraphicsDevice.SetViewportRect(mCamera2D.mViewportRect);
-            gRenderManager.mSpritesProgram.UploadCameraTransformMatrices(mCamera2D);
+            mDrawContext.ConfigureDefaultSpritesPalettesTable(gSpriteManager.mPalettesTable);
+            mDrawContext.SetDefaultSpritesPalettesTable();
+            mDrawContext.BeginFrame(virtualScreenRect, &mCamera2D);
 
-            GuiContext uiContext ( virtualScreenRect, mCamera2D.mViewportRect, mSpriteBatch );
             Rect clipRect { 0, 0, virtualScreenRect.w, virtualScreenRect.h };
-            if (uiContext.EnterChildClipArea(clipRect))
+            if (mDrawContext.EnterChildClipArea(clipRect))
             {
-                currScreen->DrawScreen(uiContext);
-                uiContext.LeaveChildClipArea();
+                currScreen->DrawScreen(mDrawContext);
+                mDrawContext.LeaveChildClipArea();
             }
-            mSpriteBatch.Flush();   
+            mDrawContext.EndFrame();
         }
-
-        gRenderManager.mSpritesProgram.Deactivate();
     }
 
     { // draw imgui
@@ -110,7 +107,6 @@ void GuiManager::RenderFrame()
             .Disable(RenderStateFlags_DepthTest)
             .SetAlphaBlend(eBlendMode_Alpha);
         gGraphicsDevice.SetRenderStates(guiRenderStates);
-
         gGraphicsDevice.SetViewportRect(prevScreenRect);
 
         gImGuiManager.RenderFrame();

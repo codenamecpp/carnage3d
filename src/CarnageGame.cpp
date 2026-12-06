@@ -91,6 +91,10 @@ bool CarnageGame::Initialize()
         gGameTexts.Deinit();
     }
 
+    // preinit gamestates
+    mFrontendGamestate.OnGameInitialize();
+    mGameplayGamestate.OnGameInitialize();
+
     // init scenario
     if (!StartScenario(gCvarMapname.mValue))
     {
@@ -104,18 +108,21 @@ bool CarnageGame::Initialize()
 void CarnageGame::Deinit()
 {
     ShutdownCurrentScenario();
+    debug_assert(mCurrentGamestate == nullptr);
+
+    // finalize gamestates
+    mGameplayGamestate.OnGameDeinit();
+    mFrontendGamestate.OnGameDeinit();
 
     gGameTexts.Deinit();
-
-    debug_assert(mCurrentGamestate == nullptr);
 }
 
-bool CarnageGame::IsMenuGameState() const
+bool CarnageGame::IsFrontendState() const
 {
-    return mCurrentGamestate == &mMainMenuGamestate;
+    return mCurrentGamestate == &mFrontendGamestate;
 }
 
-bool CarnageGame::IsInGameState() const
+bool CarnageGame::IsGameplayState() const
 {
     return mCurrentGamestate == &mGameplayGamestate;
 }
@@ -416,13 +423,13 @@ bool CarnageGame::StartScenario(const std::string& mapName)
     gTrafficManager.StartupTraffic();
     gWeatherManager.EnterWorld();
 
-    SetCurrentGamestate(&mGameplayGamestate);
+    ChangeGamestate(&mGameplayGamestate);
     return true;
 }
 
 void CarnageGame::ShutdownCurrentScenario()
 {
-    SetCurrentGamestate(nullptr);
+    ChangeGamestate(nullptr);
     for (int ihuman = 0; ihuman < GAME_MAX_PLAYERS; ++ihuman)
     {
         DeleteHumanPlayer(ihuman);
@@ -579,7 +586,7 @@ void CarnageGame::ProcessDebugCvars()
     }
 }
 
-void CarnageGame::SetCurrentGamestate(GenericGamestate* gamestate)
+void CarnageGame::ChangeGamestate(GenericGamestate* gamestate)
 {
     if (mCurrentGamestate == gamestate)
         return;
