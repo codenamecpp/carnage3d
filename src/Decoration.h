@@ -21,6 +21,9 @@ public:
     // Show animation frame, animation continues from it
     void SetAnimationFrame(int frameIndex);
 
+    // Play animation one time and keep last frame
+    void PlayOnce();
+
     // Set decoration move in direction
     // @param moveVelocity: Move velocity, meters per second
     void SetMoveVelocity(const glm::vec3& moveVelocity);

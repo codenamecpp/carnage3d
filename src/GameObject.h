@@ -122,6 +122,7 @@ public:
     inline bool IsTrafficFlag() const { return (mObjectFlags & GameObjectFlags_Traffic) > 0; }
     inline bool IsMissionFlag() const { return (mObjectFlags & GameObjectFlags_Mission) > 0; }
     inline bool IsStartupFlag() const { return (mObjectFlags & GameObjectFlags_Startup) > 0; }
+    inline bool IsVehicleHitFlag() const { return (mObjectFlags & GameObjectFlags_VehicleHit) > 0; }
 
 protected:
     void InitSounds();

@@ -21,6 +21,7 @@ GameCheatsWindow::GameCheatsWindow()
     , mEnableBlocksAnimation(true)
     , mEnableDebugDraw(false)
     , mEnableFenceCollisions(true)
+    , mEnableObjectCollisions(true)
     , mEnableBikeFall(true)
     , mEnableDrawDecorations(true)
     , mEnableDrawObstacles(true)
@@ -200,6 +201,7 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
         //ImGui::Checkbox("Enable map collisions", &mEnableMapCollisions);
         ImGui::Checkbox("Enable gravity", &mEnableGravity);
         ImGui::Checkbox("Enable fence and post collisions", &mEnableFenceCollisions);
+        ImGui::Checkbox("Enable map object collisions", &mEnableObjectCollisions);
         ImGui::Checkbox("Enable bike fall", &mEnableBikeFall);
     }
 
