@@ -24,6 +24,9 @@
 #define MAP_SPRITE_SCALE (METERS_PER_MAP_UNIT / PIXELS_PER_MAP_UNIT)
 #define FIXED_ONE 65536 // fixed point value of 1, low 16 bits are fraction
 #define FIXED_TWO_PI 6.283185308 // rounded
+#define FIX16_FULL_TURN 1024 // fix16 angles are 0..1023
+#define FIX16_QUARTER_TURN (FIX16_FULL_TURN / 4)
+#define FIX16_HALF_TURN (FIX16_FULL_TURN / 2)
 #define HUD_SPRITE_SCALE 1.0f
 #define CAR_WHEEL_SIZE_W_PX 6
 #define CAR_WHEEL_SIZE_H_PX 12

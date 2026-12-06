@@ -45,28 +45,31 @@ public:
         };
     }
 
-    // Convert fix16 angle
-    static cxx::angle_t Fix16ToAngle(unsigned short ang16)
+    // Convert object orientation to fix16 direction
+    static int OrientationToFix16(cxx::angle_t orientation)
     {
-        return cxx::angle_t::from_degrees((ang16 / 1024.0f) * 360.0f - SPRITE_ZERO_ANGLE);
+        return WrapFix16((int) std::lround((SPRITE_ZERO_ANGLE - orientation.to_degrees()) / 360.0f * FIX16_FULL_TURN));
     }
 
-    // Convert angle to fix16
-    static unsigned short AngleToFix16(cxx::angle_t angle)
+    // Convert fix16 direction to object orientation
+    static cxx::angle_t Fix16ToOrientation(int ang16)
     {
-        return (unsigned short) (std::lround((angle.to_degrees() + SPRITE_ZERO_ANGLE) / 360.0f * 1024.0f) & 1023);
+        return cxx::angle_t::from_degrees(SPRITE_ZERO_ANGLE - (1.0f * WrapFix16(ang16) / FIX16_FULL_TURN) * 360.0f);
     }
+
+    // Keep fix16 angle within 0..1023
+    static int WrapFix16(int ang16) { return ang16 & (FIX16_FULL_TURN - 1); }
 
     // Get sine of fix16 angle, fixed point
     static int Fix16Sin(int ang16)
     {
-        return (int) (std::sin((ang16 & 1023) * FIXED_TWO_PI / 1024.0) * FIXED_ONE);
+        return (int) (std::sin(WrapFix16(ang16) * FIXED_TWO_PI / FIX16_FULL_TURN) * FIXED_ONE);
     }
 
     // Convert fix16 angle to direction vector, fixed point
     static glm::ivec2 Fix16ToVector(int ang16)
     {
-        return { Fix16Sin(ang16), Fix16Sin(ang16 + 256) };
+        return { Fix16Sin(ang16), Fix16Sin(ang16 + FIX16_QUARTER_TURN) };
     }
 
     // Convert pixels to map units
