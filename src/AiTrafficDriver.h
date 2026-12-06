@@ -1,6 +1,7 @@
 #pragma once
 
 class Vehicle;
+struct MapBlockInfo;
 
 // Traffic car driver that follows road directions on map
 class AiTrafficDriver final
@@ -31,8 +32,12 @@ private:
     bool IsBlockedAt(Vehicle* car, int distance) const;
     void UpdateSpeed(Vehicle* car, eRoadAhead roadAhead);
     void MoveCar(Vehicle* car);
-    void ShiftToLaneCenter(glm::ivec2& front, const glm::ivec2& rear, int layer);
+    void UpdateShiftMode();
+    void ShiftToLaneCenter(Vehicle* car, glm::ivec2& front, const glm::ivec2& rear);
     void UpdateTurnEnd();
+
+    // ground block one block to side of front direction
+    const MapBlockInfo* GetSideBlock(Vehicle* car, bool isRight) const;
 
 private:
     // lane shift side from front direction
@@ -41,6 +46,9 @@ private:
         eShiftMode_None,
         eShiftMode_Right,
         eShiftMode_Left,
+        // back to road, mode does not end in start block
+        eShiftMode_RoadRight,
+        eShiftMode_RoadLeft,
     };
 
     glm::ivec2 mPosition {0, 0};
@@ -54,6 +62,8 @@ private:
     int mTurnStartCompass = 0;
     int mTurnOffset = 0; // heading offset from road axis in turn, 0 before turn starts
     eShiftMode mShiftMode = eShiftMode_None;
+    int mLaneShift = 0; // pixels, lane tolerance and shift step
+    glm::ivec2 mStartBlock {0, 0}; // map block where driver started
     int mSpeed = 0; // pixels per tick
     int mSpeedFraction = 0;
     int mSpeedTicks = 0;
