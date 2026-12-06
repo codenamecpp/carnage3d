@@ -3,23 +3,34 @@
 #include "TimeManager.h"
 #include "SpriteManager.h"
 #include "DebugRenderer.h"
-#include "PhysicsManager.h"
 #include "Pedestrian.h"
 #include "Vehicle.h"
 #include "BroadcastEventsManager.h"
 #include "GameObjectsManager.h"
-#include "AudioManager.h"
 #include "CarnageGame.h"
+#include "Obstacle.h"
+#include "GameObjectHelpers.h"
 
 static const int DrawHeightPixels = 16; // explosion is drawn above hit point
 static const int DrawHeightRandomPixels = 15; // max random extra height
 static const int TicksPerFrame = 2;
 static const int BigSmokeFrame = 9; // big smoke appears with this frame
+static const int CarArea = 64; // pixels
+static const int PedKillArea = 35; // pixels
+static const int PedBurnArea = 60; // pixels
+static const int ObjectKickArea = 74; // pixels
+static const int ObjectKickSpeed = 10; // pixels per tick
+static const int BarrelChainArea = 24; // pixels
+static const int BarrelChainHeight = 5; // pixels above barrel
 
-Explosion::Explosion(GameObject* explodingObject, Pedestrian* causer, eExplosionType explosionType) 
+// x and y are tested separately, in whole pixels
+static bool IsInArea(const glm::ivec2& offset, int area)
+{
+    return (std::abs(Convert::FixedToPixels(offset.x)) <= area) && (std::abs(Convert::FixedToPixels(offset.y)) <= area);
+}
+
+Explosion::Explosion(Pedestrian* causer) 
     : GameObject(eGameObjectClass_Explosion, GAMEOBJECT_ID_NULL)
-    , mExplosionType(explosionType)
-    , mExplodingObject(explodingObject)
     , mExplosionCauser(causer)
 {
 }
@@ -44,12 +55,9 @@ void Explosion::UpdateFrame()
 
     if (mUpdatesCounter == 0)
     {
-        if (mExplosionType == eExplosionType_Rocket)
-        {
-            DamageObjectInContact();
-        }
+        DamagePedsNearby();
+        PushObjectsNearby();
         DamageCarsNearby();
-        DamagePedsNearby(mExplosionType == eExplosionType_Rocket);
     }
 
     if (!mAnimationState.IsActive())
@@ -62,8 +70,8 @@ void Explosion::UpdateFrame()
 
 void Explosion::DebugDraw(DebugRenderer& debugRender)
 {
-    float damageRadius = gGameParams.mExplosionRadius;
-    debugRender.DrawSphere(mTransform.mPosition, damageRadius, Color32_Red, false);
+    float carAreaSize = Convert::PixelsToMeters(CarArea * 2);
+    debugRender.DrawCube(mTransform.mPosition, glm::vec3(carAreaSize, 0.0f, carAreaSize), Color32_Red, false);
 }
 
 void Explosion::HandleSpawn()
@@ -72,6 +80,9 @@ void Explosion::HandleSpawn()
     mUpdatesCounter = 0;
 
     mDrawSprite.mDrawOrder = eSpriteDrawOrder_Explosion;
+
+    mCenter = Convert::MetersToFixed(mTransform.GetPosition2());
+    mCenterLayer = (int) Convert::MetersToMapUnits(mTransform.mPosition.y);
 
     glm::vec3 position = mTransform.mPosition;
     position.y += Convert::PixelsToMeters(DrawHeightPixels + gCarnageGame.mGameRand.generate_int(DrawHeightRandomPixels));
@@ -93,120 +104,74 @@ void Explosion::HandleSpawn()
     StartGameObjectSound(0, eSfxSampleType_Level, SfxLevel_HugeExplosion, SfxFlags_RandomPitch);
 }
 
-void Explosion::DamagePedsNearby(bool enableInstantKill)
+void Explosion::DamagePedsNearby()
 {
-    float killHitDistance = gGameParams.mExplosionRadius * 0.5f;
-    float killlHitDistance2 = killHitDistance * killHitDistance;
-    float burnDistance2 = gGameParams.mExplosionRadius * gGameParams.mExplosionRadius;
-
-    glm::vec2 centerPoint (mTransform.mPosition.x, mTransform.mPosition.z);
-    glm::vec2 extents ( 
-        gGameParams.mExplosionRadius, 
-        gGameParams.mExplosionRadius );
-
-    PhysicsQueryResult queryResult;
-    gPhysics.QueryObjectsWithinBox(centerPoint, extents, queryResult, CollisionGroup_Pedestrian);
-
-    for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
+    for (Pedestrian* pedestrian: gGameObjectsManager.mPedestriansList)
     {
-        PhysicsQueryElement& currElement = queryResult.mElements[icurr];
-
-        if (currElement.mPhysicsObject == nullptr)
-        {
-            debug_assert(false);
-            continue;
-        }
-
-        GameObject* gameObject = currElement.mPhysicsObject->mGameObject;
-        if ((gameObject == nullptr) || !gameObject->IsPedestrianClass())
-        {
-            debug_assert(false);
-            continue;
-        }
-
-        Pedestrian* currPedestrian = (Pedestrian*) gameObject;
-        if (currPedestrian == nullptr)
+        if (pedestrian->mCurrentCar || (pedestrian->mPhysicsBody == nullptr) || pedestrian->IsDead() || pedestrian->IsMarkedForDeletion())
             continue;
 
-        glm::vec2 pedestrianPosition = currPedestrian->mTransform.GetPosition2();
-        float distanceToExplosionCenter2 = glm::distance2(centerPoint, pedestrianPosition);
+        // pedestrian is at most one layer above explosion
+        int pedestrianLayer = (int) Convert::MetersToMapUnits(pedestrian->mPhysicsBody->mPositionY);
+        if (pedestrianLayer > (mCenterLayer + 1))
+            continue;
 
-        if (enableInstantKill)
+        glm::ivec2 offset = GetOffsetTo(pedestrian->mTransform.GetPosition2());
+        if (!IsInArea(offset, PedBurnArea))
+            continue;
+
+        DamageInfo damageInfo;
+        if (IsInArea(offset, PedKillArea))
         {
-            if (distanceToExplosionCenter2 < killlHitDistance2)
-            {
-                // kill instantly
-                DamageInfo damageInfo;
-                damageInfo.SetExplosionDamage(this);
-                currPedestrian->ReceiveDamage(damageInfo);
-                continue;
-            }
+            damageInfo.SetExplosionDamage(this);
         }
-
-        if (distanceToExplosionCenter2 < burnDistance2)
+        else
         {
-            // burn
-            DamageInfo damageInfo;
             damageInfo.SetFireDamage(this);
-            currPedestrian->ReceiveDamage(damageInfo);
-            continue;
         }
-
+        pedestrian->ReceiveDamage(damageInfo);
     }
-    queryResult.Clear();
 }
 
-void Explosion::DamageObjectInContact()
+void Explosion::PushObjectsNearby()
 {
-    if (mExplodingObject)
+    for (GameObject* gameObject: gGameObjectsManager.mAllObjects)
     {
-        DamageInfo damageInfo;
-        damageInfo.SetExplosionDamage(this);
-        mExplodingObject->ReceiveDamage(damageInfo);
+        Obstacle* obstacle = ToObstacle(gameObject);
+        if ((obstacle == nullptr) || obstacle->IsMarkedForDeletion() || obstacle->IsAttachedToObject() || (obstacle->GetObjectType() == GameObjectType_Crate))
+            continue;
+
+        glm::ivec2 offset = GetOffsetTo(obstacle->mTransform.GetPosition2());
+        if (!IsInArea(offset, ObjectKickArea))
+            continue;
+
+        obstacle->Kick(ObjectKickSpeed, Convert::VectorToFix16(offset));
+
+        // standing barrel explodes later
+        if ((obstacle->GetObjectType() == GameObjectType_Barrel2) && IsInArea(offset, BarrelChainArea) && obstacle->IsStanding())
+        {
+            obstacle->LieDown();
+            glm::vec3 position = obstacle->mTransform.mPosition;
+            position.y += Convert::PixelsToMeters(BarrelChainHeight);
+            gGameObjectsManager.AddDelayedExplosion(mExplosionCauser, position);
+        }
     }
 }
 
 void Explosion::DamageCarsNearby()
 {
-    float explodeDistance2 = gGameParams.mExplosionRadius * gGameParams.mExplosionRadius;
-
-    glm::vec2 centerPoint (mTransform.mPosition.x, mTransform.mPosition.z);
-    glm::vec2 extents ( 
-        gGameParams.mExplosionRadius, 
-        gGameParams.mExplosionRadius );
-
-    PhysicsQueryResult queryResult;
-    gPhysics.QueryObjectsWithinBox(centerPoint, extents, queryResult, CollisionGroup_Car);
-
-    for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
+    for (Vehicle* currentCar: gGameObjectsManager.mVehiclesList)
     {
-        PhysicsQueryElement& currElement = queryResult.mElements[icurr];
-
-        if (currElement.mPhysicsObject == nullptr)
-        {
-            debug_assert(false);
-            continue;
-        }
-
-        GameObject* gameObject = currElement.mPhysicsObject->mGameObject;
-        if ((gameObject == nullptr) || !gameObject->IsVehicleClass())
-        {
-            debug_assert(false);
-            continue;
-        }
-
-        Vehicle* currentCar = (Vehicle*) gameObject;
-        if (currentCar == mExplodingObject)
+        if (currentCar->IsMarkedForDeletion() || currentCar->IsModelCar() || !IsInArea(GetOffsetTo(currentCar->mTransform.GetPosition2()), CarArea))
             continue;
 
-        glm::vec2 carPosition = currentCar->mTransform.GetPosition2();
-        float distanceToExplosionCenter2 = glm::distance2(centerPoint, carPosition);
-        if (distanceToExplosionCenter2 < explodeDistance2)
-        {
-            DamageInfo damageInfo;
-            damageInfo.SetExplosionChainDamage(this);
-            currentCar->ReceiveDamage(damageInfo);
-        }
+        DamageInfo damageInfo;
+        damageInfo.SetExplosionChainDamage(this);
+        currentCar->ReceiveDamage(damageInfo);
     }
-    queryResult.Clear();
+}
+
+glm::ivec2 Explosion::GetOffsetTo(const glm::vec2& position) const
+{
+    return Convert::MetersToFixed(position) - mCenter;
 }

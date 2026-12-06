@@ -495,3 +495,14 @@ bool Obstacle::IsMoving() const
 {
     return mIsMoving;
 }
+
+bool Obstacle::IsStanding() const
+{
+    return (mState == State_Stand);
+}
+
+void Obstacle::LieDown()
+{
+    mState = State_Lie;
+    UpdateSprite();
+}

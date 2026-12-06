@@ -8,16 +8,12 @@ class Explosion final: public GameObject
 
 public:
     // readonly
-    eExplosionType mExplosionType = eExplosionType_Rocket;
-    GameObjectHandle mExplodingObject;
     PedestrianHandle mExplosionCauser;
   
 public:
     // ctor
-    // @param explodingObject: Object that exploded
     // @param causer: Pedestrian causing explosion
-    // @param explosionType: Type identifier
-    Explosion(GameObject* explodingObject, Pedestrian* causer, eExplosionType explosionType);
+    Explosion(Pedestrian* causer);
 
     // override GameObject
     void UpdateFrame() override;
@@ -25,11 +21,16 @@ public:
     void HandleSpawn() override;
 
 private:
-    void DamageObjectInContact();
-    void DamagePedsNearby(bool enableInstantKill);
+    void DamagePedsNearby();
+    void PushObjectsNearby();
     void DamageCarsNearby();
+
+    // Get offset from explosion center, fixed point
+    glm::ivec2 GetOffsetTo(const glm::vec2& position) const;
 
 private:
     SpriteAnimation mAnimationState;
     int mUpdatesCounter = 0;
+    glm::ivec2 mCenter; // fixed point
+    int mCenterLayer = 0;
 };

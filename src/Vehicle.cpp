@@ -35,6 +35,9 @@ static const int BikeParkedSpriteOffset = 9;
 static const float CarBarrierHitSpeedScale = 1.0f / 1.1f; // each game tick
 static const int CarCrash2MinSpeed = 7; // pixels per tick
 static const int CarCrash3MinSpeed = 17; // pixels per tick
+static const int TankRocketDamage = 25;
+static const int TankExplosionDamage = 4;
+static const int TankExplosionMaxDamage = 97; // tank gets explosion damage only below this
 static const int CarEngineSampleRates[] = { 18000, 33000, 41000, 48000, 53000, 58000, 62000, 66000, 69500, 72000, 74000, 76500, 77000 };
 
 // engine and skid sounds get louder with speed
@@ -766,7 +769,7 @@ void Vehicle::Explode()
         CreateTurret(mTurretAngle);
     }
 
-    Explosion* explosion = gGameObjectsManager.CreateExplosion(this, nullptr, eExplosionType_CarDetonate, explosionPos);
+    Explosion* explosion = gGameObjectsManager.CreateExplosion(nullptr, explosionPos);
     debug_assert(explosion);
 
     SetBurnEffectActive(true);
@@ -869,6 +872,19 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
     {
         if (IsCriticalDamageState())
             return false; // ignore explosions
+
+        if (mCarInfo->mModelID == eVehicle_Tank)
+        {
+            if (damageInfo.mDamageCause == eDamageCause_Explosion) // rocket hit
+            {
+                AddDamage(TankRocketDamage);
+            }
+            else if (mCurrentDamage < TankExplosionMaxDamage)
+            {
+                AddDamage(TankExplosionDamage);
+            }
+            return true;
+        }
 
         if (damageInfo.mDamageCause == eDamageCause_ExplosionChain) // delayed explosion
         {
