@@ -30,10 +30,11 @@ static const int TrafficSpeedLimit = 15; // pixels per tick, each car adds its o
 static const int TrafficTurnSpeed = 6; // pixels per tick
 static const int TrafficTurnStep = 32; // steer angle in turn, 11.25 degrees
 static const int LaneCenter = 31; // pixel in block where car drives
-static const int LaneShift = 3; // pixels
+static const int LaneShift = 3; // pixels, lane tolerance and shift step
+static const int RoadReturnShift = 8; // pixels, lane tolerance and shift step when car goes back to road
 static const int LaneSideTest = 26; // pixels from car center to side, block there must allow shift
 static const int SpeedFractionSteps = 16; // acceleration is in 1/16 pixel per tick
-static const int SpeedChangeTicks = 4;
+static const int SpeedChangeTicks = 4; // speed changes once in this many ticks
 static const int MaxLookAhead = 3; // blocks
 static const int BusLookAhead = 8; // pixels, bus tests road further ahead
 static const int NoControlDamage = 98; // car with more damage does not speed up or steer
@@ -134,6 +135,11 @@ static int GetLeftCompass(int compass)
     return 0;
 }
 
+static int GetOppositeCompass(int compass)
+{
+    return GetRightCompass(GetRightCompass(compass));
+}
+
 static int GetLayer(Vehicle* car)
 {
     return (int) Convert::MetersToMapUnits(car->mTransform.mPosition.y);
@@ -162,6 +168,32 @@ static const MapBlockInfo* GetGroundBlockAt(const glm::ivec2& position, Vehicle*
     return blockInfo;
 }
 
+// other car or pedestrian on foot is in box
+static bool IsBlockedInBox(Vehicle* car, const glm::vec2& center, const glm::vec2& extents, CollisionGroup collisionMask)
+{
+    PhysicsQueryResult queryResult;
+    gPhysics.QueryObjectsWithinBox(center, extents, queryResult, collisionMask);
+    for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
+    {
+        PhysicsBody* physicsBody = queryResult.mElements[icurr].mPhysicsObject;
+        if (std::fabs(physicsBody->mPositionY - car->mPhysicsBody->mPositionY) >= METERS_PER_MAP_UNIT)
+            continue;
+
+        GameObject* gameObject = physicsBody->mGameObject;
+        if (Vehicle* otherCar = ToVehicle(gameObject))
+        {
+            if ((otherCar != car) && otherCar->IsChassisOverlappingBox(center, extents))
+                return true;
+        }
+        else if (Pedestrian* pedestrian = ToPedestrian(gameObject))
+        {
+            if (!pedestrian->IsDead() && (pedestrian->mCurrentCar == nullptr))
+                return true;
+        }
+    }
+    return false;
+}
+
 //////////////////////////////////////////////////////////////////////////
 
 void AiTrafficDriver::Start(Vehicle* car)
@@ -173,6 +205,8 @@ void AiTrafficDriver::Start(Vehicle* car)
     mTurnStartCompass = mCompass;
     mTurnOffset = 0;
     mShiftMode = eShiftMode_None;
+    mLaneShift = LaneShift;
+    mStartBlock = GetMapBlock(mPosition);
     mSpeed = car->GetSpeedPixels();
     mSpeedFraction = 0;
     mSpeedTicks = 0;
@@ -232,19 +266,43 @@ void AiTrafficDriver::UpdateTick(Vehicle* car)
 
 void AiTrafficDriver::ChooseTurn(Vehicle* car)
 {
-    if (mSteer != 0)
-        return;
-
     int aheadDistance = GetLengthPixels(car) / 4 + mSpeed;
     if (car->mCarInfo->mClassID == eVehicleClass_Bus)
     {
         aheadDistance += BusLookAhead;
     }
     const MapBlockInfo* aheadBlock = GetGroundBlockAt(mPosition + Convert::Fix16ToVector(mFrontDirection) * aheadDistance, car);
-    if (aheadBlock->mGroundType == eGroundType_Building)
+    const bool isBuildingAhead = (aheadBlock->mGroundType == eGroundType_Building);
+    if (isBuildingAhead)
     {
         --mSpeed;
+    }
+
+    const MapBlockInfo* carBlock = GetGroundBlockAt(mPosition, car);
+    const bool isOnRoad = (carBlock->mGroundType == eGroundType_Road);
+    // car off road shifts to road at its side
+    if (!isOnRoad)
+    {
+        const bool isRoadRight = (GetSideBlock(car, true)->mGroundType == eGroundType_Road);
+        if (isRoadRight || (GetSideBlock(car, false)->mGroundType == eGroundType_Road))
+        {
+            mShiftMode = isRoadRight ? eShiftMode_RoadRight : eShiftMode_RoadLeft;
+            mLaneShift = RoadReturnShift;
+        }
+    }
+
+    if (isBuildingAhead || (mSteer != 0))
         return;
+
+    // car in lane of opposite direction shifts right, car off road shifts left
+    if (GetRoadDirections(carBlock) & GetOppositeCompass(mCompass))
+    {
+        mShiftMode = eShiftMode_RoadRight;
+    }
+
+    if (!isOnRoad)
+    {
+        mShiftMode = eShiftMode_RoadLeft;
     }
 
     const int aheadCompass = GetRoadDirections(aheadBlock);
@@ -275,9 +333,7 @@ void AiTrafficDriver::ChooseTurn(Vehicle* car)
         --mSpeed;
     }
 
-    const int sideDirection = GetSideDirection(mFrontDirection, isRightTurn);
-    const MapBlockInfo* sideBlock = GetGroundBlockAt(mPosition + Convert::Fix16ToVector(sideDirection) * PIXELS_PER_MAP_UNIT, car);
-    if (GetRoadDirections(sideBlock) & mCompass)
+    if (GetRoadDirections(GetSideBlock(car, isRightTurn)) & mCompass)
         return;
 
     mSteer = isRightTurn ? -TrafficTurnStep : TrafficTurnStep;
@@ -330,28 +386,7 @@ bool AiTrafficDriver::IsBlockedAt(Vehicle* car, int distance) const
     const glm::vec2 center = Convert::FixedToMeters(mPosition + Convert::Fix16ToVector(mFrontDirection) * distance);
     const glm::vec2 halfSize = glm::vec2(car->mCarInfo->mDimensions.x, car->mCarInfo->mDimensions.z) * 0.5f;
     const glm::vec2 extents = IsNorthOrSouth(mCompass) ? halfSize : glm::vec2(halfSize.y, halfSize.x);
-
-    PhysicsQueryResult queryResult;
-    gPhysics.QueryObjectsWithinBox(center, extents, queryResult, CollisionGroup_Car | CollisionGroup_Pedestrian);
-    for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
-    {
-        PhysicsBody* physicsBody = queryResult.mElements[icurr].mPhysicsObject;
-        if (std::fabs(physicsBody->mPositionY - car->mPhysicsBody->mPositionY) >= METERS_PER_MAP_UNIT)
-            continue;
-
-        GameObject* gameObject = physicsBody->mGameObject;
-        if (Vehicle* otherCar = ToVehicle(gameObject))
-        {
-            if ((otherCar != car) && otherCar->IsChassisOverlappingBox(center, extents))
-                return true;
-        }
-        else if (Pedestrian* pedestrian = ToPedestrian(gameObject))
-        {
-            if (!pedestrian->IsDead() && (pedestrian->mCurrentCar == nullptr))
-                return true;
-        }
-    }
-    return false;
+    return IsBlockedInBox(car, center, extents, CollisionGroup_Car | CollisionGroup_Pedestrian);
 }
 
 void AiTrafficDriver::UpdateSpeed(Vehicle* car, eRoadAhead roadAhead)
@@ -432,6 +467,11 @@ void AiTrafficDriver::MoveCar(Vehicle* car)
         mSteer = 0;
     }
 
+    if (mSteer == 0)
+    {
+        UpdateShiftMode();
+    }
+
     if (mSpeed < 1)
     {
         if (steer != 0)
@@ -446,9 +486,9 @@ void AiTrafficDriver::MoveCar(Vehicle* car)
     const glm::ivec2 rear = mPosition - (front - mPosition);
 
     int rearDirection = mHeading;
-    if (mSteer == 0)
+    if ((mSteer == 0) && (mShiftMode != eShiftMode_None))
     {
-        ShiftToLaneCenter(front, rear, GetLayer(car));
+        ShiftToLaneCenter(car, front, rear);
     }
     if (steer != 0)
     {
@@ -475,50 +515,65 @@ void AiTrafficDriver::MoveCar(Vehicle* car)
     mHeading = nextHeading;
 }
 
-void AiTrafficDriver::ShiftToLaneCenter(glm::ivec2& front, const glm::ivec2& rear, int layer)
+void AiTrafficDriver::UpdateShiftMode()
 {
     // position in block across lane
     const int lanePosition = Convert::FixedToPixels(IsNorthOrSouth(mCompass) ? mPosition.x : mPosition.y) % PIXELS_PER_MAP_UNIT;
     const int laneOffset = lanePosition - LaneCenter;
 
-    if ((mShiftMode != eShiftMode_None) && (std::abs(laneOffset) <= LaneShift))
+    if (mShiftMode != eShiftMode_None)
     {
-        mShiftMode = eShiftMode_None;
+        const bool isRoadReturn = (mShiftMode == eShiftMode_RoadRight) || (mShiftMode == eShiftMode_RoadLeft);
+        if ((!isRoadReturn || (GetMapBlock(mPosition) != mStartBlock)) && (std::abs(laneOffset) <= mLaneShift))
+        {
+            mShiftMode = eShiftMode_None;
+        }
     }
-    else if (mShiftMode == eShiftMode_None)
+    else
     {
+        mLaneShift = LaneShift;
+
         // right side has higher lane position when car goes north or east
         const bool isRightHigher = (mCompass == RoadDirection_North) || (mCompass == RoadDirection_East);
-        if (laneOffset < -LaneShift - 1)
+        if (laneOffset < -mLaneShift - 1)
         {
             mShiftMode = isRightHigher ? eShiftMode_Right : eShiftMode_Left;
         }
-        else if (laneOffset > LaneShift + 1)
+        else if (laneOffset > mLaneShift + 1)
         {
             mShiftMode = isRightHigher ? eShiftMode_Left : eShiftMode_Right;
         }
     }
-    if (mShiftMode == eShiftMode_None)
-        return;
+}
 
+void AiTrafficDriver::ShiftToLaneCenter(Vehicle* car, glm::ivec2& front, const glm::ivec2& rear)
+{
     // car shifts inside its block or to road block that goes same direction
-    const int sideDirection = GetSideDirection(mFrontDirection, mShiftMode == eShiftMode_Right);
+    const bool isRight = (mShiftMode == eShiftMode_Right) || (mShiftMode == eShiftMode_RoadRight);
+    const int sideDirection = GetSideDirection(mFrontDirection, isRight);
     const glm::ivec2 sidePosition = (front + rear) / 2 + Convert::Fix16ToVector(sideDirection) * LaneSideTest;
     const glm::ivec2 sideMapBlock = GetMapBlock(sidePosition);
-    const MapBlockInfo* sideBlock = GetBlockInfo(sideMapBlock, layer);
+    const MapBlockInfo* sideBlock = GetBlockInfo(sideMapBlock, GetLayer(car));
     const bool isSideRoad = (sideBlock->mGroundType == eGroundType_Road);
     const bool isSameBlock = (sideMapBlock == GetMapBlock(mPosition));
     if (!isSideRoad)
     {
         mShiftMode = eShiftMode_None;
     }
+
+    // car slows down while other car is at side
+    if (IsBlockedInBox(car, Convert::FixedToMeters(sidePosition), glm::vec2(0.0f), CollisionGroup_Car))
+    {
+        --mSpeed;
+    }
+
     if (!isSameBlock && !(isSideRoad && (GetRoadDirections(sideBlock) & mCompass)))
     {
         mShiftMode = eShiftMode_None;
         return;
     }
 
-    front += Convert::Fix16ToVector(sideDirection) * LaneShift;
+    front += Convert::Fix16ToVector(sideDirection) * mLaneShift;
 }
 
 void AiTrafficDriver::UpdateTurnEnd()
@@ -539,4 +594,10 @@ void AiTrafficDriver::UpdateTurnEnd()
         mSteer = 0;
         mTurnOffset = 0;
     }
+}
+
+const MapBlockInfo* AiTrafficDriver::GetSideBlock(Vehicle* car, bool isRight) const
+{
+    const int sideDirection = GetSideDirection(mFrontDirection, isRight);
+    return GetGroundBlockAt(mPosition + Convert::Fix16ToVector(sideDirection) * PIXELS_PER_MAP_UNIT, car);
 }
