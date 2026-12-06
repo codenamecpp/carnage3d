@@ -158,6 +158,12 @@ public:
     // Ai driver moves car, car does not steer or get tyre forces
     bool IsDrivenByAi() const;
 
+    // Car moves slower than rest speed on each axis
+    bool IsAtRest() const;
+
+    // Moving tank drives through other cars, but not through tanks and trains
+    bool DrivesThrough(const Vehicle* otherCar) const;
+
     // Process one game tick of hits with map objects
     void UpdateHits();
 
@@ -205,6 +211,16 @@ private:
     void AddDamage(int damage);
 
     int ComputeCollisionDamage(const Vehicle* otherCar) const;
+
+    // Get damage from hit with other car, both cars are on ground
+    // @param hitPoint: Position, meters
+    bool ReceiveCarHitDamage(Vehicle* otherCar, const glm::vec2& hitPoint);
+
+    // Tank drives over car, one game tick
+    void CrushCar(Vehicle* otherCar);
+
+    // Get crash sound by speed before last simulation step
+    SfxSampleIndex GetCrashSound() const;
 
     // Get speed before last simulation step, pixels per tick
     int GetHitSpeedPixels() const;
@@ -298,6 +314,8 @@ private:
     bool mStatic = false;
     bool mBikeFallen = false;
     bool mIsOutOfControl = false;
+    bool mIsHeld = false; // car stays in place and loses speed
+    Transform mHeldTransform;
 
     // physics params
     float mFrontTireOffset = 0.0f; // steer
@@ -305,6 +323,7 @@ private:
     float mSteeringAngleRadians = 0.0f;
     float mSteeringAngleWorld = 0.0f; // front tyres direction in world space, radians
     float mSkidValue = 0.0f; // sum of tyres lateral forces
+    float mDriveForce = 0.0f; // engine force on last simulation step
     float mSkidMarkTime = 0.0f; // time to next skid mark, seconds
     int mBloodSkidMarks[2] = {}; // blood skid marks left for each rear tyre
     DriveCtlState mCtlState;
