@@ -201,7 +201,12 @@ void GameObjectsManager::AddDelayedExplosion(Pedestrian* causer, const glm::vec3
 {
     if (mDelayedExplosions.size() < MaxDelayedExplosions)
     {
-        mDelayedExplosions.push_back({causer, position, DelayedExplosionTicks});
+        mDelayedExplosions.emplace_back();
+
+        DelayedExplosion& delayedExplosion = mDelayedExplosions.back();
+        delayedExplosion.mCauser = causer;
+        delayedExplosion.mPosition = position;
+        delayedExplosion.mTicksLeft = DelayedExplosionTicks;
     }
 }
 
