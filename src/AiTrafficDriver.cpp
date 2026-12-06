@@ -19,15 +19,12 @@ enum
     RoadDirection_East = BIT(3),
 };
 
-// direction is 0..1023 for full circle, it turns from south to east
-static const int DirectionCount = 1024;
-static const int QuarterTurn = DirectionCount / 4;
-static const int HalfTurn = DirectionCount / 2;
-static const int EighthTurn = DirectionCount / 8;
+// direction turns from south to east
+static const int EighthTurn = FIX16_QUARTER_TURN / 2;
 static const int Direction_South = 0;
-static const int Direction_East = QuarterTurn;
-static const int Direction_North = QuarterTurn * 2;
-static const int Direction_West = QuarterTurn * 3;
+static const int Direction_East = FIX16_QUARTER_TURN;
+static const int Direction_North = FIX16_HALF_TURN;
+static const int Direction_West = FIX16_QUARTER_TURN * 3;
 
 static const int TrafficSpeedLimit = 15; // pixels per tick, each car adds its own bonus
 static const int TrafficTurnSpeed = 6; // pixels per tick
@@ -41,30 +38,25 @@ static const int MaxLookAhead = 3; // blocks
 static const int BusLookAhead = 8; // pixels, bus tests road further ahead
 static const int NoControlDamage = 98; // car with more damage does not speed up or steer
 
-static int WrapDirection(int direction)
-{
-    return direction & (DirectionCount - 1);
-}
-
 static bool IsOnAxis(int direction)
 {
-    return (WrapDirection(direction) % QuarterTurn) == 0;
+    return (Convert::WrapFix16(direction) % FIX16_QUARTER_TURN) == 0;
 }
 
 static int GetNearestAxis(int direction)
 {
-    return WrapDirection(direction + EighthTurn) / QuarterTurn * QuarterTurn;
+    return Convert::WrapFix16(direction + EighthTurn) / FIX16_QUARTER_TURN * FIX16_QUARTER_TURN;
 }
 
 // difference of directions
 static int GetDirectionDistance(int directionA, int directionB)
 {
-    return std::abs(WrapDirection(directionA - directionB + HalfTurn) - HalfTurn);
+    return std::abs(Convert::WrapFix16(directionA - directionB + FIX16_HALF_TURN) - FIX16_HALF_TURN);
 }
 
 static int GetSideDirection(int direction, bool isRight)
 {
-    return direction + (isRight ? -QuarterTurn : QuarterTurn);
+    return direction + (isRight ? -FIX16_QUARTER_TURN : FIX16_QUARTER_TURN);
 }
 
 static glm::ivec2 GetMiddle(const glm::ivec2& front, const glm::ivec2& rear)
@@ -74,12 +66,12 @@ static glm::ivec2 GetMiddle(const glm::ivec2& front, const glm::ivec2& rear)
 
 static int GetDirectionTo(const glm::ivec2& delta)
 {
-    static const std::array<int, QuarterTurn> tanTable = []()
+    static const std::array<int, FIX16_QUARTER_TURN> tanTable = []()
     {
-        std::array<int, QuarterTurn> table;
-        for (int icurr = 0; icurr < QuarterTurn; ++icurr)
+        std::array<int, FIX16_QUARTER_TURN> table;
+        for (int icurr = 0; icurr < FIX16_QUARTER_TURN; ++icurr)
         {
-            table[icurr] = (int) (std::tan(icurr * FIXED_TWO_PI / DirectionCount) * FIXED_ONE);
+            table[icurr] = (int) (std::tan(icurr * FIXED_TWO_PI / FIX16_FULL_TURN) * FIXED_ONE);
         }
         return table;
     }();
@@ -93,7 +85,7 @@ static int GetDirectionTo(const glm::ivec2& delta)
         return (pixelsX < 0) ? Direction_West : Direction_East;
 
     const int ratio = std::abs(delta.y / pixelsX);
-    const unsigned int lastIndex = QuarterTurn - 1;
+    const unsigned int lastIndex = FIX16_QUARTER_TURN - 1;
     int index = -1;
     unsigned int low = 0;
     unsigned int high = lastIndex;
@@ -135,7 +127,7 @@ static int GetDirectionTo(const glm::ivec2& delta)
     if (pixelsX >= 0)
         return Direction_East - index;
 
-    return WrapDirection(Direction_West + index);
+    return Convert::WrapFix16(Direction_West + index);
 }
 
 static glm::ivec2 GetMapBlock(const glm::ivec2& position)
@@ -256,7 +248,7 @@ void AiTrafficDriver::Start(Vehicle* car)
 void AiTrafficDriver::SetPositionFromCar(Vehicle* car)
 {
     mPosition = Convert::MetersToFixed(car->mTransform.GetPosition2());
-    mHeading = Convert::AngleToFix16(-car->mTransform.mOrientation);
+    mHeading = Convert::OrientationToFix16(car->mTransform.mOrientation);
     mPrevPosition = mPosition;
     mPrevHeading = mHeading;
     mTickTime = 0.0f;
@@ -289,8 +281,8 @@ void AiTrafficDriver::UpdateFrame(Vehicle* car)
     car->mPhysicsBody->SetLinearVelocity((moveOffset + pathError) * GTA_TICKS_PER_SECOND);
 
     // heading turns other way than angle
-    const cxx::angle_t prevAngle = -Convert::Fix16ToAngle(mPrevHeading);
-    const float turnDegrees = cxx::wrap_angle_neg_180((-Convert::Fix16ToAngle(mHeading) - prevAngle).to_degrees());
+    const cxx::angle_t prevAngle = Convert::Fix16ToOrientation(mPrevHeading);
+    const float turnDegrees = cxx::wrap_angle_neg_180((Convert::Fix16ToOrientation(mHeading) - prevAngle).to_degrees());
     const float pathDegrees = prevAngle.to_degrees() + turnDegrees * tickFraction;
     const float angleError = cxx::wrap_angle_neg_180(pathDegrees - car->mPhysicsBody->GetOrientation().to_degrees());
     car->mPhysicsBody->SetAngularVelocity(cxx::angle_t::from_degrees((turnDegrees + angleError) * GTA_TICKS_PER_SECOND));
@@ -531,14 +523,14 @@ void AiTrafficDriver::MoveCar(Vehicle* car)
         const bool isLongVehicle = car->IsLongVehicle();
         if ((mTurnOffset == 0) || !IsOnAxis(mFrontDirection))
         {
-            mFrontDirection = WrapDirection(mHeading + steer * (isLongVehicle ? 4 : 3));
+            mFrontDirection = Convert::WrapFix16(mHeading + steer * (isLongVehicle ? 4 : 3));
         }
         else if (!isLongVehicle && !IsOnAxis(mHeading))
         {
-            mFrontDirection = WrapDirection(mFrontDirection + steer);
+            mFrontDirection = Convert::WrapFix16(mFrontDirection + steer);
         }
-        mTurnOffset = mHeading % QuarterTurn;
-        rearDirection = WrapDirection(mHeading - steer * (isLongVehicle ? 3 : 2));
+        mTurnOffset = mHeading % FIX16_QUARTER_TURN;
+        rearDirection = Convert::WrapFix16(mHeading - steer * (isLongVehicle ? 3 : 2));
     }
 
     const glm::ivec2 nextFront = front + Convert::Fix16ToVector(mFrontDirection) * mSpeed;

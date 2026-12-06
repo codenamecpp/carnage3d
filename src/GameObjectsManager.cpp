@@ -461,7 +461,7 @@ bool GameObjectsManager::CreateStartupObjects()
             Convert::PixelsToMeters(currObject.mY) 
         };
 
-        cxx::angle_t start_rotation = -Convert::Fix16ToAngle(currObject.mRotation);
+        cxx::angle_t start_rotation = Convert::Fix16ToOrientation(currObject.mRotation);
 
         // create startup cars
         if (currObject.IsCarObject())

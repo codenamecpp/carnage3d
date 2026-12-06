@@ -167,7 +167,7 @@ bool Projectile::ExplodeAtBlockFaces()
     const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, layer);
     const float height = Convert::MapUnitsToMeters(layer + 1.0f) + Convert::PixelsToMeters(1);
     GameObjectInfo& fireInfo = gGameMap.mStyleData.mObjects[GameObjectType_Fire1];
-    const cxx::angle_t fireAngle = -Convert::Fix16ToAngle(0); // sprite is not rotated
+    const cxx::angle_t fireAngle = Convert::Fix16ToOrientation(0); // sprite is not rotated
 
     // explosion and fire at each wall of hit block
     bool hasWall = false;
