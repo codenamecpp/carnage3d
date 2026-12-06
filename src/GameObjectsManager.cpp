@@ -453,14 +453,11 @@ GameObjectID GameObjectsManager::GenerateUniqueID()
 
 void GameObjectsManager::UpdateObstaclesTick()
 {
-    if (gGameCheatsWindow.mEnableObjectCollisions)
+    for (Vehicle* currentCar: mVehiclesList)
     {
-        for (Vehicle* currentCar: mVehiclesList)
+        if (!currentCar->IsMarkedForDeletion() && !currentCar->mPhysicsBody->CheckFlags(PhysicsBodyFlags_Disabled))
         {
-            if (!currentCar->IsMarkedForDeletion() && !currentCar->mPhysicsBody->CheckFlags(PhysicsBodyFlags_Disabled))
-            {
-                currentCar->UpdateHits();
-            }
+            currentCar->UpdateHits();
         }
     }
 

@@ -33,6 +33,8 @@ static const int ShotDriverExitChance = 69; // percent
 static const int BikeFallenSpriteOffset = 7;
 static const int BikeParkedSpriteOffset = 9;
 static const float CarBarrierHitSpeedScale = 1.0f / 1.1f; // each game tick
+static const int CarCrash2MinSpeed = 7; // pixels per tick
+static const int CarCrash3MinSpeed = 17; // pixels per tick
 static const int CarEngineSampleRates[] = { 18000, 33000, 41000, 48000, 53000, 58000, 62000, 66000, 69500, 72000, 74000, 76500, 77000 };
 
 // engine and skid sounds get louder with speed
@@ -1051,10 +1053,27 @@ bool Vehicle::ShouldCollide(GameObject* otherObject) const
 
 void Vehicle::HandleCollision(const Collision& collision)
 {
-    // only solid objects collide with car, sound plays on next game tick
-    if (collision.mContactInfo.mThatObject->IsObstacleClass() && (collision.GetImpactSpeed() > 0) && (GetHitSpeedPixels() > 1))
+    // game tick plays hit sound
+    GameObject* otherObject = collision.mContactInfo.mThatObject;
+    if (collision.GetImpactSpeed() > 0)
     {
-        mSolidObstacleHit = true;
+        if (otherObject->IsObstacleClass() && (GetHitSpeedPixels() > 1))
+        {
+            mHitSound = SfxLevel_CarCrash4;
+        }
+
+        // faster car plays crash sound, reversing car is slower
+        Vehicle* otherCar = ToVehicle(otherObject);
+        if (otherCar && !IsInAir() && !otherCar->IsInAir())
+        {
+            int forwardSpeed = GetHitForwardSpeedPixels();
+            int otherForwardSpeed = otherCar->GetHitForwardSpeedPixels();
+            if ((forwardSpeed > otherForwardSpeed) || ((forwardSpeed == otherForwardSpeed) && (mObjectID < otherCar->mObjectID)))
+            {
+                mHitSound = (forwardSpeed < CarCrash2MinSpeed) ? SfxLevel_CarCrash1 :
+                    (forwardSpeed < CarCrash3MinSpeed) ? SfxLevel_CarCrash2 : SfxLevel_CarCrash3;
+            }
+        }
     }
 
     DamageInfo damageInfo;
@@ -1067,6 +1086,7 @@ void Vehicle::HandleCollisionWithMap(const MapCollision& collision)
     if (!mMapContact && !mPrevMapContact && !IsWrecked() && (GetSpeedPixels() > 1) && collision.HasContactPoints())
     {
         SetDamageDeltaAtPoint(collision.mContactPoints[0].mPosition);
+        StartPositionalSound(SfxLevel_CarCrash4);
     }
     mMapContact = true;
 
@@ -1588,6 +1608,12 @@ int Vehicle::GetHitSpeedPixels() const
     return (int) Convert::MetersPerSecondToPixelsPerTick(glm::length(mStepStartVelocity));
 }
 
+int Vehicle::GetHitForwardSpeedPixels() const
+{
+    glm::vec2 forward = mPhysicsBody->GetWorldVector(LocalForwardVector);
+    return (int) Convert::MetersPerSecondToPixelsPerTick(glm::dot(forward, mStepStartVelocity));
+}
+
 void Vehicle::UpdateMapContactDamage()
 {
     // wall hit damages car when it moves away from wall
@@ -1970,6 +1996,9 @@ void Vehicle::UpdateHits()
             continue;
 
         Obstacle* obstacle = ToObstacle(otherObject);
+        if (obstacle && !gGameCheatsWindow.mEnableObjectCollisions)
+            continue;
+
         if (otherObject->IsVehicleClass() || (obstacle && obstacle->IsSolid()))
         {
             isBlocked = true;
@@ -1983,18 +2012,18 @@ void Vehicle::UpdateHits()
     // car hits objects only when nothing blocked it on last tick
     if (!mObstacleCollision)
     {
-        if (mSolidObstacleHit)
+        if (mHitSound != SfxLevel_COUNT)
         {
-            StartPositionalSound(SfxLevel_CarCrash4);
+            StartPositionalSound(mHitSound);
         }
         for (int icurr = 0; icurr < hitCount; ++icurr)
         {
             HandleObstacleHit(hitObstacles[icurr]);
         }
     }
-    // solid object hit also blocks when car moved away from object before tick
-    mObstacleCollision = isBlocked || mSolidObstacleHit;
-    mSolidObstacleHit = false;
+    // solid object or car hit also blocks when car moved away from it before tick
+    mObstacleCollision = isBlocked || (mHitSound != SfxLevel_COUNT);
+    mHitSound = SfxLevel_COUNT;
 }
 
 void Vehicle::HandleObstacleHit(Obstacle* obstacle)
