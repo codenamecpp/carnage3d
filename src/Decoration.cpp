@@ -64,6 +64,12 @@ void Decoration::SetAnimationFrame(int frameIndex)
     SetSprite(mAnimationState.GetSpriteIndex(), 0);
 }
 
+void Decoration::ShowFrame(int frameIndex)
+{
+    mAnimationState.StopAnimation();
+    SetAnimationFrame(frameIndex);
+}
+
 void Decoration::PlayOnce()
 {
     mAnimationState.ClearState();

@@ -76,6 +76,7 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/StyleData.cpp
 	${CMAKE_CURRENT_LIST_DIR}/System.cpp
 	${CMAKE_CURRENT_LIST_DIR}/TimeManager.cpp
+	${CMAKE_CURRENT_LIST_DIR}/TrafficLights.cpp
 	${CMAKE_CURRENT_LIST_DIR}/TrafficManager.cpp
 	${CMAKE_CURRENT_LIST_DIR}/TrimeshBuffer.cpp
 	${CMAKE_CURRENT_LIST_DIR}/Vehicle.cpp

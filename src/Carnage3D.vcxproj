@@ -247,6 +247,7 @@
     <ClInclude Include="GraphicsDefs.h" />
     <ClInclude Include="GraphicsDevice.h" />
     <ClInclude Include="TimeManager.h" />
+    <ClInclude Include="TrafficLights.h" />
     <ClInclude Include="TrafficManager.h" />
     <ClInclude Include="GuiDrawContext.h" />
     <ClInclude Include="GuiManager.h" />
@@ -354,6 +355,7 @@
     <ClCompile Include="GameParams.cpp" />
     <ClCompile Include="GpuTextureArray2D.cpp" />
     <ClCompile Include="TimeManager.cpp" />
+    <ClCompile Include="TrafficLights.cpp" />
     <ClCompile Include="TrafficManager.cpp" />
     <ClCompile Include="GuiManager.cpp" />
     <ClCompile Include="imgui.cpp" />

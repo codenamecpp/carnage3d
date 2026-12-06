@@ -9,6 +9,7 @@
 #include "MemoryManager.h"
 #include "TimeManager.h"
 #include "TrafficManager.h"
+#include "TrafficLights.h"
 #include "AiManager.h"
 #include "GameTextsManager.h"
 #include "BroadcastEventsManager.h"
@@ -421,6 +422,7 @@ bool CarnageGame::StartScenario(const std::string& mapName)
     SetupScreenLayout();
 
     gTrafficManager.StartupTraffic();
+    gTrafficLights.EnterWorld();
     gWeatherManager.EnterWorld();
 
     ChangeGamestate(&mGameplayGamestate);
@@ -436,6 +438,7 @@ void CarnageGame::ShutdownCurrentScenario()
     }
     gAiManager.ReleaseAiControllers();
     gTrafficManager.CleanupTraffic();
+    gTrafficLights.ClearWorld();
     gWeatherManager.ClearWorld();
     gGameObjectsManager.ClearWorld();
     gPhysics.ClearWorld();
