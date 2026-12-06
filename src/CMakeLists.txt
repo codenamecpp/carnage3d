@@ -27,6 +27,8 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/Font.cpp
 	${CMAKE_CURRENT_LIST_DIR}/FontManager.cpp
 	${CMAKE_CURRENT_LIST_DIR}/FreeLookCameraController.cpp
+	${CMAKE_CURRENT_LIST_DIR}/FrontendPictures.cpp
+	${CMAKE_CURRENT_LIST_DIR}/FrontendUi.cpp
 	${CMAKE_CURRENT_LIST_DIR}/GameCamera.cpp
 	${CMAKE_CURRENT_LIST_DIR}/GameCheatsWindow.cpp
 	${CMAKE_CURRENT_LIST_DIR}/GameMapHelpers.cpp
@@ -42,7 +44,7 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/GpuTexture2D.cpp
 	${CMAKE_CURRENT_LIST_DIR}/GpuTextureArray2D.cpp
 	${CMAKE_CURRENT_LIST_DIR}/GraphicsDevice.cpp
-	${CMAKE_CURRENT_LIST_DIR}/GuiContext.cpp
+	${CMAKE_CURRENT_LIST_DIR}/GuiDrawContext.cpp
 	${CMAKE_CURRENT_LIST_DIR}/GuiManager.cpp
 	${CMAKE_CURRENT_LIST_DIR}/HUD.cpp
 	${CMAKE_CURRENT_LIST_DIR}/HumanPlayer.cpp
