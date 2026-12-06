@@ -64,72 +64,6 @@ static glm::ivec2 GetMiddle(const glm::ivec2& front, const glm::ivec2& rear)
     return front - ((front - rear) >> 1);
 }
 
-static int GetDirectionTo(const glm::ivec2& delta)
-{
-    static const std::array<int, FIX16_QUARTER_TURN> tanTable = []()
-    {
-        std::array<int, FIX16_QUARTER_TURN> table;
-        for (int icurr = 0; icurr < FIX16_QUARTER_TURN; ++icurr)
-        {
-            table[icurr] = (int) (std::tan(icurr * FIXED_TWO_PI / FIX16_FULL_TURN) * FIXED_ONE);
-        }
-        return table;
-    }();
-
-    const int pixelsX = Convert::FixedToPixels(delta.x);
-    const int pixelsY = Convert::FixedToPixels(delta.y);
-    if (pixelsX == 0)
-        return (delta.y < 0) ? Direction_North : Direction_South;
-
-    if (pixelsY == 0)
-        return (pixelsX < 0) ? Direction_West : Direction_East;
-
-    const int ratio = std::abs(delta.y / pixelsX);
-    const unsigned int lastIndex = FIX16_QUARTER_TURN - 1;
-    int index = -1;
-    unsigned int low = 0;
-    unsigned int high = lastIndex;
-    unsigned int middle = 0;
-    do
-    {
-        middle = (low + high) / 2;
-        if (ratio < tanTable[middle])
-        {
-            high = middle - 1;
-        }
-        else if (ratio == tanTable[middle])
-        {
-            index = middle;
-            break;
-        }
-        else
-        {
-            low = middle + 1;
-        }
-    } while (low <= high);
-
-    if (index < 0)
-    {
-        index = low;
-        if ((middle == 1) && (ratio < tanTable[1]))
-        {
-            index = 0;
-        }
-        if ((middle == lastIndex) && (tanTable[lastIndex] < ratio))
-        {
-            index = lastIndex;
-        }
-    }
-
-    if (pixelsY < 0)
-        return (pixelsX < 0) ? (Direction_West - index) : (Direction_East + index);
-
-    if (pixelsX >= 0)
-        return Direction_East - index;
-
-    return Convert::WrapFix16(Direction_West + index);
-}
-
 static glm::ivec2 GetMapBlock(const glm::ivec2& position)
 {
     return {Convert::FixedToBlocks(position.x), Convert::FixedToBlocks(position.y)};
@@ -533,7 +467,7 @@ void AiTrafficDriver::MoveCar(Vehicle* car)
 
     const glm::ivec2 nextFront = front + Convert::Fix16ToVector(mFrontDirection) * mSpeed;
     const glm::ivec2 nextRear = rear + Convert::Fix16ToVector(rearDirection) * mSpeed;
-    const int nextHeading = GetDirectionTo(nextFront - nextRear);
+    const int nextHeading = Convert::VectorToFix16(nextFront - nextRear);
 
     UpdateTurnEnd();
 

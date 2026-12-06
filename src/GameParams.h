@@ -55,9 +55,6 @@ public:
     int mTrafficGenCarsMaxDistance; // maximum distance from player camera, blocks
     float mTrafficGenCarsCooldownTime; // seconds between traffic generation
 
-    // explosion
-    float mExplosionRadius; // how far explosion can do damage, meters
-
     // vehicles
     float mCarBurnDuration; // time before flame will go out by itself, seconds
     float mCarSpeedPassengerCanEnter; // passenger can enter or exit vehicle only if speed is low

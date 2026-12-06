@@ -178,7 +178,7 @@ bool Projectile::ExplodeAtBlockFaces()
 
         hasWall = true;
         const glm::vec2 wallCenter = Convert::MapUnitsToMeters(glm::vec2(mapBlock) + 0.5f + glm::vec2(side.mOutward) * 0.5f);
-        gGameObjectsManager.CreateExplosion(nullptr, mShooter, eExplosionType_Rocket, glm::vec3(wallCenter.x, height, wallCenter.y));
+        gGameObjectsManager.CreateExplosion(mShooter, glm::vec3(wallCenter.x, height, wallCenter.y));
 
         // one fire in map block outside wall
         const glm::vec2 firePosition = wallCenter + glm::vec2(side.mOutward) * Convert::PixelsToMeters(side.mFireOffset);
@@ -246,7 +246,7 @@ void Projectile::UpdateFrame()
             hitPosition.y += Convert::MapUnitsToMeters(1.0f);
         }
 
-        Explosion* explosion = gGameObjectsManager.CreateExplosion(mHitObject, mShooter, eExplosionType_Rocket, hitPosition);
+        Explosion* explosion = gGameObjectsManager.CreateExplosion(mShooter, hitPosition);
         debug_assert(explosion);
     }
 

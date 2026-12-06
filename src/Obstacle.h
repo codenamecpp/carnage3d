@@ -26,6 +26,8 @@ public:
     int GetObjectType() const;
     bool IsSolid() const;
     bool IsMoving() const;
+    bool IsStanding() const;
+    void LieDown();
 
 private:
     void UpdateSprite();

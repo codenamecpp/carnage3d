@@ -11,6 +11,8 @@
 #include "GameCheatsWindow.h"
 
 static const int ResprayRemapsCount = 6; // some colors are used only by spray shops
+static const int MaxDelayedExplosions = 25;
+static const int DelayedExplosionTicks = 5;
 static const int CivilianRemaps[] = { 5, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63 };
 
 GameObjectsManager gGameObjectsManager;
@@ -35,6 +37,7 @@ void GameObjectsManager::EnterWorld()
     mNextCarRemap = NO_REMAP;
     mNextCivilianRemap = 0;
     mObstaclesTicks.Reset();
+    mDelayedExplosions.clear();
 
     if (!CreateStartupObjects())
     {
@@ -45,6 +48,7 @@ void GameObjectsManager::EnterWorld()
 void GameObjectsManager::ClearWorld()
 {
     DestroyAllObjects();
+    mDelayedExplosions.clear();
 }
 
 void GameObjectsManager::UpdateFrame()
@@ -181,9 +185,9 @@ Obstacle* GameObjectsManager::CreateObstacle(const glm::vec3& position, cxx::ang
     return instance;
 }
 
-Explosion* GameObjectsManager::CreateExplosion(GameObject* explodingObject, Pedestrian* causer, eExplosionType explosionType, const glm::vec3& position)
+Explosion* GameObjectsManager::CreateExplosion(Pedestrian* causer, const glm::vec3& position)
 {
-    Explosion* instance = mExplosionsPool.create(explodingObject, causer, explosionType);
+    Explosion* instance = mExplosionsPool.create(causer);
     debug_assert(instance);
     mAllObjects.push_back(instance);
     // init
@@ -191,6 +195,14 @@ Explosion* GameObjectsManager::CreateExplosion(GameObject* explodingObject, Pede
     instance->SetTransform(position, heading);
     instance->HandleSpawn();
     return instance;
+}
+
+void GameObjectsManager::AddDelayedExplosion(Pedestrian* causer, const glm::vec3& position)
+{
+    if (mDelayedExplosions.size() < MaxDelayedExplosions)
+    {
+        mDelayedExplosions.push_back({causer, position, DelayedExplosionTicks});
+    }
 }
 
 Decoration* GameObjectsManager::CreateDecoration(const glm::vec3& position, cxx::angle_t heading, GameObjectInfo* desc)
@@ -469,6 +481,15 @@ void GameObjectsManager::UpdateObstaclesTick()
             obstacle->UpdateMovement();
         }
     }
+
+    for (DelayedExplosion& currExplosion: mDelayedExplosions)
+    {
+        if (--currExplosion.mTicksLeft == 0)
+        {
+            CreateExplosion(currExplosion.mCauser, currExplosion.mPosition);
+        }
+    }
+    cxx::erase_elements_if(mDelayedExplosions, [](const DelayedExplosion& currExplosion) { return currExplosion.mTicksLeft == 0; });
 }
 
 bool GameObjectsManager::CreateStartupObjects()

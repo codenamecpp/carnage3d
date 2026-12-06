@@ -72,6 +72,73 @@ public:
         return { Fix16Sin(ang16), Fix16Sin(ang16 + FIX16_QUARTER_TURN) };
     }
 
+    // Convert fixed point vector to fix16 angle, uses whole pixels and tangent table
+    static int VectorToFix16(const glm::ivec2& vector)
+    {
+        static const std::array<int, FIX16_QUARTER_TURN> tanTable = []()
+        {
+            std::array<int, FIX16_QUARTER_TURN> table;
+            for (int icurr = 0; icurr < FIX16_QUARTER_TURN; ++icurr)
+            {
+                table[icurr] = (int) (std::tan(icurr * FIXED_TWO_PI / FIX16_FULL_TURN) * FIXED_ONE);
+            }
+            return table;
+        }();
+
+        const int pixelsX = FixedToPixels(vector.x);
+        const int pixelsY = FixedToPixels(vector.y);
+        if (pixelsX == 0)
+            return (vector.y < 0) ? FIX16_HALF_TURN : 0;
+
+        if (pixelsY == 0)
+            return (pixelsX < 0) ? (FIX16_QUARTER_TURN * 3) : FIX16_QUARTER_TURN;
+
+        const int ratio = std::abs(vector.y / pixelsX);
+        const unsigned int lastIndex = FIX16_QUARTER_TURN - 1;
+        int index = -1;
+        unsigned int low = 0;
+        unsigned int high = lastIndex;
+        unsigned int middle = 0;
+        do
+        {
+            middle = (low + high) / 2;
+            if (ratio < tanTable[middle])
+            {
+                high = middle - 1;
+            }
+            else if (ratio == tanTable[middle])
+            {
+                index = middle;
+                break;
+            }
+            else
+            {
+                low = middle + 1;
+            }
+        } while (low <= high);
+
+        if (index < 0)
+        {
+            index = low;
+            if ((middle == 1) && (ratio < tanTable[1]))
+            {
+                index = 0;
+            }
+            if ((middle == lastIndex) && (tanTable[lastIndex] < ratio))
+            {
+                index = lastIndex;
+            }
+        }
+
+        if (pixelsY < 0)
+            return (pixelsX < 0) ? ((FIX16_QUARTER_TURN * 3) - index) : (FIX16_QUARTER_TURN + index);
+
+        if (pixelsX >= 0)
+            return FIX16_QUARTER_TURN - index;
+
+        return WrapFix16((FIX16_QUARTER_TURN * 3) + index);
+    }
+
     // Convert pixels to map units
     static float PixelsToMapUnits(int pixels) { return (1.0f * pixels) / PIXELS_PER_MAP_UNIT; }
 

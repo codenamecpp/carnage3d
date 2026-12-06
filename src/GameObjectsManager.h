@@ -51,7 +51,10 @@ public:
     Decoration* CreateBigSmoke(const glm::vec3& position);
 
     // Add explosion instance to map at specific location 
-    Explosion* CreateExplosion(GameObject* explodingObject, Pedestrian* causer, eExplosionType explosionType, const glm::vec3& position);
+    Explosion* CreateExplosion(Pedestrian* causer, const glm::vec3& position);
+
+    // Start explosion after some game ticks, nothing happens when too many explosions wait
+    void AddDelayedExplosion(Pedestrian* causer, const glm::vec3& position);
 
     // Add new obstacle instance to map at specific location
     Obstacle* CreateObstacle(const glm::vec3& position, cxx::angle_t heading, GameObjectInfo* desc);
@@ -77,10 +80,18 @@ private:
     void UpdateObstaclesTick();
 
 private:
+    struct DelayedExplosion
+    {
+        PedestrianHandle mCauser;
+        glm::vec3 mPosition;
+        int mTicksLeft = 0;
+    };
+
     GameObjectID mIDsCounter = 0;
     int mNextCarRemap = NO_REMAP;
     int mNextCivilianRemap = 0; // index in civilian remaps
     GameTicksCounter mObstaclesTicks;
+    std::vector<DelayedExplosion> mDelayedExplosions;
 
     // objects pools
     cxx::object_pool<Pedestrian> mPedestriansPool;
