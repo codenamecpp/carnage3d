@@ -946,11 +946,9 @@ void PedestrianStatesManager::StateDrowning_ProcessFrame()
 
     bool isTurningInPlace = (ctlState.mTurnLeft || ctlState.mTurnRight) && (GetNextIdleState() == ePedestrianState_StandingStill);
     SpriteAnimation& animState = mPedestrian->mCurrentAnimState;
-    const float tickTime = 1.0f / GTA_TICKS_PER_SECOND;
-    mDrowningTickTime += gTimeManager.mGameFrameDelta;
-    while (mDrowningTickTime >= tickTime)
+    mDrowningTicks.AddTime(gTimeManager.mGameFrameDelta);
+    while (mDrowningTicks.NextTick())
     {
-        mDrowningTickTime -= tickTime;
         if (isTurningInPlace)
         {
             StepDrowningAnimation();
@@ -976,7 +974,7 @@ void PedestrianStatesManager::StateDrowning_ProcessEnter(const PedestrianStateEv
 {
     mPedestrian->SetAnimation(ePedestrianAnim_Drowning, eSpriteAnimLoop_None);
     mPedestrian->mCurrentAnimState.PauseAnimation();
-    mDrowningTickTime = 0.0f;
+    mDrowningTicks.Reset();
     mDrowningAnimCounter = 0;
 }
 

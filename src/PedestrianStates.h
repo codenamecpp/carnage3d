@@ -166,7 +166,7 @@ private:
     };
 
     Pedestrian* mPedestrian;
-    float mDrowningTickTime = 0.0f;
+    GameTicksCounter mDrowningTicks;
     int mDrowningAnimCounter = 0;
     float mStandUpTime = 0.0f; // stunned state time when ped stands up
     int mFallOffBikeFrame = 0; // last anim frame that slows ped down

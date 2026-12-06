@@ -251,7 +251,7 @@ void AiTrafficDriver::SetPositionFromCar(Vehicle* car)
     mHeading = Convert::OrientationToFix16(car->mTransform.mOrientation);
     mPrevPosition = mPosition;
     mPrevHeading = mHeading;
-    mTickTime = 0.0f;
+    mTicks.Reset();
 }
 
 void AiTrafficDriver::UpdateFrame(Vehicle* car)
@@ -264,16 +264,14 @@ void AiTrafficDriver::UpdateFrame(Vehicle* car)
         return;
     }
 
-    const float tickTime = 1.0f / GTA_TICKS_PER_SECOND;
-    mTickTime += gTimeManager.mGameFrameDelta;
-    while (mTickTime >= tickTime)
+    mTicks.AddTime(gTimeManager.mGameFrameDelta);
+    while (mTicks.NextTick())
     {
-        mTickTime -= tickTime;
         UpdateTick(car);
     }
 
     // prevent jittering
-    const float tickFraction = mTickTime / tickTime;
+    const float tickFraction = mTicks.GetTickFraction();
     const glm::vec2 prevPosition = Convert::FixedToMeters(mPrevPosition);
     const glm::vec2 moveOffset = Convert::FixedToMeters(mPosition) - prevPosition;
     const glm::vec2 pathPosition = prevPosition + moveOffset * tickFraction;

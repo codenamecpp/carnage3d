@@ -1000,3 +1000,28 @@ public:
     bool mHandBrake = false;
     bool mHorn = false;
 };
+
+// Divides frame time into game ticks
+class GameTicksCounter
+{
+public:
+    inline void AddTime(float deltaTime) { mTickTime += deltaTime; }
+    inline void Reset() { mTickTime = 0.0f; }
+
+    // Returns false when time is less than one tick
+    inline bool NextTick()
+    {
+        if (mTickTime < TickTime)
+            return false;
+
+        mTickTime -= TickTime;
+        return true;
+    }
+
+    // Part of next tick, 0 to 1
+    inline float GetTickFraction() const { return mTickTime / TickTime; }
+
+private:
+    static constexpr float TickTime = 1.0f / GTA_TICKS_PER_SECOND;
+    float mTickTime = 0.0f;
+};

@@ -57,5 +57,5 @@ private:
     int mSpeed = 0; // pixels per tick
     int mSpeedFraction = 0;
     int mSpeedTicks = 0;
-    float mTickTime = 0.0f;
+    GameTicksCounter mTicks;
 };
