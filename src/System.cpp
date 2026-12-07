@@ -20,7 +20,7 @@ static const char* SysConfigPath = "config/sys_config.json";
 
 // graphics
 CvarPoint gCvarGraphicsWindowDims("r_windowDims", Point(1024, 768), "Windowed resolution", CvarFlags_Archive | CvarFlags_RequiresAppRestart);
-CvarPoint gCvarGraphicsFullscreenDims("r_fullscreenDims", Point(0, 0), "Fullscreen resolution, 0 0 = use the windowed size, applied when entering fullscreen", CvarFlags_Archive);
+CvarPoint gCvarGraphicsFullscreenDims("r_fullscreenDims", Point(0, 0), "Fullscreen resolution, 0 0 = monitor current mode, applied when entering fullscreen", CvarFlags_Archive);
 CvarBoolean gCvarGraphicsFullscreen("r_fullscreen", false, "Is fullscreen mode enabled", CvarFlags_Archive);
 CvarBoolean gCvarGraphicsVSync("r_vsync", true, "Is vertical synchronization enabled", CvarFlags_Archive);
 CvarBoolean gCvarGraphicsTexFiltering("r_texFiltering", false, "Is texture filtering enabled", CvarFlags_Archive | CvarFlags_Readonly);

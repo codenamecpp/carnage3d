@@ -13,7 +13,7 @@ extern CvarBoolean gCvarMouseAiming; // aim with mouse
 
 // graphics
 extern CvarPoint gCvarGraphicsWindowDims; // windowed resolution
-extern CvarPoint gCvarGraphicsFullscreenDims; // fullscreen resolution, 0 0 = use the windowed size
+extern CvarPoint gCvarGraphicsFullscreenDims; // fullscreen resolution, 0 0 = monitor mode
 extern CvarBoolean gCvarGraphicsFullscreen; // is fullscreen mode enabled
 extern CvarBoolean gCvarGraphicsVSync; // is vertical synchronization enabled
 extern CvarBoolean gCvarGraphicsTexFiltering; // is texture filtering enabled
