@@ -30,6 +30,7 @@ public:
 
     Decoration* GetFirstCarriage(const Decoration* carriage); // of same train
     bool IsTrainStopped(const Decoration* carriage);
+    int GetTrainSpeed(const Decoration* carriage); // pixels per tick
 
     // Rails of trains have electricity, rails of trams do not
     // @param position: Current position on map, meters
