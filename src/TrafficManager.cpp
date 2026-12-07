@@ -18,6 +18,59 @@ static Rect GetOnScreenMapRect(const GameCamera& view)
     return Rect(minBlock.x, minBlock.y, maxBlock.x - minBlock.x, maxBlock.y - minBlock.y);
 }
 
+static bool IsWithinPlayerView(const glm::vec2& position, bool expandByHalfWidth)
+{
+    for (HumanPlayer* humanPlayer: gCarnageGame.mHumanPlayers)
+    {
+        if (humanPlayer == nullptr)
+            continue;
+
+        cxx::aabbox2d_t viewArea = humanPlayer->mViewCamera.mOnScreenMapArea;
+        if (expandByHalfWidth)
+        {
+            const float halfWidth = (viewArea.mMax.x - viewArea.mMin.x) * 0.5f;
+            viewArea.mMin -= halfWidth;
+            viewArea.mMax += halfWidth;
+        }
+
+        if (viewArea.contains(position))
+            return true;
+    }
+    return false;
+}
+
+static bool IsNearMapEdge(const glm::vec2& position)
+{
+    const float minPosition = gGameParams.mTrafficMapEdgeDistance;
+    const float maxPosition = Convert::MapUnitsToMeters(MAP_DIMENSIONS) - gGameParams.mTrafficMapEdgeDistance;
+    return (position.x <= minPosition) || (position.y <= minPosition) || (position.x >= maxPosition) || (position.y >= maxPosition);
+}
+
+static void UpdateOffscreenTicks(Pedestrian* pedestrian)
+{
+    const glm::vec2 position = pedestrian->mTransform.GetPosition2();
+    const bool isOnScreen = IsWithinPlayerView(position, false) && !IsNearMapEdge(position);
+    pedestrian->mOffscreenTicks = isOnScreen ? 0 : (pedestrian->mOffscreenTicks + 1);
+}
+
+static bool IsPedOffscreen(const Pedestrian* pedestrian)
+{
+    return (pedestrian->mOffscreenTicks >= gGameParams.mTrafficOffscreenTicks) || IsNearMapEdge(pedestrian->mTransform.GetPosition2());
+}
+
+static bool IsFreeTrafficCar(const Vehicle* car)
+{
+    if (car->IsMarkedForDeletion() || !car->IsTrafficFlag() || car->IsBurn())
+        return false;
+
+    // a car without a traffic driver stays on the map
+    Pedestrian* carDriver = car->GetCarDriver();
+    if ((carDriver == nullptr) || !carDriver->IsTrafficFlag())
+        return false;
+
+    return !IsWithinPlayerView(car->mTransform.GetPosition2(), true) && IsPedOffscreen(carDriver);
+}
+
 // get top non-air block at map position
 // @returns nullptr if all layers are air
 static const MapBlockInfo* GetTopMapBlock(int mapx, int mapy, int& outLayer)
@@ -44,6 +97,7 @@ TrafficManager::TrafficManager()
 void TrafficManager::StartupTraffic()
 {   
     mGenPedsSinceHareKrishnas = 0;
+    mTicks.Reset();
 
     mLastGenPedsTime = 0.0f;
     GeneratePeds();
@@ -71,6 +125,13 @@ void TrafficManager::CleanupTraffic()
 void TrafficManager::UpdateFrame()
 {
     UpdateHareKrishnasGroup();
+
+    mTicks.AddTime(gTimeManager.mGameFrameDelta);
+    while (mTicks.NextTick())
+    {
+        RemoveOffscreenPeds();
+    }
+
     GeneratePeds();
     GenerateCars();
 }
@@ -250,8 +311,6 @@ void TrafficManager::GeneratePeds()
 
     mLastGenPedsTime = gTimeManager.mGameTime;
 
-    RemoveOffscreenPeds();
-
     if (!gGameCheatsWindow.mEnableTrafficPedsGeneration)
         return;
 
@@ -270,45 +329,40 @@ void TrafficManager::GeneratePeds()
 
 void TrafficManager::RemoveOffscreenPeds()
 {
-    float offscreenDistance = Convert::MapUnitsToMeters(gGameParams.mTrafficGenPedsMaxDistance + 1.0f);
-
     for (Pedestrian* pedestrian: gGameObjectsManager.mPedestriansList)
     {
         if (pedestrian->IsMarkedForDeletion() || !pedestrian->IsTrafficFlag())
             continue;
 
-        // skip vehicle passengers
+        UpdateOffscreenTicks(pedestrian);
+
+        // a passenger goes away with its car
         if (pedestrian->IsCarPassenger())
             continue;
 
-        // original game never removes hare krishnas group by distance
+        if (pedestrian->IsDead())
+        {
+            // police bodies stay on the map
+            if ((pedestrian->mOffscreenTicks > gGameParams.mTrafficPedsBodyOffscreenTicks) &&
+                (pedestrian->mPedestrianTypeID != ePedestrianType_Police))
+            {
+                TryRemoveTrafficPed(pedestrian);
+            }
+            continue;
+        }
+
+        if (pedestrian->IsDies() || pedestrian->IsBurn() || !IsPedOffscreen(pedestrian))
+            continue;
+
         if (cxx::contains(mHareKrishnasGroup, pedestrian))
             continue;
 
-        bool isOnScreen = false;
-        for (HumanPlayer* humanPlayer: gCarnageGame.mHumanPlayers)
-        {   
-            if (humanPlayer == nullptr)
-                continue;
-
-            cxx::aabbox2d_t onScreenArea = humanPlayer->mViewCamera.mOnScreenMapArea;
-            onScreenArea.mMax.x += offscreenDistance;
-            onScreenArea.mMax.y += offscreenDistance;
-            onScreenArea.mMin.x -= offscreenDistance;
-            onScreenArea.mMin.y -= offscreenDistance;
-
-            if (pedestrian->IsOnScreen(onScreenArea))
-            {
-                isOnScreen = true;
-                break;
-            }
-        }
-
-        if (isOnScreen)
+        AiCharacterController* controller = GetAiController(pedestrian);
+        const ePedestrianAiMode aiMode = controller ? controller->GetAiMode() : ePedestrianAiMode_None;
+        if ((aiMode == ePedestrianAiMode_Panic) || (aiMode == ePedestrianAiMode_FollowTarget))
             continue;
 
-        // remove ped
-        pedestrian->MarkForDeletion();
+        TryRemoveTrafficPed(pedestrian);
     }
 }
 
@@ -472,8 +526,6 @@ void TrafficManager::GenerateCars()
 
     mLastGenCarsTime = gTimeManager.mGameTime;
 
-    RemoveOffscreenCars();
-
     if (!gGameCheatsWindow.mEnableTrafficCarsGeneration)
         return;
 
@@ -511,45 +563,24 @@ void TrafficManager::GenerateTrafficCars(int carsCount, GameCamera& view)
         if (!random.random_chance(gGameParams.mTrafficGenCarsChance))
             continue;
 
+        if ((CountTrafficCars() >= gGameParams.mTrafficCarsPoolSize) && !RemoveFreeTrafficCar())
+            break;
+
         CandidatePos candidate = mCandidatePosArray.back();
         mCandidatePosArray.pop_back();
 
         GenerateRandomTrafficCar(candidate.mMapX, candidate.mMapLayer, candidate.mMapY);
     }
 }
-void TrafficManager::RemoveOffscreenCars()
+
+bool TrafficManager::RemoveFreeTrafficCar()
 {
-    float offscreenDistance = Convert::MapUnitsToMeters(gGameParams.mTrafficGenCarsMaxDistance + 1.0f);
-
-    for (Vehicle* currentCar: gGameObjectsManager.mVehiclesList)
+    for (Vehicle* car: gGameObjectsManager.mVehiclesList)
     {
-        if (currentCar->IsMarkedForDeletion() || !currentCar->IsTrafficFlag())
-            continue;
-
-        bool isOnScreen = false;
-        for (HumanPlayer* humanPlayer: gCarnageGame.mHumanPlayers)
-        {   
-            if (humanPlayer == nullptr)
-                continue;
-
-            cxx::aabbox2d_t onScreenArea = humanPlayer->mViewCamera.mOnScreenMapArea;
-            onScreenArea.mMax.x += offscreenDistance;
-            onScreenArea.mMax.y += offscreenDistance;
-            onScreenArea.mMin.x -= offscreenDistance;
-            onScreenArea.mMin.y -= offscreenDistance;
-
-            if (currentCar->IsOnScreen(onScreenArea))
-            {
-                isOnScreen = true;
-                break;
-            }
-        }
-
-        if (isOnScreen)
-            continue;
-
-        TryRemoveTrafficCar(currentCar);
+        if (IsFreeTrafficCar(car) && TryRemoveTrafficCar(car))
+            return true;
     }
+    return false;
 }
 
 Vehicle* TrafficManager::GenerateRandomTrafficCar(int posx, int posy, int posz)

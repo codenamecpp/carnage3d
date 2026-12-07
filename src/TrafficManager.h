@@ -32,7 +32,7 @@ private:
     // traffic cars generation
     void GenerateCars();
     void GenerateTrafficCars(int carsCount, GameCamera& view);
-    void RemoveOffscreenCars();
+    bool RemoveFreeTrafficCar();
     int GetCarsToGenerateCount(GameCamera& view) const;
 
     // debug draw traffic lane directions of road blocks in visible map area
@@ -55,6 +55,7 @@ private:
 private:
     float mLastGenPedsTime = 0.0;
     float mLastGenCarsTime = 0.0f;
+    GameTicksCounter mTicks;
     int mGenPedsSinceHareKrishnas = 0;
 
     // live hare krishnas group, leader is first, each follower follows previous member

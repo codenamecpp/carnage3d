@@ -30,6 +30,8 @@ public:
     eCarSeat mCurrentSeat;
     VehicleHandle mRemoteCar;
 
+    int mOffscreenTicks = 0; // ticks outside all player views
+
     // properties
     PedestrianFearFlags mFearFlags = PedestrianFearFlags_None;
 
