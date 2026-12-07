@@ -7,6 +7,16 @@
 
 TrafficLightsManager gTrafficLights;
 
+const TrafficLightsManager::LightPhase TrafficLightsManager::Phases[] =
+{
+    {eLightColor_Green, 12},
+    {eLightColor_Yellow, 5},
+    {eLightColor_Red, 5},
+    {eLightColor_Red, 12},
+    {eLightColor_Red, 5},
+    {eLightColor_Flash, 5},
+};
+
 static const int LightUpdateTicks = 8;
 static const int LightHeight = 30; // pixels above floor of light block
 static const int LineSearchBlocks = 9; // max distance to second line of junction with one line
@@ -338,21 +348,6 @@ void TrafficLightsManager::CreateLight(const glm::ivec3& lightBlock, eLightSide 
 
 void TrafficLightsManager::UpdateLights()
 {
-    struct LightPhase
-    {
-        eLightColor mColor;
-        int mUpdates;
-    };
-    static const LightPhase Phases[] =
-    {
-        {eLightColor_Green, 12},
-        {eLightColor_Yellow, 5},
-        {eLightColor_Red, 5},
-        {eLightColor_Red, 12},
-        {eLightColor_Red, 5},
-        {eLightColor_Flash, 5},
-    };
-
     mIsFlashOn = !mIsFlashOn;
     for (TrafficLight& light: mLights)
     {
@@ -366,6 +361,22 @@ void TrafficLightsManager::UpdateLights()
         }
         light.mLight->ShowFrame(GetSpriteFrame(Phases[light.mPhase].mColor));
     }
+}
+
+bool TrafficLightsManager::GetLight(int mapx, int mapy, int& junction, eLightColor& color) const
+{
+    if (mBlockLights.empty() || (mapx < 0) || (mapx >= MAP_DIMENSIONS) || (mapy < 0) || (mapy >= MAP_DIMENSIONS))
+        return false;
+
+    // block that is not in junction uses first light
+    const int lightIndex = std::max(mBlockLights[mapy * MAP_DIMENSIONS + mapx], 0);
+    if (lightIndex >= (int) mLights.size())
+        return false;
+
+    const TrafficLight& light = mLights[lightIndex];
+    junction = light.mJunction;
+    color = Phases[light.mPhase].mColor;
+    return true;
 }
 
 glm::ivec2 TrafficLightsManager::GetLineStep(eLineDirection direction)

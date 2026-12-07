@@ -29,7 +29,9 @@ private:
     void UpdateTick(Vehicle* car);
     void ChooseTurn(Vehicle* car);
     eRoadAhead CheckRoadAhead(Vehicle* car);
+    eRoadAhead CheckRoadFurtherAhead(Vehicle* car, int halfLength);
     bool IsBlockedAt(Vehicle* car, int distance) const;
+    void CheckJunctionAhead(Vehicle* car);
     void UpdateSpeed(Vehicle* car, eRoadAhead roadAhead);
     void MoveCar(Vehicle* car);
     void UpdateShiftMode();
@@ -38,6 +40,12 @@ private:
 
     // ground block one block to side of front direction
     const MapBlockInfo* GetSideBlock(Vehicle* car, bool isRight) const;
+
+    // junction of last traffic light behind car on its lane
+    int FindJunctionBehind(Vehicle* car) const;
+
+    // car waits until its center is on light line and light is green
+    bool CanPassTrafficLight(Vehicle* car);
 
 private:
     // lane shift side from front direction
@@ -49,6 +57,12 @@ private:
         // back to road, mode does not end in start block
         eShiftMode_RoadRight,
         eShiftMode_RoadLeft,
+    };
+
+    enum eJunctionWait
+    {
+        eJunctionWait_None,
+        eJunctionWait_Light,
     };
 
     glm::ivec2 mPosition {0, 0};
@@ -67,5 +81,7 @@ private:
     int mSpeed = 0; // pixels per tick
     int mSpeedFraction = 0;
     int mSpeedTicks = 0;
+    eJunctionWait mJunctionWait = eJunctionWait_None;
+    int mLastJunction = -1; // junction of last traffic light that car tested
     GameTicksCounter mTicks;
 };

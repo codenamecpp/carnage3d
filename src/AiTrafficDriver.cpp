@@ -7,6 +7,7 @@
 #include "PhysicsManager.h"
 #include "Pedestrian.h"
 #include "GameObjectHelpers.h"
+#include "TrafficLights.h"
 
 //////////////////////////// HERE BE DRAGONS ////////////////////////////
 
@@ -38,6 +39,10 @@ static const int SpeedChangeTicks = 4; // speed changes once in this many ticks
 static const int MaxLookAhead = 3; // blocks
 static const int BusLookAhead = 8; // pixels, bus tests road further ahead
 static const int NoControlDamage = 98; // car with more damage does not speed up or steer
+static const int LongCarLightAhead = 32; // pixels, car with longer half length tests traffic light this much further ahead
+static const int JunctionMaxSpeed = 8; // pixels per tick, max speed while car stops at junction
+static const int JunctionStopSpeed = 4; // pixels per tick, slower car that waits at junction stops at once
+static const int JunctionSearchBlocks = 10; // blocks behind new car where it finds junction that it passed
 
 static bool IsOnAxis(int direction)
 {
@@ -211,6 +216,8 @@ void AiTrafficDriver::Start(Vehicle* car)
     mSpeedFraction = 0;
     mSpeedTicks = 0;
     mLookAhead = 0;
+    mJunctionWait = eJunctionWait_None;
+    mLastJunction = FindJunctionBehind(car);
 }
 
 void AiTrafficDriver::SetPositionFromCar(Vehicle* car)
@@ -358,6 +365,13 @@ AiTrafficDriver::eRoadAhead AiTrafficDriver::CheckRoadAhead(Vehicle* car)
         return eRoadAhead_BlockedNear;
     }
 
+    const eRoadAhead roadAhead = CheckRoadFurtherAhead(car, halfLength);
+    CheckJunctionAhead(car);
+    return roadAhead;
+}
+
+AiTrafficDriver::eRoadAhead AiTrafficDriver::CheckRoadFurtherAhead(Vehicle* car, int halfLength)
+{
     // box further ahead, its distance changes each tick while road is free
     if (!IsBlockedAt(car, halfLength + mLookAhead * PIXELS_PER_MAP_UNIT))
     {
@@ -389,6 +403,33 @@ bool AiTrafficDriver::IsBlockedAt(Vehicle* car, int distance) const
     return IsBlockedInBox(car, center, extents, CollisionGroup_Car | CollisionGroup_Pedestrian);
 }
 
+void AiTrafficDriver::CheckJunctionAhead(Vehicle* car)
+{
+    const int halfLength = GetLengthPixels(car) / 2;
+    const int lightDistance = mSpeed + ((halfLength > LongCarLightAhead) ? LongCarLightAhead : 0);
+    const glm::ivec2 lightPoint = mPosition + Convert::Fix16ToVector(mFrontDirection) * lightDistance;
+    if (GetGroundBlockAt(lightPoint, car)->mTrafficHint == eTrafficHint_TrafficLights)
+    {
+        const glm::ivec2 mapBlock = GetMapBlock(lightPoint);
+        int junction = 0;
+        TrafficLightsManager::eLightColor color = TrafficLightsManager::eLightColor_Green;
+        if (gTrafficLights.GetLight(mapBlock.x, mapBlock.y, junction, color) && (junction != mLastJunction))
+        {
+            mLastJunction = junction;
+            if ((color == TrafficLightsManager::eLightColor_Red) || (color == TrafficLightsManager::eLightColor_Yellow))
+            {
+                mJunctionWait = eJunctionWait_Light;
+            }
+        }
+    }
+
+    // slow down to stop at junction
+    if (mJunctionWait != eJunctionWait_None)
+    {
+        mSpeed = (mSpeed < 1) ? 0 : std::min(mSpeed - 1, JunctionMaxSpeed);
+    }
+}
+
 void AiTrafficDriver::UpdateSpeed(Vehicle* car, eRoadAhead roadAhead)
 {
     const int maxSpeed = car->mCarInfo->mMaxSpeed;
@@ -396,7 +437,21 @@ void AiTrafficDriver::UpdateSpeed(Vehicle* car, eRoadAhead roadAhead)
 
     // speed up on empty lanes, slow down to take turns
     int acceleration = 0;
-    if (roadAhead == eRoadAhead_BlockedNear)
+    if (mJunctionWait != eJunctionWait_None)
+    {
+        if (mSpeed < JunctionStopSpeed)
+        {
+            mSpeed = 0;
+        }
+
+        if (CanPassTrafficLight(car))
+        {
+            mJunctionWait = eJunctionWait_None;
+            mSpeed = 1;
+            acceleration = car->mCarInfo->mAcceleration;
+        }
+    }
+    else if (roadAhead == eRoadAhead_BlockedNear)
     {
         if ((mSteer != 0) && (mSpeed > 0))
         {
@@ -457,6 +512,49 @@ void AiTrafficDriver::UpdateSpeed(Vehicle* car, eRoadAhead roadAhead)
     {
         --mSpeed;
     }
+}
+
+int AiTrafficDriver::FindJunctionBehind(Vehicle* car) const
+{
+    int junction = -1;
+    const int layer = GetLayer(car);
+    const glm::ivec2 step = GetCompassVector(GetOppositeCompass(mCompass));
+    glm::ivec2 mapBlock = GetMapBlock(mPosition);
+    for (int iblock = 0; iblock < JunctionSearchBlocks; ++iblock, mapBlock += step)
+    {
+        if ((mapBlock.x < 1) || (mapBlock.x >= MAP_DIMENSIONS) || (mapBlock.y < 1) || (mapBlock.y >= MAP_DIMENSIONS))
+            break;
+
+        const MapBlockInfo* blockInfo = GetBlockInfo(mapBlock, layer);
+        if (GetRoadDirections(blockInfo) == 0)
+            break;
+
+        if (blockInfo->mTrafficHint == eTrafficHint_TrafficLights)
+        {
+            TrafficLightsManager::eLightColor color = TrafficLightsManager::eLightColor_Green;
+            gTrafficLights.GetLight(mapBlock.x, mapBlock.y, junction, color);
+        }
+    }
+    return junction;
+}
+
+bool AiTrafficDriver::CanPassTrafficLight(Vehicle* car)
+{
+    const glm::ivec2 mapBlock = GetMapBlock(mPosition);
+    int junction = -1;
+    if (GetBlockInfo(mapBlock, GetLayer(car))->mTrafficHint == eTrafficHint_TrafficLights)
+    {
+        TrafficLightsManager::eLightColor color = TrafficLightsManager::eLightColor_Green;
+        gTrafficLights.GetLight(mapBlock.x, mapBlock.y, junction, color);
+        if (color != TrafficLightsManager::eLightColor_Green)
+            return false;
+    }
+
+    if (mSpeed != 0)
+        return false;
+
+    mLastJunction = junction;
+    return true;
 }
 
 void AiTrafficDriver::MoveCar(Vehicle* car)

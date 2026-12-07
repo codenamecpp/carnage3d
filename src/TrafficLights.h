@@ -10,6 +10,17 @@ public:
     void ClearWorld();
     void UpdateFrame();
 
+    enum eLightColor
+    {
+        eLightColor_Red,
+        eLightColor_Yellow,
+        eLightColor_Flash, // yellow and off in turn
+        eLightColor_Green,
+    };
+
+    // Get junction and light color at map block, returns false when there are no lights
+    bool GetLight(int mapx, int mapy, int& junction, eLightColor& color) const;
+
 private:
     // direction of line of light blocks
     enum eLineDirection
@@ -45,13 +56,12 @@ private:
         eLightSide_Right,
     };
 
-    enum eLightColor
+    struct LightPhase
     {
-        eLightColor_Red,
-        eLightColor_Yellow,
-        eLightColor_Flash, // yellow and off in turn
-        eLightColor_Green,
+        eLightColor mColor;
+        int mUpdates;
     };
+    static const LightPhase Phases[];
 
     // line of light blocks
     struct JunctionArm
