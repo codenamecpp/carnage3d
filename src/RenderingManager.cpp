@@ -59,7 +59,7 @@ void RenderingManager::RenderFrame()
     gSpriteManager.RenderFrameBegin();
     mMapRenderer.RenderFrameBegin();
 
-    Rect prevScreenRect = gGraphicsDevice.mViewportRect;
+    const Rect prevScreenRect = gGraphicsDevice.mViewportRect;
     for (GameCamera* currRenderview: mActiveRenderViews)
     {
         currRenderview->ComputeMatricesAndFrustum();

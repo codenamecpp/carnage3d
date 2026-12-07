@@ -616,5 +616,9 @@ void HumanPlayer::ShowLastDistrictLocation()
 void HumanPlayer::SetScreenViewArea(const Rect& screenViewArea)
 {
     mViewCamera.mViewportRect = screenViewArea;
+    if (mCameraController)
+    {
+        mCameraController->PostConfigureViewArea();
+    }
     mHUD.mScreenArea = screenViewArea;
 }

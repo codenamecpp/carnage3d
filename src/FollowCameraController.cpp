@@ -35,12 +35,9 @@ void FollowCameraController::Setup(GameCamera* gameCamera)
     debug_assert(gameCamera);
     mCamera = gameCamera;
 
-    // compute aspect ratio
-    float screenAspect = (mCamera->mViewportRect.h > 0) ? ((mCamera->mViewportRect.w * 1.0f) / (mCamera->mViewportRect.h * 1.0f)) : 1.0f;
-
     // set camera defaults
     mCamera->SetIdentity();
-    mCamera->SetPerspectiveProjection(screenAspect, 55.0f, 0.1f, 300.0f);
+    SetupCameraProjection();
     
     if (mFollowPedestrian)
     {
@@ -136,4 +133,20 @@ void FollowCameraController::SetFollowTarget(Pedestrian* pedestrian)
 
 void FollowCameraController::InputEventLost()
 {
+}
+
+void FollowCameraController::PostConfigureViewArea()
+{
+    cxx_assert(mCamera);
+
+    if (mCamera)
+    {
+        SetupCameraProjection();
+    }
+}
+
+void FollowCameraController::SetupCameraProjection()
+{
+    float screenAspect = (mCamera->mViewportRect.h > 0) ? ((mCamera->mViewportRect.w * 1.0f) / (mCamera->mViewportRect.h * 1.0f)) : 1.0f;
+    mCamera->SetPerspectiveProjection(screenAspect, 55.0f, 0.1f, 300.0f);
 }

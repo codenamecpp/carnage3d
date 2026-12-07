@@ -7,13 +7,10 @@ void FreeLookCameraController::Setup(GameCamera* gameCamera)
     debug_assert(gameCamera);
     mCamera = gameCamera;
 
-    // compute aspect ratio
-    float screenAspect = (mCamera->mViewportRect.h > 0) ? ((mCamera->mViewportRect.w * 1.0f) / (mCamera->mViewportRect.h * 1.0f)) : 1.0f;
-
     glm::vec3 cameraPosition = mCamera->mPosition;
     // set camera defaults
     mCamera->SetIdentity();
-    mCamera->SetPerspectiveProjection(screenAspect, 60.0f, 0.1f, 1000.0f);
+    SetupCameraProjection();
     mCamera->SetTopDownOrientation();
     mCamera->SetPosition(cameraPosition);
 
@@ -154,4 +151,20 @@ void FreeLookCameraController::ClearConstrols()
     mMoveForward = false;
     mMoveBackward = false;
     mMouseDragCamera = false;
+}
+
+void FreeLookCameraController::PostConfigureViewArea()
+{
+    cxx_assert(mCamera);
+
+    if (mCamera)
+    {
+        SetupCameraProjection();
+    }
+}
+
+void FreeLookCameraController::SetupCameraProjection()
+{
+    float screenAspect = (mCamera->mViewportRect.h > 0) ? ((mCamera->mViewportRect.w * 1.0f) / (mCamera->mViewportRect.h * 1.0f)) : 1.0f;
+    mCamera->SetPerspectiveProjection(screenAspect, 60.0f, 0.1f, 1000.0f);
 }

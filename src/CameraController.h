@@ -13,6 +13,10 @@ public:
     virtual void Setup(GameCamera* gameCamera)
     {
     }
+
+    // each time camera view area changes, camera controller needs to be notified
+    virtual void PostConfigureViewArea() = 0;
+
     // handle camera controller logic
     virtual void UpdateFrame()
     {

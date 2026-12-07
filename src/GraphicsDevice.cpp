@@ -6,6 +6,7 @@
 #include "GpuTexture2D.h"
 #include "GpuTextureArray2D.h"
 #include "cvars.h"
+#include "CarnageGame.h"
 
 #ifdef __APPLE__
 // CoreGraphics function, the SDK header conflicts with the game Point and Rect types
@@ -587,13 +588,13 @@ void GraphicsDevice::EnableFullscreen(bool fullscreenEnabled)
     if (!IsDeviceInited())
         return;
 
+    if (fullscreenEnabled == IsFullscreen())
+        return;
+
+    const Point prevScreenResolution = mScreenResolution;
+
     if (fullscreenEnabled)
     {
-        if (IsFullscreen())
-        {
-            return; // already fullscreen
-        }
-
         GLFWmonitor* monitor = GetMonitorAtWindow(mGraphicsWindow);
         const Point requestedDims = gCvarGraphicsFullscreenDims.mValue;
         Point modeDims;
@@ -626,11 +627,6 @@ void GraphicsDevice::EnableFullscreen(bool fullscreenEnabled)
     }
     else
     {
-        if (!IsFullscreen())
-        {
-            return; // already windowed
-        }
-
         GLFWmonitor* restoreMonitor = GetMonitorAtWindow(mGraphicsWindow);
         mScreenResolution = mWindowedScreenResolution;
 
@@ -650,11 +646,24 @@ void GraphicsDevice::EnableFullscreen(bool fullscreenEnabled)
     // keep the archived cvar in line with the window, the switch can fail
     gCvarGraphicsFullscreen.mValue = IsFullscreen();
 
-    mViewportRect.Set(0, 0, mScreenResolution.x, mScreenResolution.y);
+    if (prevScreenResolution != mScreenResolution)
+    {
+        ScreenResolutionChanged(prevScreenResolution);
+    }
+}
+
+void GraphicsDevice::ScreenResolutionChanged(const Point& prevResolution)
+{
     UpdateFramebufferScale();
+
+    mViewportRect.Set(0, 0, mScreenResolution.x, mScreenResolution.y);
     ApplyViewportRect();
+
     mScissorBox = mViewportRect;
     ApplyScissorRect();
+
+    // notify
+    gCarnageGame.ScreenResolutionChanged();
 }
 
 GpuTexture2D* GraphicsDevice::CreateTexture2D()
@@ -1457,3 +1466,4 @@ void GraphicsDevice::ActivateTextureUnit(eTextureUnit textureUnit)
     ::glActiveTexture(GL_TEXTURE0 + textureUnit);
     glCheckError();
 }
+

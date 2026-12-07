@@ -165,8 +165,8 @@ private:
 
     void SetupVertexAttributes(const VertexFormat& streamDefinition);
 
+    void ScreenResolutionChanged(const Point& prevResolution);
     void ProcessGamepadsInputs();
-
     void UpdateFramebufferScale();
 
     Rect ToFramebufferRect(const Rect& sourceRectangle) const;

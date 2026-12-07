@@ -140,17 +140,6 @@ void CarnageGame::UpdateFrame()
         }
     }
 
-    // the window mode can change the screen resolution at runtime, so player view areas have to follow it
-    if (mScreenLayoutResolution != gGraphicsDevice.mScreenResolution)
-    {
-        if (GetHumanPlayersCount() > 0)
-        {
-            LayoutPlayerViewAreas();
-        }
-        gGuiManager.OnScreenResolutionChanged();
-        mScreenLayoutResolution = gGraphicsDevice.mScreenResolution;
-    }
-
     if (mCurrentGamestate)
     {
         mCurrentGamestate->OnGamestateFrame();
@@ -313,10 +302,9 @@ void CarnageGame::LayoutPlayerViewAreas()
 
     debug_assert(playersCount > 0);
 
-    Point screenResolution = gGraphicsDevice.mScreenResolution;
-    mScreenLayoutResolution = screenResolution;
+    const Point screenResolution = gGraphicsDevice.mScreenResolution;
 
-    int numRows = (playersCount + MaxCols - 1) / MaxCols;
+    const int numRows = (playersCount + MaxCols - 1) / MaxCols;
     debug_assert(numRows > 0);
 
     int frameSizePerH = screenResolution.y / numRows;
@@ -326,14 +314,14 @@ void CarnageGame::LayoutPlayerViewAreas()
         HumanPlayer* currHuman = mHumanPlayers[icurr];
         debug_assert(currHuman);
 
-        int currRow = icurr / MaxCols;
-        int currCol = icurr % MaxCols;
+        const int currRow = icurr / MaxCols;
+        const int currCol = icurr % MaxCols;
 
-        int colsOnCurrentRow = glm::clamp(playersCount - (currRow * MaxCols), 1, MaxCols);
+        const int colsOnCurrentRow = glm::clamp(playersCount - (currRow * MaxCols), 1, MaxCols);
         debug_assert(colsOnCurrentRow > 0);
-        int frameSizePerW = screenResolution.x / colsOnCurrentRow;
+        const int frameSizePerW = screenResolution.x / colsOnCurrentRow;
 
-        Rect viewportArea { currCol * (frameSizePerW + 1), currRow * frameSizePerH, frameSizePerW, frameSizePerH };
+        const Rect viewportArea { currCol * (frameSizePerW + 1), currRow * frameSizePerH, frameSizePerW, frameSizePerH };
         currHuman->SetScreenViewArea(viewportArea);
     }
 }
@@ -628,4 +616,14 @@ void CarnageGame::ChangeGamestate(GenericGamestate* gamestate)
     {
         mCurrentGamestate->OnGamestateEnter();
     }
+}
+
+void CarnageGame::ScreenResolutionChanged()
+{
+    if (GetHumanPlayersCount() > 0)
+    {
+        LayoutPlayerViewAreas();
+    }
+
+    gGuiManager.OnScreenResolutionChanged();
 }

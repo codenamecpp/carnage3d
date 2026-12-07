@@ -54,6 +54,9 @@ public:
     int GetHumanPlayerIndex(Pedestrian* pedestrian) const;
     int GetHumanPlayersCount() const;
 
+    // notifications
+    void ScreenResolutionChanged();
+
 private:
     bool SetInputActionsFromConfig();
     bool DetectGameVersion();
@@ -70,7 +73,6 @@ private:
 private:
     GameplayGamestate mGameplayGamestate;
     MainMenuGamestate mFrontendGamestate;
-    Point mScreenLayoutResolution { 0, 0 }; // screen resolution the player view areas were laid out for
 };
 
 extern CarnageGame gCarnageGame;

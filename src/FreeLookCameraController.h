@@ -7,6 +7,7 @@ class FreeLookCameraController final: public CameraController
 public:
     // reset scene camera to defaults
     void Setup(GameCamera* gameCamera) override;
+    void PostConfigureViewArea() override;
 
     // process events and advance controller logic for single frame
     void UpdateFrame() override;
@@ -21,6 +22,7 @@ public:
 
 private:
     void ClearConstrols();
+    void SetupCameraProjection();
 
 private:
     bool mMoveLeft, mMoveRight;
