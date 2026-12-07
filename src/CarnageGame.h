@@ -44,6 +44,9 @@ public:
     void SetupHumanPlayer(int playerIndex, Pedestrian* pedestrian);
     void DeleteHumanPlayer(int playerIndex);
 
+    // Lay out the player view areas and HUD for the current screen resolution
+    void LayoutPlayerViewAreas();
+    // Set up the screen layout for the start of a scenario
     void SetupScreenLayout();
 
     // Get index or human player in players list
@@ -67,6 +70,7 @@ private:
 private:
     GameplayGamestate mGameplayGamestate;
     MainMenuGamestate mFrontendGamestate;
+    Point mScreenLayoutResolution { 0, 0 }; // screen resolution the player view areas were laid out for
 };
 
 extern CarnageGame gCarnageGame;

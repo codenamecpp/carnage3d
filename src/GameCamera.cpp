@@ -33,6 +33,17 @@ void GameCamera::SetOrthographicProjection(float leftp, float rightp, float bott
 
 void GameCamera::ComputeMatricesAndFrustum()
 {
+    // the view area changes when the window mode changes, keep the perspective aspect in sync
+    if (mCurrentMode == eSceneCameraMode_Perspective && mViewportRect.w > 0 && mViewportRect.h > 0)
+    {
+        float aspect = (mViewportRect.w * 1.0f) / (mViewportRect.h * 1.0f);
+        if (mPerspectiveParams.mAspect != aspect)
+        {
+            mPerspectiveParams.mAspect = aspect;
+            mProjMatrixDirty = true;
+        }
+    }
+
     bool computeViewProjectionMatrix = mProjMatrixDirty || mViewMatrixDirty;
     if (mProjMatrixDirty)
     {

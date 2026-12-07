@@ -42,10 +42,7 @@ public:
     void SetCursorVisible(bool isVisible);
 
     // Whether the window currently owns a monitor
-    bool IsFullscreen() const
-    {
-        return mGraphicsMonitor != nullptr;
-    }
+    bool IsFullscreen() const;
 
     // Whether the system cursor is hidden now, this needs window focus and hover
     bool IsCursorHidden() const;
@@ -180,7 +177,7 @@ private:
 private:
     GraphicsContext mGraphicsContext;
     GLFWwindow* mGraphicsWindow;
-    GLFWmonitor* mGraphicsMonitor;
+    Point mWindowedScreenResolution; // windowed mode resolution, restored when leaving fullscreen
 };
 
 // Saves the current scissor box and restores it on destruction

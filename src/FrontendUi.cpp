@@ -233,6 +233,11 @@ void FrontendUi::DrawScreen(GuiDrawContext& context)
     }
 }
 
+void FrontendUi::OnScreenResolutionChanged()
+{
+    ConfigureScreenArea();
+}
+
 void FrontendUi::ConfigureScreenArea()
 {
     const Point screenResolution = gGraphicsDevice.mScreenResolution;

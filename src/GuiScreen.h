@@ -15,6 +15,10 @@ public:
     {
     }
     virtual bool GetScreenCustomScaleFactor(float& scaleFactor) { return false; }
+    // called when the screen resolution changed
+    virtual void OnScreenResolutionChanged()
+    {
+    }
     // update frame
     virtual void UpdateScreen()
     {
