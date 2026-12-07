@@ -43,6 +43,10 @@ static const int LongCarLightAhead = 32; // pixels, car with longer half length 
 static const int JunctionMaxSpeed = 8; // pixels per tick, max speed while car stops at junction
 static const int JunctionStopSpeed = 4; // pixels per tick, slower car that waits at junction stops at once
 static const int JunctionSearchBlocks = 10; // blocks behind new car where it finds junction that it passed
+static const int GiveWayLids[] = {77, 81, 82};
+static const int CrossLaneBlocks = 4; // blocks ahead and to side that car tests at give-way line
+static const int MergeAheadBlocks = 3; // blocks ahead where car finds lane that it turns into
+static const int MergeLaneBlocks = 5; // blocks of that lane that car tests
 
 static bool IsOnAxis(int direction)
 {
@@ -160,21 +164,37 @@ static bool IsAlmostWrecked(Vehicle* car)
     return car->GetCurrentDamage() > NoControlDamage;
 }
 
-// first ground block at or below half block above car
-static const MapBlockInfo* GetGroundBlockAt(const glm::ivec2& position, Vehicle* car)
+// first ground layer at or below half block above car
+static int GetGroundLayerAt(const glm::ivec2& position, Vehicle* car)
 {
     int layer = glm::clamp((int) (Convert::MetersToMapUnits(car->mTransform.mPosition.y) + 0.5f), 1, MAP_LAYERS_COUNT - 1);
     const glm::ivec2 mapBlock = GetMapBlock(position);
-    const MapBlockInfo* blockInfo = GetBlockInfo(mapBlock, layer);
-    while ((layer > 1) && (blockInfo->mGroundType == eGroundType_Air))
+    while ((layer > 1) && (GetBlockInfo(mapBlock, layer)->mGroundType == eGroundType_Air))
     {
-        blockInfo = GetBlockInfo(mapBlock, --layer);
+        --layer;
     }
-    return blockInfo;
+    return layer;
+}
+
+static const MapBlockInfo* GetGroundBlockAt(const glm::ivec2& position, Vehicle* car)
+{
+    return GetBlockInfo(GetMapBlock(position), GetGroundLayerAt(position, car));
+}
+
+// lid of road surface is in block below ground block
+static bool IsGiveWayLine(const glm::ivec2& mapBlock, int groundLayer)
+{
+    const int lid = GetBlockInfo(mapBlock, groundLayer - 1)->mFaces[eBlockFace_Lid];
+    return std::find(std::begin(GiveWayLids), std::end(GiveWayLids), lid) != std::end(GiveWayLids);
+}
+
+static bool IsLaneBlock(const MapBlockInfo* blockInfo, int laneCompass)
+{
+    return (blockInfo->mGroundType == eGroundType_Road) && (GetRoadDirections(blockInfo) & laneCompass);
 }
 
 // other car or pedestrian on foot is in box
-static bool IsBlockedInBox(Vehicle* car, const glm::vec2& center, const glm::vec2& extents, CollisionGroup collisionMask)
+static bool IsBlockedInBox(Vehicle* car, const glm::vec2& center, const glm::vec2& extents, CollisionGroup collisionMask, bool isMovingCarsOnly = false)
 {
     PhysicsQueryResult queryResult;
     gPhysics.QueryObjectsWithinBox(center, extents, queryResult, collisionMask);
@@ -187,7 +207,7 @@ static bool IsBlockedInBox(Vehicle* car, const glm::vec2& center, const glm::vec
         GameObject* gameObject = physicsBody->mGameObject;
         if (Vehicle* otherCar = ToVehicle(gameObject))
         {
-            if ((otherCar != car) && otherCar->IsChassisOverlappingBox(center, extents))
+            if ((otherCar != car) && (!isMovingCarsOnly || (otherCar->GetSpeedPixels() != 0)) && otherCar->IsChassisOverlappingBox(center, extents))
                 return true;
         }
         else if (Pedestrian* pedestrian = ToPedestrian(gameObject))
@@ -197,6 +217,12 @@ static bool IsBlockedInBox(Vehicle* car, const glm::vec2& center, const glm::vec
         }
     }
     return false;
+}
+
+static bool IsMovingCarInBlock(Vehicle* car, const glm::ivec2& mapBlock)
+{
+    const glm::vec2 center = Convert::MapUnitsToMeters(glm::vec2(mapBlock) + 0.5f);
+    return IsBlockedInBox(car, center, glm::vec2(0.0f), CollisionGroup_Car, true);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -366,7 +392,7 @@ AiTrafficDriver::eRoadAhead AiTrafficDriver::CheckRoadAhead(Vehicle* car)
     }
 
     const eRoadAhead roadAhead = CheckRoadFurtherAhead(car, halfLength);
-    CheckJunctionAhead(car);
+    CheckJunctionAhead(car, halfLength);
     return roadAhead;
 }
 
@@ -403,11 +429,14 @@ bool AiTrafficDriver::IsBlockedAt(Vehicle* car, int distance) const
     return IsBlockedInBox(car, center, extents, CollisionGroup_Car | CollisionGroup_Pedestrian);
 }
 
-void AiTrafficDriver::CheckJunctionAhead(Vehicle* car)
+void AiTrafficDriver::CheckJunctionAhead(Vehicle* car, int boxDistance)
 {
+    const glm::ivec2 frontVector = Convert::Fix16ToVector(mFrontDirection);
+
+    bool isLightStop = false;
     const int halfLength = GetLengthPixels(car) / 2;
     const int lightDistance = mSpeed + ((halfLength > LongCarLightAhead) ? LongCarLightAhead : 0);
-    const glm::ivec2 lightPoint = mPosition + Convert::Fix16ToVector(mFrontDirection) * lightDistance;
+    const glm::ivec2 lightPoint = mPosition + frontVector * lightDistance;
     if (GetGroundBlockAt(lightPoint, car)->mTrafficHint == eTrafficHint_TrafficLights)
     {
         const glm::ivec2 mapBlock = GetMapBlock(lightPoint);
@@ -418,9 +447,24 @@ void AiTrafficDriver::CheckJunctionAhead(Vehicle* car)
             mLastJunction = junction;
             if ((color == TrafficLightsManager::eLightColor_Red) || (color == TrafficLightsManager::eLightColor_Yellow))
             {
+                isLightStop = true;
                 mJunctionWait = eJunctionWait_Light;
             }
         }
+    }
+
+    const glm::ivec2 boxPoint = mPosition + frontVector * boxDistance;
+    if (!isLightStop && IsGiveWayLine(GetMapBlock(boxPoint), GetGroundLayerAt(boxPoint, car)))
+    {
+        if (IsGiveWayLine(GetMapBlock(mPosition), GetLayer(car)))
+        {
+            mJunctionWait = eJunctionWait_GiveWay;
+        }
+        if ((mJunctionWait == eJunctionWait_GiveWay) && (mSpeed > 0))
+        {
+            --mSpeed;
+        }
+        return;
     }
 
     // slow down to stop at junction
@@ -444,10 +488,15 @@ void AiTrafficDriver::UpdateSpeed(Vehicle* car, eRoadAhead roadAhead)
             mSpeed = 0;
         }
 
-        if (CanPassTrafficLight(car))
+        if ((mJunctionWait == eJunctionWait_Light) && CanPassTrafficLight(car))
         {
             mJunctionWait = eJunctionWait_None;
             mSpeed = 1;
+            acceleration = car->mCarInfo->mAcceleration;
+        }
+        else if ((mJunctionWait == eJunctionWait_GiveWay) && IsGiveWayFree(car))
+        {
+            mJunctionWait = eJunctionWait_None;
             acceleration = car->mCarInfo->mAcceleration;
         }
     }
@@ -554,6 +603,65 @@ bool AiTrafficDriver::CanPassTrafficLight(Vehicle* car)
         return false;
 
     mLastJunction = junction;
+    return true;
+}
+
+bool AiTrafficDriver::IsGiveWayFree(Vehicle* car) const
+{
+    const int layer = GetLayer(car);
+    const int rightCompass = GetRightCompass(mCompass);
+
+    // block behind car on north and south lanes, block ahead on west and east lanes
+    const glm::ivec2 testBlock = GetMapBlock(mPosition) + GetCompassVector(IsNorthOrSouth(mCompass) ? GetOppositeCompass(mCompass) : mCompass);
+    if ((car->mObjectID & mCompass) && (GetRoadDirections(GetBlockInfo(testBlock, layer)) == rightCompass))
+        return IsRightTurnFree(car);
+
+    // near lanes go to right, far lanes go to left
+    const int leftCompass = GetLeftCompass(mCompass);
+    glm::ivec2 aheadBlock = GetMapBlock(mPosition);
+    for (int iahead = 0; iahead < CrossLaneBlocks; ++iahead)
+    {
+        aheadBlock += GetCompassVector(mCompass);
+        const MapBlockInfo* aheadInfo = GetBlockInfo(aheadBlock, layer);
+        if (aheadInfo->mGroundType != eGroundType_Road)
+            continue;
+
+        // cars come from opposite side of lane direction
+        const bool isFarLane = (GetRoadDirections(aheadInfo) & leftCompass) != 0;
+        const int laneCompass = isFarLane ? leftCompass : rightCompass;
+        glm::ivec2 laneBlock = aheadBlock;
+        for (int iside = 0; iside < CrossLaneBlocks; ++iside)
+        {
+            laneBlock -= GetCompassVector(laneCompass);
+            if (IsLaneBlock(GetBlockInfo(laneBlock, layer), laneCompass) && IsMovingCarInBlock(car, laneBlock))
+                return false;
+        }
+
+        if (isFarLane)
+            break;
+    }
+    return true;
+}
+
+bool AiTrafficDriver::IsRightTurnFree(Vehicle* car) const
+{
+    const int layer = GetLayer(car);
+    const int laneCompass = GetRightCompass(mCompass);
+    glm::ivec2 aheadBlock = GetMapBlock(mPosition);
+    for (int iahead = 0; iahead < MergeAheadBlocks; ++iahead)
+    {
+        aheadBlock += GetCompassVector(mCompass);
+        if (!IsLaneBlock(GetBlockInfo(aheadBlock, layer), laneCompass))
+            continue;
+
+        glm::ivec2 laneBlock = aheadBlock;
+        for (int ilane = 0; ilane < MergeLaneBlocks; ++ilane, laneBlock += GetCompassVector(laneCompass))
+        {
+            if (IsLaneBlock(GetBlockInfo(laneBlock, layer), laneCompass) && IsMovingCarInBlock(car, laneBlock))
+                return false;
+        }
+        return true;
+    }
     return true;
 }
 

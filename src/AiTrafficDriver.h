@@ -31,7 +31,7 @@ private:
     eRoadAhead CheckRoadAhead(Vehicle* car);
     eRoadAhead CheckRoadFurtherAhead(Vehicle* car, int halfLength);
     bool IsBlockedAt(Vehicle* car, int distance) const;
-    void CheckJunctionAhead(Vehicle* car);
+    void CheckJunctionAhead(Vehicle* car, int boxDistance);
     void UpdateSpeed(Vehicle* car, eRoadAhead roadAhead);
     void MoveCar(Vehicle* car);
     void UpdateShiftMode();
@@ -46,6 +46,12 @@ private:
 
     // car waits until its center is on light line and light is green
     bool CanPassTrafficLight(Vehicle* car);
+
+    // no other car moves on lanes that car crosses at give-way line
+    bool IsGiveWayFree(Vehicle* car) const;
+
+    // no other car moves on lane that car turns into at give-way line
+    bool IsRightTurnFree(Vehicle* car) const;
 
 private:
     // lane shift side from front direction
@@ -63,6 +69,7 @@ private:
     {
         eJunctionWait_None,
         eJunctionWait_Light,
+        eJunctionWait_GiveWay,
     };
 
     glm::ivec2 mPosition {0, 0};
