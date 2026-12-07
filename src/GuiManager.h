@@ -23,6 +23,9 @@ public:
     void AttachScreen(GuiScreen* screen);
     void DetachScreen(GuiScreen* screen);
 
+    // notify the attached screens that the screen resolution changed
+    void OnScreenResolutionChanged();
+
     // override InputEventsHandler
     void InputEvent(MouseMovedInputEvent& inputEvent) override;
     void InputEvent(MouseScrollInputEvent& inputEvent) override;

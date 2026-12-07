@@ -118,6 +118,7 @@ public:
         scaleFactor = mScreenScale;
         return true;
     }
+    void OnScreenResolutionChanged() override;
 
     const FrontendConfig& GetFrontendConfig() const { return mFrontendConfig; }
 

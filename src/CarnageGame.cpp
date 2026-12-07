@@ -4,6 +4,7 @@
 #include "SpriteManager.h"
 #include "ConsoleWindow.h"
 #include "GameCheatsWindow.h"
+#include "GuiManager.h"
 #include "PhysicsManager.h"
 #include "Pedestrian.h"
 #include "MemoryManager.h"
@@ -136,6 +137,17 @@ void CarnageGame::UpdateFrame()
         {
             mHumanPlayers[0]->SetMouseAiming(gCvarMouseAiming.mValue);
         }
+    }
+
+    // the window mode can change the screen resolution at runtime, so player view areas have to follow it
+    if (mScreenLayoutResolution != gGraphicsDevice.mScreenResolution)
+    {
+        if (GetHumanPlayersCount() > 0)
+        {
+            LayoutPlayerViewAreas();
+        }
+        gGuiManager.OnScreenResolutionChanged();
+        mScreenLayoutResolution = gGraphicsDevice.mScreenResolution;
     }
 
     if (mCurrentGamestate)
@@ -293,7 +305,7 @@ void CarnageGame::DeleteHumanPlayer(int playerIndex)
     }
 }
 
-void CarnageGame::SetupScreenLayout()
+void CarnageGame::LayoutPlayerViewAreas()
 {   
     const int MaxCols = 2;
     const int playersCount = GetHumanPlayersCount();
@@ -301,6 +313,7 @@ void CarnageGame::SetupScreenLayout()
     debug_assert(playersCount > 0);
 
     Point screenResolution = gGraphicsDevice.mScreenResolution;
+    mScreenLayoutResolution = screenResolution;
 
     int numRows = (playersCount + MaxCols - 1) / MaxCols;
     debug_assert(numRows > 0);
@@ -321,7 +334,18 @@ void CarnageGame::SetupScreenLayout()
 
         Rect viewportArea { currCol * (frameSizePerW + 1), currRow * frameSizePerH, frameSizePerW, frameSizePerH };
         currHuman->SetScreenViewArea(viewportArea);
-        currHuman->SetCurrentCameraMode(ePlayerCameraMode_Follow);
+    }
+}
+
+void CarnageGame::SetupScreenLayout()
+{
+    LayoutPlayerViewAreas();
+
+    // every player starts a scenario in the follow camera
+    const int playersCount = GetHumanPlayersCount();
+    for (int icurr = 0; icurr < playersCount; ++icurr)
+    {
+        mHumanPlayers[icurr]->SetCurrentCameraMode(ePlayerCameraMode_Follow);
     }
 }
 

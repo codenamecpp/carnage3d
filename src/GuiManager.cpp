@@ -167,3 +167,11 @@ void GuiManager::DetachScreen(GuiScreen* screen)
     debug_assert(screen);
     cxx::erase_elements(mScreensList, screen);
 }
+
+void GuiManager::OnScreenResolutionChanged()
+{
+    for (GuiScreen* currScreen: mScreensList)
+    {
+        currScreen->OnScreenResolutionChanged();
+    }
+}

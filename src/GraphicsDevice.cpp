@@ -131,13 +131,49 @@ static eGamepadButton GlfwGamepadButtonToNative(int gpbutton)
 
 //////////////////////////////////////////////////////////////////////////
 
+// monitor whose area contains the window centre, otherwise the primary one
+static GLFWmonitor* GetMonitorAtWindow(GLFWwindow* window)
+{
+    if (window == nullptr)
+        return ::glfwGetPrimaryMonitor();
+
+    int windowPosX = 0;
+    int windowPosY = 0;
+    int windowWidth = 0;
+    int windowHeight = 0;
+    ::glfwGetWindowPos(window, &windowPosX, &windowPosY);
+    ::glfwGetWindowSize(window, &windowWidth, &windowHeight);
+
+    const int centerX = windowPosX + windowWidth / 2;
+    const int centerY = windowPosY + windowHeight / 2;
+
+    int monitorsCount = 0;
+    GLFWmonitor** monitors = ::glfwGetMonitors(&monitorsCount);
+    for (int imonitor = 0; imonitor < monitorsCount; ++imonitor)
+    {
+        const GLFWvidmode* mode = ::glfwGetVideoMode(monitors[imonitor]);
+        if (mode == nullptr)
+            continue;
+
+        int monitorPosX = 0;
+        int monitorPosY = 0;
+        ::glfwGetMonitorPos(monitors[imonitor], &monitorPosX, &monitorPosY);
+        if (centerX >= monitorPosX && centerX < (monitorPosX + mode->width) &&
+            centerY >= monitorPosY && centerY < (monitorPosY + mode->height))
+        {
+            return monitors[imonitor];
+        }
+    }
+    return ::glfwGetPrimaryMonitor();
+}
+
 GraphicsDevice::GraphicsDevice()
     : mCurrentStates()
     , mViewportRect()
     , mFramebufferScale(1.0f, 1.0f)
     , mCursorScale(1.0f, 1.0f)
     , mGraphicsWindow()
-    , mGraphicsMonitor()
+    , mWindowedScreenResolution()
 {
 }
 
@@ -167,7 +203,8 @@ bool GraphicsDevice::Initialize()
     {
         windowDims = Point(1024, 768);
     }
-    mScreenResolution = windowDims;
+    mWindowedScreenResolution = windowDims;
+    mScreenResolution = mWindowedScreenResolution;
     gConsole.LogMessage(eLogMessage_Debug, "GraphicsDevice Initialization (%dx%d, Vsync: %s, Fullscreen: %s)",
         mScreenResolution.x, mScreenResolution.y, 
         enableVSync ? "enabled" : "disabled", 
@@ -308,7 +345,6 @@ bool GraphicsDevice::Initialize()
     glClearError();
 
     mGraphicsWindow = graphicsWindow;
-    mGraphicsMonitor = graphicsMonitor;
 
     QueryGraphicsDeviceCaps();
 
@@ -388,7 +424,6 @@ void GraphicsDevice::Deinit()
         ::glfwDestroyWindow(mGraphicsWindow);
         ::glfwTerminate();
 
-        mGraphicsMonitor = nullptr;
         mGraphicsWindow = nullptr;
     }
 }
@@ -436,6 +471,12 @@ bool GraphicsDevice::IsCursorHidden() const
         && ::glfwGetWindowAttrib(mGraphicsWindow, GLFW_HOVERED);
 }
 
+bool GraphicsDevice::IsFullscreen() const
+{
+    // ask GLFW instead of mirroring the state, a monitor disconnect switches the window to windowed
+    return mGraphicsWindow != nullptr && ::glfwGetWindowMonitor(mGraphicsWindow) != nullptr;
+}
+
 void GraphicsDevice::EnableFullscreen(bool fullscreenEnabled)
 {
 #ifdef __EMSCRIPTEN__
@@ -447,20 +488,87 @@ void GraphicsDevice::EnableFullscreen(bool fullscreenEnabled)
 
     if (fullscreenEnabled)
     {
-        if (mGraphicsMonitor == nullptr)
+        if (IsFullscreen())
         {
-            mGraphicsMonitor = ::glfwGetPrimaryMonitor();
-            ::glfwSetWindowMonitor(mGraphicsWindow, mGraphicsMonitor, 0, 0, mViewportRect.w, mViewportRect.h, 0);
+            return; // already fullscreen
+        }
+
+        GLFWmonitor* monitor = GetMonitorAtWindow(mGraphicsWindow);
+        if (monitor == nullptr)
+        {
+            gConsole.LogMessage(eLogMessage_Warning, "Cannot query monitor");
+            gCvarGraphicsFullscreen.mValue = IsFullscreen();
+            return;
+        }
+
+        const Point requestedDims = gCvarGraphicsFullscreenDims.mValue;
+        const bool useRequestedMode = requestedDims.x > 0 && requestedDims.y > 0;
+
+        mWindowedScreenResolution = mScreenResolution;
+
+        // 0 0 runs fullscreen at the windowed size, an explicit r_fullscreenDims requests that mode
+        const Point modeDims = useRequestedMode ? requestedDims : mWindowedScreenResolution;
+        mScreenResolution = modeDims;
+        ::glfwSetWindowMonitor(mGraphicsWindow, monitor, 0, 0, modeDims.x, modeDims.y, GLFW_DONT_CARE);
+        if (!IsFullscreen())
+        {
+            gConsole.LogMessage(eLogMessage_Warning, "Failed to switch to fullscreen");
+            mScreenResolution = mWindowedScreenResolution;
+            gCvarGraphicsFullscreen.mValue = IsFullscreen();
+            return;
+        }
+
+        // the driver may have picked the closest video mode, follow what the window actually got
+        int actualWidth = 0;
+        int actualHeight = 0;
+        ::glfwGetWindowSize(mGraphicsWindow, &actualWidth, &actualHeight);
+        if (actualWidth > 0 && actualHeight > 0)
+        {
+            mScreenResolution.x = actualWidth;
+            mScreenResolution.y = actualHeight;
+        }
+        if (useRequestedMode && (mScreenResolution.x != requestedDims.x || mScreenResolution.y != requestedDims.y))
+        {
+            gConsole.LogMessage(eLogMessage_Warning, "Requested fullscreen mode %dx%d, got %dx%d",
+                requestedDims.x, requestedDims.y, mScreenResolution.x, mScreenResolution.y);
         }
     }
     else
     {
-        if (mGraphicsMonitor)
+        if (!IsFullscreen())
         {
-            mGraphicsMonitor = nullptr;
-            ::glfwSetWindowMonitor(mGraphicsWindow, mGraphicsMonitor, 60, 60, mViewportRect.w, mViewportRect.h, 0);
+            return; // already windowed
         }
+        GLFWmonitor* restoreMonitor = GetMonitorAtWindow(mGraphicsWindow);
+        mScreenResolution = mWindowedScreenResolution;
+
+        // restore the window centred on the monitor it was fullscreen on
+        int windowPosX = 60;
+        int windowPosY = 60;
+        if (restoreMonitor)
+        {
+            int areaPosX = 0;
+            int areaPosY = 0;
+            int areaWidth = 0;
+            int areaHeight = 0;
+            ::glfwGetMonitorWorkarea(restoreMonitor, &areaPosX, &areaPosY, &areaWidth, &areaHeight);
+            if (areaWidth > 0 && areaHeight > 0)
+            {
+                windowPosX = areaPosX + (areaWidth - mScreenResolution.x) / 2;
+                windowPosY = areaPosY + (areaHeight - mScreenResolution.y) / 2;
+            }
+        }
+        ::glfwSetWindowMonitor(mGraphicsWindow, nullptr, windowPosX, windowPosY, mScreenResolution.x, mScreenResolution.y, 0);
     }
+
+    // keep the archived cvar in line with the window, the switch can fail
+    gCvarGraphicsFullscreen.mValue = IsFullscreen();
+
+    mViewportRect.Set(0, 0, mScreenResolution.x, mScreenResolution.y);
+    UpdateFramebufferScale();
+    ApplyViewportRect();
+    mScissorBox = mViewportRect;
+    ApplyScissorRect();
 }
 
 GpuTexture2D* GraphicsDevice::CreateTexture2D()
