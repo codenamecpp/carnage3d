@@ -21,6 +21,9 @@ public:
     // Show animation frame, animation continues from it
     void SetAnimationFrame(int frameIndex);
 
+    // Stop animation and show animation frame
+    void ShowFrame(int frameIndex);
+
     // Play animation one time and keep last frame
     void PlayOnce();
 
