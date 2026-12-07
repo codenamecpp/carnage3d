@@ -12,7 +12,8 @@
 extern CvarBoolean gCvarMouseAiming; // aim with mouse
 
 // graphics
-extern CvarPoint gCvarGraphicsScreenDims; // screen dimensions
+extern CvarPoint gCvarGraphicsWindowDims; // windowed resolution
+extern CvarPoint gCvarGraphicsFullscreenDims; // fullscreen resolution, 0 0 = use the windowed size
 extern CvarBoolean gCvarGraphicsFullscreen; // is fullscreen mode enabled
 extern CvarBoolean gCvarGraphicsVSync; // is vertical synchronization enabled
 extern CvarBoolean gCvarGraphicsTexFiltering; // is texture filtering enabled
@@ -61,7 +62,8 @@ extern CvarVoid gCvarDbgDumpCarSprites; // dump car sprites
 inline void CvarsRegisterGlobal()
 {
     // vars
-    gConsole.RegisterVariable(&gCvarGraphicsScreenDims);
+    gConsole.RegisterVariable(&gCvarGraphicsWindowDims);
+    gConsole.RegisterVariable(&gCvarGraphicsFullscreenDims);
     gConsole.RegisterVariable(&gCvarGraphicsFullscreen);
     gConsole.RegisterVariable(&gCvarGraphicsVSync);
     gConsole.RegisterVariable(&gCvarGraphicsTexFiltering);

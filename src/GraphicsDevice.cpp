@@ -161,7 +161,13 @@ bool GraphicsDevice::Initialize()
     bool enableVSync = gCvarGraphicsVSync.mValue;
     bool enableFullscreen = gCvarGraphicsFullscreen.mValue;
 
-    mScreenResolution = gCvarGraphicsScreenDims.mValue;
+    // windowed mode uses r_windowDims, an invalid value falls back to the default
+    Point windowDims = gCvarGraphicsWindowDims.mValue;
+    if (windowDims.x <= 0 || windowDims.y <= 0)
+    {
+        windowDims = Point(1024, 768);
+    }
+    mScreenResolution = windowDims;
     gConsole.LogMessage(eLogMessage_Debug, "GraphicsDevice Initialization (%dx%d, Vsync: %s, Fullscreen: %s)",
         mScreenResolution.x, mScreenResolution.y, 
         enableVSync ? "enabled" : "disabled", 
@@ -190,6 +196,13 @@ bool GraphicsDevice::Initialize()
     {
         graphicsMonitor = ::glfwGetPrimaryMonitor();
         debug_assert(graphicsMonitor);
+
+        // an explicit r_fullscreenDims picks the fullscreen mode, 0 0 keeps the windowed size
+        const Point requestedDims = gCvarGraphicsFullscreenDims.mValue;
+        if (requestedDims.x > 0 && requestedDims.y > 0)
+        {
+            mScreenResolution = requestedDims;
+        }
     }
 
     // opengl params
@@ -347,7 +360,8 @@ bool GraphicsDevice::Initialize()
 
     // reset modified cvars
     gCvarGraphicsFullscreen.ClearModified();
-    gCvarGraphicsScreenDims.ClearModified();
+    gCvarGraphicsWindowDims.ClearModified();
+    gCvarGraphicsFullscreenDims.ClearModified();
     gCvarGraphicsVSync.ClearModified();
     return true;
 }
