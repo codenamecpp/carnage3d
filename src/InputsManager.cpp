@@ -123,6 +123,7 @@ void InputsManager::SetGamepadPresent(int gamepad, bool isPresent)
 
     mGamepadsState[gamepad].mPresent = isPresent;
     ::memset(mGamepadsState[gamepad].mButtons, 0, sizeof(mGamepadsState[gamepad].mButtons));
+    ::memset(mGamepadsState[gamepad].mAxes, 0, sizeof(mGamepadsState[gamepad].mAxes));
 }
 
 void InputsManager::InputEventConsumed(InputEventsHandler* handler)
