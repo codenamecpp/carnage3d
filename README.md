@@ -55,7 +55,7 @@ Options:
 * __-DCMAKE_BUILD_TYPE=Performance__ - Release build with __-march=native__
 
 ## Compiling on Windows ##
-You will need Visual Studio 2015 to build the project.
+You will need Visual Studio 2017 to build the project.
 Before compile, add system environment variable __SDKDIR__ with path where all the dependencies lives. These dependencies are:
 * GLEW
 * GLM

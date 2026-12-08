@@ -150,13 +150,13 @@ int Font::GetLineHeight() const
     return mLineHeight;
 }
 
-void Font::MeasureString(const std::string& text, Point& outputSize) const
+void Font::MeasureString(std::string_view text, Point& outputSize) const
 {
     Point maxSize {0, 0};
     MeasureString(text, maxSize, outputSize);
 }
 
-void Font::MeasureString(const std::string& text, const Point& maxSize, Point& outputSize) const
+void Font::MeasureString(std::string_view text, const Point& maxSize, Point& outputSize) const
 {
     outputSize.x = 0;
     outputSize.y = 0;
@@ -232,13 +232,13 @@ void Font::SetFontBaseCharCode(int charCode)
     mBaseCharCode = charCode;
 }
 
-void Font::DrawString(GuiDrawContext& guiContext, const std::string& text, const Point& position, int paletteIndex)
+void Font::DrawString(GuiDrawContext& guiContext, std::string_view text, const Point& position, int paletteIndex)
 {
     Point maxSize {};
     DrawString(guiContext, text, position, maxSize, paletteIndex);
 }
 
-void Font::DrawString(GuiDrawContext& guiContext, const std::string& text, const Point& position, const Point& maxSize, int paletteIndex)
+void Font::DrawString(GuiDrawContext& guiContext, std::string_view text, const Point& position, const Point& maxSize, int paletteIndex)
 {
     if (text.empty())
         return;
@@ -301,13 +301,13 @@ void Font::DrawString(GuiDrawContext& guiContext, const std::string& text, const
     }
 }
 
-void Font::DrawString(GuiDrawContext& guiContext, const std::string& text, const Point& position)
+void Font::DrawString(GuiDrawContext& guiContext, std::string_view text, const Point& position)
 {
     Point maxSize {};
     DrawString(guiContext, text, position, maxSize);
 }
 
-void Font::DrawString(GuiDrawContext& guiContext, const std::string& text, const Point& position, const Point& maxSize)
+void Font::DrawString(GuiDrawContext& guiContext, std::string_view text, const Point& position, const Point& maxSize)
 {
     if (text.empty())
         return;

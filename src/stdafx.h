@@ -50,6 +50,8 @@
 #include <thread>
 #include <functional>
 #include <array>
+#include <string_view>
+#include <optional>
 
 // opengl
 #include <GL/glew.h>
