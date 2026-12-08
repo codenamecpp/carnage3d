@@ -354,7 +354,7 @@ void Pedestrian::UpdateRotation()
     if (isSlideOverCar || isSlideUnderCar || IsDrowning() || IsIdle())
     {
         const PedestrianCtlState& ctlState = GetCtlState();
-        if (ctlState.mTurnLeft || ctlState.mTurnRight || ctlState.mRotateToDesiredAngle)
+        if (ctlState.mTurnDirection != 0.0f || ctlState.mRotateToDesiredAngle)
         {
             if (ctlState.mRotateToDesiredAngle)
             {
@@ -380,7 +380,7 @@ void Pedestrian::UpdateRotation()
                     gGameParams.mPedestrianTurnSpeedSlideOnCar :
                     gGameParams.mPedestrianTurnSpeed;
 
-                angularVelocity = cxx::angle_t::from_degrees(turnSpeed * (ctlState.mTurnLeft ? -1.0f : 1.0f));
+                angularVelocity = cxx::angle_t::from_degrees(turnSpeed * ctlState.mTurnDirection);
             }
         }
     }
