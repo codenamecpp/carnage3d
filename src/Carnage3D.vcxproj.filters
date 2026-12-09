@@ -486,6 +486,9 @@
     <ClInclude Include="GuiDrawContext.h">
       <Filter>Game\GUI</Filter>
     </ClInclude>
+    <ClInclude Include="GameRequests.h">
+      <Filter>Game</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="stdafx.cpp">
@@ -814,6 +817,9 @@
       <Filter>Data\shaders</Filter>
     </None>
     <None Include="..\gamedata\entities\frontend.json">
+      <Filter>Data\entities</Filter>
+    </None>
+    <None Include="..\gamedata\entities\cities.json">
       <Filter>Data\entities</Filter>
     </None>
   </ItemGroup>

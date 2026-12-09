@@ -5,6 +5,7 @@
 #include "HumanPlayer.h"
 #include "GameplayGamestate.h"
 #include "MainMenuGamestate.h"
+#include "GameRequests.h"
 
 // top level game application controller
 class CarnageGame final: public InputEventsHandler
@@ -26,6 +27,8 @@ public:
 
     // Common processing
     void UpdateFrame();
+
+    bool RequestMissionStart(std::string_view cityId, std::string_view missionId);
 
     // override InputEventsHandler
     void InputEvent(KeyInputEvent& inputEvent) override;
@@ -54,6 +57,12 @@ public:
     int GetHumanPlayerIndex(Pedestrian* pedestrian) const;
     int GetHumanPlayersCount() const;
 
+    // cities and mission
+    const auto& GetAllCities() const { return mCities; }
+
+    const GameCityInfo* GetCity(std::string_view cityId) const;
+    const GameMissionInfo* GetMission(std::string_view cityId, std::string_view missionId) const;
+
     // notifications
     void ScreenResolutionChanged();
 
@@ -63,16 +72,25 @@ private:
 
     std::string GetTextsLanguageFileName(const std::string& languageID) const;
 
+    bool ReadCities(eGtaGameVersion gameVersion);
+
     bool StartScenario(const std::string& mapName);
     void ShutdownCurrentScenario();
 
     void ChangeGamestate(GenericGamestate* gamestate);
 
     void ProcessDebugCvars();
+    void ProcessPendingRequests();
+    void ProcessRequest(const GameRequest_StartMission& request);
 
 private:
     GameplayGamestate mGameplayGamestate;
     MainMenuGamestate mFrontendGamestate;
+    
+    std::list<GameRequest> mRequestsQueue;
+
+    // persistent data
+    std::vector<GameCityInfo> mCities;
 };
 
 extern CarnageGame gCarnageGame;

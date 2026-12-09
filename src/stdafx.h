@@ -52,6 +52,7 @@
 #include <array>
 #include <string_view>
 #include <optional>
+#include <variant>
 
 // opengl
 #include <GL/glew.h>

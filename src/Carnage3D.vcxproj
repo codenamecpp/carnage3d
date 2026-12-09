@@ -169,6 +169,7 @@
     <ClInclude Include="FrontendPictures.h" />
     <ClInclude Include="GameObjectHelpers.h" />
     <ClInclude Include="GameplayGamestate.h" />
+    <ClInclude Include="GameRequests.h" />
     <ClInclude Include="GenericGamestate.h" />
     <ClInclude Include="GuiScreen.h" />
     <ClInclude Include="MainMenuGamestate.h" />
@@ -408,6 +409,7 @@
   <ItemGroup>
     <None Include="..\gamedata\config\inputs.json.default" />
     <None Include="..\gamedata\config\sys_config.json.default" />
+    <None Include="..\gamedata\entities\cities.json" />
     <None Include="..\gamedata\entities\frontend.json" />
     <None Include="..\gamedata\entities\pedestrians.json" />
     <None Include="..\gamedata\entities\weapons.json" />

@@ -27,9 +27,15 @@ public:
     void OnGamestateInputEvent(GamepadInputEvent& inputEvent) override;
     void OnGamestateInputEventLost() override;
 
+public:
+    const FrontendConfig& GetFrontendConfig() const { return mFrontendConfig; }
+
+    // frontendui notifications
+    void OnPlayerSelectMission(std::string_view cityId, std::string_view missionId);
+
 private:
     bool LoadFrontendConfig(eGtaGameVersion gameVersion);
-    bool LoadFrontendConfig(const std::string& configName);
+    bool LoadFrontendConfig(cxx::json_node_object config);
 
 private:
     FrontendConfig mFrontendConfig;

@@ -5,6 +5,71 @@
 #include "FontManager.h"
 #include "Font.h"
 #include "GameTextsManager.h"
+#include "CarnageGame.h"
+#include "MainMenuGamestate.h"
+
+//////////////////////////////////////////////////////////////////////////
+
+void FrontendUi::AnimationState::Setup(float fps, int framesCount)
+{
+    cxx_assert(fps > 0.0f);
+    cxx_assert(framesCount > 0);
+
+    mFramesCount = framesCount;
+    mFrame = 0;
+    mTimeSinceLastFrame = 0.0f;
+    mFrameDuration = 1.0f / fps;
+    mTotalDuration = mFrameDuration * mFramesCount;
+}
+
+void FrontendUi::AnimationState::Update(float deltaTime, bool enableLoop)
+{
+    if (mFramesCount < 1)
+        return;
+
+    if (!enableLoop && Finished())
+        return;
+
+    mTimeSinceLastFrame += deltaTime;
+    if (mTimeSinceLastFrame < mFrameDuration)
+        return;
+
+    const int numFrames = static_cast<int>(mTimeSinceLastFrame / mFrameDuration);
+    mTimeSinceLastFrame -= (numFrames * mFrameDuration);
+    mFrame += numFrames;
+    if (mFrame >= mFramesCount)
+    {
+        if (enableLoop)
+        {
+            mFrame %= mFramesCount;
+        }
+        else
+        {
+            mFrame = mFramesCount - 1;
+            mTimeSinceLastFrame = mFrameDuration;
+        }
+    }
+}
+
+void FrontendUi::AnimationState::Restart()
+{
+    mTimeSinceLastFrame = 0.0f;
+    mFrame = 0;
+}
+
+void FrontendUi::AnimationState::Clear()
+{
+    mTimeSinceLastFrame = 0.0f;
+    mFrameDuration = 0.0f;
+    mTotalDuration = 0.0f;
+    mFramesCount = 0;
+    mFrame = 0;
+}
+
+bool FrontendUi::AnimationState::Finished() const
+{
+    return (mFramesCount < 1) || ((mFrame == (mFramesCount - 1)) && (mTimeSinceLastFrame >= mFrameDuration));
+}
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -18,6 +83,12 @@ void FrontendUi::MenuPage::StartMenuPage(FrontendUi& frontend)
 
     mFontMenuHead = gFontManager.GetFont("F_MHEAD.FON");
     cxx_assert(mFontMenuHead);
+
+    mFontMenuText = gFontManager.GetFont("F_MTEXT.FON");
+    cxx_assert(mFontMenuText);
+
+    mFontMenuMiss = gFontManager.GetFont("F_MMISS.FON");
+    cxx_assert(mFontMenuMiss);
 }
 
 void FrontendUi::MenuPage::DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context)
@@ -51,62 +122,87 @@ void FrontendUi::MenuPage_Main::StartMenuPage(FrontendUi& frontend)
     MenuPage::StartMenuPage(frontend);
 
     mCurrentItemIndex = 0;
+
+    mItems.clear();
+    mItems.push_back(gGameTexts.GetText("Play"));
+    mItems.push_back(gGameTexts.GetText("Options"));
 }
 
 void FrontendUi::MenuPage_Main::DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context)
 {
     MenuPage::DrawMenuPage(frontend, context);
 
-    static const Point baseOffset {196, 220};
+    if (mItems.empty())
+        return;
 
-    Point keyOffset = baseOffset;
     if (mFontMenuHead)
     {
-        // todo: temporary implementation
-
-        Point itemOffset = baseOffset;
-        
-        mFontMenuHead->DrawString(context, gGameTexts.GetText("Play"), itemOffset);
-        if (mCurrentItemIndex == 0)
+        for (int itemIndex = 0; itemIndex < eMenuItem_COUNT; ++itemIndex)
         {
-            keyOffset = itemOffset;
+            mFontMenuHead->DrawString(context, mItems[itemIndex], GetMenuItemPosition(itemIndex));
         }
-
-        itemOffset.y += mFontMenuHead->GetLineHeight();
-        mFontMenuHead->DrawString(context, gGameTexts.GetText("Options"), itemOffset);
-        if (mCurrentItemIndex == 1)
-        {
-            keyOffset = itemOffset;
-        }
-
-        keyOffset.y -= mFontMenuHead->GetLineHeight() / 2;
-        keyOffset.x -= 80; // todo: magic number
     }
 
-    frontend.DrawKey(context, keyOffset);
+    // key
+    const Point keyPosition = GetMenuItemPosition(mCurrentItemIndex) + Point{-8, GetMenuItemHeight() >> 1};
+    frontend.DrawKey(context, keyPosition);
 }
 
 void FrontendUi::MenuPage_Main::HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent)
 {
-    // todo: temporary implementation
-
     if (inputEvent.HasPressed(eKeycode_UP))
     {
-        mCurrentItemIndex = (mCurrentItemIndex > 0) ? 0 : 1;
+        inputEvent.SetConsumed();
+        mCurrentItemIndex = (GetMenuItemsCount() + (mCurrentItemIndex - 1)) % GetMenuItemsCount();
     }
 
     if (inputEvent.HasPressed(eKeycode_DOWN))
     {
-        mCurrentItemIndex = (mCurrentItemIndex == 0) ? 1 : 0;
+        inputEvent.SetConsumed();
+        mCurrentItemIndex = (GetMenuItemsCount() + (mCurrentItemIndex + 1)) % GetMenuItemsCount();
     }
 
     if (inputEvent.HasPressed(eKeycode_ENTER))
     {
-        if (mCurrentItemIndex == 0)
+        inputEvent.SetConsumed();
+        switch (mCurrentItemIndex)
         {
-            frontend.ChangeMenuPage(eFrontendMenuPage_SelectMission);
+            case eMenuItem_Start:
+            {
+                frontend.ChangeMenuPage(eFrontendMenuPage_SelectMission);
+            }
+            break;
+            case eMenuItem_Options:
+            {
+                // todo
+            }
+            break;
+            default:
+                cxx_assert(false);
+            break;
         }
     }
+}
+
+int FrontendUi::MenuPage_Main::GetMenuItemHeight() const
+{
+    return mFontMenuHead ? mFontMenuHead->GetLineHeight() : 1;
+}
+
+int FrontendUi::MenuPage_Main::GetMenuItemsCount() const
+{
+    return static_cast<int>(mItems.size());
+}
+
+Point FrontendUi::MenuPage_Main::GetMenuItemsPosition() const
+{
+    return Point {196, 220}; // hardcoded
+}
+
+Point FrontendUi::MenuPage_Main::GetMenuItemPosition(int itemIndex) const
+{
+    const Point itemsOffset = GetMenuItemsPosition();
+    return itemsOffset + Point{0, itemIndex * GetMenuItemHeight()};
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -115,44 +211,206 @@ void FrontendUi::MenuPage_SelectMission::StartMenuPage(FrontendUi& frontend)
 {
     MenuPage::StartMenuPage(frontend);
 
+    mCitiesOnMap.clear();
+    mCurrentCityIndex = 0;
+    mCurrentMissionIndex = 0;
+
     mPicBgLower = frontend.mFrontendPictures.GetPicture("LOWER1");
     cxx_assert(mPicBgLower);
 
-    mFontCity1 = gFontManager.GetFont("F_CITY1.FON");
-    cxx_assert(mFontCity1);
+    for (const GameCityInfo& cityInfo: gCarnageGame.GetAllCities())
+    {
+        CityOnMap& cityOnMap = mCitiesOnMap.emplace_back();
+        cityOnMap.mId = cityInfo.mId;
+        cityOnMap.mDisplayName = gGameTexts.GetText(cityInfo.mTitleTextId);
 
-    mFontCity2 = gFontManager.GetFont("F_CITY2.FON");
-    cxx_assert(mFontCity2);
+        cityOnMap.mMissions.reserve(cityInfo.mMissions.size());
+        for (const GameMissionInfo& missionInfo: cityInfo.mMissions)
+        {
+            cityOnMap.mMissions.emplace_back();
+            gGameTexts.GetTextF("dscolon", 
+                cityOnMap.mMissions.back(), 
+                cityOnMap.mMissions.size(), gGameTexts.GetText(missionInfo.mTitleTextId).c_str());
+        }
 
-    mFontCity3 = gFontManager.GetFont("F_CITY3.FON");
-    cxx_assert(mFontCity3);
+        // todo: move to config
 
-    mFontCity4 = gFontManager.GetFont("F_CITY4.FON");
-    cxx_assert(mFontCity4);
+        if (cityInfo.mId == "liberty_city")
+        {
+            cityOnMap.mAnimPosition = Point{470, 242}; // hardcoded 
+            cityOnMap.mNamePosition = Point{470, 306}; // hardcoded 
+            cityOnMap.mMissionsPosition = Point{490, 336}; // hardcoded 
+            if (Font* animFont = gFontManager.GetFont("F_CITY4.FON"))
+            {
+                cityOnMap.mFontAnim = animFont;
+                cityOnMap.mAnimState.Setup(20.0f, animFont->GetNumCharacters());
+            }
+            cxx_assert(cityOnMap.mFontAnim);
+            continue;
+        }
+
+        if (cityInfo.mId == "san_andreas")
+        {
+            cityOnMap.mAnimPosition = Point{80, 230}; // hardcoded
+            cityOnMap.mNamePosition = Point{80, 302}; // hardcoded
+            cityOnMap.mMissionsPosition = Point{88, 332}; // hardcoded
+            if (Font* animFont = gFontManager.GetFont("F_CITY1.FON"))
+            {
+                cityOnMap.mFontAnim = animFont;
+                cityOnMap.mAnimState.Setup(20.0f, animFont->GetNumCharacters());
+            }
+            cxx_assert(cityOnMap.mFontAnim);
+            continue;
+        }
+
+        if (cityInfo.mId == "vice_city")
+        {
+            cityOnMap.mAnimPosition = Point{368, 338}; // hardcoded 
+            cityOnMap.mNamePosition = Point{368, 410}; // hardcoded 
+            cityOnMap.mMissionsPosition = Point{368, 440}; // hardcoded 
+            if (Font* animFont = gFontManager.GetFont("F_CITY3.FON"))
+            {
+                cityOnMap.mFontAnim = animFont;
+                cityOnMap.mAnimState.Setup(20.0f, animFont->GetNumCharacters());
+            }
+            cxx_assert(cityOnMap.mFontAnim);
+            continue;
+        }
+
+        cxx_assert(false); 
+    }
+}
+
+void FrontendUi::MenuPage_SelectMission::UpdateMenuPage(FrontendUi& frontend, float deltaTime)
+{
+    MenuPage::UpdateMenuPage(frontend, deltaTime);
+
+    // update city anims
+    for (int icity = 0; icity < GetCitiesOnMapCount(); ++icity)
+    {
+        const bool isCurrentCity = (icity == mCurrentCityIndex);
+
+        AnimationState& animState = mCitiesOnMap[icity].mAnimState;
+        if (isCurrentCity || (animState.mFrame > 0))
+        {
+            animState.Update(deltaTime, isCurrentCity);
+        }
+
+        if (animState.Finished())
+        {
+            animState.Restart();
+        }
+    }
 }
 
 void FrontendUi::MenuPage_SelectMission::DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context)
 {
     MenuPage::DrawMenuPage(frontend, context);
 
-    std::string chars = "0";
-    chars[0] = static_cast<char>(mFontCity1->GetFontBaseCharCode());
-    mFontCity1->DrawString(context, chars, {30, 30});
+    if (mCitiesOnMap.empty())
+        return;
 
-    chars[0] = static_cast<char>(mFontCity2->GetFontBaseCharCode());
-    mFontCity2->DrawString(context, chars, {70, 70});
+    for (int icity = 0; icity < GetCitiesOnMapCount(); ++icity)
+    {
+        const CityOnMap& cityOnMap = mCitiesOnMap[icity];
+        if (Font* fontAnim = cityOnMap.mFontAnim)
+        {
+            char animCharacter[] = { static_cast<char>(fontAnim->GetFontBaseCharCode() + cityOnMap.mAnimState.mFrame), 0 };
+            fontAnim->DrawString(context, animCharacter, cityOnMap.mAnimPosition);
+        }
+        if (mFontMenuText)
+        {
+            mFontMenuText->DrawString(context, cityOnMap.mDisplayName, cityOnMap.mNamePosition);
+        }
 
-    chars[0] = static_cast<char>(mFontCity3->GetFontBaseCharCode());
-    mFontCity3->DrawString(context, chars, {110, 110});
+        Point missionsPosition = cityOnMap.mMissionsPosition;
+        if (mFontMenuMiss)
+        {
+            for (const std::string& roller: cityOnMap.mMissions)
+            {
+                mFontMenuMiss->DrawString(context, roller, missionsPosition);
+                missionsPosition.y += mFontMenuMiss->GetLineHeight();
+            }
+        }
+    }
 
-    chars[0] = static_cast<char>(mFontCity4->GetFontBaseCharCode());
-    mFontCity4->DrawString(context, chars, {130, 130});
+    // key
+    Point keyPosition = mCitiesOnMap[mCurrentCityIndex].mMissionsPosition;
+    if (mFontMenuMiss)
+    {
+        keyPosition.y += mFontMenuMiss->GetLineHeight() * mCurrentMissionIndex;
+        keyPosition.y += (mFontMenuMiss->GetLineHeight() >> 1);
+    }
+    frontend.DrawKey(context, keyPosition);
+}
+
+void FrontendUi::MenuPage_SelectMission::HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent)
+{
+    if (inputEvent.HasPressed(eKeycode_UP))
+    {
+        inputEvent.SetConsumed();
+        SelectNextMission(-1);
+    }
+
+    if (inputEvent.HasPressed(eKeycode_DOWN))
+    {
+        inputEvent.SetConsumed();
+        SelectNextMission(1);
+    }
+
+    if (inputEvent.HasPressed(eKeycode_LEFT))
+    {
+        inputEvent.SetConsumed();
+        SelectNextCity(-1);
+    }
+
+    if (inputEvent.HasPressed(eKeycode_RIGHT))
+    {
+        inputEvent.SetConsumed();
+        SelectNextCity(1);
+    }
+
+    if (inputEvent.HasPressed(eKeycode_ENTER))
+    {
+        inputEvent.SetConsumed();
+        if (!mCitiesOnMap.empty())
+        {
+            frontend.mFrontendController.OnPlayerSelectMission(mCitiesOnMap[mCurrentCityIndex].mId, ""); // todo: missions
+        }
+    }
+}
+
+void FrontendUi::MenuPage_SelectMission::SelectNextCity(int delta)
+{
+    if (delta)
+    {
+        mCurrentCityIndex = (GetCitiesOnMapCount() + (mCurrentCityIndex + delta)) % GetCitiesOnMapCount();
+        mCurrentMissionIndex = 0;
+    }
+}
+
+void FrontendUi::MenuPage_SelectMission::SelectNextMission(int delta)
+{
+    if (delta)
+    {
+        mCurrentMissionIndex = (GetMissionsCount() + (mCurrentMissionIndex + delta)) % GetMissionsCount();
+    }
+}
+
+int FrontendUi::MenuPage_SelectMission::GetCitiesOnMapCount() const
+{
+    return static_cast<int>(mCitiesOnMap.size());
+}
+
+int FrontendUi::MenuPage_SelectMission::GetMissionsCount() const
+{
+    return mCitiesOnMap.empty() ? 0 : static_cast<int>(mCitiesOnMap[mCurrentCityIndex].mMissions.size());
 }
 
 //////////////////////////////////////////////////////////////////////////
 
-FrontendUi::FrontendUi(const FrontendConfig& frontendConfig)
-    : mFrontendConfig(frontendConfig)
+FrontendUi::FrontendUi(MainMenuGamestate& frontendController)
+    : mFrontendController(frontendController)
     , mReferenceResolution(640, 480)
 {
     mMenuPages[eFrontendMenuPage_Main] = &mMenuPage_Main;
@@ -173,7 +431,7 @@ void FrontendUi::StartFrontend()
     ConfigureScreenArea();
 
     // preload resources
-    mFrontendPictures.PreloadPictures(mFrontendConfig);
+    mFrontendPictures.PreloadPictures(mFrontendController.GetFrontendConfig());
 
     mFontKey = gFontManager.GetFont("F_KEY.FON");
     cxx_assert(mFontKey);
@@ -189,8 +447,12 @@ void FrontendUi::StartFrontend()
     // setup menu page
     ChangeMenuPage(eFrontendMenuPage_Main);
 
-    StartAnimation(mLogoAnimState, 1.0f / 10.0f);
-    StartAnimation(mKeyAnimState, 1.0f / 24.0f);
+    mLogoAnimState.Setup(10.0f, mFrontendPictures.GetLogoFrameCount());
+
+    if (mFontKey)
+    {
+        mKeyAnimState.Setup(24.0f, mFontKey->GetNumCharacters());
+    }
 }
 
 void FrontendUi::StopFrontend()
@@ -200,6 +462,9 @@ void FrontendUi::StopFrontend()
     {
         roller->StopMenuPage(*this);
     }
+
+    mLogoAnimState.Clear();
+    mKeyAnimState.Clear();
 
     gGuiManager.DetachScreen(this);
 }
@@ -216,8 +481,8 @@ void FrontendUi::UpdateScreen()
 {
     const float deltaTime = gTimeManager.mUiFrameDelta;
 
-    UpdateAnimation(mLogoAnimState, deltaTime);
-    UpdateAnimation(mKeyAnimState, deltaTime);
+    mLogoAnimState.Update(deltaTime, true);
+    mKeyAnimState.Update(deltaTime, true);
 
     if (mCurrentMenuPage)
     {
@@ -273,30 +538,9 @@ void FrontendUi::ChangeMenuPage(eFrontendMenuPage pageId)
     }
 }
 
-void FrontendUi::StartAnimation(AnimationState& animState, float frameDuration)
-{
-    animState = {};
-    animState.mFrameDuration = frameDuration;
-}
-
-void FrontendUi::UpdateAnimation(AnimationState& animState, float deltaTime)
-{
-    if (animState.mFrameDuration > 0.0f)
-    {
-        animState.mTimeSinceLastFrame += deltaTime;
-        while (animState.mTimeSinceLastFrame >= animState.mFrameDuration)
-        {
-            animState.mTimeSinceLastFrame -= animState.mFrameDuration;
-            ++animState.mFramesCounter;
-        }
-    }
-}
-
 void FrontendUi::DrawLogo(GuiDrawContext& context)
-{
-    const int animationFrame = mLogoAnimState.mFramesCounter % mFrontendPictures.GetLogoFrameCount();
-    
-    const FrontendPicture* logoFrame = mFrontendPictures.GetLogoFrame(animationFrame);
+{    
+    const FrontendPicture* logoFrame = mFrontendPictures.GetLogoFrame(mLogoAnimState.mFrame);
     DrawFrontendPicture(logoFrame, context, {});
 }
 
@@ -305,11 +549,12 @@ void FrontendUi::DrawKey(GuiDrawContext& context, const Point& position)
     if (mFontKey == nullptr)
         return;
 
-    const int animationFrame = mKeyAnimState.mFramesCounter % mFontKey->GetNumCharacters();
-
-    std::string chars;
-    chars.push_back(static_cast<char>(mFontKey->GetFontBaseCharCode() + animationFrame));
-    mFontKey->DrawString(context, chars, position);
+    const Point offset { 
+        mFontKey->GetMaxCharWidth(), 
+        mFontKey->GetLineHeight() >> 1 
+    };
+    const char chars[] = {static_cast<char>(mFontKey->GetFontBaseCharCode() + mKeyAnimState.mFrame), 0};
+    mFontKey->DrawString(context, chars, position - offset);
 }
 
 void FrontendUi::DrawFrontendPicture(const FrontendPicture* picture, GuiDrawContext& context, const Point& screenPosition)

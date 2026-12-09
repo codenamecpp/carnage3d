@@ -3,6 +3,7 @@
 #include "cvars.h"
 #include "FrontendUi.h"
 #include "TimeManager.h"
+#include "CarnageGame.h"
 
 MainMenuGamestate::MainMenuGamestate()
 {
@@ -24,7 +25,7 @@ void MainMenuGamestate::OnGameInitialize()
         gConsole.LogMessage(eLogMessage_Warning, "Cannot load frontend config");
     }
 
-    mFrontendUi = std::make_unique<FrontendUi>(mFrontendConfig);
+    mFrontendUi = std::make_unique<FrontendUi>(*this);
 }
 
 void MainMenuGamestate::OnGameDeinit()
@@ -76,21 +77,20 @@ void MainMenuGamestate::OnGamestateInputEventLost()
 {
 }
 
-bool MainMenuGamestate::LoadFrontendConfig(const std::string& configName)
+void MainMenuGamestate::OnPlayerSelectMission(std::string_view cityId, std::string_view missionId)
+{
+    if (!gCarnageGame.RequestMissionStart(cityId, missionId))
+    {
+        cxx_assert(false);
+    }
+}
+
+bool MainMenuGamestate::LoadFrontendConfig(cxx::json_node_object config)
 {
     mFrontendConfig.Clear();
 
-    cxx::json_document doc;
-    if (!gFiles.ReadConfig(configName, doc))
-        return false;
-
-    mFrontendConfig.mConfigName = configName;
-
-    cxx::json_document_node rootNode = doc.get_root_node();
-    cxx_assert(rootNode);
-
     // read raw pictures
-    cxx::json_node_array rawPicturesNode = rootNode["raw_pictures"];
+    cxx::json_node_array rawPicturesNode = config["raw_pictures"];
     cxx_assert(rawPicturesNode);
     for (cxx::json_document_node rollerNode = rawPicturesNode.first_child(); 
         rollerNode; 
@@ -126,16 +126,17 @@ bool MainMenuGamestate::LoadFrontendConfig(const std::string& configName)
 
 bool MainMenuGamestate::LoadFrontendConfig(eGtaGameVersion gameVersion)
 {
-    std::string configName = "entities/";
-    switch (gameVersion)
-    {
-        case eGtaGameVersion_Full:
-            configName.append("frontend.json");
-        break;
-        default:
-            cxx_assert(false);
-            return false;
-        break;
-    }
-    return LoadFrontendConfig(configName);
+    cxx_assert(gameVersion < eGtaGameVersion_COUNT);
+
+    const std::string configName = "entities/frontend.json";
+
+    cxx::json_document doc;
+    if (!gFiles.ReadConfig(configName, doc))
+        return false;
+
+    cxx::json_document_node rootNode = doc.get_root_node();
+    cxx_assert(rootNode);
+
+    cxx::json_node_object configNode = rootNode[cxx::enum_to_string(gameVersion)];
+    return LoadFrontendConfig(configNode);
 }

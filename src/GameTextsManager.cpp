@@ -152,13 +152,10 @@ void GameTextsManager::Deinit()
     mStrings.clear();
 }
 
-const std::string& GameTextsManager::GetText(const std::string& textID) const
+const std::string& GameTextsManager::GetText(std::string_view textID) const
 {
-    auto find_iterator = mStrings.find(textID);
-    if (find_iterator == mStrings.end())
-        return mErrorString;
-
-    return find_iterator->second;
+    const std::string* resultString = FindText(textID);
+    return resultString ? *resultString : mErrorString;
 }
 
 bool GameTextsManager::LoadTexts(const std::string& fileName)
@@ -186,4 +183,10 @@ bool GameTextsManager::LoadTexts(const std::string& fileName)
     }
     
     return true;
+}
+
+const std::string* GameTextsManager::FindText(std::string_view textID) const
+{
+    auto texts_it = mStrings.find(textID);
+    return (texts_it != mStrings.end()) ? &texts_it->second : nullptr;
 }

@@ -47,11 +47,9 @@ public:
     FrontendConfig() = default;
     inline void Clear()
     {
-        mConfigName.clear();
         mRawPictures.clear();
     }
 public:
-    std::string mConfigName; // json doc name
 
     struct RawPicture
     {

@@ -63,6 +63,11 @@ bool CarnageGame::Initialize()
         gConsole.LogMessage(eLogMessage_Debug, "Fail to detect game version");
     }
 
+    if (!ReadCities(gCvarGameVersion.mValue))
+    {
+        gConsole.LogMessage(eLogMessage_Warning, "Fail to read game cities");
+    }
+
     ::memset(mHumanPlayers, 0, sizeof(mHumanPlayers));
 
     gGameCheatsWindow.mWindowShown = true; // show by default
@@ -97,6 +102,14 @@ bool CarnageGame::Initialize()
     mFrontendGamestate.OnGameInitialize();
     mGameplayGamestate.OnGameInitialize();
 
+    // todo: add frontend implementation for london 69/61
+    if ((gCvarGameVersion.mValue == eGtaGameVersion_Full) ||
+        (gCvarGameVersion.mValue == eGtaGameVersion_Demo))
+    {
+        ChangeGamestate(&mFrontendGamestate);
+        return true;
+    }
+
     // init scenario
     if (!StartScenario(gCvarMapname.mValue))
     {
@@ -116,6 +129,9 @@ void CarnageGame::Deinit()
     mGameplayGamestate.OnGameDeinit();
     mFrontendGamestate.OnGameDeinit();
 
+    mCities.clear();
+    mRequestsQueue.clear();
+
     gGameTexts.Deinit();
 }
 
@@ -131,6 +147,8 @@ bool CarnageGame::IsGameplayState() const
 
 void CarnageGame::UpdateFrame()
 {
+    ProcessPendingRequests();
+
     if (gCvarMouseAiming.IsModified())
     {
         gCvarMouseAiming.ClearModified();
@@ -620,4 +638,138 @@ void CarnageGame::ScreenResolutionChanged()
     }
 
     gGuiManager.OnScreenResolutionChanged();
+}
+
+bool CarnageGame::ReadCities(eGtaGameVersion gameVersion)
+{
+    cxx_assert(gameVersion < eGtaGameVersion_COUNT);
+
+    cxx::json_document configDocument;
+    if (!gFiles.ReadConfig("entities/cities.json", configDocument))
+        return false;
+
+    cxx::json_node_object rootNode = configDocument.get_root_node();
+    cxx::json_node_array citiesNode = rootNode[cxx::enum_to_string(gameVersion)];
+
+    mCities.clear();
+
+    for (cxx::json_node_object cityNode = citiesNode.first_child();
+        cityNode;
+        cityNode = cityNode.next_sibling())
+    {
+        GameCityInfo cityInfo;
+        if (!cxx::json_get_attribute(cityNode, "id", cityInfo.mId))
+        {
+            cxx_assert(false);
+            return false;
+        }
+        if (!cxx::json_get_attribute(cityNode, "title_textid", cityInfo.mTitleTextId))
+        {
+            cxx_assert(false);
+            return false;
+        }
+        if (!cxx::json_get_attribute(cityNode, "map", cityInfo.mMapName))
+        {
+            cxx_assert(false);
+            return false;
+        }
+
+        cxx::json_node_array missionsNode = cityNode["missions"];
+        cxx_assert(missionsNode);
+        if (!missionsNode)
+            return false;
+
+        for (cxx::json_node_object missionNode = missionsNode.first_child();
+            missionNode;
+            missionNode = missionNode.next_sibling())
+        {
+            GameMissionInfo& missionInfo = cityInfo.mMissions.emplace_back();
+            if (!cxx::json_get_attribute(missionNode, "id", missionInfo.mId))
+            {
+                cxx_assert(false);
+                return false;
+            }
+            if (!cxx::json_get_attribute(missionNode, "title_textid", missionInfo.mTitleTextId))
+            {
+                cxx_assert(false);
+                return false;
+            }
+        }
+
+        mCities.push_back(std::move(cityInfo));
+    }
+    bool isSuccess = !mCities.empty();
+    cxx_assert(isSuccess);
+    return isSuccess;
+}
+
+bool CarnageGame::RequestMissionStart(std::string_view cityId, std::string_view missionId)
+{
+    bool cityExists = GetCity(cityId) != nullptr;
+    cxx_assert(cityExists);
+    if (!cityExists)
+        return false;
+
+    // drop pending mission requests
+    cxx::erase_elements_if(mRequestsQueue, [](const GameRequest& req)
+        {
+            return std::holds_alternative<GameRequest_StartMission>(req);
+        });
+
+    GameRequest_StartMission& startMissionRequest = mRequestsQueue.emplace_back().emplace<GameRequest_StartMission>();
+    startMissionRequest.mCityId = cityId;
+    startMissionRequest.mMissionId = missionId;
+    return true;
+}
+
+void CarnageGame::ProcessPendingRequests()
+{
+    GameRequest currRequest;
+    while (!mRequestsQueue.empty())
+    {
+        std::swap(mRequestsQueue.front(), currRequest);
+        mRequestsQueue.pop_front();
+
+        std::visit([this](const auto& value)
+            {
+                this->ProcessRequest(value);
+            }, 
+            currRequest);
+    }
+}
+
+void CarnageGame::ProcessRequest(const GameRequest_StartMission& request)
+{
+    bool isSuccess = false;
+    if (const GameCityInfo* cityInfo = GetCity(request.mCityId))
+    {
+        isSuccess = StartScenario(cityInfo->mMapName);
+    }
+    cxx_assert(isSuccess);
+}
+
+const GameCityInfo* CarnageGame::GetCity(std::string_view cityId) const
+{
+    if (cityId.empty())
+        return nullptr;
+
+    for (const GameCityInfo& roller: mCities)
+    {
+        if (roller.mId == cityId)
+            return &roller;
+    }
+    return nullptr;
+}
+
+const GameMissionInfo* CarnageGame::GetMission(std::string_view cityId, std::string_view missionId) const
+{
+    if (const GameCityInfo* cityInfo = GetCity(cityId))
+    {
+        for (const GameMissionInfo& roller: cityInfo->mMissions)
+        {
+            if (roller.mId == missionId)
+                return &roller;
+        }
+    }
+    return nullptr;
 }

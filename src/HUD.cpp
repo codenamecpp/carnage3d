@@ -808,6 +808,9 @@ void HUD::InitHUD(HumanPlayer* humanPlayer)
     mDistrictNamePanel.SetVisible(false);
     mWantedLevelPanel.SetVisible(false);
     gGuiManager.AttachScreen(this);
+
+    // force update
+    UpdateScreen();
 }
 
 void HUD::DeinitHUD()

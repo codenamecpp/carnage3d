@@ -7,17 +7,47 @@
 
 //////////////////////////////////////////////////////////////////////////
 
+class MainMenuGamestate;
+
+//////////////////////////////////////////////////////////////////////////
+
 class FrontendUi: public GuiScreen
 {
 protected:
 
     //////////////////////////////////////////////////////////////////////////
+
     struct AnimationState
     {
+    public:
+        void Setup(float fps, int framesCount);
+        void Update(float deltaTime, bool enableLoop);
+        void Restart();
+        void Clear();
+        bool Finished() const;
+    public:
         float mTimeSinceLastFrame {};
         float mFrameDuration {};
-        int mFramesCounter {};
+        float mTotalDuration {}; // frames count * frame duration
+        int mFramesCount {};
+        int mFrame {}; // current frame
     };
+
+    //////////////////////////////////////////////////////////////////////////
+
+    struct CityOnMap
+    {
+    public:
+        Font* mFontAnim {};
+        AnimationState mAnimState;
+        std::string_view mId;
+        std::string_view mDisplayName;
+        std::vector<std::string> mMissions;
+        Point mAnimPosition;
+        Point mNamePosition;
+        Point mMissionsPosition;
+    };
+
     //////////////////////////////////////////////////////////////////////////
 
     class MenuPage
@@ -37,6 +67,8 @@ protected:
         const FrontendPicture* mPicBgUpper {};
         const FrontendPicture* mPicBgLower {};
         Font* mFontMenuHead {};
+        Font* mFontMenuText {};
+        Font* mFontMenuMiss {};
     };
 
     //////////////////////////////////////////////////////////////////////////
@@ -44,11 +76,19 @@ protected:
     class MenuPage_Main: public MenuPage
     {
     public:
+        enum eMenuItem { eMenuItem_Start, eMenuItem_Options, eMenuItem_COUNT };
+    public:
         void StartMenuPage(FrontendUi& frontend) override;
         void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context) override;
         void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent) override;
     private:
+        int GetMenuItemHeight() const;
+        int GetMenuItemsCount() const;
+        Point GetMenuItemsPosition() const;
+        Point GetMenuItemPosition(int itemIndex) const;
+    private:
         int mCurrentItemIndex = 0;
+        std::vector<std::string_view> mItems;
     };
 
     //////////////////////////////////////////////////////////////////////////
@@ -73,12 +113,18 @@ protected:
     {
     public:
         void StartMenuPage(FrontendUi& frontend) override;
+        void UpdateMenuPage(FrontendUi& frontend, float deltaTime) override;
         void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context) override;
+        void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent) override;
     private:
-        Font* mFontCity1 {};
-        Font* mFontCity2 {};
-        Font* mFontCity3 {};
-        Font* mFontCity4 {};
+        void SelectNextCity(int delta);
+        void SelectNextMission(int delta);
+        int GetCitiesOnMapCount() const;
+        int GetMissionsCount() const;
+    private:
+        std::vector<CityOnMap> mCitiesOnMap;
+        int mCurrentCityIndex {};
+        int mCurrentMissionIndex {};
     };
 
     //////////////////////////////////////////////////////////////////////////
@@ -100,7 +146,7 @@ protected:
     //////////////////////////////////////////////////////////////////////////
 
 public:
-    FrontendUi(const FrontendConfig& frontendConfig);
+    FrontendUi(MainMenuGamestate& frontendController);
     virtual ~FrontendUi();
 
     void StartFrontend();
@@ -120,13 +166,8 @@ public:
     }
     void OnScreenResolutionChanged() override;
 
-    const FrontendConfig& GetFrontendConfig() const { return mFrontendConfig; }
-
 protected:
     void ConfigureScreenArea();
-
-    void StartAnimation(AnimationState& animState, float frameDuration);
-    void UpdateAnimation(AnimationState& animState, float deltaTime);
 
     void DrawLogo(GuiDrawContext& context);
     void DrawKey(GuiDrawContext& context, const Point& position);
@@ -135,7 +176,8 @@ protected:
     void DrawFrontendPicture(const FrontendPicture* picture, GuiDrawContext& context, const Point& screenPosition);
 
 protected:
-    const FrontendConfig& mFrontendConfig;
+    MainMenuGamestate& mFrontendController;
+
     const Point mReferenceResolution;
     float mScreenScale = 1.0f;
 

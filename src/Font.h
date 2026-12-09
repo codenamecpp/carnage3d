@@ -36,7 +36,8 @@ public:
     void DrawString(GuiDrawContext& guiContext, std::string_view text, const Point& position, const Point& maxSize);
 
     // Get font line height in pixels
-    int GetLineHeight() const;
+    inline int GetLineHeight() const { return mLineHeight; }
+    inline int GetMaxCharWidth() const { return mMaxCharWidth; }
 
     int GetNumCharacters() const;
 
@@ -75,4 +76,5 @@ private:
 
     int mBaseCharCode = 0;
     int mLineHeight = 0;
+    int mMaxCharWidth = 0;
 };

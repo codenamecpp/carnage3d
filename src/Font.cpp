@@ -48,12 +48,15 @@ bool Font::LoadFromFile()
 
     mLineHeight = charsHeight;
     mBaseCharCode = '!';
+    mMaxCharWidth = 0;
 
     mFontData.mRawCharacters.resize(numChars);
     for (int iChar = 0; iChar < numChars; ++iChar)
     {
         char charWidth = 0;
         READ_I8(inStream, charWidth);
+
+        mMaxCharWidth = std::max<int>(charWidth, mMaxCharWidth);
 
         int charDataLength = charWidth * charsHeight;
         mFontData.mRawCharacters[iChar].mCharWidth = charWidth;
@@ -88,6 +91,7 @@ void Font::Unload()
 {
     mLineHeight = 0;
     mBaseCharCode = 0;
+    mMaxCharWidth = 0;
 
     if (mFontTexture)
     {
@@ -143,11 +147,6 @@ void Font::DumpCharacters(const std::string& outputPath)
         }
         ++icurrent;
     }
-}
-
-int Font::GetLineHeight() const
-{
-    return mLineHeight;
 }
 
 void Font::MeasureString(std::string_view text, Point& outputSize) const

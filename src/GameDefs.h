@@ -954,6 +954,8 @@ enum eGameMusicMode
 
 decl_enum_strings(eGameMusicMode);
 
+//////////////////////////////////////////////////////////////////////////
+
 // Game map navigation data sector
 struct DistrictInfo
 {
@@ -965,6 +967,28 @@ struct DistrictInfo
 
     int mSampleIndex = 0; // unique index
 };
+
+//////////////////////////////////////////////////////////////////////////
+
+struct GameMissionInfo
+{
+public:
+    std::string mId;
+    std::string mTitleTextId;
+};
+
+//////////////////////////////////////////////////////////////////////////
+
+struct GameCityInfo
+{
+public:
+    std::string mId;
+    std::string mTitleTextId;
+    std::string mMapName;
+    std::vector<GameMissionInfo> mMissions;
+};
+
+//////////////////////////////////////////////////////////////////////////
 
 // Pedestrian control actions status
 struct PedestrianCtlState
