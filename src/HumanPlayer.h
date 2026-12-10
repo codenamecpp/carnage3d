@@ -84,8 +84,13 @@ private:
     void ProcessRepetitiveActions();
     void ProcessInputAction(eInputAction action, bool isActivated);
     bool GetActionState(eInputAction action) const;
-    // Resolves gas and brake in 0..1 into a drive direction in -1..1
-    float ResolveDriveDirection(float throttle, float brake) const;
+    // Resolves gas and brake in 0..1 into a drive direction in -1..1, plus a hold request that keeps the car still
+    struct DriveResolution
+    {
+        float mDrive = 0.0f;
+        bool mHold = false;
+    };
+    DriveResolution ResolveDriveDirection(float throttle, float brake) const;
 
     void ShowLastDistrictLocation();
 

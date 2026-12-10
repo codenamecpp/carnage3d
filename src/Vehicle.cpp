@@ -311,6 +311,7 @@ void Vehicle::SimulationStep()
         bool isTurretControl = (mTurret != nullptr) && ctlState.mHorn;
         currCtlState.mSteerDirection = isTurretControl ? 0.0f : ctlState.mSteerDirection;
         currCtlState.mHandBrake = ctlState.mHandBrake;
+        currCtlState.mBrakeHold = ctlState.mBrakeHold;
     }
     mCtlState = currCtlState;
 
@@ -2435,9 +2436,13 @@ void Vehicle::UpdateTyreForces(const DriveCtlState& currCtlState)
     float rearCoef = isCoach ? CoachRearTyreCoef : CarRearTyreCoef;
     float rearForwardFriction = mCarInfo->mTyreAdhesionX * rearCoef;
     float rearLateralFriction = mCarInfo->mTyreAdhesionY * rearCoef;
-    if (currCtlState.mHandBrake)
+    if (currCtlState.mHandBrake || currCtlState.mBrakeHold)
     {
         rearForwardFriction = (mCarInfo->mHandbrakeFriction + mCarInfo->mTyreAdhesionX) * rearCoef;
+    }
+    // only the hand brake lets the rear slide, the hold keeps the normal lateral grip
+    if (currCtlState.mHandBrake)
+    {
         rearLateralFriction = mCarInfo->mTyreAdhesionY * (isCoach ? CoachRearTyreCoef : CarHandBrakeLateralCoef);
     }
 

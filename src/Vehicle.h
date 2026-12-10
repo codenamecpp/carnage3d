@@ -142,8 +142,8 @@ public:
     // Get speed, pixels per tick
     int GetSpeedPixels() const;
 
-    // Get speed along the car heading, negative when the car moves backwards, truncated to whole pixels per tick
-    // (below one pixel per tick, about 1.5 meters per second, it reads as zero)
+    // Get speed along the car heading, negative when the car moves backwards, in whole pixels per tick
+    // so anything below one pixel per tick reads as zero
     int GetForwardSpeedPixels() const;
 
     // Get collision box corners in local space
@@ -259,6 +259,7 @@ private:
         float mSteerDirection = 0.0f;
         float mDriveDirection = 0.0f;
         bool mHandBrake = false;
+        bool mBrakeHold = false;
     };
 
     void UpdateSteer(const DriveCtlState& currCtlState);

@@ -994,6 +994,7 @@ public:
     float mAcceleration = 0.0f; // 0 means no acceleration, < 0 move reverse, > 0 full acceleration
     float mSteerDirection = 0.0f; // 0 means no steer, < 0 steer left, > 0 steer right
     bool mHandBrake = false;
+    bool mBrakeHold = false; // brake friction without drive force, holds the car still
     bool mHorn = false;
 };
 

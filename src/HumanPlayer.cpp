@@ -475,9 +475,12 @@ void HumanPlayer::ProcessRepetitiveActions()
             mCtlState.mSteerDirection -= 1.0f;
         }
 
-        mCtlState.mAcceleration = ResolveDriveDirection(
+        const DriveResolution drive = ResolveDriveDirection(
             GetActionState(eInputAction_Accelerate) ? 1.0f : 0.0f,
             GetActionState(eInputAction_Reverse) ? 1.0f : 0.0f);
+
+        mCtlState.mAcceleration = drive.mDrive;
+        mCtlState.mBrakeHold = drive.mHold;
 
         mCtlState.mHandBrake = GetActionState(eInputAction_HandBrake);
         mCtlState.mHorn = GetActionState(eInputAction_Horn);
@@ -502,28 +505,22 @@ void HumanPlayer::ProcessRepetitiveActions()
     }
 }
 
-float HumanPlayer::ResolveDriveDirection(float throttle, float brake) const
+HumanPlayer::DriveResolution HumanPlayer::ResolveDriveDirection(float throttle, float brake) const
 {
-    // gas alone, or no pedal at all
-    if (brake <= 0.0f)
-        return throttle;
-
-    // brake alone
+    // gas alone, brake alone, or no pedal at all
     if (throttle <= 0.0f)
-        return -brake;
+        return { -brake, false };
+    if (brake <= 0.0f)
+        return { throttle, false };
 
-    // both pedals are held: the brake outranks the gas, but the car must not start reversing while both are held.
-    // press whichever pedal opposes the current motion and hold the car still once it stopped
+    // both pedals are held: the brake outranks the gas, but the car must not start reversing while both stay held,
+    // so press whichever pedal opposes the current motion and hold the car once it reads as stopped
     debug_assert(mCharacter->mCurrentCar);
-    // whole pixels per tick, so speeds below the truncation threshold count as standstill and hold the car
     const int forwardSpeed = mCharacter->mCurrentCar->GetForwardSpeedPixels();
-    if (forwardSpeed > 0)
-        return -brake;
+    if (forwardSpeed == 0)
+        return { 0.0f, true };
 
-    if (forwardSpeed < 0)
-        return throttle;
-
-    return 0.0f;
+    return { (forwardSpeed < 0) ? throttle : -brake, false };
 }
 
 bool HumanPlayer::GetActionState(eInputAction action) const
