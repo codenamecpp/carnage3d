@@ -475,15 +475,9 @@ void HumanPlayer::ProcessRepetitiveActions()
             mCtlState.mSteerDirection -= 1.0f;
         }
 
-        mCtlState.mAcceleration = 0.0f;
-        if (GetActionState(eInputAction_Accelerate))
-        {
-            mCtlState.mAcceleration += 1.0f;
-        }
-        if (GetActionState(eInputAction_Reverse))
-        {
-            mCtlState.mAcceleration -= 1.0f;
-        }
+        mCtlState.mAcceleration = ResolveDriveDirection(
+            GetActionState(eInputAction_Accelerate) ? 1.0f : 0.0f,
+            GetActionState(eInputAction_Reverse) ? 1.0f : 0.0f);
 
         mCtlState.mHandBrake = GetActionState(eInputAction_HandBrake);
         mCtlState.mHorn = GetActionState(eInputAction_Horn);
@@ -506,6 +500,30 @@ void HumanPlayer::ProcessRepetitiveActions()
             UpdateMouseAiming();
         }
     }
+}
+
+float HumanPlayer::ResolveDriveDirection(float throttle, float brake) const
+{
+    // gas alone, or no pedal at all
+    if (brake <= 0.0f)
+        return throttle;
+
+    // brake alone
+    if (throttle <= 0.0f)
+        return -brake;
+
+    // both pedals are held: the brake outranks the gas, but the car must not start reversing while both are held.
+    // press whichever pedal opposes the current motion and hold the car still once it stopped
+    debug_assert(mCharacter->mCurrentCar);
+    // whole pixels per tick, so speeds below the truncation threshold count as standstill and hold the car
+    const int forwardSpeed = mCharacter->mCurrentCar->GetForwardSpeedPixels();
+    if (forwardSpeed > 0)
+        return -brake;
+
+    if (forwardSpeed < 0)
+        return throttle;
+
+    return 0.0f;
 }
 
 bool HumanPlayer::GetActionState(eInputAction action) const

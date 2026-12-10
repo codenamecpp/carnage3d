@@ -2212,6 +2212,12 @@ int Vehicle::GetSpeedPixels() const
     return (int) Convert::MetersPerSecondToPixelsPerTick(glm::length(mPhysicsBody->GetLinearVelocity()));
 }
 
+int Vehicle::GetForwardSpeedPixels() const
+{
+    glm::vec2 forward = mPhysicsBody->GetWorldVector(LocalForwardVector);
+    return (int) Convert::MetersPerSecondToPixelsPerTick(glm::dot(forward, mPhysicsBody->GetLinearVelocity()));
+}
+
 float Vehicle::GetCurrentThrust() const
 {
     if (mCurrentDamage > 25)
