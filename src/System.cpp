@@ -297,6 +297,8 @@ bool System::ExecuteFrame()
         };
     }
 
+    gGraphicsDevice.PollEvents();
+
     gRenderManager.RenderFrame();
     return true;
 }

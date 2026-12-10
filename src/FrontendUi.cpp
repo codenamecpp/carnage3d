@@ -92,9 +92,15 @@ void FrontendUi::MenuPage::StartMenuPage(FrontendUi& frontend)
     cxx_assert(mFontMenuMiss);
 }
 
+void FrontendUi::MenuPage::EnterMenuPage(FrontendUi& frontend)
+{
+    ClearKeyPrompts();
+}
+
 void FrontendUi::MenuPage::DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context)
 {
     DrawBackground(frontend, context);
+    DrawKeyPrompts(frontend, context);
 
     frontend.DrawLogo(context);
 }
@@ -116,12 +122,69 @@ void FrontendUi::MenuPage::DrawBackground(FrontendUi& frontend, GuiDrawContext& 
     frontend.DrawFrontendPicture(mPicBgLower, context, lowerPartOffset);
 }
 
+void FrontendUi::MenuPage::DrawKeyPrompts(FrontendUi& frontend, GuiDrawContext& context)
+{
+    if (mFontMenuText == nullptr)
+        return;
+
+    static const int marginOffset = 2;
+    for (const KeyPrompt& roller: mKeyPrompts)
+    {
+        if (roller.mText.empty())
+            continue;
+
+        Point textDims;
+        mFontMenuText->MeasureString(roller.mText, textDims);
+
+        Point textPosition { 0, frontend.mReferenceResolution.y - textDims.y};
+
+        switch (roller.mAlign)
+        {
+            case eKeyPromptAlign_Left:
+                textPosition.x = marginOffset;
+            break;
+
+            case eKeyPromptAlign_Center:
+                textPosition.x = (frontend.mReferenceResolution.x - textDims.x) >> 1;
+            break;
+
+            case eKeyPromptAlign_Right:
+                textPosition.x = (frontend.mReferenceResolution.x - textDims.x) - marginOffset;
+            break;
+        }
+
+        mFontMenuText->DrawString(context, roller.mText, textPosition);
+    }
+}
+
 void FrontendUi::MenuPage::PlayFrontendSfx(SfxSampleIndex sampleId) const
 {
     if (!gAudioManager.StartSound(eSfxSampleType_Frontend, sampleId, SfxFlags_None, {}))
     {
         cxx_assert(false);
     }
+}
+
+void FrontendUi::MenuPage::SetKeyPrompt(eKeyPromptAlign align, std::string_view keyTextId, std::string_view descTextId)
+{
+    cxx::erase_elements_if(mKeyPrompts, [align](const KeyPrompt& keyPrompt)
+        {
+            return align == keyPrompt.mAlign;
+        });
+
+    KeyPrompt& keyPrompt = mKeyPrompts.emplace_back();
+    keyPrompt.mAlign = align;
+    gGameTexts.GetTextF("sscolon", 
+        keyPrompt.mText, 
+        gGameTexts.GetText(keyTextId).c_str(), 
+        gGameTexts.GetText(descTextId).c_str());
+
+    cxx_assert(!keyPrompt.mText.empty());
+}
+
+void FrontendUi::MenuPage::ClearKeyPrompts()
+{
+    mKeyPrompts.clear();
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -135,6 +198,13 @@ void FrontendUi::MenuPage_Main::StartMenuPage(FrontendUi& frontend)
     mItems.clear();
     mItems.push_back(gGameTexts.GetText("Play"));
     mItems.push_back(gGameTexts.GetText("Options"));
+}
+
+void FrontendUi::MenuPage_Main::EnterMenuPage(FrontendUi& frontend)
+{
+    MenuPage::EnterMenuPage(frontend);
+
+    SetKeyPrompt(eKeyPromptAlign_Center, "esc-key", "Quit");
 }
 
 void FrontendUi::MenuPage_Main::DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context)
@@ -293,6 +363,14 @@ void FrontendUi::MenuPage_SelectMission::StartMenuPage(FrontendUi& frontend)
     }
 }
 
+void FrontendUi::MenuPage_SelectMission::EnterMenuPage(FrontendUi& frontend)
+{
+    MenuPage::EnterMenuPage(frontend);
+
+    SetKeyPrompt(eKeyPromptAlign_Left, "esc-key", "Cancel");
+    SetKeyPrompt(eKeyPromptAlign_Right, "rtn-key", "Play");
+}
+
 void FrontendUi::MenuPage_SelectMission::UpdateMenuPage(FrontendUi& frontend, float deltaTime)
 {
     MenuPage::UpdateMenuPage(frontend, deltaTime);
@@ -422,6 +500,22 @@ int FrontendUi::MenuPage_SelectMission::GetCitiesOnMapCount() const
 int FrontendUi::MenuPage_SelectMission::GetMissionsCount() const
 {
     return mCitiesOnMap.empty() ? 0 : static_cast<int>(mCitiesOnMap[mCurrentCityIndex].mMissions.size());
+}
+
+//////////////////////////////////////////////////////////////////////////
+
+void FrontendUi::MenuPage_Loading::DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context)
+{
+    MenuPage::DrawMenuPage(frontend, context);
+
+    if (mFontMenuHead)
+    {
+        const std::string& loadingText = gGameTexts.GetText("Loading");
+
+        Point textDims;
+        mFontMenuHead->MeasureString(loadingText, textDims);
+        mFontMenuHead->DrawString(context, loadingText, Point {(frontend.mReferenceResolution.x - textDims.x) >> 1, 410});
+    }
 }
 
 //////////////////////////////////////////////////////////////////////////

@@ -1022,16 +1022,7 @@ void GraphicsDevice::Present()
         debug_assert(false);
         return;
     }
-
     ::glfwSwapBuffers(mGraphicsWindow);
-    // process window messages
-    ::glfwPollEvents();
-    if (::glfwWindowShouldClose(mGraphicsWindow) == GL_TRUE)
-    {
-        gSystem.QuitRequest();
-        return;
-    }
-    ProcessGamepadsInputs();
 }
 
 void GraphicsDevice::ProcessGamepadsInputs()
@@ -1465,5 +1456,22 @@ void GraphicsDevice::ActivateTextureUnit(eTextureUnit textureUnit)
 
     ::glActiveTexture(GL_TEXTURE0 + textureUnit);
     glCheckError();
+}
+
+void GraphicsDevice::PollEvents()
+{
+    if (!IsDeviceInited())
+    {
+        debug_assert(false);
+        return;
+    }
+    // process window messages
+    ::glfwPollEvents();
+    if (::glfwWindowShouldClose(mGraphicsWindow) == GL_TRUE)
+    {
+        gSystem.QuitRequest();
+        return;
+    }
+    ProcessGamepadsInputs();
 }
 

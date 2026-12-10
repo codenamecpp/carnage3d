@@ -79,7 +79,11 @@ void MainMenuGamestate::OnGamestateInputEventLost()
 
 void MainMenuGamestate::OnPlayerSelectMission(std::string_view cityId, std::string_view missionId)
 {
-    if (!gCarnageGame.RequestMissionStart(cityId, missionId))
+    if (gCarnageGame.RequestMissionStart(cityId, missionId))
+    {
+        mFrontendUi->ChangeMenuPage(eFrontendMenuPage_Loading);
+    }
+    else
     {
         cxx_assert(false);
     }

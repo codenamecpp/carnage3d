@@ -16,6 +16,16 @@ class FrontendUi: public GuiScreen
 {
 protected:
 
+    enum eKeyPromptAlign { eKeyPromptAlign_Left, eKeyPromptAlign_Center, eKeyPromptAlign_Right };
+
+    //////////////////////////////////////////////////////////////////////////
+    
+    struct KeyPrompt
+    {
+        std::string mText;
+        eKeyPromptAlign mAlign {};
+    };
+
     //////////////////////////////////////////////////////////////////////////
 
     struct AnimationState
@@ -57,20 +67,24 @@ protected:
         virtual ~MenuPage() {}
         virtual void StartMenuPage(FrontendUi& frontend);
         virtual void StopMenuPage(FrontendUi& frontend) {}
-        virtual void EnterMenuPage(FrontendUi& frontend) {}
+        virtual void EnterMenuPage(FrontendUi& frontend);
         virtual void LeaveMenuPage(FrontendUi& frontend) {}
         virtual void UpdateMenuPage(FrontendUi& frontend, float deltaTime) {}
         virtual void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context);
         virtual void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent);
     protected:
         void DrawBackground(FrontendUi& frontend, GuiDrawContext& context);
+        void DrawKeyPrompts(FrontendUi& frontend, GuiDrawContext& context);
         void PlayFrontendSfx(SfxSampleIndex sampleId) const;
+        void SetKeyPrompt(eKeyPromptAlign align, std::string_view keyTextId, std::string_view descTextId);
+        void ClearKeyPrompts();
     protected:
         const FrontendPicture* mPicBgUpper {};
         const FrontendPicture* mPicBgLower {};
         Font* mFontMenuHead {};
         Font* mFontMenuText {};
         Font* mFontMenuMiss {};
+        std::vector<KeyPrompt> mKeyPrompts;
     };
 
     //////////////////////////////////////////////////////////////////////////
@@ -81,6 +95,7 @@ protected:
         enum eMenuItem { eMenuItem_Start, eMenuItem_Options, eMenuItem_COUNT };
     public:
         void StartMenuPage(FrontendUi& frontend) override;
+        void EnterMenuPage(FrontendUi& frontend) override;
         void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context) override;
         void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent) override;
     private:
@@ -115,6 +130,7 @@ protected:
     {
     public:
         void StartMenuPage(FrontendUi& frontend) override;
+        void EnterMenuPage(FrontendUi& frontend) override;
         void UpdateMenuPage(FrontendUi& frontend, float deltaTime) override;
         void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context) override;
         void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent) override;
@@ -134,7 +150,7 @@ protected:
     class MenuPage_Loading: public MenuPage
     {
     public:
-
+        void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context) override;
     };
 
     //////////////////////////////////////////////////////////////////////////

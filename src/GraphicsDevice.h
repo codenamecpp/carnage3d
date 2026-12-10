@@ -137,6 +137,8 @@ public:
     // Finish render frame, prenent on screen
     void Present();
 
+    void PollEvents();
+
     // Setup dimensions of graphic device viewport
     // @param sourceRectangle: Viewport rectangle
     void SetViewportRect(const Rect& sourceRectangle);
