@@ -20,6 +20,8 @@ public:
 
     int GetSampleRate() const;
 
+    inline AudioSampleBuffer* GetSampleBufer() const { return mSampleBuffer; }
+
 private:
     eSfxSampleType mSfxType;
     SfxSampleIndex mSfxIndex;

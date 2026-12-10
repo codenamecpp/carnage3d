@@ -43,6 +43,8 @@ void AudioManager::Deinit()
             emitter = nullptr;
         }
     }
+
+    ReleaseFrontendSound();
     ReleaseLevelSounds();
 
     ShutdownAudioResources();
@@ -55,52 +57,115 @@ void AudioManager::UpdateFrame()
     UpdateMusic();
 }
 
+bool AudioManager::PreloadFrontendSounds()
+{
+    ReleaseFrontendSound();
+
+    AudioSampleArchive& frontendAudio = mAudioSampleArchives[eSfxSampleType_Frontend];
+
+    gConsole.LogMessage(eLogMessage_Debug, "Loading frontend sounds...");
+    if (!frontendAudio.LoadArchive("AUDIO/LEVEL000"))
+    {
+        gConsole.LogMessage(eLogMessage_Warning, "Cannot load frontend sounds");
+        return false;
+    }
+
+    mSamplesByType[eSfxSampleType_Frontend].resize(frontendAudio.GetEntriesCount());
+
+    return true;
+}
+
+void AudioManager::ReleaseFrontendSound()
+{
+    AudioSampleArchive& frontendAudio = mAudioSampleArchives[eSfxSampleType_Frontend];
+    if (!frontendAudio.IsLoaded())
+    {
+        return;
+    }
+
+    // stop all frontend sources and detach buffers
+    for (AudioSource* source: mSfxAudioSources)
+    {
+        if (AudioSampleBuffer* sampleBuffer = source->GetSampleBuffer())
+        {
+            if (CheckAudioBufferSampleType(sampleBuffer, eSfxSampleType_Frontend))
+            {
+                source->Stop();
+                source->SetSampleBuffer(nullptr);
+            }
+        }
+    }
+
+    for (SfxSample* currSample: mSamplesByType[eSfxSampleType_Frontend])
+    {
+        SafeDelete(currSample);
+    }
+    mSamplesByType[eSfxSampleType_Frontend].clear();
+
+    frontendAudio.FreeArchive();
+}
+
 bool AudioManager::PreloadLevelSounds()
 {
     ReleaseLevelSounds();
 
+    AudioSampleArchive& voiceAudio = mAudioSampleArchives[eSfxSampleType_Voice];
+    AudioSampleArchive& levelAudio = mAudioSampleArchives[eSfxSampleType_Level];
+
     gConsole.LogMessage(eLogMessage_Debug, "Loading level sounds...");
-    if (!mVoiceSounds.LoadArchive("AUDIO/VOCALCOM"))
+    if (!voiceAudio.LoadArchive("AUDIO/VOCALCOM"))
     {
         gConsole.LogMessage(eLogMessage_Warning, "Cannot load Voice sounds");
     }
 
     std::string audioBankFileName = cxx::va("AUDIO/LEVEL%03d", gGameMap.mAudioFileNumber); 
-    if (!mLevelSounds.LoadArchive(audioBankFileName))
+    if (!levelAudio.LoadArchive(audioBankFileName))
     {
         gConsole.LogMessage(eLogMessage_Warning, "Cannot load Level sounds");
     }
 
-    mLevelSfxSamples.resize(mLevelSounds.GetEntriesCount());
-    mVoiceSfxSamples.resize(mVoiceSounds.GetEntriesCount());
+    mSamplesByType[eSfxSampleType_Level].resize(levelAudio.GetEntriesCount());
+    mSamplesByType[eSfxSampleType_Voice].resize(voiceAudio.GetEntriesCount());
 
     return true;
 }
 
 void AudioManager::ReleaseLevelSounds()
 {
-    // stop all sources and detach buffers
+    AudioSampleArchive& voiceAudio = mAudioSampleArchives[eSfxSampleType_Voice];
+    AudioSampleArchive& levelAudio = mAudioSampleArchives[eSfxSampleType_Level];
+    if (!voiceAudio.IsLoaded() && !levelAudio.IsLoaded())
+    {
+        return;
+    }
+
+    // stop all level/voice sources and detach buffers
     for (AudioSource* source: mSfxAudioSources)
     {
-        source->Stop();
-        source->SetSampleBuffer(nullptr);
+        if (AudioSampleBuffer* sampleBuffer = source->GetSampleBuffer())
+        {
+            if (CheckAudioBufferSampleType(sampleBuffer, eSfxSampleType_Level) ||
+                CheckAudioBufferSampleType(sampleBuffer, eSfxSampleType_Voice))
+            {
+                source->Stop();
+                source->SetSampleBuffer(nullptr);
+            }
+        }
     }
 
-    mLevelSounds.FreeArchive();
-    mVoiceSounds.FreeArchive();
-
-    for (SfxSample* currSample: mLevelSfxSamples)
+    for (SfxSample* currSample: mSamplesByType[eSfxSampleType_Level])
     {
         SafeDelete(currSample);
     }
-
-    for (SfxSample* currSample: mVoiceSfxSamples)
+    for (SfxSample* currSample: mSamplesByType[eSfxSampleType_Voice])
     {
         SafeDelete(currSample);
     }
+    mSamplesByType[eSfxSampleType_Level].clear();
+    mSamplesByType[eSfxSampleType_Voice].clear();
 
-    mLevelSfxSamples.clear();
-    mVoiceSfxSamples.clear();
+    levelAudio.FreeArchive();
+    voiceAudio.FreeArchive();
 }
 
 void AudioManager::ShutdownAudioResources()
@@ -218,16 +283,16 @@ void AudioManager::ResumeAllSounds()
 
 SfxSample* AudioManager::GetSound(eSfxSampleType sfxType, SfxSampleIndex sfxIndex)
 {
-    AudioSampleArchive& sampleArchive = (sfxType == eSfxSampleType_Level) ? mLevelSounds : mVoiceSounds;
+    cxx_assert(sfxType < eSfxSampleType_COUNT);
+
+    AudioSampleArchive& sampleArchive = mAudioSampleArchives[sfxType];
     if ((int) sfxIndex >= sampleArchive.GetEntriesCount())
     {
         debug_assert(false);
         return nullptr;
     }
 
-    std::vector<SfxSample*>& samples = (sfxType == eSfxSampleType_Level) ? 
-        mLevelSfxSamples : 
-        mVoiceSfxSamples;
+    std::vector<SfxSample*>& samples = mSamplesByType[sfxType];
 
     if (samples[sfxIndex] == nullptr)
     {
@@ -577,4 +642,19 @@ void AudioManager::InitSoundsAndMusicGainValue()
 
     mMusicGain = (1.0f * musicVolume) / (1.0f * AudioMaxVolume);
     mSoundsGain = (1.0f * soundsVolume) / (1.0f * AudioMaxVolume);
+}
+
+bool AudioManager::CheckAudioBufferSampleType(AudioSampleBuffer* audioBuffer, eSfxSampleType sampleType) const
+{
+    cxx_assert(sampleType < eSfxSampleType_COUNT);
+
+    if (audioBuffer == nullptr)
+        return false;
+
+    for (SfxSample* currSample: mSamplesByType[sampleType])
+    {
+        if (currSample && (audioBuffer == currSample->GetSampleBufer()))
+            return true;
+    }
+    return false;
 }

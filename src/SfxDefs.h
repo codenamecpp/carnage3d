@@ -18,6 +18,8 @@ enum eSfxSampleType
 {
     eSfxSampleType_Level,
     eSfxSampleType_Voice,
+    eSfxSampleType_Frontend,
+    eSfxSampleType_COUNT
 };
 
 // sound playback flags
@@ -107,6 +109,28 @@ enum : SfxSampleIndex
     SfxVoice_PlayerDies = 12,
 
     SfxVoice_COUT
+};
+
+// frontend sound constants
+enum : SfxSampleIndex
+{
+    SfxFrontend_Left = 0,
+    SfxFrontend_Right = 1,
+    SfxFrontend_Enter = 2,
+    SfxFrontend_ChangePlayer = 3,
+    SfxFrontend_Back = 4,
+    SfxFrontend_RadioModeOn = 5,
+    SfxFrontend_RadioModeOff = 6,
+    SfxFrontend_Up = 7,
+    SfxFrontend_Down = 8,
+    SfxFrontend_TextSpeed_Slow = 9,
+    SfxFrontend_TextSpeed_Normal = 10,
+    SfxFrontend_TextSpeed_Fast = 11,
+    SfxFrontend_Type_Char = 12,
+    SfxFrontend_Type_Erase = 13,
+    SfxFrontend_Volume = 14,
+
+    SfxFrontend_COUNT
 };
 
 // virtual channels

@@ -16,6 +16,9 @@ public:
 
     void UpdateFrame();
 
+    bool PreloadFrontendSounds();
+    void ReleaseFrontendSound();
+
     // Preload sound archives for current level
     bool PreloadLevelSounds();
     void ReleaseLevelSounds();
@@ -50,6 +53,8 @@ private:
     // Get free hardware source, it stays in use until released
     AudioSource* AcquireAudioSource();
     void ReleaseAudioSource(AudioSource* audioSource);
+
+    bool CheckAudioBufferSampleType(AudioSampleBuffer* audioBuffer, eSfxSampleType sampleType) const;
 
     void InitSoundsAndMusicGainValue();
     bool PrepareAudioResources();
@@ -87,14 +92,12 @@ private:
     // audio resources
     std::vector<AudioSource*> mSfxAudioSources; // available hardware audio sources
     std::vector<AudioSource*> mAcquiredSfxAudioSources; // sources in use by emitter channels
-    std::vector<SfxSample*> mLevelSfxSamples;
-    std::vector<SfxSample*> mVoiceSfxSamples;
+    std::vector<SfxSample*> mSamplesByType[eSfxSampleType_COUNT];
     std::vector<SfxEmitter*> mActiveEmitters;
     AudioSource* mMusicAudioSource = nullptr;
     std::deque<AudioSampleBuffer*> mMusicSampleBuffers;
 
-    AudioSampleArchive mLevelSounds;
-    AudioSampleArchive mVoiceSounds;
+    AudioSampleArchive mAudioSampleArchives[eSfxSampleType_COUNT];
     bool mRandomPitchUp = true; // next random pitch goes up
 
     // music data

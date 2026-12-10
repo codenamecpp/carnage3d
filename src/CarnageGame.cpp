@@ -98,6 +98,11 @@ bool CarnageGame::Initialize()
         gGameTexts.Deinit();
     }
 
+    if (!gAudioManager.PreloadFrontendSounds())
+    {
+        cxx_assert(false);
+    }
+
     // preinit gamestates
     mFrontendGamestate.OnGameInitialize();
     mGameplayGamestate.OnGameInitialize();

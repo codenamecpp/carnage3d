@@ -383,3 +383,19 @@ eAudioSourceType AudioSource::GetSourceType() const
 
     return eAudioSourceType_Static;
 }
+
+AudioSampleBuffer* AudioSource::GetSampleBuffer() const
+{
+    if (::alIsSource(mSourceID))
+    {
+        ALint bufferId = 0;
+        ::alGetSourcei(mSourceID, AL_BUFFER, &bufferId);
+        alCheckError();
+
+        if (bufferId)
+        {
+            return gAudioDevice.GetSampleBufferWithID(bufferId);
+        }
+    }
+    return nullptr;
+}

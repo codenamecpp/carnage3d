@@ -4,6 +4,7 @@
 
 #include "FrontendDefs.h"
 #include "FrontendPictures.h"
+#include "SfxDefs.h"
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -63,6 +64,7 @@ protected:
         virtual void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent);
     protected:
         void DrawBackground(FrontendUi& frontend, GuiDrawContext& context);
+        void PlayFrontendSfx(SfxSampleIndex sampleId) const;
     protected:
         const FrontendPicture* mPicBgUpper {};
         const FrontendPicture* mPicBgLower {};

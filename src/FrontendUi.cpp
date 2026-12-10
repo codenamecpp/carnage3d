@@ -7,6 +7,7 @@
 #include "GameTextsManager.h"
 #include "CarnageGame.h"
 #include "MainMenuGamestate.h"
+#include "AudioManager.h"
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -115,6 +116,14 @@ void FrontendUi::MenuPage::DrawBackground(FrontendUi& frontend, GuiDrawContext& 
     frontend.DrawFrontendPicture(mPicBgLower, context, lowerPartOffset);
 }
 
+void FrontendUi::MenuPage::PlayFrontendSfx(SfxSampleIndex sampleId) const
+{
+    if (!gAudioManager.StartSound(eSfxSampleType_Frontend, sampleId, SfxFlags_None, {}))
+    {
+        cxx_assert(false);
+    }
+}
+
 //////////////////////////////////////////////////////////////////////////
 
 void FrontendUi::MenuPage_Main::StartMenuPage(FrontendUi& frontend)
@@ -154,12 +163,14 @@ void FrontendUi::MenuPage_Main::HandleMenuPageInputEvent(FrontendUi& frontend, K
     {
         inputEvent.SetConsumed();
         mCurrentItemIndex = (GetMenuItemsCount() + (mCurrentItemIndex - 1)) % GetMenuItemsCount();
+        PlayFrontendSfx(SfxFrontend_Up);
     }
 
     if (inputEvent.HasPressed(eKeycode_DOWN))
     {
         inputEvent.SetConsumed();
         mCurrentItemIndex = (GetMenuItemsCount() + (mCurrentItemIndex + 1)) % GetMenuItemsCount();
+        PlayFrontendSfx(SfxFrontend_Down);
     }
 
     if (inputEvent.HasPressed(eKeycode_ENTER))
@@ -169,6 +180,7 @@ void FrontendUi::MenuPage_Main::HandleMenuPageInputEvent(FrontendUi& frontend, K
         {
             case eMenuItem_Start:
             {
+                PlayFrontendSfx(SfxFrontend_Enter);
                 frontend.ChangeMenuPage(eFrontendMenuPage_SelectMission);
             }
             break;
@@ -350,24 +362,28 @@ void FrontendUi::MenuPage_SelectMission::HandleMenuPageInputEvent(FrontendUi& fr
     {
         inputEvent.SetConsumed();
         SelectNextMission(-1);
+        PlayFrontendSfx(SfxFrontend_Up);
     }
 
     if (inputEvent.HasPressed(eKeycode_DOWN))
     {
         inputEvent.SetConsumed();
         SelectNextMission(1);
+        PlayFrontendSfx(SfxFrontend_Down);
     }
 
     if (inputEvent.HasPressed(eKeycode_LEFT))
     {
         inputEvent.SetConsumed();
         SelectNextCity(-1);
+        PlayFrontendSfx(SfxFrontend_Left);
     }
 
     if (inputEvent.HasPressed(eKeycode_RIGHT))
     {
         inputEvent.SetConsumed();
         SelectNextCity(1);
+        PlayFrontendSfx(SfxFrontend_Right);
     }
 
     if (inputEvent.HasPressed(eKeycode_ENTER))
@@ -376,6 +392,7 @@ void FrontendUi::MenuPage_SelectMission::HandleMenuPageInputEvent(FrontendUi& fr
         if (!mCitiesOnMap.empty())
         {
             frontend.mFrontendController.OnPlayerSelectMission(mCitiesOnMap[mCurrentCityIndex].mId, ""); // todo: missions
+            PlayFrontendSfx(SfxFrontend_Enter);
         }
     }
 }

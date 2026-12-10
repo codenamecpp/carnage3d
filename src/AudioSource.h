@@ -61,6 +61,7 @@ public:
     // Attach sample buffer, will stop playing current sound, set source to static type
     // @param audioBuffer: New audio buffer or nullptr 
     bool SetSampleBuffer(AudioSampleBuffer* audioBuffer);
+    AudioSampleBuffer* GetSampleBuffer() const;
 
     // Queue sample buffer, set source to streaming type
     bool QueueSampleBuffer(AudioSampleBuffer* audioBuffer);
