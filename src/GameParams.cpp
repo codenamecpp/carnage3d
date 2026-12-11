@@ -39,6 +39,8 @@ void GameParams::SetToDefaults()
     mPedestrianBurnDuration = 4.0f;
     mPedestrianMaxArmor = 3;
     // traffic - common
+    mTrafficOffscreenTicks = 30;
+    mTrafficMapEdgeDistance = Convert::PixelsToMeters(16);
     mTrafficGenHareKrishnasPedsInterval = 100;
     mTrafficHareKrishnasGroupSize = 7;
     // traffic - pedestrians
@@ -46,11 +48,14 @@ void GameParams::SetToDefaults()
     mTrafficGenPedsChance = 50;
     mTrafficGenPedsMaxDistance = 2;
     mTrafficGenPedsCooldownTime = 1.5f;
+    mTrafficPedsBodyOffscreenTicks = 1000;
+    mTrafficPedsPanicOffscreenTicks = 501;
     // traffic - cars
     mTrafficGenMaxCars = 12;
     mTrafficGenCarsChance = 65;
     mTrafficGenCarsMaxDistance = 4;
     mTrafficGenCarsCooldownTime = 3.0f;
+    mTrafficCarsPoolSize = 100;
     // vehicles
     mCarBurnDuration = 20.0f;
     mCarSpeedPassengerCanEnter = 8.0f;
