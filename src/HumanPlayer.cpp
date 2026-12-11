@@ -13,6 +13,22 @@
 #include "DebugRenderer.h"
 #include "RenderingManager.h"
 
+//////////////////////////////////////////////////////////////////////////
+
+static const float GamepadAxisDeadZone = 0.05f;
+
+// Removes the deadzone and rescales the remaining range to 0..1
+static float ApplyGamepadDeadZone(float axisValue)
+{
+    const float magnitude = ::fabs(axisValue);
+    if (magnitude <= GamepadAxisDeadZone)
+        return 0.0f;
+
+    return ((magnitude - GamepadAxisDeadZone) / (1.0f - GamepadAxisDeadZone)) * ((axisValue < 0.0f) ? -1.0f : 1.0f);
+}
+
+//////////////////////////////////////////////////////////////////////////
+
 HumanPlayer::HumanPlayer(Pedestrian* character)
     : CharacterController(character, eCharacterControllerType_Human)
     , mLastDistrictIndex()
@@ -456,6 +472,16 @@ void HumanPlayer::Respawn()
 
 void HumanPlayer::ProcessRepetitiveActions()
 {
+    const glm::vec2 leftStick = GetGamepadLeftStick();
+    const float throttleTrigger = GetGamepadTrigger(GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER);
+    const float brakeTrigger = GetGamepadTrigger(GLFW_GAMEPAD_AXIS_LEFT_TRIGGER);
+
+    // stick and trigger movement produce no button event, so they have to claim the inputs on their own
+    if ((leftStick.x != 0.0f) || (leftStick.y != 0.0f) || (throttleTrigger > 0.0f) || (brakeTrigger > 0.0f))
+    {
+        mUpdateInputs = true;
+    }
+
     if (!mUpdateInputs)
         return;
 
@@ -465,24 +491,16 @@ void HumanPlayer::ProcessRepetitiveActions()
     // update in car
     if (mCharacter->IsCarPassenger())
     {
-        mCtlState.mSteerDirection = 0.0f;
-        if (GetActionState(eInputAction_SteerRight))
-        {
-            mCtlState.mSteerDirection += 1.0f;
-        }
-        if (GetActionState(eInputAction_SteerLeft))
-        {
-            mCtlState.mSteerDirection -= 1.0f;
-        }
+        mCtlState.mSteerDirection = GetActionValue(eInputAction_SteerLeft, eInputAction_SteerRight, leftStick.x);
 
-        mCtlState.mAcceleration = 0.0f;
-        if (GetActionState(eInputAction_Accelerate))
+        // triggers are the analog throttle and brake, the mapped buttons stay the fallback
+        if ((throttleTrigger > 0.0f) || (brakeTrigger > 0.0f))
         {
-            mCtlState.mAcceleration += 1.0f;
+            mCtlState.mAcceleration = throttleTrigger - brakeTrigger;
         }
-        if (GetActionState(eInputAction_Reverse))
+        else
         {
-            mCtlState.mAcceleration -= 1.0f;
+            mCtlState.mAcceleration = GetActionValue(eInputAction_Reverse, eInputAction_Accelerate, 0.0f);
         }
 
         mCtlState.mHandBrake = GetActionState(eInputAction_HandBrake);
@@ -492,20 +510,54 @@ void HumanPlayer::ProcessRepetitiveActions()
     // update on foot
     else
     {
-        mCtlState.mTurnLeft = GetActionState(eInputAction_TurnLeft);
-        mCtlState.mTurnRight = GetActionState(eInputAction_TurnRight);
-        mCtlState.mRun = GetActionState(eInputAction_Run);
-        mCtlState.mWalkBackward = GetActionState(eInputAction_WalkBackward);
+        mCtlState.mTurnDirection = GetActionValue(eInputAction_TurnLeft, eInputAction_TurnRight, leftStick.x);
+        mCtlState.mRun = GetActionState(eInputAction_Run) || (leftStick.y < 0.0f);
+        mCtlState.mWalkBackward = GetActionState(eInputAction_WalkBackward) || (leftStick.y > 0.0f);
         mCtlState.mWalkForward = GetActionState(eInputAction_WalkForward);
         mCtlState.mJump = GetActionState(eInputAction_Jump);
         mCtlState.mShoot = GetActionState(eInputAction_Shoot);
         mCtlState.mSpecial = GetActionState(eInputAction_Special);
 
-        if ((mCtlState.mTurnLeft == false) && (mCtlState.mTurnRight == false))
+        if (mCtlState.mTurnDirection == 0.0f)
         {
             UpdateMouseAiming();
         }
     }
+}
+
+float HumanPlayer::GetActionValue(eInputAction negativeAction, eInputAction positiveAction, float analogValue) const
+{
+    if (analogValue != 0.0f)
+        return analogValue;
+
+    if (GetActionState(positiveAction))
+        return 1.0f;
+
+    if (GetActionState(negativeAction))
+        return -1.0f;
+
+    return 0.0f;
+}
+
+glm::vec2 HumanPlayer::GetGamepadLeftStick() const
+{
+    const GamepadState& gamepadState = gInputs.GetGamepadState(mActionsMapping.mGamepadID);
+    if (!gamepadState.mPresent)
+        return glm::vec2(0.0f);
+
+    return glm::vec2(
+        ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_LEFT_X]),
+        ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_LEFT_Y]));
+}
+
+float HumanPlayer::GetGamepadTrigger(int axis) const
+{
+    const GamepadState& gamepadState = gInputs.GetGamepadState(mActionsMapping.mGamepadID);
+    if (!gamepadState.mPresent)
+        return 0.0f;
+
+    // glfw reports trigger travel as -1 fully released to 1 fully pressed
+    return ApplyGamepadDeadZone((gamepadState.mAxes[axis] + 1.0f) * 0.5f);
 }
 
 bool HumanPlayer::GetActionState(eInputAction action) const

@@ -944,7 +944,7 @@ void PedestrianStatesManager::StateDrowning_ProcessFrame()
         mPedestrian->GetWeapon().Fire(mPedestrian);
     }
 
-    bool isTurningInPlace = (ctlState.mTurnLeft || ctlState.mTurnRight) && (GetNextIdleState() == ePedestrianState_StandingStill);
+    bool isTurningInPlace = (ctlState.mTurnDirection != 0.0f) && (GetNextIdleState() == ePedestrianState_StandingStill);
     SpriteAnimation& animState = mPedestrian->mCurrentAnimState;
     mDrowningTicks.AddTime(gTimeManager.mGameFrameDelta);
     while (mDrowningTicks.NextTick())
