@@ -229,6 +229,12 @@ void FrontendUi::MenuPage_Main::DrawMenuPage(FrontendUi& frontend, GuiDrawContex
 
 void FrontendUi::MenuPage_Main::HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent)
 {
+    if (inputEvent.HasPressed(eKeycode_ESCAPE))
+    {
+        inputEvent.SetConsumed();
+        frontend.mFrontendController.OnPlayerQuittingGame();
+    }
+
     if (inputEvent.HasPressed(eKeycode_UP))
     {
         inputEvent.SetConsumed();
@@ -436,6 +442,13 @@ void FrontendUi::MenuPage_SelectMission::DrawMenuPage(FrontendUi& frontend, GuiD
 
 void FrontendUi::MenuPage_SelectMission::HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent)
 {
+    if (inputEvent.HasPressed(eKeycode_ESCAPE))
+    {
+        inputEvent.SetConsumed();
+        frontend.ChangeMenuPage(eFrontendMenuPage_Main);
+        PlayFrontendSfx(SfxFrontend_Back);
+    }
+
     if (inputEvent.HasPressed(eKeycode_UP))
     {
         inputEvent.SetConsumed();

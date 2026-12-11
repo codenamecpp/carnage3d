@@ -107,9 +107,7 @@ bool CarnageGame::Initialize()
     mFrontendGamestate.OnGameInitialize();
     mGameplayGamestate.OnGameInitialize();
 
-    // todo: add frontend implementation for london 69/61
-    if ((gCvarGameVersion.mValue == eGtaGameVersion_Full) ||
-        (gCvarGameVersion.mValue == eGtaGameVersion_Demo))
+    if (HasFrontendImplementation(gCvarGameVersion.mValue))
     {
         ChangeGamestate(&mFrontendGamestate);
         return true;
@@ -182,12 +180,6 @@ void CarnageGame::InputEvent(KeyInputEvent& inputEvent)
     if (inputEvent.HasPressed(eKeycode_F3))
     {
         gRenderManager.ReloadRenderPrograms();
-        return;
-    }
-
-    if (inputEvent.HasPressed(eKeycode_ESCAPE))
-    {
-        gSystem.QuitRequest();
         return;
     }
 
@@ -727,6 +719,23 @@ bool CarnageGame::RequestMissionStart(std::string_view cityId, std::string_view 
     return true;
 }
 
+bool CarnageGame::RequestMissionQuit()
+{
+    if (!IsGameplayState())
+        return false;
+
+    bool wasRequested = cxx::contains_if(mRequestsQueue, [](const GameRequest& req)
+        {
+            return std::holds_alternative<GameRequest_QuitMission>(req);
+        });
+    
+    if (!wasRequested)
+    {
+        mRequestsQueue.emplace_back().emplace<GameRequest_QuitMission>();
+    }
+    return true;
+}
+
 void CarnageGame::ProcessPendingRequests()
 {
     GameRequest currRequest;
@@ -753,6 +762,22 @@ void CarnageGame::ProcessRequest(const GameRequest_StartMission& request)
     cxx_assert(isSuccess);
 }
 
+void CarnageGame::ProcessRequest(const GameRequest_QuitMission& request)
+{
+    if (IsGameplayState())
+    {
+        ShutdownCurrentScenario();
+        if (HasFrontendImplementation(gCvarGameVersion.mValue))
+        {
+            ChangeGamestate(&mFrontendGamestate);
+        }
+        else
+        {
+            gSystem.QuitRequest();
+        }
+    }
+}
+
 const GameCityInfo* CarnageGame::GetCity(std::string_view cityId) const
 {
     if (cityId.empty())
@@ -777,4 +802,10 @@ const GameMissionInfo* CarnageGame::GetMission(std::string_view cityId, std::str
         }
     }
     return nullptr;
+}
+
+bool CarnageGame::HasFrontendImplementation(eGtaGameVersion gameVersion) const
+{
+    // todo: add frontend implementation for london 69/61
+    return (gameVersion == eGtaGameVersion_Full) || (gameVersion == eGtaGameVersion_Demo);
 }

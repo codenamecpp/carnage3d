@@ -43,6 +43,9 @@ void FrontendPictures::PreloadPictures(const FrontendConfig& config)
 {
     for (const auto& roller: config.mRawPictures)
     {
+        if (HasPicture(roller.mId))
+            continue;
+
         FrontendPicture* picture = LoadPicture(roller.mId, roller.mFileName, roller.mDimensions, roller.mCategory);
         cxx_assert(picture);
 

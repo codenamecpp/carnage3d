@@ -89,6 +89,11 @@ void MainMenuGamestate::OnPlayerSelectMission(std::string_view cityId, std::stri
     }
 }
 
+void MainMenuGamestate::OnPlayerQuittingGame()
+{
+    gSystem.QuitRequest();
+}
+
 bool MainMenuGamestate::LoadFrontendConfig(cxx::json_node_object config)
 {
     mFrontendConfig.Clear();

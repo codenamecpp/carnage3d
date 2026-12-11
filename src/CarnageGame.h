@@ -29,6 +29,7 @@ public:
     void UpdateFrame();
 
     bool RequestMissionStart(std::string_view cityId, std::string_view missionId);
+    bool RequestMissionQuit();
 
     // override InputEventsHandler
     void InputEvent(KeyInputEvent& inputEvent) override;
@@ -74,6 +75,8 @@ private:
 
     bool ReadCities(eGtaGameVersion gameVersion);
 
+    bool HasFrontendImplementation(eGtaGameVersion gameVersion) const;
+
     bool StartScenario(const std::string& mapName);
     void ShutdownCurrentScenario();
 
@@ -82,6 +85,7 @@ private:
     void ProcessDebugCvars();
     void ProcessPendingRequests();
     void ProcessRequest(const GameRequest_StartMission& request);
+    void ProcessRequest(const GameRequest_QuitMission& request);
 
 private:
     GameplayGamestate mGameplayGamestate;

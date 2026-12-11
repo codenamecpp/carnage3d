@@ -40,6 +40,12 @@ void GameplayGamestate::OnGamestateFrame()
 
 void GameplayGamestate::OnGamestateInputEvent(KeyInputEvent& inputEvent)
 {
+    if (inputEvent.HasPressed(eKeycode_ESCAPE))
+    {
+        inputEvent.SetConsumed();
+        gCarnageGame.RequestMissionQuit();
+    }
+
     for (HumanPlayer* currPlayer: gCarnageGame.mHumanPlayers)
     {
         if (currPlayer)
