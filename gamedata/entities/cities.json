@@ -8,7 +8,9 @@
             "missions":
             [
                 { "id": "gangsta_bang", "title_textid": "mission1" }
-            ]
+            ],
+            "fences": [ 46, 51, 55, 56, 108, 114, 168, 187, 190, 194 ],
+            "posts": [97]
         }
     ],
 
@@ -22,7 +24,9 @@
             [
                 { "id": "gangsta_bang", "title_textid": "mission1" },
                 { "id": "heist_almighty", "title_textid": "mission2" }
-            ]
+            ],
+            "fences": [ 46, 51, 55, 56, 108, 114, 168, 187, 190, 194 ],
+            "posts": [97]
         },
         {
             "id": "san_andreas",
@@ -32,7 +36,9 @@
             [
                 { "id": "mandarin_mayhem", "title_textid": "mission102" },
                 { "id": "tequila_slammer", "title_textid": "mission103" }
-            ]
+            ],
+            "fences": [ 6, 48, 51, 108, 111, 112, 126, 142, 160, 193 ],
+            "posts": [21, 180]
         },
         {
             "id": "vice_city",
@@ -42,7 +48,9 @@
             [
                 { "id": "bent_cop_blues", "title_textid": "mission202" },
                 { "id": "rasta_blasta", "title_textid": "mission203" }
-            ]
+            ],
+            "fences": [ 69, 70, 100, 101, 102, 106, 124, 125, 155, 156, 159, 160, 161, 162, 163, 164, 169, 170, 184, 185, 186, 197 ],
+            "posts": [140]
         }
     ],
 

@@ -307,9 +307,9 @@ void System::ParseStartupParams(int argc, char *argv[])
 {
     for (int iarg = 0; iarg < argc; )
     {
-        if (cxx_stricmp(argv[iarg], "-mapname") == 0 && (argc > iarg + 1))
+        if (cxx_stricmp(argv[iarg], "-city") == 0 && (argc > iarg + 1))
         {
-            gCvarMapname.SetFromString(argv[iarg + 1], eCvarSetMethod_CommandLine);
+            gCvarCity.SetFromString(argv[iarg + 1], eCvarSetMethod_CommandLine);
             iarg += 2;
             continue;
         }

@@ -29,7 +29,7 @@ static const char* InputsConfigPath = "config/inputs.json";
 
 CvarBoolean gCvarMouseAiming("mouse_aiming", false, "Enable mouse aiming", CvarFlags_Archive);
 
-CvarString gCvarMapname("g_mapname", "", "Current map name", CvarFlags_Init);
+CvarString gCvarCity("g_city", "", "Current city name", CvarFlags_Init);
 CvarString gCvarCurrentBaseDir("g_basedir", "", "Current gta data location", CvarFlags_Init);
 CvarEnum<eGtaGameVersion> gCvarGameVersion("g_gamever", eGtaGameVersion_Unknown, "Current gta game version", CvarFlags_Init);
 CvarString gCvarGameLanguage("g_gamelang", "en", "Current game language", CvarFlags_Init);
@@ -72,16 +72,6 @@ bool CarnageGame::Initialize()
 
     gGameCheatsWindow.mWindowShown = true; // show by default
 
-    if (gCvarMapname.mValue.empty())
-    {
-        // try load first found map
-        if (!gFiles.mGameMapsList.empty())
-        {
-            gCvarMapname.mValue = gFiles.mGameMapsList[0];
-        }
-    }
-    gCvarMapname.ClearModified();
-
     // init texts
     if (!gCvarGameLanguage.mValue.empty())
     {
@@ -107,14 +97,18 @@ bool CarnageGame::Initialize()
     mFrontendGamestate.OnGameInitialize();
     mGameplayGamestate.OnGameInitialize();
 
-    if (HasFrontendImplementation(gCvarGameVersion.mValue))
+    const std::string autoloadCity = gCvarCity.mValue;
+    gCvarCity.ClearModified();
+    if (autoloadCity.empty())
     {
-        ChangeGamestate(&mFrontendGamestate);
-        return true;
+        if (HasFrontendImplementation(gCvarGameVersion.mValue))
+        {
+            ChangeGamestate(&mFrontendGamestate);
+            return true;
+        }
     }
 
-    // init scenario
-    if (!StartScenario(gCvarMapname.mValue))
+    if (!StartScenario(autoloadCity, ""))
     {
         ShutdownCurrentScenario();
         gConsole.LogMessage(eLogMessage_Warning, "Fail to start game"); 
@@ -367,21 +361,35 @@ int CarnageGame::GetHumanPlayerIndex(Pedestrian* pedestrian) const
     return -1;
 }
 
-bool CarnageGame::StartScenario(const std::string& mapName)
+bool CarnageGame::StartScenario(std::string_view cityId, std::string_view missionId)
 {
     ShutdownCurrentScenario();
 
-    if (mapName.empty())
+    if (cityId.empty())
     {
-        gConsole.LogMessage(eLogMessage_Warning, "Map name is not specified");
+        gConsole.LogMessage(eLogMessage_Warning, "City id is not specified");
         return false;
     }
 
-    if (!gGameMap.LoadFromFile(mapName))
+    const GameCityInfo* cityInfo = GetCity(cityId);
+    cxx_assert(cityInfo);
+
+    if (cityInfo == nullptr)
     {
-        gConsole.LogMessage(eLogMessage_Warning, "Cannot load map '%s'", mapName.c_str());
+        gConsole.LogMessage(eLogMessage_Warning, "Unknown city id is specified");
         return false;
     }
+
+    if (!gGameMap.LoadFromFile(cityInfo->mMapName))
+    {
+        gConsole.LogMessage(eLogMessage_Warning, "Cannot load city map '%s'", cityInfo->mMapName.c_str());
+        return false;
+    }
+
+    // refresh current city var
+    gCvarCity.mValue = cityId;
+    gCvarCity.ClearModified();
+
     if (!gAudioManager.PreloadLevelSounds())
     {
         // ignore
@@ -452,6 +460,9 @@ bool CarnageGame::StartScenario(const std::string& mapName)
 
 void CarnageGame::ShutdownCurrentScenario()
 {
+    gCvarCity.mValue.clear();
+    gCvarCity.ClearModified();
+
     ChangeGamestate(nullptr);
     for (int ihuman = 0; ihuman < GAME_MAX_PLAYERS; ++ihuman)
     {
@@ -671,6 +682,26 @@ bool CarnageGame::ReadCities(eGtaGameVersion gameVersion)
             return false;
         }
 
+        if (cxx::json_node_array fencesNode = cityNode["fences"])
+        {
+            for (cxx::json_node_numeric fenceNode = fencesNode.first_child();
+                fenceNode;
+                fenceNode = fenceNode.next_sibling())
+            {
+                cityInfo.mFenceTiles.push_back(fenceNode.get_value_integer());
+            }
+        }
+
+        if (cxx::json_node_array postsNode = cityNode["posts"])
+        {
+            for (cxx::json_node_numeric postNode = postsNode.first_child();
+                postNode;
+                postNode = postNode.next_sibling())
+            {
+                cityInfo.mPostTiles.push_back(postNode.get_value_integer());
+            }
+        }
+
         cxx::json_node_array missionsNode = cityNode["missions"];
         cxx_assert(missionsNode);
         if (!missionsNode)
@@ -754,11 +785,7 @@ void CarnageGame::ProcessPendingRequests()
 
 void CarnageGame::ProcessRequest(const GameRequest_StartMission& request)
 {
-    bool isSuccess = false;
-    if (const GameCityInfo* cityInfo = GetCity(request.mCityId))
-    {
-        isSuccess = StartScenario(cityInfo->mMapName);
-    }
+    bool isSuccess = StartScenario(request.mCityId, request.mMissionId);
     cxx_assert(isSuccess);
 }
 
@@ -776,6 +803,11 @@ void CarnageGame::ProcessRequest(const GameRequest_QuitMission& request)
             gSystem.QuitRequest();
         }
     }
+}
+
+const GameCityInfo* CarnageGame::GetCurrentCity() const
+{
+    return GetCity(gCvarCity.mValue);
 }
 
 const GameCityInfo* CarnageGame::GetCity(std::string_view cityId) const

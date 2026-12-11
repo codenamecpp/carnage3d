@@ -48,32 +48,6 @@ union b2FixtureData_map
 
 static_assert(sizeof(b2FixtureData_map) <= sizeof(void*), "Cannot pack data into pointer");
 
-static bool IsFenceTile(int styleNumber, int tile)
-{
-    static const std::vector<int> fenceTiles[] =
-    {
-        {},
-        {46, 51, 55, 56, 108, 114, 168, 187, 190, 194}, // NYC
-        {6, 48, 51, 108, 111, 112, 126, 142, 160, 193}, // SANB
-        {69, 70, 100, 101, 102, 106, 124, 125, 155, 156, 159, 160, 161, 162, 163, 164, 169, 170, 184, 185, 186, 197}, // MIAMI
-    };
-    if (styleNumber < 1 || styleNumber > 3)
-        return false;
-
-    return cxx::contains(fenceTiles[styleNumber], tile);
-}
-
-static bool IsPostTile(int styleNumber, int tile)
-{
-    switch (styleNumber)
-    {
-        case 1: return tile == 97; // NYC
-        case 2: return tile == 21 || tile == 180; // SANB
-        case 3: return tile == 140; // MIAMI
-    }
-    return false;
-}
-
 // Whether object can go through side of slope block
 // @param canUseSteepSlopes: Pedestrians and player motorcycles can use steep slopes (usually stairs)
 // @param isAcrossLayers: Object corners are on two map layers
@@ -368,6 +342,18 @@ void PhysicsManager::CreateMapCollisionShape()
         }
     }
 
+    const GameCityInfo* cityInfo = gCarnageGame.GetCurrentCity();
+    cxx_assert(cityInfo);
+
+    auto isFenceTile = [cityInfo](int tile)
+        {
+            return cityInfo && cxx::contains(cityInfo->mFenceTiles, tile);
+        };
+    auto isPostTile = [cityInfo](int tile)
+        {
+            return cityInfo && cxx::contains(cityInfo->mPostTiles, tile);
+        };
+
     // fence / post
     for (int layer = 0; layer < MAP_LAYERS_COUNT; ++layer)
     {
@@ -390,14 +376,14 @@ void PhysicsManager::CreateMapCollisionShape()
                     fixtureData.mZ = y;
                     fixtureData.mLayer = layer;
                     fixtureData.mFace = face;
-                    if (IsFenceTile(gGameMap.mStyleFileNumber, tile))
+                    if (isFenceTile(tile))
                     {
                         b2EdgeShape b2shapeDef;
                         b2shapeDef.SetTwoSided(convert_vec2(Convert::PixelsToMeters(pointA)), convert_vec2(Convert::PixelsToMeters(pointB)));
                         fixtureData.mWall = eMapWall_Fence;
                         CreateMapWallFixture(mBox2MapBody, b2shapeDef, fixtureData);
                     }
-                    else if (IsPostTile(gGameMap.mStyleFileNumber, tile))
+                    else if (isPostTile(tile))
                     {
                         // post is 8 pixels wide
                         glm::vec2 postCenter = Convert::PixelsToMeters(pointA + pointB) * 0.5f;

@@ -61,6 +61,7 @@ public:
     // cities and mission
     const auto& GetAllCities() const { return mCities; }
 
+    const GameCityInfo* GetCurrentCity() const;
     const GameCityInfo* GetCity(std::string_view cityId) const;
     const GameMissionInfo* GetMission(std::string_view cityId, std::string_view missionId) const;
 
@@ -77,7 +78,7 @@ private:
 
     bool HasFrontendImplementation(eGtaGameVersion gameVersion) const;
 
-    bool StartScenario(const std::string& mapName);
+    bool StartScenario(std::string_view cityId, std::string_view missionId);
     void ShutdownCurrentScenario();
 
     void ChangeGamestate(GenericGamestate* gamestate);

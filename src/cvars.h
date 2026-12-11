@@ -32,7 +32,7 @@ extern CvarInt gCvarSoundsVolume; // ingame effects volume in range [0-7]
 
 // game
 extern CvarString gCvarGtaDataPath; // config gta data location
-extern CvarString gCvarMapname; // current map name
+extern CvarString gCvarCity; // current city name
 extern CvarString gCvarCurrentBaseDir; // current gta data location
 extern CvarEnum<eGtaGameVersion> gCvarGameVersion; // current gta game version
 extern CvarString gCvarGameLanguage; // current game language
@@ -71,7 +71,7 @@ inline void CvarsRegisterGlobal()
     gConsole.RegisterVariable(&gCvarMemEnableFrameHeapAllocator);
     gConsole.RegisterVariable(&gCvarAudioActive);
     gConsole.RegisterVariable(&gCvarGtaDataPath);
-    gConsole.RegisterVariable(&gCvarMapname);
+    gConsole.RegisterVariable(&gCvarCity);
     gConsole.RegisterVariable(&gCvarCurrentBaseDir);
     gConsole.RegisterVariable(&gCvarGameVersion);
     gConsole.RegisterVariable(&gCvarGameLanguage);

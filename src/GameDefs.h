@@ -986,6 +986,8 @@ public:
     std::string mTitleTextId;
     std::string mMapName;
     std::vector<GameMissionInfo> mMissions;
+    std::vector<int> mFenceTiles;
+    std::vector<int> mPostTiles;
 };
 
 //////////////////////////////////////////////////////////////////////////
