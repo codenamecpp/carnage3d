@@ -53,6 +53,8 @@ public:
     void FollowPedestrian(Pedestrian* pedestrian);
     void StartPanic();
 
+    inline ePedestrianAiMode GetAiMode() const { return mAiMode; }
+
 private:
     void UpdatePanic();
     void UpdateWandering();

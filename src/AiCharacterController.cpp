@@ -254,6 +254,12 @@ void AiCharacterController::OnCharacterUpdateFrame()
 
 void AiCharacterController::UpdatePanic()
 {
+    if (mCharacter->mOffscreenTicks >= gGameParams.mTrafficPedsPanicOffscreenTicks)
+    {
+        StartWandering();
+        return;
+    }
+
     if (ContinueWalkToWaypoint(mDefaultNearDistance))
         return;
 

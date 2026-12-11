@@ -40,6 +40,8 @@ public:
     int mPedestrianMaxArmor; // max armor points
 
     // traffic - common params
+    int mTrafficOffscreenTicks; // ticks outside all player views before an object is off-screen
+    float mTrafficMapEdgeDistance; // an object at this distance from the map edge or nearer is off-screen, meters
     int mTrafficGenHareKrishnasPedsInterval; // number of traffic pedestrians to generate before next hare krishnas group
     int mTrafficHareKrishnasGroupSize; // number of pedestrians in hare krishnas group
 
@@ -48,12 +50,15 @@ public:
     int mTrafficGenPedsChance; // chance to generate new traffic pedestrian on current turn
     int mTrafficGenPedsMaxDistance; // maximum distance from player camera, blocks
     float mTrafficGenPedsCooldownTime; // seconds between traffic generation
+    int mTrafficPedsBodyOffscreenTicks; // a dead pedestrian goes away after more ticks off-screen
+    int mTrafficPedsPanicOffscreenTicks; // a pedestrian in panic walks again after these ticks off-screen
 
     // traffic - cars
     int mTrafficGenMaxCars; // max number of traffic cars around the player
     int mTrafficGenCarsChance; // chance to generate new traffic car on current turn
     int mTrafficGenCarsMaxDistance; // maximum distance from player camera, blocks
     float mTrafficGenCarsCooldownTime; // seconds between traffic generation
+    int mTrafficCarsPoolSize; // max number of traffic cars on the map, then a new car replaces a free car
 
     // vehicles
     float mCarBurnDuration; // time before flame will go out by itself, seconds
