@@ -15,7 +15,7 @@ The file has one list of cities for each GTA1 version: `demo`, `full`, `uk69` (L
     "map": "NYC.CMP",
     "missions":
     [
-        { "id": "gangsta_bang", "title_textid": "mission1" }
+        { "id": "gangsta_bang", "title_textid": "mission1", "player_start": [ { "block": [105, 119, 4], "direction": 256 } ] }
     ],
     "fences": [ 46, 51, 55 ],
     "posts": [97],
@@ -33,10 +33,21 @@ The file has one list of cities for each GTA1 version: `demo`, `full`, `uk69` (L
 | `id` | City name for the command line, for example `-city liberty_city`. |
 | `title_textid` | Text id of the city name in the menu. |
 | `map` | Map file of the city. |
-| `missions` | Missions in the menu: `id` and `title_textid`. |
+| `missions` | Missions in the menu: `id`, `title_textid` and `player_start`. See below. |
 | `fences` | Tile numbers that become thin walls. |
 | `posts` | Tile numbers that become small posts. |
 | `traffic_car_models` | Car models in the traffic. See below. |
+
+## Player start
+
+`player_start` is a list with one start for each player:
+
+- `block`: x, y and z of the map block where the player stands. z counts from the top of the map, as in `MISSION.INI`.
+- `direction`: where the player looks. 0 to 1023 is one full turn, 256 is a quarter turn.
+
+When there are more players than starts, the other players start next to the first player.
+
+Each start must be on a road, a pavement or a field. If a start is not, the game shows a warning and uses a default start.
 
 ## Traffic car models
 

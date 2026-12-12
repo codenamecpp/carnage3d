@@ -52,6 +52,10 @@ public:
     // @param position: Current position on map, meters
     bool IsUnderRoof(const glm::vec3& position) const;
 
+    // Whether block is inside map and pedestrians can walk on it
+    // @param coordx, coordy, layer: Block location
+    bool IsWalkableBlock(int coordx, int coordy, int layer) const;
+
     // Whether ground type of block at position is water
     // @param position: Current position on map, meters
     bool IsWaterAtPosition(const glm::vec3& position) const;

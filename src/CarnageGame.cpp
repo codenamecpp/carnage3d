@@ -361,6 +361,27 @@ int CarnageGame::GetHumanPlayerIndex(Pedestrian* pedestrian) const
     return -1;
 }
 
+// players without own start stand on walkable blocks around first player
+static void AddExtraPlayerStarts(std::vector<GameMissionPlayerStart>& playerStarts, int playersCount)
+{
+    static const glm::ivec2 ExtraPlayerOffsets[] = { {1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {-1, -1}, {1, -1}, {-1, 1} };
+
+    const GameMissionPlayerStart firstStart = playerStarts.front();
+    for (const glm::ivec2& offset: ExtraPlayerOffsets)
+    {
+        if ((int) playerStarts.size() >= playersCount)
+            break;
+
+        GameMissionPlayerStart extraStart = firstStart;
+        extraStart.mBlock.x += offset.x;
+        extraStart.mBlock.y += offset.y;
+        if (gGameMap.IsWalkableBlock(extraStart.mBlock.x, extraStart.mBlock.y, extraStart.mBlock.z))
+        {
+            playerStarts.push_back(extraStart);
+        }
+    }
+}
+
 bool CarnageGame::StartScenario(std::string_view cityId, std::string_view missionId)
 {
     ShutdownCurrentScenario();
@@ -408,21 +429,38 @@ bool CarnageGame::StartScenario(std::string_view cityId, std::string_view missio
     gCvarNumPlayers.mValue = glm::clamp(gCvarNumPlayers.mValue, 1, GAME_MAX_PLAYERS);
     gConsole.LogMessage(eLogMessage_Info, "Num players: %d", gCvarNumPlayers.mValue);
 
+    std::vector<GameMissionPlayerStart> playerStarts;
+    if (const GameMissionInfo* missionInfo = GetMission(cityId, missionId))
+    {
+        playerStarts = missionInfo->mPlayerStarts;
+        for (int istart = 0; istart < (int) playerStarts.size(); ++istart)
+        {
+            const glm::ivec3& block = playerStarts[istart].mBlock;
+            if (!gGameMap.IsWalkableBlock(block.x, block.y, block.z))
+            {
+                gConsole.LogMessage(eLogMessage_Warning, "Player start %d of mission '%s' is not on walkable ground", istart + 1, missionInfo->mId.c_str());
+                playerStarts.clear();
+                break;
+            }
+        }
+        if (!playerStarts.empty())
+        {
+            AddExtraPlayerStarts(playerStarts, gCvarNumPlayers.mValue);
+        }
+    }
+
     glm::vec3 pos[GAME_MAX_PLAYERS];
 
-    // choose spawn point
+    // choose spawn point for players without mission start
     // it is temporary!
-    int currFindPosIter = 0;
+    int currFindPosIter = (int) playerStarts.size();
     for (int yBlock = 10; yBlock < 20 && currFindPosIter < gCvarNumPlayers.mValue; ++yBlock)
     {
         for (int xBlock = 10; xBlock < 20 && currFindPosIter < gCvarNumPlayers.mValue; ++xBlock)
         {
             for (int zBlock = MAP_LAYERS_COUNT - 1; zBlock > -1; --zBlock)
             {
-                const MapBlockInfo* currBlock = gGameMap.GetBlockInfo(xBlock, yBlock, zBlock);
-                if (currBlock->mGroundType == eGroundType_Field ||
-                    currBlock->mGroundType == eGroundType_Pawement ||
-                    currBlock->mGroundType == eGroundType_Road)
+                if (gGameMap.IsWalkableBlock(xBlock, yBlock, zBlock))
                 {
                     pos[currFindPosIter++] = Convert::MapUnitsToMeters(glm::vec3(xBlock + 0.5f, zBlock, yBlock + 0.5f));
                     break;
@@ -441,9 +479,15 @@ bool CarnageGame::StartScenario(std::string_view cityId, std::string_view missio
 
     for (int icurr = 0; icurr < gCvarNumPlayers.mValue; ++icurr)
     {
-        cxx::angle_t pedestrianHeading { 360.0f * gCarnageGame.mGameRand.generate_float(), cxx::angle_t::units::degrees };
+        cxx::angle_t heading = cxx::angle_t::from_degrees(360.0f * gCarnageGame.mGameRand.generate_float());
+        if (icurr < (int) playerStarts.size())
+        {
+            const GameMissionPlayerStart& playerStart = playerStarts[icurr];
+            pos[icurr] = Convert::MapUnitsToMeters(glm::vec3(playerStart.mBlock.x + 0.5f, playerStart.mBlock.z, playerStart.mBlock.y + 0.5f));
+            heading = Convert::Fix16ToOrientation(playerStart.mDirection);
+        }
 
-        Pedestrian* pedestrian = gGameObjectsManager.CreatePedestrian(pos[icurr], pedestrianHeading, playerPedTypes[icurr]);
+        Pedestrian* pedestrian = gGameObjectsManager.CreatePedestrian(pos[icurr], heading, playerPedTypes[icurr]);
         SetupHumanPlayer(icurr, pedestrian);
     }
 
@@ -741,6 +785,23 @@ bool CarnageGame::ReadCities(eGtaGameVersion gameVersion)
                 cxx_assert(false);
                 return false;
             }
+            if (cxx::json_node_array playerStartsNode = missionNode["player_start"])
+            {
+                for (cxx::json_node_object playerStartNode = playerStartsNode.first_child();
+                    playerStartNode;
+                    playerStartNode = playerStartNode.next_sibling())
+                {
+                    GameMissionPlayerStart& playerStart = missionInfo.mPlayerStarts.emplace_back();
+                    // block z counts from top of map
+                    int blockZ = 0;
+                    cxx::json_node_array blockNode = playerStartNode["block"];
+                    cxx::json_get_attribute(blockNode, 0, playerStart.mBlock.x);
+                    cxx::json_get_attribute(blockNode, 1, playerStart.mBlock.y);
+                    cxx::json_get_attribute(blockNode, 2, blockZ);
+                    playerStart.mBlock.z = MAP_LAYERS_COUNT - blockZ;
+                    cxx::json_get_attribute(playerStartNode, "direction", playerStart.mDirection);
+                }
+            }
         }
 
         mCities.push_back(std::move(cityInfo));
@@ -846,6 +907,9 @@ const GameMissionInfo* CarnageGame::GetMission(std::string_view cityId, std::str
 {
     if (const GameCityInfo* cityInfo = GetCity(cityId))
     {
+        if (missionId.empty() && !cityInfo->mMissions.empty())
+            return &cityInfo->mMissions.front();
+
         for (const GameMissionInfo& roller: cityInfo->mMissions)
         {
             if (roller.mId == missionId)

@@ -255,6 +255,15 @@ void GameMapManager::FixShiftedBits()
     }
 }
 
+bool GameMapManager::IsWalkableBlock(int coordx, int coordy, int layer) const
+{
+    if ((coordx < 0) || (coordx >= MAP_DIMENSIONS) || (coordy < 0) || (coordy >= MAP_DIMENSIONS) || (layer < 0) || (layer >= MAP_LAYERS_COUNT))
+        return false;
+
+    const eGroundType groundType = GetBlockInfo(coordx, coordy, layer)->mGroundType;
+    return (groundType == eGroundType_Field) || (groundType == eGroundType_Pawement) || (groundType == eGroundType_Road);
+}
+
 bool GameMapManager::IsWaterAtPosition(const glm::vec3& position) const
 {
     glm::ivec3 mapBlock = Convert::MetersToMapUnits(position);

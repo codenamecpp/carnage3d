@@ -63,6 +63,7 @@ public:
 
     const GameCityInfo* GetCurrentCity() const;
     const GameCityInfo* GetCity(std::string_view cityId) const;
+    // @param missionId: Empty for first mission of city
     const GameMissionInfo* GetMission(std::string_view cityId, std::string_view missionId) const;
 
     // notifications

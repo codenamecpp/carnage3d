@@ -970,11 +970,19 @@ struct DistrictInfo
 
 //////////////////////////////////////////////////////////////////////////
 
+struct GameMissionPlayerStart
+{
+public:
+    glm::ivec3 mBlock {0, 0, 0}; // map block x, y and layer
+    int mDirection = 0; // fix16 angle
+};
+
 struct GameMissionInfo
 {
 public:
     std::string mId;
     std::string mTitleTextId;
+    std::vector<GameMissionPlayerStart> mPlayerStarts; // one for each player
 };
 
 //////////////////////////////////////////////////////////////////////////
