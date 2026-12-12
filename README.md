@@ -96,6 +96,10 @@ When in "Free Look" camera mode, moving with **W**, **S**, **A**, **D** keys.
 
 In addition there is support of xbox-compatible gamepads. To enable it or change default key bindings create config file gamedata/config/inputs.json (copy-paste template inputs.json.default) and modify it as you wish.
 
+## Documentation ##
+
+* [Cities config](docs/cities.md)
+
 ## Other GTA 1/2 re-implementations ##
 * [WebGL-GTA](https://github.com/niklasvh/WebGL-GTA)
 * [OpenGTA](http://ogta.fifengine.de/download.html)
