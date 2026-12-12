@@ -988,6 +988,7 @@ public:
     std::vector<GameMissionInfo> mMissions;
     std::vector<int> mFenceTiles;
     std::vector<int> mPostTiles;
+    std::vector<eVehicleModel> mTrafficCarModels;
 };
 
 //////////////////////////////////////////////////////////////////////////

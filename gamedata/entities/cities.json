@@ -10,7 +10,40 @@
                 { "id": "gangsta_bang", "title_textid": "mission1" }
             ],
             "fences": [ 46, 51, 55, 56, 108, 114, 168, 187, 190, 194 ],
-            "posts": [97]
+            "posts": [97],
+            "traffic_car_models":
+            {
+                "taxi": 19,
+                "mundano_1": 11,
+                "bike": 6,
+                "bug": 5,
+                "4x4": 5,
+                "pickup_1": 5,
+                "coach": 4,
+                "challenger": 4,
+                "portsmouth": 4,
+                "regal": 4,
+                "bulldog": 3,
+                "penetrator_1": 2,
+                "itali": 2,
+                "impaler_1": 2,
+                "jugular": 2,
+                "superbike": 2,
+                "bus": 2,
+                "tanker": 2,
+                "tv_van": 2,
+                "transit_van": 2,
+                "thunderhead": 2,
+                "stinger": 2,
+                "beast_gts_1": 1,
+                "counthash": 1,
+                "repair_van": 1,
+                "stallion": 1,
+                "porka_turbo": 1,
+                "cossie": 1,
+                "limousine_1": 1,
+                "classic": 1
+            }
         }
     ],
 
@@ -26,7 +59,40 @@
                 { "id": "heist_almighty", "title_textid": "mission2" }
             ],
             "fences": [ 46, 51, 55, 56, 108, 114, 168, 187, 190, 194 ],
-            "posts": [97]
+            "posts": [97],
+            "traffic_car_models":
+            {
+                "taxi": 19,
+                "mundano_1": 11,
+                "bike": 6,
+                "bug": 5,
+                "4x4": 5,
+                "pickup_1": 5,
+                "coach": 4,
+                "challenger": 4,
+                "portsmouth": 4,
+                "regal": 4,
+                "bulldog": 3,
+                "penetrator_1": 2,
+                "itali": 2,
+                "impaler_1": 2,
+                "jugular": 2,
+                "superbike": 2,
+                "bus": 2,
+                "tanker": 2,
+                "tv_van": 2,
+                "transit_van": 2,
+                "thunderhead": 2,
+                "stinger": 2,
+                "beast_gts_1": 1,
+                "counthash": 1,
+                "repair_van": 1,
+                "stallion": 1,
+                "porka_turbo": 1,
+                "cossie": 1,
+                "limousine_1": 1,
+                "classic": 1
+            }
         },
         {
             "id": "san_andreas",
@@ -38,7 +104,40 @@
                 { "id": "tequila_slammer", "title_textid": "mission103" }
             ],
             "fences": [ 6, 48, 51, 108, 111, 112, 126, 142, 160, 193 ],
-            "posts": [21, 180]
+            "posts": [21, 180],
+            "traffic_car_models":
+            {
+                "taxi": 16,
+                "mundano_2": 10,
+                "bug": 8,
+                "4x4": 7,
+                "bulldog": 5,
+                "vulture": 5,
+                "regal": 5,
+                "stinger_z29": 5,
+                "bike": 4,
+                "pickup_2": 4,
+                "coach": 3,
+                "portsmouth": 3,
+                "juggernaut": 2,
+                "superbike": 2,
+                "bus": 2,
+                "roadster": 2,
+                "mamba": 2,
+                "speeder": 2,
+                "porka": 2,
+                "repair_van": 1,
+                "limousine_1": 1,
+                "tanker": 1,
+                "tv_van": 1,
+                "transit_van": 1,
+                "beast_gts_2": 1,
+                "flamer": 1,
+                "itali_tgo": 1,
+                "penetrator_2": 1,
+                "stinger": 1,
+                "limousine_2": 1
+            }
         },
         {
             "id": "vice_city",
@@ -50,7 +149,42 @@
                 { "id": "rasta_blasta", "title_textid": "mission203" }
             ],
             "fences": [ 69, 70, 100, 101, 102, 106, 124, 125, 155, 156, 159, 160, 161, 162, 163, 164, 169, 170, 184, 185, 186, 197 ],
-            "posts": [140]
+            "posts": [140],
+            "traffic_car_models":
+            {
+                "taxi": 13,
+                "mundano_2": 10,
+                "bug": 8,
+                "bike": 8,
+                "4x4": 6,
+                "regal": 6,
+                "lebonham": 4,
+                "coach": 3,
+                "superbike": 3,
+                "bus": 3,
+                "pickup_2": 3,
+                "repair_van": 2,
+                "juggernaut": 2,
+                "jugular": 2,
+                "tanker": 2,
+                "transit_van": 2,
+                "porka": 2,
+                "thunderhead": 2,
+                "stinger": 2,
+                "brigham": 2,
+                "stinger_z29": 2,
+                "classic": 2,
+                "impaler_2": 2,
+                "cossie": 1,
+                "limousine_1": 1,
+                "tv_van": 1,
+                "panther": 1,
+                "penetrator_2": 1,
+                "f19": 1,
+                "29_special": 1,
+                "itali_gtb": 1,
+                "hotrod": 1
+            }
         }
     ],
 

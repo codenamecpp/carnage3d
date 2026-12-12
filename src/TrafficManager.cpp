@@ -71,6 +71,16 @@ static bool IsFreeTrafficCar(const Vehicle* car)
     return !IsWithinPlayerView(car->mTransform.GetPosition2(), true) && IsPedOffscreen(carDriver);
 }
 
+static VehicleInfo* FindVehicleInfo(eVehicleModel modelID)
+{
+    for (VehicleInfo& vehicleInfo: gGameMap.mStyleData.mVehicles)
+    {
+        if (vehicleInfo.mModelID == modelID)
+            return &vehicleInfo;
+    }
+    return nullptr;
+}
+
 // get top non-air block at map position
 // @returns nullptr if all layers are air
 static const MapBlockInfo* GetTopMapBlock(int mapx, int mapy, int& outLayer)
@@ -98,6 +108,23 @@ void TrafficManager::StartupTraffic()
 {   
     mGenPedsSinceHareKrishnas = 0;
     mTicks.Reset();
+
+    mCarModels.clear();
+    mNextCarModel = 0;
+    if (const GameCityInfo* cityInfo = gCarnageGame.GetCurrentCity())
+    {
+        for (eVehicleModel modelID: cityInfo->mTrafficCarModels)
+        {
+            VehicleInfo* model = FindVehicleInfo(modelID);
+            if (model == nullptr)
+            {
+                gConsole.LogMessage(eLogMessage_Warning, "Traffic car model '%s' is not in style data", cxx::enum_to_string(modelID));
+                continue;
+            }
+            mCarModels.push_back(model);
+        }
+        gCarnageGame.mGameRand.shuffle(mCarModels);
+    }
 
     mLastGenPedsTime = 0.0f;
     GeneratePeds();
@@ -563,28 +590,43 @@ void TrafficManager::GenerateTrafficCars(int carsCount, GameCamera& view)
         if (!random.random_chance(gGameParams.mTrafficGenCarsChance))
             continue;
 
-        if ((CountTrafficCars() >= gGameParams.mTrafficCarsPoolSize) && !RemoveFreeTrafficCar())
-            break;
+        VehicleInfo* model = nullptr;
+        if (CountTrafficCars() >= gGameParams.mTrafficCarsPoolSize)
+        {
+            model = RemoveFreeTrafficCar();
+            if (model == nullptr)
+                break;
+        }
 
         CandidatePos candidate = mCandidatePosArray.back();
         mCandidatePosArray.pop_back();
 
-        GenerateRandomTrafficCar(candidate.mMapX, candidate.mMapLayer, candidate.mMapY);
+        GenerateRandomTrafficCar(candidate.mMapX, candidate.mMapLayer, candidate.mMapY, model);
     }
 }
 
-bool TrafficManager::RemoveFreeTrafficCar()
+VehicleInfo* TrafficManager::RemoveFreeTrafficCar()
 {
     for (Vehicle* car: gGameObjectsManager.mVehiclesList)
     {
+        VehicleInfo* model = car->mCarInfo;
         if (IsFreeTrafficCar(car) && TryRemoveTrafficCar(car))
-            return true;
+            return model;
     }
-    return false;
+    return nullptr;
 }
 
-Vehicle* TrafficManager::GenerateRandomTrafficCar(int posx, int posy, int posz)
+Vehicle* TrafficManager::GenerateRandomTrafficCar(int posx, int posy, int posz, VehicleInfo* model)
 {
+    if (model == nullptr)
+    {
+        if (mCarModels.empty())
+            return nullptr;
+
+        model = mCarModels[mNextCarModel];
+        mNextCarModel = (mNextCarModel + 1) % (int) mCarModels.size();
+    }
+
     const MapBlockInfo* mapBlock = gGameMap.GetBlockInfo(posx, posz, posy);
   
     glm::vec3 positions(
@@ -611,33 +653,7 @@ Vehicle* TrafficManager::GenerateRandomTrafficCar(int posx, int posy, int posz)
     cxx::angle_t carHeading(turnAngle, cxx::angle_t::units::degrees);
     positions.y = gGameMap.GetHeightAtPosition(positions);
 
-    // choose car model
-    std::vector<VehicleInfo*> models;
-    for(VehicleInfo& currModel: gGameMap.mStyleData.mVehicles)
-    {
-        // filter classes
-        if ((currModel.mClassID == eVehicleClass_Tank) || (currModel.mClassID == eVehicleClass_Boat) ||
-            (currModel.mClassID == eVehicleClass_Tram) || (currModel.mClassID == eVehicleClass_Train) ||
-            (currModel.mClassID == eVehicleClass_BackOfJuggernaut))
-        {
-            continue;
-        }
-        // filter models
-        if ((currModel.mModelID == eVehicle_Helicopter) || (currModel.mModelID == eVehicle_Ambulance) ||
-            (currModel.mModelID == eVehicle_FireTruck) || (currModel.mModelID == eVehicle_ModelCar))
-        {
-            continue;
-        }
-        models.push_back(&currModel);
-    }
-    
-    if (models.empty())
-        return nullptr;
-
-    // shuffle candidates
-    gCarnageGame.mGameRand.shuffle(models);
-
-    Vehicle* vehicle = gGameObjectsManager.CreateVehicle(positions, carHeading, models.front());
+    Vehicle* vehicle = gGameObjectsManager.CreateVehicle(positions, carHeading, model);
     debug_assert(vehicle);
     if (vehicle)
     {

@@ -32,7 +32,8 @@ private:
     // traffic cars generation
     void GenerateCars();
     void GenerateTrafficCars(int carsCount, GameCamera& view);
-    bool RemoveFreeTrafficCar();
+    // @returns model of removed car, or null if no free car
+    VehicleInfo* RemoveFreeTrafficCar();
     int GetCarsToGenerateCount(GameCamera& view) const;
 
     // debug draw traffic lane directions of road blocks in visible map area
@@ -46,7 +47,8 @@ private:
     Pedestrian* GenerateRandomTrafficCarDriver(Vehicle* vehicle);
     Pedestrian* GenerateRandomTrafficPedestrian(int posx, int posy, int posz);
     Pedestrian* GenerateHareKrishnas(int posx, int posy, int posz);
-    Vehicle* GenerateRandomTrafficCar(int posx, int posy, int posz);
+    // @param model: Null to take next model of city
+    Vehicle* GenerateRandomTrafficCar(int posx, int posy, int posz, VehicleInfo* model);
 
     // attempt to remove traffic pedestrian or vehicle
     bool TryRemoveTrafficPed(Pedestrian* ped);
@@ -57,6 +59,8 @@ private:
     float mLastGenCarsTime = 0.0f;
     GameTicksCounter mTicks;
     int mGenPedsSinceHareKrishnas = 0;
+    std::vector<VehicleInfo*> mCarModels; // shuffled car models of city, each new traffic car takes next model
+    int mNextCarModel = 0;
 
     // live hare krishnas group, leader is first, each follower follows previous member
     std::vector<PedestrianHandle> mHareKrishnasGroup;
