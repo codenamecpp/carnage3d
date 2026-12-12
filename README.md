@@ -80,7 +80,7 @@ Tested on Ubuntu Linux, Windows 7, Windows 10.
 
 ## Command Line Params ##
 
-* To select specific level to play you can add command line argument **-mapname**, for example: **-mapname SANB.CMP**
+* To start a city at once, without the menu, add command line argument **-city**, for example: **-city san_andreas**. City ids are **liberty_city**, **san_andreas** and **vice_city** (see `gamedata/entities/cities.json`)
 * To specify the game data location add argument **-gtadata** followed by path
 * To enable split screen mode add **-numplayers**, for example **-numplayers 2**, max 4 players is supported
 
