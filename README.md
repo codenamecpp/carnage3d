@@ -99,6 +99,7 @@ In addition there is support of xbox-compatible gamepads. To enable it or change
 ## Documentation ##
 
 * [Cities config](docs/cities.md)
+* [Weapons config](docs/weapons.md)
 
 ## Other GTA 1/2 re-implementations ##
 * [WebGL-GTA](https://github.com/niklasvh/WebGL-GTA)
