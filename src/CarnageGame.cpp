@@ -702,6 +702,25 @@ bool CarnageGame::ReadCities(eGtaGameVersion gameVersion)
             }
         }
 
+        // chance of each traffic car model is its count out of all counts
+        if (cxx::json_node_object trafficCarModelsNode = cityNode["traffic_car_models"])
+        {
+            for (cxx::json_node_numeric countNode = trafficCarModelsNode.first_child();
+                countNode;
+                countNode = countNode.next_sibling())
+            {
+                const std::string modelName = countNode.get_element_name();
+                const int count = countNode.get_value_integer();
+                eVehicleModel carModel;
+                if (!cxx::parse_enum(modelName.c_str(), carModel) || (count < 1))
+                {
+                    gConsole.LogMessage(eLogMessage_Warning, "Invalid traffic car model '%s' or count %d", modelName.c_str(), count);
+                    continue;
+                }
+                cityInfo.mTrafficCarModels.insert(cityInfo.mTrafficCarModels.end(), count, carModel);
+            }
+        }
+
         cxx::json_node_array missionsNode = cityNode["missions"];
         cxx_assert(missionsNode);
         if (!missionsNode)
