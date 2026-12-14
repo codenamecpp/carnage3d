@@ -1,0 +1,35 @@
+{
+    "demo":
+    [
+        { "id": "p1", "pic_id": "PLAY1", "default_name": "Ulrika" },
+        { "id": "p2", "pic_id": "PLAY2", "default_name": "Travis" },
+        { "id": "p3", "pic_id": "PLAY3", "default_name": "Katie" },
+        { "id": "p4", "pic_id": "PLAY4", "default_name": "Mikki" },
+        { "id": "p5", "pic_id": "PLAY5", "default_name": "Divine" },
+        { "id": "p6", "pic_id": "PLAY6", "default_name": "Bubba" },
+        { "id": "p7", "pic_id": "PLAY7", "default_name": "Troy" },
+        { "id": "p8", "pic_id": "PLAY8", "default_name": "Kivlov" }
+    ],
+
+    "full":
+    [
+        { "id": "p1", "pic_id": "PLAY1", "default_name": "Ulrika" },
+        { "id": "p2", "pic_id": "PLAY2", "default_name": "Travis" },
+        { "id": "p3", "pic_id": "PLAY3", "default_name": "Katie" },
+        { "id": "p4", "pic_id": "PLAY4", "default_name": "Mikki" },
+        { "id": "p5", "pic_id": "PLAY5", "default_name": "Divine" },
+        { "id": "p6", "pic_id": "PLAY6", "default_name": "Bubba" },
+        { "id": "p7", "pic_id": "PLAY7", "default_name": "Troy" },
+        { "id": "p8", "pic_id": "PLAY8", "default_name": "Kivlov" }
+    ],
+
+    "uk69": 
+    [
+
+    ],
+
+    "uk61":
+    [
+
+    ]
+}

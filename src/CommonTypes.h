@@ -166,6 +166,8 @@ public:
 
         return rcOutput;
     }
+    inline Point GetPosition() const { return {x, y}; }
+    inline Point GetSize() const { return {w, h}; }
 public:
     int x, y;
     int w, h;

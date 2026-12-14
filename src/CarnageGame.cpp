@@ -68,6 +68,11 @@ bool CarnageGame::Initialize()
         gConsole.LogMessage(eLogMessage_Warning, "Fail to read game cities");
     }
 
+    if (!ReadPlayers(gCvarGameVersion.mValue))
+    {
+        gConsole.LogMessage(eLogMessage_Warning, "Fail to read player avatars");
+    }
+
     ::memset(mHumanPlayers, 0, sizeof(mHumanPlayers));
 
     gGameCheatsWindow.mWindowShown = true; // show by default
@@ -127,6 +132,7 @@ void CarnageGame::Deinit()
     mFrontendGamestate.OnGameDeinit();
 
     mCities.clear();
+    mPlayableCharacters.clear();
     mRequestsQueue.clear();
 
     gGameTexts.Deinit();
@@ -811,6 +817,46 @@ bool CarnageGame::ReadCities(eGtaGameVersion gameVersion)
     return isSuccess;
 }
 
+bool CarnageGame::ReadPlayers(eGtaGameVersion gameVersion)
+{
+    cxx_assert(gameVersion < eGtaGameVersion_COUNT);
+
+    cxx::json_document configDocument;
+    if (!gFiles.ReadConfig("entities/avatars.json", configDocument))
+        return false;
+
+    cxx::json_node_object rootNode = configDocument.get_root_node();
+    cxx::json_node_array avatarsNode = rootNode[cxx::enum_to_string(gameVersion)];
+
+    mPlayableCharacters.clear();
+
+    for (cxx::json_node_object avatarNode = avatarsNode.first_child();
+        avatarNode;
+        avatarNode = avatarNode.next_sibling())
+    {
+        PlayableCharacterInfo avatarInfo;
+        if (!cxx::json_get_attribute(avatarNode, "id", avatarInfo.mId))
+        {
+            cxx_assert(false);
+            return false;
+        }
+        if (!cxx::json_get_attribute(avatarNode, "pic_id", avatarInfo.mPortraitId))
+        {
+            cxx_assert(false);
+            return false;
+        }
+        if (!cxx::json_get_attribute(avatarNode, "default_name", avatarInfo.mDefaultName))
+        {
+            cxx_assert(false);
+            return false;
+        }
+        mPlayableCharacters.push_back(std::move(avatarInfo));
+    }
+    bool isSuccess = !mPlayableCharacters.empty();
+    cxx_assert(isSuccess);
+    return isSuccess;
+}
+
 bool CarnageGame::RequestMissionStart(std::string_view cityId, std::string_view missionId)
 {
     bool cityExists = GetCity(cityId) != nullptr;
@@ -923,4 +969,59 @@ bool CarnageGame::HasFrontendImplementation(eGtaGameVersion gameVersion) const
 {
     // todo: add frontend implementation for london 69/61
     return (gameVersion == eGtaGameVersion_Full) || (gameVersion == eGtaGameVersion_Demo);
+}
+
+const PlayableCharacterInfo* CarnageGame::GetPlayableCharacter(std::string_view avatarId) const
+{
+    if (avatarId.empty())
+        return nullptr;
+
+    for (const auto& roller: mPlayableCharacters)
+    {
+        if (roller.mId == avatarId)
+            return &roller;
+    }
+    return nullptr;
+}
+
+bool CarnageGame::SetPlayableCharacterName(std::string_view characterId, std::string_view customName)
+{
+    if (customName.empty())
+    {
+        return ResetPlayableCharacterName(characterId);
+    }
+
+    if (characterId.empty())
+        return false;
+
+    for (auto& roller: mPlayableCharacters)
+    {
+        if (roller.mId == characterId)
+        {
+            roller.mCustomName = customName;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool CarnageGame::ResetPlayableCharacterName(std::string_view characterId)
+{
+    if (characterId.empty())
+        return false;
+
+    for (auto& roller: mPlayableCharacters)
+    {
+        if (roller.mId == characterId)
+        {
+            roller.mCustomName.clear();
+            return true;
+        }
+    }
+    return false;
+}
+
+const PlayableCharacterInfo* CarnageGame::GetCurrentPlayableCharacter() const
+{
+    return GetPlayableCharacter("p7"); // store it in config
 }

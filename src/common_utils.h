@@ -36,6 +36,16 @@ namespace cxx
 {
     // stl containers helpers
 
+    template<typename TContainer, typename TFunc>
+    inline int get_element_index_if(TContainer& container, TFunc&& func)
+    {
+        auto found_iter = std::find_if(container.begin(), container.end(), func);
+        if (found_iter == container.end())
+            return -1;
+
+        return static_cast<int>(std::distance(container.begin(), found_iter));
+    }
+
     template<typename TContainer, typename TElement, typename TFunc>
     inline TElement get_element_if(TContainer& container, const TElement& defaultElement, TFunc&& func)
     {

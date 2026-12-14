@@ -66,6 +66,14 @@ public:
     // @param missionId: Empty for first mission of city
     const GameMissionInfo* GetMission(std::string_view cityId, std::string_view missionId) const;
 
+    // playable characters
+    const auto& GetAllPlayableCharacters() const { return mPlayableCharacters; }
+
+    bool SetPlayableCharacterName(std::string_view characterId, std::string_view customName);
+    bool ResetPlayableCharacterName(std::string_view characterId);
+    const PlayableCharacterInfo* GetPlayableCharacter(std::string_view characterId) const;
+    const PlayableCharacterInfo* GetCurrentPlayableCharacter() const;
+
     // notifications
     void ScreenResolutionChanged();
 
@@ -76,6 +84,7 @@ private:
     std::string GetTextsLanguageFileName(const std::string& languageID) const;
 
     bool ReadCities(eGtaGameVersion gameVersion);
+    bool ReadPlayers(eGtaGameVersion gameVersion);
 
     bool HasFrontendImplementation(eGtaGameVersion gameVersion) const;
 
@@ -97,6 +106,7 @@ private:
 
     // persistent data
     std::vector<GameCityInfo> mCities;
+    std::vector<PlayableCharacterInfo> mPlayableCharacters;
 };
 
 extern CarnageGame gCarnageGame;

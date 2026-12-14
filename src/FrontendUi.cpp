@@ -107,7 +107,27 @@ void FrontendUi::MenuPage::DrawMenuPage(FrontendUi& frontend, GuiDrawContext& co
 
 void FrontendUi::MenuPage::HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent)
 {
+    if (inputEvent.HasPressed(eKeycode_ESCAPE))
+    {
+        eFrontendMenuPage pageId {};
+        if (GetPrevMenuPage(pageId))
+        {
+            inputEvent.SetConsumed();
+            PlayFrontendSfx(SfxFrontend_Back);
+            frontend.ChangeMenuPage(pageId);
+        }
+    }
 
+    if (inputEvent.HasPressed(eKeycode_ENTER))
+    {
+        eFrontendMenuPage pageId {};
+        if (GetNextMenuPage(pageId))
+        {
+            inputEvent.SetConsumed(); 
+            PlayFrontendSfx(SfxFrontend_Enter);
+            frontend.ChangeMenuPage(pageId);
+        }
+    }
 }
 
 void FrontendUi::MenuPage::DrawBackground(FrontendUi& frontend, GuiDrawContext& context)
@@ -229,6 +249,8 @@ void FrontendUi::MenuPage_Main::DrawMenuPage(FrontendUi& frontend, GuiDrawContex
 
 void FrontendUi::MenuPage_Main::HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent)
 {
+    MenuPage::HandleMenuPageInputEvent(frontend, inputEvent);
+
     if (inputEvent.HasPressed(eKeycode_ESCAPE))
     {
         inputEvent.SetConsumed();
@@ -248,28 +270,21 @@ void FrontendUi::MenuPage_Main::HandleMenuPageInputEvent(FrontendUi& frontend, K
         mCurrentItemIndex = (GetMenuItemsCount() + (mCurrentItemIndex + 1)) % GetMenuItemsCount();
         PlayFrontendSfx(SfxFrontend_Down);
     }
+}
 
-    if (inputEvent.HasPressed(eKeycode_ENTER))
+bool FrontendUi::MenuPage_Main::GetNextMenuPage(eFrontendMenuPage& pageId) const
+{
+    if (mCurrentItemIndex == eMenuItem_Start)
     {
-        inputEvent.SetConsumed();
-        switch (mCurrentItemIndex)
-        {
-            case eMenuItem_Start:
-            {
-                PlayFrontendSfx(SfxFrontend_Enter);
-                frontend.ChangeMenuPage(eFrontendMenuPage_SelectMission);
-            }
-            break;
-            case eMenuItem_Options:
-            {
-                // todo
-            }
-            break;
-            default:
-                cxx_assert(false);
-            break;
-        }
+        pageId = eFrontendMenuPage_SelectPlayer;
+        return true;
     }
+    return false;
+}
+
+bool FrontendUi::MenuPage_Main::GetPrevMenuPage(eFrontendMenuPage& pageId) const
+{
+    return false;
 }
 
 int FrontendUi::MenuPage_Main::GetMenuItemHeight() const
@@ -291,6 +306,142 @@ Point FrontendUi::MenuPage_Main::GetMenuItemPosition(int itemIndex) const
 {
     const Point itemsOffset = GetMenuItemsPosition();
     return itemsOffset + Point{0, itemIndex * GetMenuItemHeight()};
+}
+
+//////////////////////////////////////////////////////////////////////////
+
+void FrontendUi::MenuPage_SelectPlayer::StartMenuPage(FrontendUi& frontend)
+{
+    MenuPage::StartMenuPage(frontend);
+
+    SetPlayer(frontend, gCarnageGame.GetCurrentPlayableCharacter());
+
+    mPicNameBg = frontend.mFrontendPictures.GetPicture("PLAYN");
+    cxx_assert(mPicNameBg);
+}
+
+void FrontendUi::MenuPage_SelectPlayer::EnterMenuPage(FrontendUi& frontend)
+{
+    MenuPage::EnterMenuPage(frontend);
+
+    SetKeyPrompt(eKeyPromptAlign_Left, "esc-key", "Cancel");
+    SetKeyPrompt(eKeyPromptAlign_Right, "rtn-key", "Play");
+}
+
+void FrontendUi::MenuPage_SelectPlayer::DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context)
+{
+    MenuPage::DrawMenuPage(frontend, context);
+
+    const Point screenCenter {frontend.mReferenceResolution.x >> 1, frontend.mReferenceResolution.y >> 1};
+
+    if (mPicPortrait)
+    {
+        const int pictureWidth = mPicPortrait->mTextureRegion.mRectangle.w;
+        frontend.DrawFrontendPicture(mPicPortrait, context, {screenCenter.x - (pictureWidth >> 1), 192}); // hardcoded
+    }
+
+    Point nameBgPicDims {};
+    if (mPicNameBg)
+    {
+        nameBgPicDims = mPicNameBg->mTextureRegion.mRectangle.GetSize();
+        frontend.DrawFrontendPicture(mPicNameBg, context, {screenCenter.x - (nameBgPicDims.x >> 1), 342}); // hardcoded
+    }
+
+    if (mFontMenuText)
+    {
+        Point textDims;
+        mFontMenuText->MeasureString(mName, textDims);
+        mFontMenuText->DrawString(context, mName, {screenCenter.x - (textDims.x >> 1), 356}); // hardcoded
+
+        if (mFlashingArrowsOn)
+        {
+            // draw arrows
+            mFontMenuText->DrawString(context, "<", {screenCenter.x - 104, 356}); // hardcoded
+            mFontMenuText->DrawString(context, ">", {screenCenter.x + 100, 356}); // hardcoded
+        }
+    }
+}
+
+void FrontendUi::MenuPage_SelectPlayer::UpdateMenuPage(FrontendUi& frontend, float deltaTime)
+{
+    MenuPage::UpdateMenuPage(frontend, deltaTime);
+
+    mFlashingArrowsTime -= deltaTime;
+    if (mFlashingArrowsTime <= 0.0f)
+    {
+        mFlashingArrowsOn = !mFlashingArrowsOn;
+        mFlashingArrowsTime = 0.15f; 
+    }
+}
+
+void FrontendUi::MenuPage_SelectPlayer::HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent)
+{
+    MenuPage::HandleMenuPageInputEvent(frontend, inputEvent);
+
+    if (inputEvent.HasPressed(eKeycode_LEFT))
+    {
+        inputEvent.SetConsumed();
+        PlayFrontendSfx(SfxFrontend_ChangePlayer);
+        SelectNextPlayer(frontend, 1);
+    }
+
+    if (inputEvent.HasPressed(eKeycode_RIGHT))
+    {
+        inputEvent.SetConsumed();
+        PlayFrontendSfx(SfxFrontend_ChangePlayer);
+        SelectNextPlayer(frontend, -1);
+    }
+}
+
+bool FrontendUi::MenuPage_SelectPlayer::GetNextMenuPage(eFrontendMenuPage& pageId) const
+{
+    pageId = eFrontendMenuPage_SelectMission;
+    return true;
+}
+
+bool FrontendUi::MenuPage_SelectPlayer::GetPrevMenuPage(eFrontendMenuPage& pageId) const
+{
+    pageId = eFrontendMenuPage_Main;
+    return true;
+}
+
+void FrontendUi::MenuPage_SelectPlayer::SetPlayer(FrontendUi& frontend, const PlayableCharacterInfo* avatarInfo)
+{
+    cxx_assert(avatarInfo);
+
+    if (avatarInfo == nullptr)
+        return;
+
+    mPicPortrait = frontend.mFrontendPictures.GetPicture(avatarInfo->mPortraitId);
+    mPlayableCharacterId = avatarInfo->mId;
+    mName = avatarInfo->mCustomName.empty() ? 
+        avatarInfo->mDefaultName : 
+        avatarInfo->mCustomName;
+}
+
+void FrontendUi::MenuPage_SelectPlayer::SelectNextPlayer(FrontendUi& frontend, int delta)
+{
+    if (delta == 0)
+        return;
+
+    const auto& avatars = gCarnageGame.GetAllPlayableCharacters();
+    cxx_assert(!avatars.empty());
+
+    if (avatars.empty())
+        return;
+
+    int itemIndex = cxx::get_element_index_if(avatars, [this](const PlayableCharacterInfo& info)
+        {
+            return info.mId == this->mPlayableCharacterId;
+        });
+
+    const PlayableCharacterInfo* avatarInfo = &avatars[0];
+    if (itemIndex != -1)
+    {
+        itemIndex = (static_cast<int>(avatars.size()) + itemIndex + delta) % avatars.size();
+        avatarInfo = &avatars[itemIndex];
+    }
+    SetPlayer(frontend, avatarInfo);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -442,12 +593,7 @@ void FrontendUi::MenuPage_SelectMission::DrawMenuPage(FrontendUi& frontend, GuiD
 
 void FrontendUi::MenuPage_SelectMission::HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent)
 {
-    if (inputEvent.HasPressed(eKeycode_ESCAPE))
-    {
-        inputEvent.SetConsumed();
-        frontend.ChangeMenuPage(eFrontendMenuPage_Main);
-        PlayFrontendSfx(SfxFrontend_Back);
-    }
+    MenuPage::HandleMenuPageInputEvent(frontend, inputEvent);
 
     if (inputEvent.HasPressed(eKeycode_UP))
     {
@@ -486,6 +632,17 @@ void FrontendUi::MenuPage_SelectMission::HandleMenuPageInputEvent(FrontendUi& fr
             PlayFrontendSfx(SfxFrontend_Enter);
         }
     }
+}
+
+bool FrontendUi::MenuPage_SelectMission::GetNextMenuPage(eFrontendMenuPage& pageId) const
+{
+    return false;
+}
+
+bool FrontendUi::MenuPage_SelectMission::GetPrevMenuPage(eFrontendMenuPage& pageId) const
+{
+    pageId = eFrontendMenuPage_SelectPlayer;
+    return true;
 }
 
 void FrontendUi::MenuPage_SelectMission::SelectNextCity(int delta)

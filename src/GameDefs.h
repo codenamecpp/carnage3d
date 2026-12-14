@@ -1001,6 +1001,17 @@ public:
 
 //////////////////////////////////////////////////////////////////////////
 
+struct PlayableCharacterInfo
+{
+public:
+    std::string mId;
+    std::string mPortraitId;
+    std::string mDefaultName;
+    std::string mCustomName; // optional
+};
+
+//////////////////////////////////////////////////////////////////////////
+
 // Pedestrian control actions status
 struct PedestrianCtlState
 {

@@ -72,6 +72,8 @@ protected:
         virtual void UpdateMenuPage(FrontendUi& frontend, float deltaTime) {}
         virtual void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context);
         virtual void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent);
+        virtual bool GetNextMenuPage(eFrontendMenuPage& pageId) const { return false; }
+        virtual bool GetPrevMenuPage(eFrontendMenuPage& pageId) const { return false; }
     protected:
         void DrawBackground(FrontendUi& frontend, GuiDrawContext& context);
         void DrawKeyPrompts(FrontendUi& frontend, GuiDrawContext& context);
@@ -98,6 +100,8 @@ protected:
         void EnterMenuPage(FrontendUi& frontend) override;
         void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context) override;
         void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent) override;
+        bool GetNextMenuPage(eFrontendMenuPage& pageId) const override;
+        bool GetPrevMenuPage(eFrontendMenuPage& pageId) const override;
     private:
         int GetMenuItemHeight() const;
         int GetMenuItemsCount() const;
@@ -121,7 +125,23 @@ protected:
     class MenuPage_SelectPlayer: public MenuPage
     {
     public:
-
+        void StartMenuPage(FrontendUi& frontend) override;
+        void EnterMenuPage(FrontendUi& frontend) override;
+        void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context) override;
+        void UpdateMenuPage(FrontendUi& frontend, float deltaTime) override;
+        void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent) override;
+        bool GetNextMenuPage(eFrontendMenuPage& pageId) const override;
+        bool GetPrevMenuPage(eFrontendMenuPage& pageId) const override;
+    private:
+        void SetPlayer(FrontendUi& frontend, const PlayableCharacterInfo* characterInfo);
+        void SelectNextPlayer(FrontendUi& frontend, int delta);
+    private:
+        const FrontendPicture* mPicNameBg {};
+        const FrontendPicture* mPicPortrait {};
+        std::string_view mPlayableCharacterId;
+        std::string_view mName;
+        float mFlashingArrowsTime {};
+        bool mFlashingArrowsOn {};
     };
 
     //////////////////////////////////////////////////////////////////////////
@@ -134,6 +154,8 @@ protected:
         void UpdateMenuPage(FrontendUi& frontend, float deltaTime) override;
         void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context) override;
         void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent) override;
+        bool GetNextMenuPage(eFrontendMenuPage& pageId) const override;
+        bool GetPrevMenuPage(eFrontendMenuPage& pageId) const override;
     private:
         void SelectNextCity(int delta);
         void SelectNextMission(int delta);
