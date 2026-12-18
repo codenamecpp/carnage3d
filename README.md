@@ -94,7 +94,7 @@ It is similar to original:
 
 When in "Free Look" camera mode, moving with **W**, **S**, **A**, **D** keys.
 
-In addition there is support of xbox-compatible gamepads. To enable it or change default key bindings create config file gamedata/config/inputs.json (copy-paste template inputs.json.default) and modify it as you wish.
+In addition there is support of xbox-compatible gamepads. To enable it or change default key bindings create config file gamedata/config/inputs.json (copy-paste template inputs.json.default) and modify it as you wish. For gamepads GLFW does not recognize, an optional SDL_GameControllerDB file can be placed at gamedata/config/gamecontrollerdb.txt; it is applied at startup when present.
 
 ## Other GTA 1/2 re-implementations ##
 * [WebGL-GTA](https://github.com/niklasvh/WebGL-GTA)
