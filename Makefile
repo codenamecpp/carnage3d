@@ -40,7 +40,7 @@ run:
 	./bin/carnage3d-release
 	
 run_demoversion:
-	./bin/carnage3d-release -mapname SANB.CMP -gtadata "gamedata/demoversions/GTAECTS/GTADATA"
+	./bin/carnage3d-release -gtadata "gamedata/demoversions/GTAECTS/GTADATA"
 
 builddir: 
 	test -d .build || mkdir .build
