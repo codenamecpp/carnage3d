@@ -65,7 +65,8 @@ bool CarnageGame::Initialize()
 
     if (!ReadCities(gCvarGameVersion.mValue))
     {
-        gConsole.LogMessage(eLogMessage_Warning, "Fail to read game cities");
+        gConsole.LogMessage(eLogMessage_Error, "Cannot load any playable cities");
+        return false;
     }
 
     if (!ReadPlayers(gCvarGameVersion.mValue))
@@ -732,6 +733,9 @@ bool CarnageGame::ReadCities(eGtaGameVersion gameVersion)
             return false;
         }
 
+        if (!gFiles.IsFileExists(cityInfo.mMapName))
+            continue;
+
         if (cxx::json_node_array fencesNode = cityNode["fences"])
         {
             for (cxx::json_node_numeric fenceNode = fencesNode.first_child();
@@ -812,9 +816,7 @@ bool CarnageGame::ReadCities(eGtaGameVersion gameVersion)
 
         mCities.push_back(std::move(cityInfo));
     }
-    bool isSuccess = !mCities.empty();
-    cxx_assert(isSuccess);
-    return isSuccess;
+    return !mCities.empty();
 }
 
 bool CarnageGame::ReadPlayers(eGtaGameVersion gameVersion)

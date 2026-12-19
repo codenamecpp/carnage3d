@@ -44,6 +44,50 @@
                 "limousine_1": 1,
                 "classic": 1
             }
+        },
+        {
+            "id": "san_andreas",
+            "title_textid": "city1",
+            "map": "SANB.CMP",
+            "missions":
+            [
+                { "id": "competition", "title_textid": "mission1", "player_start": [ { "block": [94, 128, 4], "direction": 512 } ] }
+            ],
+            "fences": [ 6, 48, 51, 108, 111, 112, 126, 142, 160, 193 ],
+            "posts": [21, 180],
+            "traffic_car_models":
+            {
+                "taxi": 16,
+                "mundano_2": 10,
+                "bug": 8,
+                "4x4": 7,
+                "bulldog": 5,
+                "vulture": 5,
+                "regal": 5,
+                "stinger_z29": 5,
+                "bike": 4,
+                "pickup_2": 4,
+                "coach": 3,
+                "portsmouth": 3,
+                "juggernaut": 2,
+                "superbike": 2,
+                "bus": 2,
+                "roadster": 2,
+                "mamba": 2,
+                "speeder": 2,
+                "porka": 2,
+                "repair_van": 1,
+                "limousine_1": 1,
+                "tanker": 1,
+                "tv_van": 1,
+                "transit_van": 1,
+                "beast_gts_2": 1,
+                "flamer": 1,
+                "itali_tgo": 1,
+                "penetrator_2": 1,
+                "stinger": 1,
+                "limousine_2": 1
+            }
         }
     ],
 
