@@ -17,17 +17,21 @@
 
 static const float GamepadAxisDeadZone = 0.1f;
 
+// Forward left stick deflection from which the character uses the run state and animation;
+// below it the analog pace walks
+static const float GamepadRunDeflection = 2.0f / 3.0f;
+
 // Right stick deflection above which the stick aims at an absolute direction instead of being ignored
 static const float GamepadAimDeflection = 0.5f;
 
 // Removes the deadzone and rescales the remaining range to 0..1
-static float ApplyGamepadDeadZone(float axisValue)
+static float ApplyGamepadDeadZone(float axisValue, float deadZone)
 {
     const float magnitude = ::fabs(axisValue);
-    if (magnitude <= GamepadAxisDeadZone)
+    if (magnitude <= deadZone)
         return 0.0f;
 
-    return ((magnitude - GamepadAxisDeadZone) / (1.0f - GamepadAxisDeadZone)) * ((axisValue < 0.0f) ? -1.0f : 1.0f);
+    return ((magnitude - deadZone) / (1.0f - deadZone)) * ((axisValue < 0.0f) ? -1.0f : 1.0f);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -517,9 +521,20 @@ void HumanPlayer::ProcessRepetitiveActions()
     {
         // the left stick X turns the character gradually, the mapped buttons stay the fallback
         mCtlState.mTurnDirection = GetActionValue(eInputAction_TurnLeft, eInputAction_TurnRight, leftStick.x);
-        mCtlState.mRun = GetActionState(eInputAction_Run) || (leftStick.y < 0.0f);
+
+        // the left stick Y paces the character: forward travel scales the speed from standstill up to
+        // the run speed, with the run state from the upper end of it; pulling down walks backwards;
+        // the mapped buttons stay the fallback and pick the digital speeds
+        const float forwardPace = -leftStick.y;
+        const bool runAction = GetActionState(eInputAction_Run);
+        const bool walkForwardAction = GetActionState(eInputAction_WalkForward);
+        mCtlState.mRun = runAction || (forwardPace >= GamepadRunDeflection);
+        mCtlState.mWalkForward = walkForwardAction || ((forwardPace > 0.0f) && !mCtlState.mRun);
         mCtlState.mWalkBackward = GetActionState(eInputAction_WalkBackward) || (leftStick.y > 0.0f);
-        mCtlState.mWalkForward = GetActionState(eInputAction_WalkForward);
+        if ((forwardPace > 0.0f) && !runAction && !walkForwardAction)
+        {
+            mCtlState.mForwardPace = forwardPace;
+        }
         mCtlState.mJump = GetActionState(eInputAction_Jump);
         mCtlState.mShoot = GetActionState(eInputAction_Shoot);
         mCtlState.mSpecial = GetActionState(eInputAction_Special);
@@ -554,8 +569,8 @@ glm::vec2 HumanPlayer::GetGamepadLeftStick() const
         return glm::vec2(0.0f);
 
     return glm::vec2(
-        ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_LEFT_X]),
-        ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_LEFT_Y]));
+        ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_LEFT_X], GamepadAxisDeadZone),
+        ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_LEFT_Y], GamepadAxisDeadZone));
 }
 
 glm::vec2 HumanPlayer::GetGamepadRightStick() const
@@ -565,8 +580,8 @@ glm::vec2 HumanPlayer::GetGamepadRightStick() const
         return glm::vec2(0.0f);
 
     return glm::vec2(
-        ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_RIGHT_X]),
-        ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_RIGHT_Y]));
+        ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_RIGHT_X], GamepadAxisDeadZone),
+        ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_RIGHT_Y], GamepadAxisDeadZone));
 }
 
 float HumanPlayer::GetGamepadTrigger(int axis) const
@@ -576,7 +591,7 @@ float HumanPlayer::GetGamepadTrigger(int axis) const
         return 0.0f;
 
     // glfw reports trigger travel as -1 fully released to 1 fully pressed
-    return ApplyGamepadDeadZone((gamepadState.mAxes[axis] + 1.0f) * 0.5f);
+    return ApplyGamepadDeadZone((gamepadState.mAxes[axis] + 1.0f) * 0.5f, GamepadAxisDeadZone);
 }
 
 bool HumanPlayer::GetActionState(eInputAction action) const

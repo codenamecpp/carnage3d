@@ -338,14 +338,22 @@ void Pedestrian::UpdateLocomotion()
 float Pedestrian::GetMoveSpeed() const
 {
     const PedestrianCtlState& ctlState = GetCtlState();
+    const float walkSpeed = gGameParams.mPedestrianWalkSpeed;
+    const float runSpeed = gGameParams.mPedestrianRunSpeed;
+    const float analogWalkSpeed = runSpeed * ctlState.mForwardPace;
+
+    // the walk and run states only pick the animation, the analog pace scales the speed in between
     if (ctlState.mRun && CanRun())
-        return gGameParams.mPedestrianRunSpeed;
+        return (ctlState.mForwardPace > 0.0f) ? analogWalkSpeed : runSpeed;
 
     if (ctlState.mWalkBackward)
-        return -gGameParams.mPedestrianWalkSpeed;
+        return -walkSpeed;
 
-    if (ctlState.mWalkForward || ctlState.mRun)
-        return gGameParams.mPedestrianWalkSpeed;
+    if (ctlState.mWalkForward)
+        return (ctlState.mForwardPace > 0.0f) ? analogWalkSpeed : walkSpeed;
+
+    if (ctlState.mRun)
+        return walkSpeed;
 
     return 0.0f;
 }

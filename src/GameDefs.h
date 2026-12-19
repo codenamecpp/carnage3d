@@ -1030,6 +1030,7 @@ public:
     bool mWalkForward = false;
     bool mWalkBackward = false;
     bool mRun = false;
+    float mForwardPace = 0.0f; // 0..1 analog forward pace scaling speed from standstill to run speed, 0 uses the digital speeds
     bool mShoot = false;
     bool mJump = false;
     bool mSpecial = false;
