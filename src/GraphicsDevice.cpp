@@ -171,6 +171,10 @@ static void InitializeGamepads()
         {
             OnJoystickEvent(jid, GLFW_CONNECTED);
         }
+        else if (jid < eGamepadID_COUNT)
+        {
+            gInputs.SetGamepadPresent(jid, false);
+        }
     }
 }
 #endif
