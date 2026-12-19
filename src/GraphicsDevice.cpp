@@ -130,6 +130,30 @@ static eGamepadButton GlfwGamepadButtonToNative(int gpbutton)
     };
     return eGamepadButton_null;
 }
+
+static void OnJoystickEvent(int jid, int event)
+{
+    const bool connected = event == GLFW_CONNECTED;
+    const bool mapped = connected && ::glfwJoystickIsGamepad(jid);
+
+    if (connected)
+    {
+        const char* name = ::glfwGetJoystickName(jid);
+        const char* guid = ::glfwGetJoystickGUID(jid);
+        gConsole.LogMessage(eLogMessage_Info,
+            "Joystick %d connected: '%s', GUID '%s', gamepad: %s",
+            jid, name ? name : "", guid ? guid : "", mapped ? "yes" : "no");
+    }
+    else
+    {
+        gConsole.LogMessage(eLogMessage_Info, "Joystick %d disconnected", jid);
+    }
+
+    if (jid < eGamepadID_COUNT)
+    {
+        gInputs.SetGamepadPresent(jid, mapped);
+    }
+}
 #endif
 
 //////////////////////////////////////////////////////////////////////////
@@ -426,30 +450,7 @@ bool GraphicsDevice::Initialize()
             gGraphicsDevice.ApplyScissorRect();
         });
 #ifndef __EMSCRIPTEN__
-    ::glfwSetJoystickCallback([](int gamepad, int gamepadStatus)
-        {
-            bool isConnected = (gamepadStatus == GLFW_CONNECTED);
-            bool isGamepad = isConnected && (::glfwJoystickIsGamepad(gamepad) == GLFW_TRUE);
-            if (isConnected)
-            {
-                const char* joystickName = ::glfwGetJoystickName(gamepad);
-                const char* joystickGuid = ::glfwGetJoystickGUID(gamepad);
-                gConsole.LogMessage(eLogMessage_Info, "Joystick %d: '%s' guid '%s' gamepad: %s connected",
-                    gamepad,
-                    joystickName ? joystickName : "",
-                    joystickGuid ? joystickGuid : "",
-                    isGamepad ? "yes" : "no");
-            }
-            else
-            {
-                gConsole.LogMessage(eLogMessage_Info, "Joystick %d disconnected", gamepad);
-            }
-
-            if (gamepad < eGamepadID_COUNT)
-            {
-                gInputs.SetGamepadPresent(gamepad, isGamepad);
-            }
-        });
+    ::glfwSetJoystickCallback(OnJoystickEvent);
 #endif
 
     // setup opengl extensions
@@ -523,23 +524,9 @@ bool GraphicsDevice::Initialize()
 #ifndef __EMSCRIPTEN__
     for (int jid = 0; jid < GLFW_JOYSTICK_LAST + 1; ++jid)
     {
-        if (::glfwJoystickPresent(jid) == GLFW_FALSE)
+        if (::glfwJoystickPresent(jid))
         {
-            continue;
-        }
-
-        bool isGamepad = ::glfwJoystickIsGamepad(jid) == GLFW_TRUE;
-        const char* joystickName = ::glfwGetJoystickName(jid);
-        const char* joystickGuid = ::glfwGetJoystickGUID(jid);
-        gConsole.LogMessage(eLogMessage_Info, "Joystick %d: '%s' guid '%s' gamepad: %s",
-            jid, 
-            joystickName ? joystickName : "",
-            joystickGuid ? joystickGuid : "",
-            isGamepad ? "yes" : "no");
-
-        if (jid < eGamepadID_COUNT)
-        {
-            gInputs.SetGamepadPresent(jid, isGamepad);
+            OnJoystickEvent(jid, GLFW_CONNECTED);
         }
     }
 #endif // __EMSCRIPTEN__
