@@ -302,19 +302,12 @@ bool GraphicsDevice::Initialize()
     );
 
 #ifndef __EMSCRIPTEN__
-    // extended gamepad mappings (SDL_GameControllerDB format), so more controllers are recognized as gamepads
     {
-        std::string gamepadMappings;
-        if (gFiles.ReadTextFile("config/gamecontrollerdb.txt", gamepadMappings))
+        std::string mappings;
+        if (gFiles.ReadTextFile("config/gamecontrollerdb.txt", mappings))
         {
-            if (::glfwUpdateGamepadMappings(gamepadMappings.c_str()) == GLFW_TRUE)
-            {
-                gConsole.LogMessage(eLogMessage_Info, "Applied extended gamepad mappings");
-            }
-            else
-            {
-                gConsole.LogMessage(eLogMessage_Warning, "Cannot parse config/gamecontrollerdb.txt");
-            }
+            ::glfwUpdateGamepadMappings(mappings.c_str());
+            gConsole.LogMessage(eLogMessage_Info, "Read config/gamecontrollerdb.txt");
         }
     }
 #endif
