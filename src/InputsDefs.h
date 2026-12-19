@@ -197,6 +197,7 @@ public:
     GamepadState() = default;
 public:
     bool mButtons[eGamepadButton_COUNT];
+    float mAxes[GLFW_GAMEPAD_AXIS_LAST + 1];
     bool mPresent;
 };
 
