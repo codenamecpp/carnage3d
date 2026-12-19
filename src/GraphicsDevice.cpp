@@ -107,6 +107,7 @@ static eMButton GlfwMouseButtonToNative(int mbutton)
     return eMButton_null;
 }
 
+#ifndef __EMSCRIPTEN__
 static eGamepadButton GlfwGamepadButtonToNative(int gpbutton)
 {
     switch(gpbutton)
@@ -134,6 +135,7 @@ static eGamepadButton GlfwGamepadButtonToNative(int gpbutton)
 
 // glfwGetJoystickName returns NULL after the joystick is disconnected, so keep the last known name per slot
 static std::string gJoystickNames[GLFW_JOYSTICK_LAST + 1];
+#endif
 
 // monitor whose area contains the window centre, otherwise the primary one
 static GLFWmonitor* GetMonitorAtWindow(GLFWwindow* window)
@@ -299,6 +301,7 @@ bool GraphicsDevice::Initialize()
 #endif   
     );
 
+#ifndef __EMSCRIPTEN__
     // extended gamepad mappings (SDL_GameControllerDB format), so more controllers are recognized as gamepads
     {
         std::string gamepadMappings;
@@ -314,6 +317,7 @@ bool GraphicsDevice::Initialize()
             }
         }
     }
+#endif
 
     GLFWmonitor* graphicsMonitor = nullptr;
     GLFWmonitor* primaryMonitor = ::glfwGetPrimaryMonitor();
@@ -431,6 +435,7 @@ bool GraphicsDevice::Initialize()
             gGraphicsDevice.ApplyViewportRect();
             gGraphicsDevice.ApplyScissorRect();
         });
+#ifndef __EMSCRIPTEN__
     ::glfwSetJoystickCallback([](int gamepad, int gamepadStatus)
         {
             bool isConnected = (gamepadStatus == GLFW_CONNECTED);
@@ -458,6 +463,7 @@ bool GraphicsDevice::Initialize()
                 gInputs.SetGamepadPresent(gamepad, isGamepad);
             }
         });
+#endif
 
     // setup opengl extensions
     if (!InitializeOGLExtensions())
