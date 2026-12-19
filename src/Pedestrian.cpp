@@ -350,14 +350,20 @@ float Pedestrian::GetMoveSpeed() const
     if ((ctlState.mMoveSpeed > 0.0f) && (ctlState.mWalkForward || ctlState.mRun))
         return ctlState.mMoveSpeed;
 
+    const float walkSpeed = gGameParams.mPedestrianWalkSpeed;
+    const float runSpeed = (mMaxMoveSpeed > 0) ?
+        std::min(mRunSpeed, Convert::PixelsPerTickToMetersPerSecond((float) mMaxMoveSpeed)) : mRunSpeed;
+    const float analogSpeed = runSpeed * ctlState.mForwardPace;
+
+    // the walk and run states only pick the animation, the analog pace scales the speed in between
     if (ctlState.mRun)
-        return (mMaxMoveSpeed > 0) ? std::min(mRunSpeed, Convert::PixelsPerTickToMetersPerSecond((float) mMaxMoveSpeed)) : mRunSpeed;
+        return (ctlState.mForwardPace > 0.0f) ? analogSpeed : runSpeed;
 
     if (ctlState.mWalkBackward)
-        return -gGameParams.mPedestrianWalkSpeed;
+        return -walkSpeed;
 
     if (ctlState.mWalkForward)
-        return gGameParams.mPedestrianWalkSpeed;
+        return (ctlState.mForwardPace > 0.0f) ? analogSpeed : walkSpeed;
 
     return 0.0f;
 }
