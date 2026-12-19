@@ -107,6 +107,7 @@ static eMButton GlfwMouseButtonToNative(int mbutton)
     return eMButton_null;
 }
 
+#ifndef __EMSCRIPTEN__
 static eGamepadButton GlfwGamepadButtonToNative(int gpbutton)
 {
     switch(gpbutton)
@@ -129,6 +130,54 @@ static eGamepadButton GlfwGamepadButtonToNative(int gpbutton)
     };
     return eGamepadButton_null;
 }
+
+static void OnJoystickEvent(int jid, int event)
+{
+    const bool connected = event == GLFW_CONNECTED;
+    const bool mapped = connected && ::glfwJoystickIsGamepad(jid);
+
+    if (connected)
+    {
+        const char* name = ::glfwGetJoystickName(jid);
+        const char* guid = ::glfwGetJoystickGUID(jid);
+        gConsole.LogMessage(eLogMessage_Info,
+            "Joystick %d connected: '%s', GUID '%s', gamepad: %s",
+            jid, name ? name : "", guid ? guid : "", mapped ? "yes" : "no");
+    }
+    else
+    {
+        gConsole.LogMessage(eLogMessage_Info, "Joystick %d disconnected", jid);
+    }
+
+    if (jid < eGamepadID_COUNT)
+    {
+        gInputs.SetGamepadPresent(jid, mapped);
+    }
+}
+
+static void InitializeGamepads()
+{
+    std::string mappings;
+    if (gFiles.ReadTextFile("config/gamecontrollerdb.txt", mappings))
+    {
+        ::glfwUpdateGamepadMappings(mappings.c_str());
+        gConsole.LogMessage(eLogMessage_Info, "Read config/gamecontrollerdb.txt");
+    }
+
+    ::glfwSetJoystickCallback(OnJoystickEvent);
+    for (int jid = GLFW_JOYSTICK_1; jid <= GLFW_JOYSTICK_LAST; ++jid)
+    {
+        if (::glfwJoystickPresent(jid))
+        {
+            OnJoystickEvent(jid, GLFW_CONNECTED);
+        }
+        else if (jid < eGamepadID_COUNT)
+        {
+            gInputs.SetGamepadPresent(jid, false);
+        }
+    }
+}
+#endif
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -412,13 +461,6 @@ bool GraphicsDevice::Initialize()
             gGraphicsDevice.ApplyViewportRect();
             gGraphicsDevice.ApplyScissorRect();
         });
-    ::glfwSetJoystickCallback([](int gamepad, int gamepadStatus)
-        {
-            if (gamepad < eGamepadID_COUNT)
-            {
-                gInputs.SetGamepadPresent(gamepad, (gamepadStatus == GLFW_CONNECTED));
-            }
-        });
 
     // setup opengl extensions
     if (!InitializeOGLExtensions())
@@ -487,14 +529,9 @@ bool GraphicsDevice::Initialize()
 
     EnableVSync(enableVSync);
 
-    // init gamepads
 #ifndef __EMSCRIPTEN__
-    for (int icurr = 0; icurr < eGamepadID_COUNT; ++icurr)
-    {
-        bool isGamepad = ::glfwJoystickIsGamepad(icurr) == GLFW_TRUE;
-        gInputs.SetGamepadPresent(icurr, isGamepad);
-    }
-#endif // __EMSCRIPTEN__
+    InitializeGamepads();
+#endif
 
     // reset modified cvars
     gCvarGraphicsFullscreen.ClearModified();
@@ -1039,7 +1076,7 @@ void GraphicsDevice::ProcessGamepadsInputs()
         if (::glfwGetGamepadState(icurr, &gamepadstate) != GLFW_TRUE)
             continue;
 
-        for (int ibutton = 0; ibutton < GLFW_JOYSTICK_LAST + 1; ++ibutton)
+        for (int ibutton = 0; ibutton <= GLFW_GAMEPAD_BUTTON_LAST; ++ibutton)
         {
             eGamepadButton buttonNative = GlfwGamepadButtonToNative(ibutton);
             if (buttonNative == eGamepadButton_null)

@@ -94,7 +94,11 @@ It is similar to original:
 
 When in "Free Look" camera mode, moving with **W**, **S**, **A**, **D** keys.
 
-In addition there is support of xbox-compatible gamepads. To enable it or change default key bindings create config file gamedata/config/inputs.json (copy-paste template inputs.json.default) and modify it as you wish.
+To enable gamepad controls on the desktop, copy `gamedata/config/inputs.json.default` to `gamedata/config/inputs.json`.
+Edit `inputs.json` to change the button assignments.
+
+If GLFW does not recognize your gamepad, download [gamecontrollerdb.txt](https://raw.githubusercontent.com/mdqinc/SDL_GameControllerDB/master/gamecontrollerdb.txt).
+Save the file in `gamedata/config/` and restart the game.
 
 ## Documentation ##
 

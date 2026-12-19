@@ -6,5 +6,6 @@ Release/
 build/
 third_party/
 gamedata/config/*.json
+gamedata/config/gamecontrollerdb.txt
 gamedata/demoversions/
 bin/
