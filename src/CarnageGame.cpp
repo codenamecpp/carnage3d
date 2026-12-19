@@ -400,11 +400,9 @@ bool CarnageGame::StartScenario(std::string_view cityId, std::string_view missio
     }
 
     const GameCityInfo* cityInfo = GetCity(cityId);
-    cxx_assert(cityInfo);
-
     if (cityInfo == nullptr)
     {
-        gConsole.LogMessage(eLogMessage_Warning, "Unknown city id is specified");
+        gConsole.LogMessage(eLogMessage_Warning, "Unknown or unavailable city '%.*s'", (int) cityId.size(), cityId.data());
         return false;
     }
 
