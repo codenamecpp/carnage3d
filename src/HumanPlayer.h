@@ -88,13 +88,15 @@ private:
     float GetActionValue(eInputAction negativeAction, eInputAction positiveAction, float analogValue) const;
     // Left stick of the gamepad assigned to this player with the deadzone applied
     glm::vec2 GetGamepadLeftStick() const;
+    // Right stick of the gamepad assigned to this player with the deadzone applied
+    glm::vec2 GetGamepadRightStick() const;
     // Travel of a trigger axis in 0..1
     float GetGamepadTrigger(int axis) const;
 
     void ShowLastDistrictLocation();
 
     void UpdateDistrictLocation();
-    void UpdateMouseAiming();
+    void UpdateAbsoluteAiming();
     void UpdateRespawnTimer();
 
 private:
