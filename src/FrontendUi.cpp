@@ -674,13 +674,25 @@ int FrontendUi::MenuPage_SelectMission::GetMissionsCount() const
 
 //////////////////////////////////////////////////////////////////////////
 
+void FrontendUi::MenuPage_Loading::ShowError(const std::string& mapName)
+{
+    gGameTexts.GetTextF("sscolon", mErrorMessage, gGameTexts.GetText("failed").c_str(), mapName.c_str());
+    SetKeyPrompt(eKeyPromptAlign_Center, "esc-key", "Cancel");
+}
+
+bool FrontendUi::MenuPage_Loading::GetPrevMenuPage(eFrontendMenuPage& pageId) const
+{
+    pageId = eFrontendMenuPage_SelectMission;
+    return !mErrorMessage.empty();
+}
+
 void FrontendUi::MenuPage_Loading::DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context)
 {
     MenuPage::DrawMenuPage(frontend, context);
 
     if (mFontMenuHead)
     {
-        const std::string& loadingText = gGameTexts.GetText("Loading");
+        const std::string& loadingText = mErrorMessage.empty() ? gGameTexts.GetText("Loading") : mErrorMessage;
 
         Point textDims;
         mFontMenuHead->MeasureString(loadingText, textDims);

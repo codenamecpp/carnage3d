@@ -172,7 +172,12 @@ protected:
     class MenuPage_Loading: public MenuPage
     {
     public:
+        void ShowError(const std::string& mapName);
+        void LeaveMenuPage(FrontendUi& frontend) override { mErrorMessage.clear(); }
         void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context) override;
+        bool GetPrevMenuPage(eFrontendMenuPage& pageId) const override;
+    private:
+        std::string mErrorMessage;
     };
 
     //////////////////////////////////////////////////////////////////////////
@@ -195,6 +200,7 @@ public:
     void HandleInputEvent(KeyInputEvent& inputEvent);
 
     void ChangeMenuPage(eFrontendMenuPage pageId);
+    void ShowLoadError(const std::string& mapName) { mMenuPage_Loading.ShowError(mapName); }
 
     // override GuiScreen
     void UpdateScreen() override;

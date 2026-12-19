@@ -77,6 +77,12 @@ void MainMenuGamestate::OnGamestateInputEventLost()
 {
 }
 
+void MainMenuGamestate::OnMissionStartFailed(const std::string& cityId)
+{
+    const GameCityInfo* city = gCarnageGame.GetCity(cityId);
+    mFrontendUi->ShowLoadError(city ? city->mMapName : cityId);
+}
+
 void MainMenuGamestate::OnPlayerSelectMission(std::string_view cityId, std::string_view missionId)
 {
     if (gCarnageGame.RequestMissionStart(cityId, missionId))
