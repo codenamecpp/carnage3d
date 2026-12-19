@@ -33,6 +33,9 @@ static const int MaxEnterReverseSpeed = 4; // pixels per tick
 
 static const float GamepadAxisDeadZone = 0.1f;
 
+// Right stick deflection above which the stick aims at an absolute direction instead of being ignored
+static const float GamepadAimDeflection = 0.5f;
+
 // Removes the deadzone and rescales the remaining range to 0..1
 static float ApplyGamepadDeadZone(float axisValue)
 {
@@ -1207,11 +1210,13 @@ bool HumanPlayer::FindRespawnPlace(eAccidentServise service, glm::vec3& outPosit
 void HumanPlayer::ProcessRepetitiveActions()
 {
     const glm::vec2 leftStick = GetGamepadLeftStick();
+    const glm::vec2 rightStick = GetGamepadRightStick();
     const float throttleTrigger = GetGamepadTrigger(GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER);
     const float brakeTrigger = GetGamepadTrigger(GLFW_GAMEPAD_AXIS_LEFT_TRIGGER);
 
     // stick and trigger movement produce no button event, so they have to claim the inputs on their own
-    if ((leftStick.x != 0.0f) || (leftStick.y != 0.0f) || (throttleTrigger > 0.0f) || (brakeTrigger > 0.0f))
+    if ((leftStick.x != 0.0f) || (leftStick.y != 0.0f) || (rightStick.x != 0.0f) || (rightStick.y != 0.0f) ||
+        (throttleTrigger > 0.0f) || (brakeTrigger > 0.0f))
     {
         mUpdateInputs = true;
     }
@@ -1253,10 +1258,11 @@ void HumanPlayer::ProcessRepetitiveActions()
         mCtlState.mShoot = GetActionState(eInputAction_Shoot);
         mCtlState.mSpecial = GetActionState(eInputAction_Special);
 
-        // the mouse aims while the character is not turning
-        if (mCtlState.mTurnDirection == 0.0f)
+        // the right stick pushed past half way aims at an absolute direction and overrides the relative turn,
+        // otherwise the mouse aims while the character is not turning
+        if ((glm::length(rightStick) >= GamepadAimDeflection) || (mCtlState.mTurnDirection == 0.0f))
         {
-            UpdateMouseAiming();
+            UpdateAbsoluteAiming();
         }
     }
 }
@@ -1284,6 +1290,17 @@ glm::vec2 HumanPlayer::GetGamepadLeftStick() const
     return glm::vec2(
         ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_LEFT_X]),
         ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_LEFT_Y]));
+}
+
+glm::vec2 HumanPlayer::GetGamepadRightStick() const
+{
+    const GamepadState& gamepadState = gInputs.GetGamepadState(mActionsMapping.mGamepadID);
+    if (!gamepadState.mPresent)
+        return glm::vec2(0.0f);
+
+    return glm::vec2(
+        ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_RIGHT_X]),
+        ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_RIGHT_Y]));
 }
 
 float HumanPlayer::GetGamepadTrigger(int axis) const
@@ -1366,12 +1383,21 @@ void HumanPlayer::SetMouseAiming(bool isEnabled)
     }
 }
 
-void HumanPlayer::UpdateMouseAiming()
+void HumanPlayer::UpdateAbsoluteAiming()
 {
+    debug_assert(mCharacter);
+
+    // right stick pushed past half way aims at a direction in map coordinates, the rest of its deflection is ignored
+    const glm::vec2 rightStick = GetGamepadRightStick();
+    if (glm::length(rightStick) >= GamepadAimDeflection)
+    {
+        mCtlState.mRotateToDesiredAngle = true;
+        mCtlState.mDesiredRotationAngle = cxx::angle_t::from_radians(::atan2f(rightStick.y, rightStick.x));
+        return;
+    }
+
     if (!mMouseAimingEnabled)
         return;
-
-    debug_assert(mCharacter);
 
     // get current mouse position in world space
     glm::ivec2 screenPosition(gInputs.mCursorPositionX, gInputs.mCursorPositionY);
