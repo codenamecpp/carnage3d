@@ -391,7 +391,10 @@ static void AddExtraPlayerStarts(std::vector<GameMissionPlayerStart>& playerStar
 
 bool CarnageGame::StartScenario(std::string_view cityId, std::string_view missionId)
 {
-    ShutdownCurrentScenario();
+    if (!IsFrontendState())
+    {
+        ShutdownCurrentScenario();
+    }
 
     if (cityId.empty())
     {
@@ -911,8 +914,10 @@ void CarnageGame::ProcessPendingRequests()
 
 void CarnageGame::ProcessRequest(const GameRequest_StartMission& request)
 {
-    bool isSuccess = StartScenario(request.mCityId, request.mMissionId);
-    cxx_assert(isSuccess);
+    if (!StartScenario(request.mCityId, request.mMissionId))
+    {
+        mFrontendGamestate.OnMissionStartFailed(request.mCityId);
+    }
 }
 
 void CarnageGame::ProcessRequest(const GameRequest_QuitMission& request)
