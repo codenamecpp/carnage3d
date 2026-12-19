@@ -154,6 +154,25 @@ static void OnJoystickEvent(int jid, int event)
         gInputs.SetGamepadPresent(jid, mapped);
     }
 }
+
+static void InitializeGamepads()
+{
+    std::string mappings;
+    if (gFiles.ReadTextFile("config/gamecontrollerdb.txt", mappings))
+    {
+        ::glfwUpdateGamepadMappings(mappings.c_str());
+        gConsole.LogMessage(eLogMessage_Info, "Read config/gamecontrollerdb.txt");
+    }
+
+    ::glfwSetJoystickCallback(OnJoystickEvent);
+    for (int jid = 0; jid < GLFW_JOYSTICK_LAST + 1; ++jid)
+    {
+        if (::glfwJoystickPresent(jid))
+        {
+            OnJoystickEvent(jid, GLFW_CONNECTED);
+        }
+    }
+}
 #endif
 
 //////////////////////////////////////////////////////////////////////////
@@ -322,17 +341,6 @@ bool GraphicsDevice::Initialize()
 #endif   
     );
 
-#ifndef __EMSCRIPTEN__
-    {
-        std::string mappings;
-        if (gFiles.ReadTextFile("config/gamecontrollerdb.txt", mappings))
-        {
-            ::glfwUpdateGamepadMappings(mappings.c_str());
-            gConsole.LogMessage(eLogMessage_Info, "Read config/gamecontrollerdb.txt");
-        }
-    }
-#endif
-
     GLFWmonitor* graphicsMonitor = nullptr;
     GLFWmonitor* primaryMonitor = ::glfwGetPrimaryMonitor();
 
@@ -449,9 +457,6 @@ bool GraphicsDevice::Initialize()
             gGraphicsDevice.ApplyViewportRect();
             gGraphicsDevice.ApplyScissorRect();
         });
-#ifndef __EMSCRIPTEN__
-    ::glfwSetJoystickCallback(OnJoystickEvent);
-#endif
 
     // setup opengl extensions
     if (!InitializeOGLExtensions())
@@ -520,16 +525,9 @@ bool GraphicsDevice::Initialize()
 
     EnableVSync(enableVSync);
 
-    // init gamepads
 #ifndef __EMSCRIPTEN__
-    for (int jid = 0; jid < GLFW_JOYSTICK_LAST + 1; ++jid)
-    {
-        if (::glfwJoystickPresent(jid))
-        {
-            OnJoystickEvent(jid, GLFW_CONNECTED);
-        }
-    }
-#endif // __EMSCRIPTEN__
+    InitializeGamepads();
+#endif
 
     // reset modified cvars
     gCvarGraphicsFullscreen.ClearModified();
