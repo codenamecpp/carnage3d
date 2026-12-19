@@ -1026,8 +1026,7 @@ public:
     }
 public:
     // on foot control actions
-    bool mTurnLeft = false;
-    bool mTurnRight = false;
+    float mTurnDirection = 0.0f; // 0 means no turn, < 0 turn left, > 0 turn right
     bool mWalkForward = false;
     bool mWalkBackward = false;
     bool mRun = false;
@@ -1035,7 +1034,7 @@ public:
     bool mJump = false;
     bool mSpecial = false;
 
-    // overrides mTurnLeft/mTurnRight
+    // overrides mTurnDirection
     bool mRotateToDesiredAngle = false;
     cxx::angle_t mDesiredRotationAngle;
 
