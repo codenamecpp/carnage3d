@@ -165,7 +165,7 @@ static void InitializeGamepads()
     }
 
     ::glfwSetJoystickCallback(OnJoystickEvent);
-    for (int jid = 0; jid < GLFW_JOYSTICK_LAST + 1; ++jid)
+    for (int jid = GLFW_JOYSTICK_1; jid <= GLFW_JOYSTICK_LAST; ++jid)
     {
         if (::glfwJoystickPresent(jid))
         {
@@ -1081,7 +1081,7 @@ void GraphicsDevice::ProcessGamepadsInputs()
         if (::glfwGetGamepadState(icurr, &gamepadstate) != GLFW_TRUE)
             continue;
 
-        for (int ibutton = 0; ibutton < GLFW_GAMEPAD_BUTTON_LAST + 1; ++ibutton)
+        for (int ibutton = 0; ibutton <= GLFW_GAMEPAD_BUTTON_LAST; ++ibutton)
         {
             eGamepadButton buttonNative = GlfwGamepadButtonToNative(ibutton);
             if (buttonNative == eGamepadButton_null)
