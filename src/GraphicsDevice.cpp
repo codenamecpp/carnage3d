@@ -130,12 +130,9 @@ static eGamepadButton GlfwGamepadButtonToNative(int gpbutton)
     };
     return eGamepadButton_null;
 }
+#endif
 
 //////////////////////////////////////////////////////////////////////////
-
-// glfwGetJoystickName returns NULL after the joystick is disconnected, so keep the last known name per slot
-static std::string gJoystickNames[GLFW_JOYSTICK_LAST + 1];
-#endif
 
 // monitor whose area contains the window centre, otherwise the primary one
 static GLFWmonitor* GetMonitorAtWindow(GLFWwindow* window)
@@ -437,18 +434,15 @@ bool GraphicsDevice::Initialize()
             {
                 const char* joystickName = ::glfwGetJoystickName(gamepad);
                 const char* joystickGuid = ::glfwGetJoystickGUID(gamepad);
-                gJoystickNames[gamepad] = joystickName ? joystickName : "";
                 gConsole.LogMessage(eLogMessage_Info, "Joystick %d: '%s' guid '%s' gamepad: %s connected",
                     gamepad,
-                    gJoystickNames[gamepad].c_str(),
+                    joystickName ? joystickName : "",
                     joystickGuid ? joystickGuid : "",
                     isGamepad ? "yes" : "no");
             }
             else
             {
-                gConsole.LogMessage(eLogMessage_Info, "Joystick %d '%s' disconnected",
-                    gamepad,
-                    gJoystickNames[gamepad].c_str());
+                gConsole.LogMessage(eLogMessage_Info, "Joystick %d disconnected", gamepad);
             }
 
             if (gamepad < eGamepadID_COUNT)
@@ -537,10 +531,9 @@ bool GraphicsDevice::Initialize()
         bool isGamepad = ::glfwJoystickIsGamepad(jid) == GLFW_TRUE;
         const char* joystickName = ::glfwGetJoystickName(jid);
         const char* joystickGuid = ::glfwGetJoystickGUID(jid);
-        gJoystickNames[jid] = joystickName ? joystickName : "";
         gConsole.LogMessage(eLogMessage_Info, "Joystick %d: '%s' guid '%s' gamepad: %s",
             jid, 
-            gJoystickNames[jid].c_str(),
+            joystickName ? joystickName : "",
             joystickGuid ? joystickGuid : "",
             isGamepad ? "yes" : "no");
 
