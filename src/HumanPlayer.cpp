@@ -1252,7 +1252,10 @@ void HumanPlayer::ProcessRepetitiveActions()
 
         mCtlState.mHandBrake = GetActionState(eInputAction_HandBrake);
         mCtlState.mHorn = GetActionState(eInputAction_Horn);
-        mCtlState.mShoot = GetActionState(eInputAction_FireCarWeapon);
+        const bool fireCarWeapon = GetActionState(eInputAction_FireCarWeapon);
+        mCtlState.mShoot = fireCarWeapon;
+        // left stick Y leans (back lifts, forward lowers), button is the digital fallback
+        mCtlState.mWheelie = (leftStick.y != 0.0f) ? leftStick.y : (fireCarWeapon ? 1.0f : 0.0f);
     }
     // update on foot
     else
