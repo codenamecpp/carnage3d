@@ -165,8 +165,8 @@ void GameObject::RefreshDrawSprite()
             mDrawSprite.mPosition += static_cast<const Vehicle*>(mParentObject)->GetRiderDrawOffset();
         }
     }
-    else if ((mPhysicsBody == nullptr) || !mPhysicsBody->mFalling)
-    // compute sort height for non-attached objects
+    else if ((mPhysicsBody == nullptr) || !mPhysicsBody->mFalling || IsVehicleClass())
+    // compute sort height for non-attached objects, also for car in air
     {
         glm::vec3 groundPoint = mTransformSmooth.mPosition;
         const Vehicle* vehicle = ToVehicle(this);

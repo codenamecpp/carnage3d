@@ -241,6 +241,16 @@ private:
     void UpdateDamageFromRailways();
     void UpdateMapContactDamage();
     void UpdateFallDamage();
+
+    // Update height of car in air, one simulation step
+    // @param groundHeight: Ground height under car center, meters
+    // @returns true when car lands
+    bool UpdateFallHeight(float groundHeight);
+
+    // Hold car in air while one of its corners is on ledge, slow car is pushed off it
+    // @returns false when car can fall
+    bool HoldOnLedge();
+
     void UpdateOutOfControl();
 
     // Bike falls on side and its driver falls off
@@ -346,6 +356,7 @@ private:
     float mExplosionWaitTime = 0.0f;
     float mFallDamagePixels = 0.0f; // fall pixels not counted as damage yet
     float mFallPrevHeight = 0.0f;
+    float mLedgeHoldTime = 0.0f; // seconds in this fall
     bool mMapContact = false; // touched map in last simulation step
     bool mObstacleCollision = false; // touched solid object or car on last game tick
     bool mCarCollision = false; // hit other car since last game tick

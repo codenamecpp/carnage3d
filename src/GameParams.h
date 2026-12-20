@@ -74,6 +74,7 @@ public:
     float mCarFallSpeed; // constant, meters per second
     float mCarFallStartHeight; // vehicle falls only when ground is lower than this, meters
     float mCarFallLookAheadTime; // ground check looks ahead this time, seconds
+    float mCarFallHoldHeight; // vehicle in air lands or stays on ledge when ground is closer than this, meters
     float mCarWallRestitution; // part of speed towards wall that vehicle keeps after hit
     float mCarMinImpactSpeed; // slower hits do not bounce and do not damage, meters per second
     float mCarRestSpeed; // car is at rest when it moves slower than this on each axis, meters per second

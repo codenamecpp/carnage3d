@@ -22,6 +22,7 @@
 // original game physics constants
 static const float CarMassScale = 60.0f; // style data mass to kilograms
 static const int BikeSeatDistance = 6; // pixels, behind center of bike
+static const float CarForceScale = CarMassScale * Convert::PixelsPerTickToMetersPerSecond(1.0f) * GTA_TICKS_PER_SECOND; // mass * pixels per tick squared to newtons
 static const float CarRearTyreCoef = 1.5f;
 static const float CoachRearTyreCoef = 3.0f;
 static const float CarHandBrakeLateralCoef = 0.6f;
@@ -65,6 +66,8 @@ static const int AirBrakeMinSpeed = 4; // pixels per tick
 static const int DamagedEngineMinDamage = 50;
 static const int CarHitShoutMinSpeed = 10; // pixels per tick
 static const int CarHitShoutChance = 49; // percent
+static const int CarLedgePushMaxSpeed = 4; // pixels per tick
+static const float CarLedgeMaxHoldTime = 2.0f; // seconds
 static const int CarEngineSampleRates[] = { 18000, 33000, 41000, 48000, 53000, 58000, 62000, 66000, 69500, 72000, 74000, 76500, 77000 };
 
 // engine and skid sounds get louder with speed
@@ -1233,6 +1236,7 @@ void Vehicle::HandleFallingStarts()
     }
     mFallPrevHeight = mPhysicsBody->mPositionY;
     mFallDamagePixels = 0.0f;
+    mLedgeHoldTime = 0.0f;
 }
 
 void Vehicle::HandleFallsOnWater(float fallDistance)
@@ -2063,18 +2067,88 @@ void Vehicle::UpdateOutOfControl()
     }
 }
 
+bool Vehicle::UpdateFallHeight(float groundHeight)
+{
+    float& height = mPhysicsBody->mPositionY;
+    height = std::max(height, groundHeight);
+
+    const float stepTime = gPhysics.GetSimulationStepTime();
+    const bool isHovering = (mPhysicsBody->mFallHoverTime > 0.0f);
+    mPhysicsBody->mFallHoverTime -= stepTime;
+
+    if ((height - groundHeight) <= gGameParams.mCarFallHoldHeight)
+        return true;
+
+    if (HoldOnLedge())
+        return false;
+
+    if (!isHovering)
+    {
+        height = std::max(groundHeight, height - (gGameParams.mCarFallSpeed * stepTime));
+    }
+    else if (HasCornerOnSlope())
+    {
+        // car goes up while it leaves ramp
+        height += CarRampRiseSpeed * stepTime;
+    }
+    return false;
+}
+
+bool Vehicle::HoldOnLedge()
+{
+    glm::vec2 corners[4];
+    GetChassisCorners(corners);
+    float cornerHeights[4];
+    for (int icorner = 0; icorner < 4; ++icorner)
+    {
+        cornerHeights[icorner] = gPhysics.GetGroundHeightUnder(corners[icorner], mPhysicsBody->mPositionY);
+    }
+    const float ledgeHeight = *std::max_element(cornerHeights, cornerHeights + 4);
+    if ((mPhysicsBody->mPositionY - ledgeHeight) > gGameParams.mCarFallHoldHeight)
+        return false;
+
+    // car that cannot slide off ledge falls through it
+    mLedgeHoldTime += gPhysics.GetSimulationStepTime();
+    if (mLedgeHoldTime > CarLedgeMaxHoldTime)
+        return false;
+
+    // fast car flies over edge without push
+    const int speed = GetSpeedPixels();
+    if ((speed >= CarLedgePushMaxSpeed) && !IsDrivenByAi())
+        return true;
+
+    mIsOutOfControl = true;
+
+    // push highest corners to car center, but only where there is no ground
+    const float pushForce = CarForceScale * ((speed == 0) ? 2 : 1);
+    const glm::ivec2 centerBlock = Convert::MetersToMapUnits(mPhysicsBody->GetPosition2());
+    const int layer = (int) std::floor(Convert::MetersToMapUnits(ledgeHeight));
+    for (int icorner = 0; icorner < 4; ++icorner)
+    {
+        if (cornerHeights[icorner] < ledgeHeight)
+            continue;
+
+        const glm::ivec2 block = Convert::MetersToMapUnits(corners[icorner]);
+        glm::ivec2 direction = glm::sign(centerBlock - block);
+        if (!gGameMap.IsEmptyBlock(block.x + direction.x, block.y, layer))
+        {
+            direction.x = 0;
+        }
+        if (!gGameMap.IsEmptyBlock(block.x, block.y + direction.y, layer))
+        {
+            direction.y = 0;
+        }
+        mPhysicsBody->AddForce(glm::vec2(direction) * pushForce, corners[icorner]);
+    }
+    return true;
+}
+
 void Vehicle::UpdateFallDamage()
 {
     if (!IsInAir())
         return;
 
     bool isCornerOnSlope = HasCornerOnSlope();
-
-    // car goes up while it leaves ramp
-    if ((mPhysicsBody->mFallHoverTime > 0.0f) && isCornerOnSlope)
-    {
-        mPhysicsBody->mPositionY += CarRampRiseSpeed * gPhysics.GetSimulationStepTime();
-    }
 
     float fallDistance = mFallPrevHeight - mPhysicsBody->mPositionY;
     mFallPrevHeight = mPhysicsBody->mPositionY;
@@ -2984,8 +3058,7 @@ float Vehicle::ApplyTyreForce(eCarTire tireID, float forwardFriction, float late
     float forwardForce = driveForce - forwardFriction * glm::dot(tireVelocity, tireForward);
     float lateralForce = -lateralFriction * glm::dot(tireVelocity, tireLateral);
 
-    float forceScale = CarMassScale * metersPerSecond * GTA_TICKS_PER_SECOND;
-    mPhysicsBody->AddForce((tireForward * forwardForce + tireLateral * lateralForce) * forceScale, tirePosition);
+    mPhysicsBody->AddForce((tireForward * forwardForce + tireLateral * lateralForce) * CarForceScale, tirePosition);
     return lateralForce;
 }
 

@@ -569,15 +569,9 @@ void PhysicsManager::UpdateHeightPosition(PhysicsBody* physicsBody)
     {
         // whether falling ends
         bool isLanding = false;
-        if (physicsBody->mFallHoverTime > 0.0f)
+        if (carObject)
         {
-            // body stays at same height, it lands only on higher ground
-            physicsBody->mFallHoverTime -= mSimulationStepTime;
-            if (groundHeight > physicsBody->mPositionY)
-            {
-                physicsBody->mPositionY = groundHeight;
-                isLanding = true;
-            }
+            isLanding = carObject->UpdateFallHeight(groundHeight);
         }
         else if (isPedestrian && (((physicsBody->mPositionY - groundHeight) <= gGameParams.mPedestrianFallStartHeight) ||
             ((physicsBody->mFallStartHeight - physicsBody->mPositionY) >= gGameParams.mPedestrianFallMaxDistance)))
@@ -591,7 +585,7 @@ void PhysicsManager::UpdateHeightPosition(PhysicsBody* physicsBody)
         }
         else
         {
-            float fallSpeed = isCar ? gGameParams.mCarFallSpeed : (isPedestrian ? gGameParams.mPedestrianFallSpeed : mGravity);
+            float fallSpeed = isPedestrian ? gGameParams.mPedestrianFallSpeed : mGravity;
             physicsBody->mPositionY = std::max(groundHeight, physicsBody->mPositionY - (fallSpeed * mSimulationStepTime));
             isLanding = (physicsBody->mPositionY == groundHeight);
         }
