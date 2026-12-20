@@ -270,6 +270,116 @@ bool GameMapManager::IsWaterAtPosition(const glm::vec3& position) const
     return GetBlockInfo(mapBlock.x, mapBlock.z, mapBlock.y)->mGroundType == eGroundType_Water;
 }
 
+bool GameMapManager::IsSlopeSideOpen(int slopeType, eBlockFace face, bool canUseSteepSlopes, bool isAcrossLayers)
+{
+    // slopes go up to N, S, W, E: low end is always open; high end only when object already reaches layer above
+    static const eBlockFace lowEnd[] = { eBlockFace_S, eBlockFace_N, eBlockFace_E, eBlockFace_W };
+    static const eBlockFace highEnd[] = { eBlockFace_N, eBlockFace_S, eBlockFace_W, eBlockFace_E };
+
+    int direction = 0;
+    bool isLowPart = false;
+    bool isHighPart = false;
+    if (slopeType >= 9 && slopeType <= 40) // 7 degrees, 8 parts
+    {
+        direction = (slopeType - 9) / 8;
+        isLowPart = ((slopeType - 9) % 8) == 0;
+        isHighPart = !isLowPart;
+    }
+    else if (slopeType >= 1 && slopeType <= 8 && canUseSteepSlopes) // 26 degrees, 2 parts
+    {
+        direction = (slopeType - 1) / 2;
+        isLowPart = ((slopeType - 1) % 2) == 0;
+        isHighPart = !isLowPart;
+    }
+    else if (slopeType >= 41 && slopeType <= 44 && canUseSteepSlopes) // 45 degrees, 1 part
+    {
+        direction = slopeType - 41;
+        isLowPart = true;
+        isHighPart = true;
+    }
+    return (isLowPart && (face == lowEnd[direction])) || (isHighPart && isAcrossLayers && (face == highEnd[direction]));
+}
+
+// Whether block face line touches box, box is in map units
+static bool IsBlockFaceInBox(int x, int y, eBlockFace face, const glm::vec2& boxMin, const glm::vec2& boxMax)
+{
+    if ((face == eBlockFace_W) || (face == eBlockFace_E))
+    {
+        const int faceX = x + (face == eBlockFace_E);
+        return (boxMin.x <= faceX) && (faceX <= boxMax.x) && (boxMin.y <= y + 1) && (y <= boxMax.y);
+    }
+    const int faceY = y + (face == eBlockFace_S);
+    return (boxMin.y <= faceY) && (faceY <= boxMax.y) && (boxMin.x <= x + 1) && (x <= boxMax.x);
+}
+
+bool GameMapManager::IsFenceInBox(const glm::vec2& center, const glm::vec2& extents, int layer) const
+{
+    const GameCityInfo* cityInfo = gCarnageGame.GetCurrentCity();
+    if ((cityInfo == nullptr) || (layer < 0) || (layer >= MAP_LAYERS_COUNT))
+        return false;
+
+    const glm::vec2 boxMin = Convert::MetersToMapUnits(center - extents);
+    const glm::vec2 boxMax = Convert::MetersToMapUnits(center + extents);
+    const glm::ivec2 blockMin = glm::max(glm::ivec2(glm::floor(boxMin)) - 1, 0);
+    const glm::ivec2 blockMax = glm::min(glm::ivec2(glm::floor(boxMax)), MAP_DIMENSIONS - 1);
+    for (int y = blockMin.y; y <= blockMax.y; ++y)
+    {
+        for (int x = blockMin.x; x <= blockMax.x; ++x)
+        {
+            const MapBlockInfo* blockData = GetBlockInfo(x, y, layer);
+            if (!blockData->mIsFlat)
+                continue;
+
+            // fences are on west and north faces only
+            for (eBlockFace face: {eBlockFace_W, eBlockFace_N})
+            {
+                if (IsBlockFaceInBox(x, y, face, boxMin, boxMax) && cxx::contains(cityInfo->mFenceTiles, (int) blockData->mFaces[face]))
+                    return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool GameMapManager::IsSlopeSideInBox(const glm::vec2& center, const glm::vec2& extents, int layer, bool canUseSteepSlopes) const
+{
+    if ((layer < 0) || (layer >= MAP_LAYERS_COUNT))
+        return false;
+
+    const glm::vec2 boxMin = Convert::MetersToMapUnits(center - extents);
+    const glm::vec2 boxMax = Convert::MetersToMapUnits(center + extents);
+    const glm::ivec2 blockMin = glm::max(glm::ivec2(glm::floor(boxMin)) - 1, 0);
+    const glm::ivec2 blockMax = glm::min(glm::ivec2(glm::floor(boxMax)), MAP_DIMENSIONS - 1);
+    for (int y = blockMin.y; y <= blockMax.y; ++y)
+    {
+        for (int x = blockMin.x; x <= blockMax.x; ++x)
+        {
+            const MapBlockInfo* blockData = GetBlockInfo(x, y, layer);
+            if ((blockData->mSlopeType == 0) || (blockData->mGroundType == eGroundType_Air))
+                continue;
+
+            for (eBlockFace face: {eBlockFace_W, eBlockFace_E, eBlockFace_N, eBlockFace_S})
+            {
+                if (!IsBlockFaceInBox(x, y, face, boxMin, boxMax))
+                    continue;
+
+                // side between two slope blocks is open
+                const int neighbourX = x + (face == eBlockFace_E) - (face == eBlockFace_W);
+                const int neighbourY = y + (face == eBlockFace_S) - (face == eBlockFace_N);
+                if ((neighbourX < 0) || (neighbourX >= MAP_DIMENSIONS) || (neighbourY < 0) || (neighbourY >= MAP_DIMENSIONS))
+                    continue;
+
+                if (GetBlockInfo(neighbourX, neighbourY, layer)->mSlopeType != 0)
+                    continue;
+
+                if (!IsSlopeSideOpen(blockData->mSlopeType, face, canUseSteepSlopes, false))
+                    return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool GameMapManager::IsUnderRoof(const glm::vec3& position) const
 {
     glm::ivec3 blockPosition = Convert::MetersToMapUnits(position);

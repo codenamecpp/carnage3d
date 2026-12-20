@@ -152,6 +152,9 @@ public:
     // Get current pedestrian control state
     const PedestrianCtlState& GetCtlState() const;
 
+    // Get car that overlaps box, model cars and cars one block or more above or below are ignored
+    Vehicle* GetCarInBox(const glm::vec2& boxCenter, const glm::vec2& boxExtents) const;
+
 private:
     // override SpriteAnimListener
     bool OnAnimFrameAction(SpriteAnimation* animation, int frameIndex, eSpriteAnimAction actionID) override;

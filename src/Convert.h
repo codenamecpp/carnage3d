@@ -60,6 +60,15 @@ public:
     // Keep fix16 angle within 0..1023
     static int WrapFix16(int ang16) { return ang16 & (FIX16_FULL_TURN - 1); }
 
+    // Whether fix16 angle points to south, east, north or west
+    static bool IsFix16OnAxis(int ang16) { return (WrapFix16(ang16) % FIX16_QUARTER_TURN) == 0; }
+
+    // Get nearest of south, east, north and west directions
+    static int SnapFix16ToAxis(int ang16)
+    {
+        return WrapFix16(ang16 + FIX16_EIGHTH_TURN) / FIX16_QUARTER_TURN * FIX16_QUARTER_TURN;
+    }
+
     // Get sine of fix16 angle, fixed point
     static int Fix16Sin(int ang16)
     {
