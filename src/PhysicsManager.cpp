@@ -27,6 +27,8 @@ enum eMapWall
     eMapWall_Post, // cars only
 };
 
+static const float CornersMapLayersMargin = Convert::PixelsToMeters(4);
+
 union b2FixtureData_map
 {
     b2FixtureData_map(void* asPointer = nullptr)
@@ -638,10 +640,9 @@ float PhysicsManager::GetGroundHeightUnder(const glm::vec2& position, float heig
     return gGameMap.GetGroundHeight(position, (int) std::floor(Convert::MetersToMapUnits(searchHeight)), false);
 }
 
-void PhysicsManager::GetCornersMapLayers(GameObject* gameObject, int& topLayer, int& bottomLayer) const
+void PhysicsManager::GetCornersMapLayers(GameObject* gameObject, float margin, const glm::vec2& offset, int& topLayer, int& bottomLayer) const
 {
     PhysicsBody* physicsBody = gameObject->mPhysicsBody;
-    const float margin = Convert::PixelsToMeters(4);
     const glm::vec2 signs[4] = { {-1.0f, -1.0f}, {1.0f, -1.0f}, {1.0f, 1.0f}, {-1.0f, 1.0f} };
 
     glm::vec2 corners[4];
@@ -650,7 +651,7 @@ void PhysicsManager::GetCornersMapLayers(GameObject* gameObject, int& topLayer, 
         carObject->GetChassisCornersLocal(corners);
         for (int icorner = 0; icorner < 4; ++icorner)
         {
-            corners[icorner] = physicsBody->GetWorldPoint(corners[icorner] + signs[icorner] * margin);
+            corners[icorner] = physicsBody->GetWorldPoint(corners[icorner] + signs[icorner] * margin) + offset;
         }
     }
     else
@@ -658,7 +659,7 @@ void PhysicsManager::GetCornersMapLayers(GameObject* gameObject, int& topLayer, 
         const float halfBox = gGameParams.mPedestrianBoundsSphereRadius + margin;
         for (int icorner = 0; icorner < 4; ++icorner)
         {
-            corners[icorner] = physicsBody->GetPosition2() + signs[icorner] * halfBox;
+            corners[icorner] = physicsBody->GetPosition2() + signs[icorner] * halfBox + offset;
         }
     }
 
@@ -681,7 +682,7 @@ int PhysicsManager::GetObjectMapLayer(GameObject* gameObject) const
     {
         int topLayer = 0;
         int bottomLayer = 0;
-        GetCornersMapLayers(gameObject, topLayer, bottomLayer);
+        GetCornersMapLayers(gameObject, CornersMapLayersMargin, glm::vec2(0.0f), topLayer, bottomLayer);
         return topLayer;
     }
     float height = gGameMap.GetHeightAtPosition(gameObject->mPhysicsBody->GetPosition());
@@ -855,9 +856,21 @@ bool PhysicsManager::ShouldCollide_ObjectWithMap(b2Contact* contact, b2Fixture* 
     if ((fxdata.mWall != eMapWall_SlopeSide) && !gGameCheatsWindow.mEnableFenceCollisions)
         return false;
 
+    // corners move to slope side, as at next position of object that hits it
+    float cornersMargin = CornersMapLayersMargin;
+    glm::vec2 cornersOffset (0.0f);
+    if (fxdata.mWall == eMapWall_SlopeSide)
+    {
+        b2WorldManifold wmanifold;
+        contact->GetWorldManifold(&wmanifold);
+        float toWallSign = (contact->GetFixtureA() == objectFixture) ? 1.0f : -1.0f;
+        cornersOffset = convert_vec2(wmanifold.normal) * (toWallSign * CornersMapLayersMargin);
+        cornersMargin = 0.0f;
+    }
+
     int topLayer = 0;
     int bottomLayer = 0;
-    GetCornersMapLayers(gameObject, topLayer, bottomLayer);
+    GetCornersMapLayers(gameObject, cornersMargin, cornersOffset, topLayer, bottomLayer);
     if (fxdata.mWall == eMapWall_Fence)
         return topLayer == fxdata.mLayer;
 
