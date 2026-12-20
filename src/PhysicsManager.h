@@ -71,7 +71,9 @@ private:
     float GetGroundHeightUnder(const glm::vec2& position, float height) const;
 
     // Get map layers of ground under highest and lowest corner of pedestrian or car
-    void GetCornersMapLayers(GameObject* gameObject, int& topLayer, int& bottomLayer) const;
+    // @param margin: Corners move out from object center by this distance, meters
+    // @param offset: Corners move by this vector, meters
+    void GetCornersMapLayers(GameObject* gameObject, float margin, const glm::vec2& offset, int& topLayer, int& bottomLayer) const;
 
     // Get map layer at which object collides with buildings
     int GetObjectMapLayer(GameObject* gameObject) const;
