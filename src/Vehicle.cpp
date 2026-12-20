@@ -32,6 +32,15 @@ static const int DriverExitMaxSpeed = 8; // pixels per tick
 static const int ShotDriverExitChance = 69; // percent
 static const int BikeFallenSpriteOffset = 7;
 static const int BikeParkedSpriteOffset = 9;
+static const int WheelieLiftSpriteOffset = 10;
+static const int WheelieBalanceSpriteOffset = 11;
+static const int WheelieWarningSpriteOffset = 12;
+static const float WheelieLiftTime = 4.0f / GTA_TICKS_PER_SECOND;
+static const float WheelieBalanceTime = 1.5f;
+static const float WheelieWarningTime = 0.4f;
+static const float WheelieRecoveryRate = 4.0f;
+static const float WheelieMinSpeed = Convert::PixelsPerTickToMetersPerSecond(3.0f);
+static const float WheelieSteerScale = 0.5f;
 static const float CarBarrierHitSpeedScale = 1.0f / 1.1f; // each game tick
 static const int CarCrash2MinSpeed = 7; // pixels per tick
 static const int CarCrash3MinSpeed = 17; // pixels per tick
@@ -217,6 +226,7 @@ void Vehicle::HandleSpawn()
     mRemoteDriver = nullptr;
     mGroundClearancePixels = IsModelCar() ? 2 : (mCarInfo->mModelID == eVehicle_Tank) ? 4 : 3;
     mBikeFallen = false;
+    mWheelieTime = 0.0f;
     mIsOutOfControl = false;
     mCurrentDamage = 0;
     mDamageDeltaBits = 0;
@@ -302,6 +312,11 @@ void Vehicle::SimulationStep()
         mCurrentDamage = GetMaxDamage();
     }
 
+    if (mCarInfo->mModelID == eVehicle_Superbike)
+    {
+        UpdateWheelie();
+    }
+
     DriveCtlState currCtlState;
 
     if (Pedestrian* carDriver = GetControllingDriver())
@@ -311,6 +326,10 @@ void Vehicle::SimulationStep()
         bool isTurretControl = (mTurret != nullptr) && ctlState.mHorn;
         currCtlState.mSteerDirection = isTurretControl ? 0.0f : ctlState.mSteerDirection;
         currCtlState.mHandBrake = ctlState.mHandBrake;
+        if (mWheelieTime > 0.0f)
+        {
+            currCtlState.mSteerDirection *= WheelieSteerScale;
+        }
     }
     mCtlState = currCtlState;
 
@@ -1506,6 +1525,7 @@ void Vehicle::UpdateBurnEffect()
 
 void Vehicle::SetWrecked()
 {
+    mWheelieTime = 0.0f;
     mCarWrecked = true;
 }
 
@@ -1533,11 +1553,96 @@ Pedestrian* Vehicle::GetControllingDriver() const
     return carDriver;
 }
 
+bool Vehicle::IsWheelieWarning() const
+{
+    return (mWheelieTime > 0.0f) && (mSpriteIndex == mCarInfo->mSpriteIndex + WheelieWarningSpriteOffset);
+}
+
+glm::vec2 Vehicle::GetRiderDrawOffset() const
+{
+    if (mWheelieTime <= 0.0f)
+        return glm::vec2(0.0f);
+
+    // Offsets from the seat in pixels along the forward and right axes of the bike.
+    static const glm::ivec2 riderOffsets[] = {{-2, 0}, {-5, 0}, {-22, -2}};
+    const int spriteOffset = mSpriteIndex - mCarInfo->mSpriteIndex;
+    if (spriteOffset < WheelieLiftSpriteOffset || spriteOffset > WheelieWarningSpriteOffset)
+        return glm::vec2(0.0f);
+
+    const glm::vec2 offset = Convert::PixelsToMeters(riderOffsets[spriteOffset - WheelieLiftSpriteOffset]);
+    return glm::rotate(offset, mTransformSmooth.mOrientation.to_radians());
+}
+
+void Vehicle::UpdateWheelie()
+{
+    Pedestrian* driver = GetControllingDriver();
+    const bool isRiding = driver && driver->IsCarDriver() && driver->IsHumanPlayerCharacter();
+    const PedestrianCtlState* controls = isRiding ? &driver->GetCtlState() : nullptr;
+    const bool lift = controls && (controls->mAcceleration > 0.0f) && controls->mShoot;
+    if (!lift && (mWheelieTime == 0.0f))
+        return;
+
+    if (mWheelieTime == 0.0f)
+    {
+        mWheelieEndSpriteOffset = mSpriteIndex - mCarInfo->mSpriteIndex;
+    }
+
+    const float step = gPhysics.GetSimulationStepTime();
+    const float warningStart = WheelieLiftTime + WheelieBalanceTime;
+    if (!controls || controls->mHandBrake || IsInAir() || (GetCurrentSpeed() < WheelieMinSpeed))
+    {
+        mWheelieTime = 0.0f;
+    }
+    else if (lift)
+    {
+        mWheelieTime += step;
+        if (!gGameCheatsWindow.mEnableBikeFall)
+        {
+            mWheelieTime = std::min(mWheelieTime, warningStart);
+        }
+        else if (mWheelieTime >= warningStart + WheelieWarningTime)
+        {
+            KnockOverBike();
+            return;
+        }
+    }
+    else
+    {
+        // A short release restores balance. A longer release lowers the wheel.
+        const float rate = (mWheelieTime > WheelieLiftTime) ? WheelieRecoveryRate : 1.0f;
+        mWheelieTime = std::max(0.0f, mWheelieTime - step * rate);
+    }
+
+    int spriteOffset;
+    if (lift && (mWheelieTime >= warningStart) && gGameCheatsWindow.mEnableBikeFall)
+    {
+        spriteOffset = WheelieWarningSpriteOffset;
+    }
+    else if (mWheelieTime >= WheelieLiftTime)
+    {
+        spriteOffset = WheelieBalanceSpriteOffset;
+    }
+    else if (mWheelieTime > 0.0f)
+    {
+        spriteOffset = WheelieLiftSpriteOffset;
+    }
+    else
+    {
+        spriteOffset = mWheelieEndSpriteOffset;
+    }
+
+    if (mSpriteIndex != mCarInfo->mSpriteIndex + spriteOffset)
+    {
+        SetBikeSprite(spriteOffset);
+    }
+}
+
 void Vehicle::KnockOverBike()
 {
     if (!gGameCheatsWindow.mEnableBikeFall)
         return;
 
+    mWheelieTime = 0.0f;
     mBikeFallen = true;
     SetBikeSprite(BikeFallenSpriteOffset);
 
@@ -1551,6 +1656,7 @@ void Vehicle::ParkBike()
 {
     if (IsStandingBike())
     {
+        mWheelieTime = 0.0f;
         SetBikeSprite(BikeParkedSpriteOffset);
     }
 }
@@ -1561,6 +1667,7 @@ void Vehicle::PickUpBike()
         return;
 
     mBikeFallen = false;
+    mWheelieTime = 0.0f;
     SetBikeSprite(0);
 }
 

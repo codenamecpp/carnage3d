@@ -69,6 +69,10 @@ public:
     // Rider gets on parked or fallen bike
     void PickUpBike();
 
+    // Offset of the rider sprite from the seat during a wheelie, in metres
+    glm::vec2 GetRiderDrawOffset() const;
+    bool IsWheelieWarning() const;
+
     // doors animations
     void OpenDoor(int doorIndex);
     void CloseDoor(int doorIndex);
@@ -204,6 +208,7 @@ private:
 
     // Bike falls on side and its driver falls off
     void KnockOverBike();
+    void UpdateWheelie();
     bool IsStandingBike() const;
     void SetBikeSprite(int spriteOffset);
 
@@ -313,6 +318,8 @@ private:
     bool mCarWrecked = false;
     bool mStatic = false;
     bool mBikeFallen = false;
+    float mWheelieTime = 0.0f; // effective lift time in seconds, decreases when the rider releases either control
+    int mWheelieEndSpriteOffset = 0; // bike frame before the wheelie
     bool mIsOutOfControl = false;
     bool mIsHeld = false; // car stays in place and loses speed
     Transform mHeldTransform;
