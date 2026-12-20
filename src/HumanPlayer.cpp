@@ -1232,6 +1232,7 @@ void HumanPlayer::ProcessRepetitiveActions()
         mCtlState.mHandBrake = GetActionState(eInputAction_HandBrake);
         mCtlState.mHorn = GetActionState(eInputAction_Horn);
         mCtlState.mShoot = GetActionState(eInputAction_FireCarWeapon);
+        mCtlState.mWheelie = (stickForward != 0.0f) ? -stickForward : (mCtlState.mShoot ? 1.0f : 0.0f);
     }
     // update on foot
     else

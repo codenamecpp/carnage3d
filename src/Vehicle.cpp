@@ -46,6 +46,7 @@ static const float WheelieLiftTime = 4.0f / GTA_TICKS_PER_SECOND;
 static const float WheelieBalanceTime = 1.5f;
 static const float WheelieWarningTime = 0.4f;
 static const float WheelieRecoveryRate = 4.0f;
+static const float WheelieMinInput = 0.5f;
 static const float WheelieMinSpeed = Convert::PixelsPerTickToMetersPerSecond(3.0f);
 static const float WheelieSteerScale = 0.5f;
 static const float CarBarrierHitSpeedScale = 1.0f / 1.1f; // each game tick
@@ -1828,7 +1829,10 @@ void Vehicle::UpdateWheelie()
     Pedestrian* driver = GetControllingDriver();
     const bool isRiding = driver && driver->IsCarDriver() && driver->IsHumanPlayerCharacter();
     const PedestrianCtlState* controls = isRiding ? &driver->GetCtlState() : nullptr;
-    const bool lift = controls && (controls->mAcceleration > 0.0f) && controls->mShoot;
+    const float acceleration = controls ? controls->mAcceleration : 0.0f;
+    const float lean = controls ? controls->mWheelie : 0.0f;
+    const float wheelieInput = (acceleration + lean) / 2.0f;
+    const bool lift = controls && (wheelieInput > WheelieMinInput);
     if (!lift && (mWheelieTime == 0.0f))
         return;
 
@@ -1845,7 +1849,7 @@ void Vehicle::UpdateWheelie()
     }
     else if (lift)
     {
-        mWheelieTime += step;
+        mWheelieTime += step * wheelieInput;
         if (!gGameCheatsWindow.mEnableBikeFall)
         {
             mWheelieTime = std::min(mWheelieTime, warningStart);
@@ -1858,8 +1862,10 @@ void Vehicle::UpdateWheelie()
     }
     else
     {
-        // A short release restores balance. A longer release lowers the wheel.
-        const float rate = (mWheelieTime > WheelieLiftTime) ? WheelieRecoveryRate : 1.0f;
+        // A short release restores balance. A longer release lowers the wheel faster.
+        // The rate is amplified by the analog lean position if analog input is used.
+        const float baseRate = (mWheelieTime > WheelieLiftTime) ? WheelieRecoveryRate : 1.0f;
+        const float rate = baseRate * std::max(1.0f, 1.0f - lean);
         mWheelieTime = std::max(0.0f, mWheelieTime - step * rate);
     }
 
