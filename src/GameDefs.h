@@ -1044,6 +1044,7 @@ public:
     float mSteerDirection = 0.0f; // 0 means no steer, < 0 steer left, > 0 steer right
     bool mHandBrake = false;
     bool mHorn = false;
+    float mWheelie = 0.0f; // motorcycle lean, > 0 pulls the front wheel up, < 0 pushes it down
 };
 
 // Divides frame time into game ticks
