@@ -159,6 +159,10 @@ void GameObject::RefreshDrawSprite()
     {
         mDrawSprite.mHeight = std::max(mDrawSprite.mHeight, mParentObject->mDrawSprite.mHeight);
         mDrawSprite.mSortHeight = std::max(mDrawSprite.mHeight, mParentObject->mDrawSprite.mSortHeight);
+        if (IsPedestrianClass() && mParentObject->IsVehicleClass() && static_cast<const Pedestrian*>(this)->IsCarDriver())
+        {
+            mDrawSprite.mPosition += static_cast<const Vehicle*>(mParentObject)->GetRiderDrawOffset();
+        }
     }
     else if ((mPhysicsBody == nullptr) || !mPhysicsBody->mFalling)
     // compute sort height for non-attached objects

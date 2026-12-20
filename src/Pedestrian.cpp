@@ -253,7 +253,12 @@ void Pedestrian::UpdateDrawOrder()
     if (mCurrentCar)
     {
         newDrawOrder = eSpriteDrawOrder_CarPassenger;
-        if (!mCurrentCar->HasHardTop())
+        if (mCurrentCar->IsWheelieWarning())
+        {
+            // Use the same sort height so the bike covers the rider on slopes too.
+            mDrawSprite.mSortHeight = mCurrentCar->GetSortHeight();
+        }
+        else if (!mCurrentCar->HasHardTop())
         {
             newDrawOrder = eSpriteDrawOrder_ConvetibleCarPassenger;
         }
