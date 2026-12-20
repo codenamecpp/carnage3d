@@ -68,11 +68,11 @@ public:
     // Whether closed side of slope block is in box
     // @param center, extents: Box, meters
     // @param layer: Map layer of box
-    // @param canUseSteepSlopes: Pedestrians and player motorcycles can use steep slopes (usually stairs)
+    // @param canUseSteepSlopes: Pedestrians and motorcycles can use steep slopes (usually stairs)
     bool IsSlopeSideInBox(const glm::vec2& center, const glm::vec2& extents, int layer, bool canUseSteepSlopes) const;
 
     // Whether object can go through side of slope block
-    // @param canUseSteepSlopes: Pedestrians and player motorcycles can use steep slopes (usually stairs)
+    // @param canUseSteepSlopes: Pedestrians and motorcycles can use steep slopes (usually stairs)
     // @param isAcrossLayers: Object corners are on two map layers
     static bool IsSlopeSideOpen(int slopeType, eBlockFace face, bool canUseSteepSlopes, bool isAcrossLayers);
 

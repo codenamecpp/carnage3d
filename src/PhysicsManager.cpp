@@ -871,13 +871,7 @@ bool PhysicsManager::ShouldCollide_ObjectWithMap(b2Contact* contact, b2Fixture* 
         return false;
 
     const MapBlockInfo* blockData = gGameMap.GetBlockInfo(fxdata.mX, fxdata.mZ, fxdata.mLayer);
-    // only player can use motorcycles on steep slopes (stairs)
-    bool canUseSteepSlopes = !carObject;
-    if (carObject && (carObject->mCarInfo->mClassID == eVehicleClass_Motorcycle))
-    {
-        Pedestrian* carDriver = carObject->GetCarDriver();
-        canUseSteepSlopes = carDriver && carDriver->IsHumanPlayerCharacter();
-    }
+    bool canUseSteepSlopes = !carObject || (carObject->mCarInfo->mClassID == eVehicleClass_Motorcycle);
     return !GameMapManager::IsSlopeSideOpen(blockData->mSlopeType, (eBlockFace) fxdata.mFace, canUseSteepSlopes, topLayer != bottomLayer);
 }
 
