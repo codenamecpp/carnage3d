@@ -20,13 +20,6 @@ enum
     RoadDirection_East = BIT(3),
 };
 
-// direction turns from south to east
-static const int EighthTurn = FIX16_QUARTER_TURN / 2;
-static const int Direction_South = 0;
-static const int Direction_East = FIX16_QUARTER_TURN;
-static const int Direction_North = FIX16_HALF_TURN;
-static const int Direction_West = FIX16_QUARTER_TURN * 3;
-
 static const int TrafficSpeedLimit = 15; // pixels per tick, each car adds its own bonus
 static const int TrafficTurnSpeed = 6; // pixels per tick
 static const int TrafficTurnStep = 32; // steer angle in turn, 11.25 degrees
@@ -47,16 +40,6 @@ static const int GiveWayLids[] = {77, 81, 82};
 static const int CrossLaneBlocks = 4; // blocks ahead and to side that car tests at give-way line
 static const int MergeAheadBlocks = 3; // blocks ahead where car finds lane that it turns into
 static const int MergeLaneBlocks = 5; // blocks of that lane that car tests
-
-static bool IsOnAxis(int direction)
-{
-    return (Convert::WrapFix16(direction) % FIX16_QUARTER_TURN) == 0;
-}
-
-static int GetNearestAxis(int direction)
-{
-    return Convert::WrapFix16(direction + EighthTurn) / FIX16_QUARTER_TURN * FIX16_QUARTER_TURN;
-}
 
 // difference of directions
 static int GetDirectionDistance(int directionA, int directionB)
@@ -94,11 +77,11 @@ static int GetRoadDirections(const MapBlockInfo* mapBlock)
 
 static int GetCompass(int direction)
 {
-    switch (GetNearestAxis(direction))
+    switch (Convert::SnapFix16ToAxis(direction))
     {
-        case Direction_East: return RoadDirection_East;
-        case Direction_North: return RoadDirection_North;
-        case Direction_West: return RoadDirection_West;
+        case FIX16_EAST: return RoadDirection_East;
+        case FIX16_NORTH: return RoadDirection_North;
+        case FIX16_WEST: return RoadDirection_West;
     }
     return RoadDirection_South;
 }
@@ -682,7 +665,7 @@ void AiTrafficDriver::MoveCar(Vehicle* car)
     {
         if (steer != 0)
         {
-            mTurnOffset = mHeading % EighthTurn;
+            mTurnOffset = mHeading % FIX16_EIGHTH_TURN;
         }
         return;
     }
@@ -699,11 +682,11 @@ void AiTrafficDriver::MoveCar(Vehicle* car)
     if (steer != 0)
     {
         const bool isLongVehicle = car->IsLongVehicle();
-        if ((mTurnOffset == 0) || !IsOnAxis(mFrontDirection))
+        if ((mTurnOffset == 0) || !Convert::IsFix16OnAxis(mFrontDirection))
         {
             mFrontDirection = Convert::WrapFix16(mHeading + steer * (isLongVehicle ? 4 : 3));
         }
-        else if (!isLongVehicle && !IsOnAxis(mHeading))
+        else if (!isLongVehicle && !Convert::IsFix16OnAxis(mHeading))
         {
             mFrontDirection = Convert::WrapFix16(mFrontDirection + steer);
         }
@@ -789,7 +772,7 @@ void AiTrafficDriver::UpdateTurnEnd()
         return;
 
     const int steerSize = std::abs(mSteer);
-    const int axis = GetNearestAxis(mFrontDirection);
+    const int axis = Convert::SnapFix16ToAxis(mFrontDirection);
     if (GetDirectionDistance(mFrontDirection, axis) <= steerSize * 2)
     {
         mFrontDirection = axis;

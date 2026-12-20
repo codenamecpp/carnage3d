@@ -881,3 +881,23 @@ const PedestrianCtlState& Pedestrian::GetCtlState() const
 
     return dummyCtlState;
 }
+
+Vehicle* Pedestrian::GetCarInBox(const glm::vec2& boxCenter, const glm::vec2& boxExtents) const
+{
+    PhysicsQueryResult queryResult;
+    gPhysics.QueryObjectsWithinBox(boxCenter, boxExtents, queryResult, CollisionGroup_Car);
+
+    for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
+    {
+        Vehicle* carObject = ToVehicle(queryResult.mElements[icurr].mPhysicsObject->mGameObject);
+        if ((carObject == nullptr) || carObject->IsModelCar())
+            continue;
+
+        if (std::fabs(carObject->mPhysicsBody->mPositionY - mPhysicsBody->mPositionY) >= METERS_PER_MAP_UNIT)
+            continue;
+
+        if (carObject->IsChassisOverlappingBox(boxCenter, boxExtents))
+            return carObject;
+    }
+    return nullptr;
+}

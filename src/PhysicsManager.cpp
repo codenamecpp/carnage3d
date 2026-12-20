@@ -48,39 +48,6 @@ union b2FixtureData_map
 
 static_assert(sizeof(b2FixtureData_map) <= sizeof(void*), "Cannot pack data into pointer");
 
-// Whether object can go through side of slope block
-// @param canUseSteepSlopes: Pedestrians and player motorcycles can use steep slopes (usually stairs)
-// @param isAcrossLayers: Object corners are on two map layers
-static bool IsSlopeSideOpen(int slopeType, eBlockFace face, bool canUseSteepSlopes, bool isAcrossLayers)
-{
-    // slopes go up to N, S, W, E: low end is always open; high end only when object already reaches layer above
-    static const eBlockFace lowEnd[] = { eBlockFace_S, eBlockFace_N, eBlockFace_E, eBlockFace_W };
-    static const eBlockFace highEnd[] = { eBlockFace_N, eBlockFace_S, eBlockFace_W, eBlockFace_E };
-
-    int direction = 0;
-    bool isLowPart = false;
-    bool isHighPart = false;
-    if (slopeType >= 9 && slopeType <= 40) // 7 degrees, 8 parts
-    {
-        direction = (slopeType - 9) / 8;
-        isLowPart = ((slopeType - 9) % 8) == 0;
-        isHighPart = !isLowPart;
-    }
-    else if (slopeType >= 1 && slopeType <= 8 && canUseSteepSlopes) // 26 degrees, 2 parts
-    {
-        direction = (slopeType - 1) / 2;
-        isLowPart = ((slopeType - 1) % 2) == 0;
-        isHighPart = !isLowPart;
-    }
-    else if (slopeType >= 41 && slopeType <= 44 && canUseSteepSlopes) // 45 degrees, 1 part
-    {
-        direction = slopeType - 41;
-        isLowPart = true;
-        isHighPart = true;
-    }
-    return (isLowPart && (face == lowEnd[direction])) || (isHighPart && isAcrossLayers && (face == highEnd[direction]));
-}
-
 static void CreateMapWallFixture(b2Body* mapBody, const b2Shape& shape, b2FixtureData_map fixtureData)
 {
     b2FixtureDef b2fixtureDef;
@@ -911,7 +878,7 @@ bool PhysicsManager::ShouldCollide_ObjectWithMap(b2Contact* contact, b2Fixture* 
         Pedestrian* carDriver = carObject->GetCarDriver();
         canUseSteepSlopes = carDriver && carDriver->IsHumanPlayerCharacter();
     }
-    return !IsSlopeSideOpen(blockData->mSlopeType, (eBlockFace) fxdata.mFace, canUseSteepSlopes, topLayer != bottomLayer);
+    return !GameMapManager::IsSlopeSideOpen(blockData->mSlopeType, (eBlockFace) fxdata.mFace, canUseSteepSlopes, topLayer != bottomLayer);
 }
 
 bool PhysicsManager::ShouldCollide_Objects(b2Contact* box2contact, b2Fixture* fixtureA, b2Fixture* fixtureB) const

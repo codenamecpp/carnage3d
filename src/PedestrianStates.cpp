@@ -210,25 +210,7 @@ Vehicle* PedestrianStatesManager::GetCarInBox(int boxOffset, int boxHalfSize) co
     const glm::vec2 boxCenter = mPedestrian->mTransform.GetPosition2() +
         mPedestrian->mPhysicsBody->GetSignVector() * Convert::PixelsToMeters(boxOffset);
     const glm::vec2 boxExtents (Convert::PixelsToMeters(boxHalfSize), Convert::PixelsToMeters(boxHalfSize));
-
-    PhysicsQueryResult queryResult;
-    gPhysics.QueryObjectsWithinBox(boxCenter, boxExtents, queryResult, CollisionGroup_Car);
-
-    for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
-    {
-        Vehicle* carObject = ToVehicle(queryResult.mElements[icurr].mPhysicsObject->mGameObject);
-        if ((carObject == nullptr) || carObject->IsModelCar())
-            continue;
-
-        // car is more than one block above or below
-        const float heightDistance = fabsf(carObject->mPhysicsBody->mPositionY - mPedestrian->mPhysicsBody->mPositionY);
-        if (Convert::MetersToPixels(heightDistance) > 63)
-            continue;
-
-        if (carObject->IsChassisOverlappingBox(boxCenter, boxExtents))
-            return carObject;
-    }
-    return nullptr;
+    return mPedestrian->GetCarInBox(boxCenter, boxExtents);
 }
 
 void PedestrianStatesManager::SetInCarPositionToDoor()

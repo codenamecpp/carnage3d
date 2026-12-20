@@ -60,6 +60,22 @@ public:
     // @param position: Current position on map, meters
     bool IsWaterAtPosition(const glm::vec3& position) const;
 
+    // Whether fence on block face is in box, posts are ignored
+    // @param center, extents: Box, meters
+    // @param layer: Map layer of box
+    bool IsFenceInBox(const glm::vec2& center, const glm::vec2& extents, int layer) const;
+
+    // Whether closed side of slope block is in box
+    // @param center, extents: Box, meters
+    // @param layer: Map layer of box
+    // @param canUseSteepSlopes: Pedestrians and player motorcycles can use steep slopes (usually stairs)
+    bool IsSlopeSideInBox(const glm::vec2& center, const glm::vec2& extents, int layer, bool canUseSteepSlopes) const;
+
+    // Whether object can go through side of slope block
+    // @param canUseSteepSlopes: Pedestrians and player motorcycles can use steep slopes (usually stairs)
+    // @param isAcrossLayers: Object corners are on two map layers
+    static bool IsSlopeSideOpen(int slopeType, eBlockFace face, bool canUseSteepSlopes, bool isAcrossLayers);
+
     // get intersection with solid blocks on specific map layer, ignores slopes
     // @param origin: Start position
     // @param destination: End position
