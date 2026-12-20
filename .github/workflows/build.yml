@@ -1,0 +1,116 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - cmake/**
+      - src/**
+      - third_party/**
+      - CMakeLists.txt
+      - .github/workflows/build.yml
+
+  pull_request:
+    paths:
+      - cmake/**
+      - src/**
+      - third_party/**
+      - CMakeLists.txt
+      - .github/workflows/build.yml
+
+  workflow_dispatch:
+
+jobs:
+  ubuntu:
+    name: "Ubuntu (${{ matrix.compiler.cc }})"
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler:
+          - {cc: gcc, cxx: g++}
+          - {cc: clang, cxx: clang++}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Update apt
+        run: sudo apt update
+
+      - name: Install dependencies
+        run: sudo apt install --yes cmake libglew-dev libglfw3-dev libglm-dev libopenal-dev xorg-dev
+
+      - name: Install clang
+        run: sudo apt install --yes clang
+        if: ${{ matrix.compiler.cc == 'clang' }}
+
+      - name: cmake
+        env:
+          CC: ${{ matrix.compiler.cc }}
+          CXX: ${{ matrix.compiler.cxx }}
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_BOX2D=Yes
+          cmake --build build --parallel 2
+
+  macos:
+    name: "macOS (${{ matrix.compiler.cc }})"
+    runs-on: macos-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler:
+          - {cc: clang, cxx: clang++}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Install dependencies
+        run: brew install glew glfw glm
+
+      - name: cmake
+        env:
+          CC: ${{ matrix.compiler.cc }}
+          CXX: ${{ matrix.compiler.cxx }}
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_BOX2D=Yes
+          cmake --build build --parallel 2
+
+  windows:
+    name: "Windows (MSVC)"
+    runs-on: windows-2025
+
+    env:
+      SDKDIR: ${{ github.workspace }}\sdk
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Install dependencies
+        shell: bash
+        run: |
+          mkdir sdk && cd sdk
+          curl -sSfL -o glew.zip https://github.com/nigels-com/glew/releases/download/glew-2.3.1/glew-2.3.1-win32.zip
+          curl -sSfL -o glm.zip https://github.com/g-truc/glm/releases/download/1.0.3/glm-1.0.3.zip
+          curl -sSfL -o openal.zip https://github.com/kcat/openal-soft/releases/download/1.25.2/openal-soft-1.25.2-bin.zip
+          sha256sum -c - <<EOF
+          3792b7bb563d2870ce08491fd3f1147f2fe6a27a43076df475eea7c2b853fd0f  glew.zip
+          1c0a0fced9b0d87c7b7bc94e40be490cff6d4c83c25db8488d8f33754e7fdeb2  glm.zip
+          67a0c4b800bd860c93c04f38caf8cbe4875f9c84700ac430efc451f70e265434  openal.zip
+          EOF
+          unzip -q glew.zip && mv glew-2.3.1 glew
+          mkdir glew/lib/x86 && mv glew/lib/Release/Win32/glew32.lib glew/bin/Release/Win32/glew32.dll glew/lib/x86
+          unzip -q glm.zip -d GLM && mv GLM/glm GLM/include
+          unzip -q openal.zip && mv openal-soft-1.25.2-bin openal-soft
+
+      - uses: microsoft/setup-msbuild@v3
+
+      - name: msbuild
+        run: msbuild src\Carnage3D.sln /m /p:Configuration=Release /p:Platform=x86 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0
