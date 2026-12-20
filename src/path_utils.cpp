@@ -1,15 +1,13 @@
 #include "stdafx.h"
 #include "path_utils.h"
 
-#if OS_NAME == OS_MACOS
-    namespace filesystem = std::filesystem;
-#elif defined(__EMSCRIPTEN__)
 #include <filesystem>
+
+#if defined(__EMSCRIPTEN__)
     namespace filesystem = std::__fs::filesystem;
 #else
-#include <experimental/filesystem>
-    namespace filesystem = std::experimental::filesystem;
-#endif // #ifndef __EMSCRIPTEN__
+    namespace filesystem = std::filesystem;
+#endif
 
 namespace cxx
 {
