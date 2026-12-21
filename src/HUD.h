@@ -204,7 +204,7 @@ private:
     HUDText mLivesCounter;
     HUDText mMultiplierCounter;
     // cache score values
-    int mCurrScore = 0;
+    int mCurrScore = -1;
     int mCurrLives = 0;
     int mCurrMultiplier = 0;
 };
@@ -271,6 +271,8 @@ public:
     void ShowCarNameMessage(eVehicleModel carModel);
     // Show district name where player is located now
     void ShowDistrictNameMessage(int districtIndex);
+    // Show points that player gets, text stays at world position
+    void ShowScorePoints(int points, const glm::vec3& position);
 
     // override GuiScreen
     void UpdateScreen() override;
@@ -278,6 +280,9 @@ public:
 
 private:
     void DrawArrowAboveCharacter(GuiDrawContext& guiContext);
+    void DrawScorePoints(GuiDrawContext& guiContext);
+    // @returns false when text is gone
+    bool GetScorePointsGrow(float showTime, int& grow) const;
 
     // Manager auto-hide panels
     void ShowAutoHidePanel(HUDPanel* panel, float showDuration);
@@ -301,6 +306,15 @@ private:
         float mShowDuration = 0.0f; 
     };
     std::vector<AutoHidePanel> mAutoHidePanels;
+
+    struct ScorePointsText
+    {
+        std::string mText;
+        glm::vec3 mPosition;
+        float mShowTime = 0.0f;
+    };
+    std::deque<ScorePointsText> mScorePointsTexts;
+    Font* mScorePointsFont = nullptr;
 
     // all hud panels
     HUDPanel mTopLeftContainer;

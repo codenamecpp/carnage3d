@@ -15,7 +15,7 @@ void GameParams::SetToDefaults()
     // game - commons
     mGamePlayerRespawnTime = 6.0f;
     mGameRailwaysDamageDelay = 1.5f;
-    mGameGourangaComboTime = 0.56f;
+    mGameScoreComboTime = 0.56f;
     mGameGroundSearchHeight = Convert::PixelsToMeters(32);
 
     // pedestrians

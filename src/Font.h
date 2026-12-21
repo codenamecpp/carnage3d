@@ -35,6 +35,11 @@ public:
     void DrawString(GuiDrawContext& guiContext, std::string_view text, const Point& position);
     void DrawString(GuiDrawContext& guiContext, std::string_view text, const Point& position, const Point& maxSize);
 
+    // Draw text that explodes into dots: with grow above 0, pixels move away from each other
+    // @param centerPosition: Screen position of text center in pixels
+    // @param grow: Extra size of each character in pixels
+    void DrawExplodingString(GuiDrawContext& guiContext, std::string_view text, const Point& centerPosition, int grow, int paletteIndex);
+
     // Get font line height in pixels
     inline int GetLineHeight() const { return mLineHeight; }
     inline int GetMaxCharWidth() const { return mMaxCharWidth; }
