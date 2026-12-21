@@ -317,22 +317,38 @@ void Pedestrian::UpdateLocomotion()
 
         if (IsIdle() || IsDrowning())
         {
-            // prevent walking through cars
-            for (const Contact& currContact: mObjectsContacts)
-            {
-                if (!currContact.mThatObject->IsVehicleClass())
-                    continue;
-
-                const ContactPoint& cp = currContact.mContactPoints[0];
-                if (glm::dot(-cp.mNormal, desiredVelocity) > 0.0f)
-                {
-                    desiredVelocity = glm::vec2(0.0f, 0.0f);
-                }
-            }
+            // prevent walking through cars, slide along their edge
+            desiredVelocity = SlideAlongCarContacts(desiredVelocity).mVelocity;
         }
     }
 
     mPhysicsBody->SetLinearVelocity(desiredVelocity);
+}
+
+Pedestrian::CarContactSlide Pedestrian::SlideAlongCarContacts(const glm::vec2& velocity) const
+{
+    CarContactSlide slide;
+    slide.mVelocity = velocity;
+
+    for (const Contact& currContact: mObjectsContacts)
+    {
+        // all vehicles block, including parked model cars
+        if (!currContact.mThatObject->IsVehicleClass() || (currContact.mContactPointsCount == 0))
+            continue;
+
+        for (int icontact = 0; icontact < currContact.mContactPointsCount; ++icontact)
+        {
+            const ContactPoint& cp = currContact.mContactPoints[icontact];
+            // contact normal points from the car to the pedestrian
+            const float intoCar = glm::dot(slide.mVelocity, -cp.mNormal);
+            if (intoCar <= 0.0f)
+                continue;
+
+            // remove the component moving into the car
+            slide.mVelocity += cp.mNormal * intoCar;
+        }
+    }
+    return slide;
 }
 
 float Pedestrian::GetMoveSpeed() const
