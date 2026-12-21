@@ -140,6 +140,9 @@ public:
 
     bool IsInAir() const;
 
+    // Helicopter is above ground and its driver controls its height
+    bool IsFlying() const;
+
     // Get current vehicle speed in meters per hour
     float GetCurrentSpeed() const;
 
@@ -201,6 +204,16 @@ private:
     void SetWaterJetLength(float jetLength);
     void UpdateWaterJet(bool isActive);
     void FireTankGun(Pedestrian* carDriver);
+    // Special key turns turret of tank and fire truck and moves helicopter up, so they have no horn
+    bool HasHorn() const;
+    void CreateRotorBlades();
+    void DestroyRotorBlades();
+    // Special key moves helicopter up, fire key moves it down
+    void UpdateFlight();
+    // Helicopter wreck on ground does not block cars and pedestrians, they go over its pieces
+    void BreakIntoDebris();
+    // Engine sound gets louder each time a blade goes past
+    float GetRotorBeatGain() const;
     void UpdateDamageFromRailways();
     void UpdateMapContactDamage();
     void UpdateFallDamage();
@@ -296,6 +309,7 @@ private:
     float mTurretPivotOffset = 0.0f; // distance from the pivot point to the turret sprite center
     float mTurretMuzzleOffset = 0.0f; // distance from the turret sprite center to the muzzle
     std::vector<Decoration*> mWaterJetParts;
+    Decoration* mRotorBlades = nullptr;
     float mTankGunLastFireTime = 0.0f;
 
     // active effects
@@ -321,6 +335,9 @@ private:
     float mWheelieTime = 0.0f; // effective lift time in seconds, decreases when the rider releases either control
     int mWheelieEndSpriteOffset = 0; // bike frame before the wheelie
     bool mIsOutOfControl = false;
+    bool mIsFlying = false;
+    float mRotorPitch = 1.0f; // helicopter engine sound pitch scale, it changes while helicopter goes up or down
+    float mRotorPower = 0.0f; // helicopter engine sound gain goes from car engine gain at 0 to full gain at 1
     bool mIsHeld = false; // car stays in place and loses speed
     Transform mHeldTransform;
 

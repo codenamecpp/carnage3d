@@ -40,6 +40,11 @@ public:
     // Get objects that touch body, also those without collision response
     void QueryObjectsTouching(PhysicsBody* physicsBody, PhysicsQueryResult& outputResult) const;
 
+    // Get ground height under point, search starts above object as in original game
+    // @param position: Point on map, meters
+    // @param height: Object height, meters
+    float GetGroundHeightUnder(const glm::vec2& position, float height) const;
+
 private:
     // override b2ContactListener
     void BeginContact(b2Contact* contact) override;
@@ -64,11 +69,6 @@ private:
     void ProcessSimulationStep();
     void UpdateHeightPosition(PhysicsBody* physicsBody);
     void CheckPedestrianStep(PhysicsBody* physicsBody);
-
-    // Get ground height under point, search starts above object as in original game
-    // @param position: Point on map, meters
-    // @param height: Object height, meters
-    float GetGroundHeightUnder(const glm::vec2& position, float height) const;
 
     // Get map layers of ground under highest and lowest corner of pedestrian or car
     // @param margin: Corners move out from object center by this distance, meters

@@ -75,6 +75,8 @@ public:
     // vehicles misc
     float mTurretRotationSpeed; // tank/firetruck turret, degrees per second
     float mCarHeightSlideUnderThreshold; // peds slide under cars taller than this height, jump over lower ones, meters
+    float mHelicopterClimbSpeed; // helicopter goes up or down at this speed, meters per second
+    float mHelicopterMaxHeight; // helicopter cannot go higher, it is above roofs of all buildings, meters
 
     // broadcast events
     float mBroadcastGunShotEventDuration; // how long event affects, seconds

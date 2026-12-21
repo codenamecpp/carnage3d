@@ -526,6 +526,14 @@ void PhysicsManager::UpdateHeightPosition(PhysicsBody* physicsBody)
         GetGroundHeightUnder(physicsBody->GetPosition2(), physicsBody->mPositionY) :
         gGameMap.GetHeightAtPosition(physicsBody->GetPosition(), false);
 
+    Vehicle* carObject = ToVehicle(gameObject);
+    if (carObject && carObject->IsFlying())
+    {
+        // flying helicopter keeps its height above ground
+        physicsBody->mPositionY = std::max(physicsBody->mPositionY, groundHeight);
+        return;
+    }
+
     if (physicsBody->mWaterContact)
     {
         // drowning player can walk out of water
@@ -637,7 +645,8 @@ void PhysicsManager::CheckPedestrianStep(PhysicsBody* physicsBody)
 float PhysicsManager::GetGroundHeightUnder(const glm::vec2& position, float height) const
 {
     float searchHeight = height + gGameParams.mGameGroundSearchHeight;
-    return gGameMap.GetGroundHeight(position, (int) std::floor(Convert::MetersToMapUnits(searchHeight)), false);
+    int searchLayer = std::min((int) std::floor(Convert::MetersToMapUnits(searchHeight)), MAP_LAYERS_COUNT - 1);
+    return gGameMap.GetGroundHeight(position, searchLayer, false);
 }
 
 void PhysicsManager::GetCornersMapLayers(GameObject* gameObject, float margin, const glm::vec2& offset, int& topLayer, int& bottomLayer) const
@@ -674,7 +683,8 @@ void PhysicsManager::GetCornersMapLayers(GameObject* gameObject, float margin, c
 
 int PhysicsManager::GetObjectMapLayer(GameObject* gameObject) const
 {
-    if (gameObject->IsPedestrianClass())
+    Vehicle* carObject = ToVehicle(gameObject);
+    if (gameObject->IsPedestrianClass() || (carObject && carObject->IsFlying()))
     {
         return (int) std::floor(Convert::MetersToMapUnits(gameObject->mPhysicsBody->mPositionY));
     }
@@ -846,11 +856,16 @@ bool PhysicsManager::ShouldCollide_ObjectWithMap(b2Contact* contact, b2Fixture* 
 
     if (!isWall)
     {
-        const MapBlockInfo* blockData = gGameMap.GetBlockInfo(fxdata.mX, fxdata.mZ, GetObjectMapLayer(gameObject));
+        // helicopter can fly above top map layer
+        int objectLayer = GetObjectMapLayer(gameObject);
+        if (objectLayer >= MAP_LAYERS_COUNT)
+            return false;
+
+        const MapBlockInfo* blockData = gGameMap.GetBlockInfo(fxdata.mX, fxdata.mZ, objectLayer);
         return (blockData->mGroundType == eGroundType_Building);
     }
 
-    if (!pedestrian && !carObject)
+    if ((!pedestrian && !carObject) || (carObject && carObject->IsFlying()))
         return false;
 
     if ((fxdata.mWall != eMapWall_SlopeSide) && !gGameCheatsWindow.mEnableFenceCollisions)

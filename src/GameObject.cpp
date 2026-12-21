@@ -6,6 +6,7 @@
 #include "PhysicsManager.h"
 #include "GameMapManager.h"
 #include "SpriteManager.h"
+#include "GameObjectHelpers.h"
 
 GameObject::GameObject(eGameObjectClass objectTypeID, GameObjectID uniqueID)
     : mObjectID(uniqueID)
@@ -168,10 +169,10 @@ void GameObject::RefreshDrawSprite()
     // compute sort height for non-attached objects
     {
         glm::vec3 groundPoint = mTransformSmooth.mPosition;
-        if (IsVehicleClass())
+        const Vehicle* vehicle = ToVehicle(this);
+        if (vehicle && !vehicle->IsFlying())
         {
             // highest ground under collision box corners, search starts half block above car
-            const Vehicle* vehicle = static_cast<const Vehicle*>(this);
             const glm::vec2 center (mTransformSmooth.mPosition.x, mTransformSmooth.mPosition.z);
             const int searchLayer = (int) std::floor(Convert::MetersToMapUnits(mTransformSmooth.mPosition.y) + 0.5f);
             glm::vec2 corners[4];

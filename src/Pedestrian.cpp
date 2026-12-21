@@ -435,7 +435,7 @@ void Pedestrian::EnterCar(Vehicle* targetCar, eCarSeat targetSeat)
         return;
 
     float currentSpeed = targetCar->GetCurrentSpeed();
-    if (currentSpeed >= gGameParams.mCarSpeedPassengerCanEnter)
+    if ((currentSpeed >= gGameParams.mCarSpeedPassengerCanEnter) || targetCar->IsFlying())
         return;
 
     if (IsBurn()) // cannot enter vehicle while burn
@@ -455,7 +455,7 @@ void Pedestrian::LeaveCar()
     if (IsCarPassenger())
     {
         float currentSpeed = mCurrentCar->GetCurrentSpeed();
-        if (currentSpeed >= gGameParams.mCarSpeedPassengerCanEnter)
+        if ((currentSpeed >= gGameParams.mCarSpeedPassengerCanEnter) || mCurrentCar->IsFlying())
             return;
 
         PedestrianStateEvent evData { ePedestrianStateEvent_ExitCar };

@@ -228,6 +228,9 @@ void Vehicle::HandleSpawn()
     mBikeFallen = false;
     mWheelieTime = 0.0f;
     mIsOutOfControl = false;
+    mIsFlying = false;
+    mRotorPitch = 1.0f;
+    mRotorPower = 0.0f;
     mCurrentDamage = 0;
     mDamageDeltaBits = 0;
     mPrevDeltaBits = 0;
@@ -239,6 +242,7 @@ void Vehicle::HandleSpawn()
     SetRemap(NO_REMAP);
 
     CreateTurret(cxx::angle_t());
+    CreateRotorBlades();
 }
 
 void Vehicle::SetupMassData()
@@ -253,6 +257,7 @@ void Vehicle::HandleDespawn()
 {
     SetBurnEffectActive(false);
     DestroyTurret();
+    DestroyRotorBlades();
 
     // eject passengers
     if (HasPassengers())
@@ -283,6 +288,10 @@ void Vehicle::UpdateFrame()
     UpdateDamageFromRailways();
     UpdateEngineSound();
     UpdateHorn();
+    if (mRotorBlades)
+    {
+        mRotorBlades->SetAnimationPaused(GetControllingDriver() == nullptr);
+    }
     if (IsWrecked())
         return;
 
@@ -329,6 +338,14 @@ void Vehicle::SimulationStep()
         if (mWheelieTime > 0.0f)
         {
             currCtlState.mSteerDirection *= WheelieSteerScale;
+        }
+    }
+    if (mCarInfo->mModelID == eVehicle_Helicopter)
+    {
+        UpdateFlight();
+        if (!mIsFlying)
+        {
+            currCtlState = DriveCtlState();
         }
     }
     mCtlState = currCtlState;
@@ -797,6 +814,8 @@ void Vehicle::Explode()
         DestroyTurret();
         CreateTurret(mTurretAngle);
     }
+    // helicopter wreck is only red pieces
+    DestroyRotorBlades();
 
     Explosion* explosion = gGameObjectsManager.CreateExplosion(nullptr, explosionPos);
     debug_assert(explosion);
@@ -1511,6 +1530,110 @@ void Vehicle::FireTankGun(Pedestrian* carDriver)
     gBroadcastEvents.RegisterEvent(eBroadcastEvent_GunShot, this, carDriver, gGameParams.mBroadcastGunShotEventDuration);
 }
 
+bool Vehicle::HasHorn() const
+{
+    return (mTurret == nullptr) && (mCarInfo->mModelID != eVehicle_Helicopter);
+}
+
+void Vehicle::CreateRotorBlades()
+{
+    const int RotorBladesForwardOffset = 17; // pixels in front of the body center
+    const int RotorBladesHeightOffset = 1; // pixels above the body
+
+    debug_assert(mRotorBlades == nullptr);
+    if (mCarInfo->mModelID != eVehicle_Helicopter)
+        return;
+
+    mRotorBlades = CreateCarPart(GameObjectType_HelicopterBlade, mTransform, eSpriteDrawOrder_CarRoof);
+    AttachObject(mRotorBlades);
+    glm::vec3 rotorBladesPosition(Convert::PixelsToMeters(RotorBladesForwardOffset), Convert::PixelsToMeters(RotorBladesHeightOffset), 0.0f);
+    mRotorBlades->SetTransform(rotorBladesPosition, cxx::angle_t(), eTransformSpace_Local);
+}
+
+void Vehicle::DestroyRotorBlades()
+{
+    if (mRotorBlades == nullptr)
+        return;
+
+    DetachObject(mRotorBlades);
+    mRotorBlades->MarkForDeletion();
+    mRotorBlades = nullptr;
+}
+
+void Vehicle::UpdateFlight()
+{
+    const float ClimbPitchChange = 0.25f;
+    const float RotorSoundSmoothing = 3.0f;
+
+    float timeDelta = gPhysics.GetSimulationStepTime();
+    float targetPitch = 1.0f;
+    Pedestrian* carDriver = GetControllingDriver();
+    if ((carDriver == nullptr) || IsWrecked() || IsInAir() || IsInWater())
+    {
+        // helicopter falls when it has no driver or it is wrecked
+        mIsFlying = false;
+        if (IsWrecked() && !mPhysicsBody->CheckFlags(PhysicsBodyFlags_Disabled) && !IsInAir() && !IsInWater())
+        {
+            // wreck can stay in air for one frame before it starts to fall
+            float groundHeight = gPhysics.GetGroundHeightUnder(mPhysicsBody->GetPosition2(), mPhysicsBody->mPositionY);
+            if (mPhysicsBody->mPositionY <= groundHeight)
+            {
+                BreakIntoDebris();
+            }
+        }
+    }
+    else
+    {
+        const PedestrianCtlState& ctlState = carDriver->GetCtlState();
+        int climbDirection = (ctlState.mHorn ? 1 : 0) - (ctlState.mShoot ? 1 : 0);
+        if (mIsFlying || (climbDirection > 0))
+        {
+            glm::vec2 position = mPhysicsBody->GetPosition2();
+            float groundHeight = gPhysics.GetGroundHeightUnder(position, mPhysicsBody->mPositionY);
+            float minHeight = groundHeight;
+            glm::ivec2 groundBlock = Convert::MetersToMapUnits(position);
+            int groundLayer = (int) std::floor(Convert::MetersToMapUnits(groundHeight));
+            if (gGameMap.GetBlockInfo(groundBlock.x, groundBlock.y, groundLayer)->mGroundType == eGroundType_Building)
+            {
+                // building block is solid up to its roof, helicopter cannot land on it
+                minHeight += Convert::MapUnitsToMeters(1);
+            }
+            float height = mPhysicsBody->mPositionY + climbDirection * gGameParams.mHelicopterClimbSpeed * timeDelta;
+            height = glm::clamp(height, minHeight, gGameParams.mHelicopterMaxHeight);
+            if (height != mPhysicsBody->mPositionY)
+            {
+                targetPitch += climbDirection * ClimbPitchChange;
+            }
+            mIsFlying = (height > groundHeight);
+            mPhysicsBody->mPositionY = height;
+        }
+    }
+
+    mRotorPitch = cxx::damp(mRotorPitch, targetPitch, RotorSoundSmoothing, timeDelta);
+    mRotorPower = cxx::damp(mRotorPower, mIsFlying ? 1.0f : 0.0f, RotorSoundSmoothing, timeDelta);
+}
+
+void Vehicle::BreakIntoDebris()
+{
+    mPhysicsBody->ChangeFlags(PhysicsBodyFlags_Disabled, PhysicsBodyFlags_None);
+    mGroundClearancePixels = 0;
+    mDrawSprite.mDrawOrder = eSpriteDrawOrder_GroundDecals;
+    if (mFireEffect)
+    {
+        mFireEffect->SetDrawOrder(eSpriteDrawOrder_Corpse);
+    }
+}
+
+float Vehicle::GetRotorBeatGain() const
+{
+    const int BeatsPerRotorCycle = 2; // sprite has two blades and turns one time in each cycle
+    const float MinGain = 0.3f;
+
+    float beatPhase = mRotorBlades->GetAnimationCycleProgress() * BeatsPerRotorCycle;
+    float beat = 0.5f + 0.5f * std::cos(beatPhase * glm::two_pi<float>());
+    return glm::mix(MinGain, 1.0f, beat * beat);
+}
+
 void Vehicle::UpdateBurnEffect()
 {
     if (!IsBurn())
@@ -1873,7 +1996,7 @@ bool Vehicle::IsScaringPedestrianAt(const glm::vec3& position) const
     }
     else
     {
-        const bool isHorn = carDriver && carDriver->GetCtlState().mHorn && (mTurret == nullptr);
+        const bool isHorn = carDriver && carDriver->GetCtlState().mHorn && HasHorn();
         if (!mPhysicsBody->IsMoving() || ((GetSpeedPixels() <= 2) && !isHorn && !IsEmergencyLightsEnabled()))
             return false;
     }
@@ -1968,8 +2091,14 @@ void Vehicle::UpdateEngineSound()
     {
         sampleRate *= 3;
     }
+    float engineGain = GetCarSoundGain(speed);
+    if (mRotorBlades)
+    {
+        sampleRate = (int) (sampleRate * mRotorPitch);
+        engineGain = glm::mix(engineGain, 1.0f, mRotorPower) * GetRotorBeatGain();
+    }
     SetCarSoundSampleRate(mSfxEmitter, eCarSfxChannelIndex_Engine, sfxIndex, sampleRate);
-    mSfxEmitter->SetGain(eCarSfxChannelIndex_Engine, GetCarSoundGain(speed));
+    mSfxEmitter->SetGain(eCarSfxChannelIndex_Engine, engineGain);
 }
 
 void Vehicle::UpdateSkidSound(int speed)
@@ -1989,7 +2118,7 @@ void Vehicle::UpdateSkidSound(int speed)
         sampleRate = skidValue * 150 + 8000;
     }
 
-    if (!isSkidding)
+    if (!isSkidding || mIsFlying)
     {
         mSfxEmitter->StopSound(eCarSfxChannelIndex_Skid);
         return;
@@ -2007,7 +2136,7 @@ void Vehicle::UpdateSkidSound(int speed)
 void Vehicle::UpdateSkidMarks()
 {
     bool isSkidMarkVehicle = (mCarInfo->mClassID == eVehicleClass_StandardCar) || (mCarInfo->mClassID == eVehicleClass_Motorcycle);
-    if (!isSkidMarkVehicle || (mSkidValue <= 20.0f) || IsInAir())
+    if (!isSkidMarkVehicle || (mSkidValue <= 20.0f) || IsInAir() || mIsFlying)
     {
         mSkidMarkTime = 0.0f;
         mBloodSkidMarks[0] = mBloodSkidMarks[1] = 0;
@@ -2108,7 +2237,7 @@ void Vehicle::UpdateHorn()
         isSoundActive = IsEmergencyLightsEnabled();
         sfxIndex = (mCarInfo->mModelID == eVehicle_Ambulance) ? SfxLevel_AmbulanceSiren : SfxLevel_PoliceSiren;
     }
-    else if (carDriver && carDriver->GetCtlState().mHorn && (mTurret == nullptr))
+    else if (carDriver && carDriver->GetCtlState().mHorn && HasHorn())
     {
         isSoundActive = true;
         sfxIndex = SfxLevel_FirstCarHornSound + (mCarInfo->mHorn % HornSoundsCount);
@@ -2330,6 +2459,11 @@ float Vehicle::GetCurrentThrust() const
 bool Vehicle::IsInAir() const
 {
     return mPhysicsBody->mFalling;
+}
+
+bool Vehicle::IsFlying() const
+{
+    return mIsFlying;
 }
 
 bool Vehicle::HasCornerOnSlope() const
