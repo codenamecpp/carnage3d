@@ -5,8 +5,14 @@
 class GameMission final: public cxx::noncopyable
 {
 public:
-    bool Start(const std::string& fileName, const GameMissionInfo& missionInfo, const GameCityInfo& cityInfo);
+    // read mission section before the map loads
+    bool Load(const std::string& fileName, const GameMissionInfo& missionInfo, const GameCityInfo& cityInfo);
+    // make mission objects after the map loads
+    void Start();
     void Clear();
+
+    // @returns 0 when the mission uses the style of the map
+    int GetStyleNumber() const { return mMissionFile.mStyleNumber; }
 
 public:
     std::vector<GameMissionPlayerStart> mPlayerStarts;

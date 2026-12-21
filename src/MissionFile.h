@@ -103,6 +103,7 @@ public:
 
 public:
     std::string mMapName;
+    int mStyleNumber = 0;
     std::vector<MissionObjectLine> mObjectLines;
 
 private:

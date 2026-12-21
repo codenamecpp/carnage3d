@@ -41,7 +41,7 @@ The file has one list of cities for each GTA1 version: `demo`, `full`, `uk69` (L
 
 ## Missions
 
-`section` is the number of the mission section in `MISSION.INI`, for example `1` for `[1]`. The game reads the player starts and the parked cars from this section, and the menu name is the text `mission<section>`.
+`section` is the number of the mission section in `MISSION.INI`, for example `1` for `[1]`.
 
 ## Traffic car models
 

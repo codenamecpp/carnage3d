@@ -212,6 +212,7 @@ bool MissionFile::LoadSection(const std::string& fileName, int sectionNumber)
         cursor = fieldEnd + 1;
     }
     mMapName = headerFields[2];
+    mStyleNumber = ::atoi(headerFields[3].c_str());
 
     MissionTextReader reader(cursor);
 
@@ -267,5 +268,6 @@ bool MissionFile::ReadObjectLine(MissionTextReader& reader, int lineNumber)
 void MissionFile::Clear()
 {
     mMapName.clear();
+    mStyleNumber = 0;
     mObjectLines.clear();
 }
