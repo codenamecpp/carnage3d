@@ -19,7 +19,8 @@ public:
 public:
     // load map data from specific file, returns false on error
     // @param filename: Target file name
-    bool LoadFromFile(const std::string& filename);
+    // @param styleNumber: Style file number, 0 to use the style number from map header
+    bool LoadFromFile(const std::string& filename, int styleNumber);
 
     // free currently loaded map data
     void Cleanup();

@@ -29,7 +29,7 @@ struct GTAFileHeaderCMP
     int nav_data_size;
 };
 
-bool GameMapManager::LoadFromFile(const std::string& filename)
+bool GameMapManager::LoadFromFile(const std::string& filename, int styleNumber)
 {
     Cleanup();
 
@@ -79,8 +79,13 @@ bool GameMapManager::LoadFromFile(const std::string& filename)
         return false;
     }
 
+    if (styleNumber == 0)
+    {
+        styleNumber = header.style_number;
+    }
+
     // load corresponding style data
-    std::string styleName = GetStyleFileName(header.style_number);
+    std::string styleName = GetStyleFileName(styleNumber);
 
     gConsole.LogMessage(eLogMessage_Info, "Loading style data '%s'", styleName.c_str());
     if (!mStyleData.LoadFromFile(styleName))
@@ -88,8 +93,8 @@ bool GameMapManager::LoadFromFile(const std::string& filename)
         Cleanup();
         return false;
     }
-    mStyleFileNumber = header.style_number;
-    mAudioFileNumber = header.style_number; // sample_number is always 0 for some reason
+    mStyleFileNumber = styleNumber;
+    mAudioFileNumber = styleNumber;
     return true;
 }
 

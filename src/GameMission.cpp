@@ -9,7 +9,7 @@ static glm::ivec3 GetMapBlock(const MissionObjectLine& objectLine)
     return glm::ivec3(objectLine.mPosition.x, objectLine.mPosition.y, MAP_LAYERS_COUNT - objectLine.mPosition.z);
 }
 
-bool GameMission::Start(const std::string& fileName, const GameMissionInfo& missionInfo, const GameCityInfo& cityInfo)
+bool GameMission::Load(const std::string& fileName, const GameMissionInfo& missionInfo, const GameCityInfo& cityInfo)
 {
     Clear();
 
@@ -24,7 +24,11 @@ bool GameMission::Start(const std::string& fileName, const GameMissionInfo& miss
         Clear();
         return false;
     }
+    return true;
+}
 
+void GameMission::Start()
+{
     for (const MissionObjectLine& objectLine: mMissionFile.mObjectLines)
     {
         switch (objectLine.mType)
@@ -58,7 +62,6 @@ bool GameMission::Start(const std::string& fileName, const GameMissionInfo& miss
             break;
         }
     }
-    return true;
 }
 
 void GameMission::Clear()

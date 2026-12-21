@@ -409,7 +409,10 @@ bool CarnageGame::StartScenario(std::string_view cityId, int missionSection)
         return false;
     }
 
-    if (!gGameMap.LoadFromFile(cityInfo->mMapName))
+    const GameMissionInfo* missionInfo = GetMission(cityId, missionSection);
+    const bool isMissionLoaded = (missionInfo != nullptr) && mMission.Load(GetMissionFileName(), *missionInfo, *cityInfo);
+
+    if (!gGameMap.LoadFromFile(cityInfo->mMapName, isMissionLoaded ? mMission.GetStyleNumber() : 0))
     {
         gConsole.LogMessage(eLogMessage_Warning, "Cannot load city map '%s'", cityInfo->mMapName.c_str());
         return false;
@@ -438,9 +441,9 @@ bool CarnageGame::StartScenario(std::string_view cityId, int missionSection)
     gConsole.LogMessage(eLogMessage_Info, "Num players: %d", gCvarNumPlayers.mValue);
 
     std::vector<GameMissionPlayerStart> playerStarts;
-    const GameMissionInfo* missionInfo = GetMission(cityId, missionSection);
-    if (missionInfo && mMission.Start(GetMissionFileName(), *missionInfo, *cityInfo))
+    if (isMissionLoaded)
     {
+        mMission.Start();
         playerStarts = mMission.mPlayerStarts;
         if (!playerStarts.empty())
         {
