@@ -17,8 +17,7 @@ bool Contact::GetRelativeVelocity(int contactPointIndex, glm::vec2& outputVeloci
     debug_assert(thisBody);
     debug_assert(thatBody);
 
-    glm::vec2 relativeVelocity;
-    if (thisBody && thisBody)
+    if (thisBody && thatBody)
     {
         glm::vec2 velocityA = thisBody->GetLinearVelocityFromWorldPoint(mContactPoints[contactPointIndex].mPosition);
         glm::vec2 velocityB = thatBody->GetLinearVelocityFromWorldPoint(mContactPoints[contactPointIndex].mPosition);
