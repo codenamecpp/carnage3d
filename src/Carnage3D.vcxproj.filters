@@ -371,6 +371,12 @@
     <ClInclude Include="AiTrafficDriver.h">
       <Filter>Game\Ai</Filter>
     </ClInclude>
+    <ClInclude Include="GameMission.h">
+      <Filter>Game</Filter>
+    </ClInclude>
+    <ClInclude Include="MissionFile.h">
+      <Filter>Game</Filter>
+    </ClInclude>
     <ClInclude Include="GameTextsManager.h">
       <Filter>Game</Filter>
     </ClInclude>
@@ -693,6 +699,12 @@
     </ClCompile>
     <ClCompile Include="AiTrafficDriver.cpp">
       <Filter>Game\Ai</Filter>
+    </ClCompile>
+    <ClCompile Include="GameMission.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
+    <ClCompile Include="MissionFile.cpp">
+      <Filter>Game</Filter>
     </ClCompile>
     <ClCompile Include="GameTextsManager.cpp">
       <Filter>Game</Filter>

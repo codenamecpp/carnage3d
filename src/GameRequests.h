@@ -5,7 +5,7 @@
 struct GameRequest_StartMission
 {
     std::string mCityId;
-    std::string mMissionId;
+    int mMissionSection = 0;
 };
 
 struct GameRequest_QuitMission

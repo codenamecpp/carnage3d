@@ -33,6 +33,7 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/GameCheatsWindow.cpp
 	${CMAKE_CURRENT_LIST_DIR}/GameMapHelpers.cpp
 	${CMAKE_CURRENT_LIST_DIR}/GameMapManager.cpp
+	${CMAKE_CURRENT_LIST_DIR}/GameMission.cpp
 	${CMAKE_CURRENT_LIST_DIR}/GameObject.cpp
 	${CMAKE_CURRENT_LIST_DIR}/GameObjectsManager.cpp
 	${CMAKE_CURRENT_LIST_DIR}/GameParams.cpp
@@ -55,6 +56,7 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/MainMenuGamestate.cpp
 	${CMAKE_CURRENT_LIST_DIR}/MapRenderer.cpp
 	${CMAKE_CURRENT_LIST_DIR}/MemoryManager.cpp
+	${CMAKE_CURRENT_LIST_DIR}/MissionFile.cpp
 	${CMAKE_CURRENT_LIST_DIR}/Obstacle.cpp
 	${CMAKE_CURRENT_LIST_DIR}/ParticleEffect.cpp
 	${CMAKE_CURRENT_LIST_DIR}/ParticleEffectsManager.cpp

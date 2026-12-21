@@ -7,7 +7,7 @@
             "map": "NYC.CMP",
             "missions":
             [
-                { "id": "gangsta_bang", "title_textid": "mission1", "player_start": [ { "block": [105, 119, 4], "direction": 256 } ] }
+                { "section": 1 }
             ],
             "fences": [ 46, 51, 55, 56, 108, 114, 168, 187, 190, 194 ],
             "posts": [97],
@@ -51,7 +51,7 @@
             "map": "SANB.CMP",
             "missions":
             [
-                { "id": "competition", "title_textid": "mission1", "player_start": [ { "block": [94, 128, 4], "direction": 512 } ] }
+                { "section": 1 }
             ],
             "fences": [ 6, 48, 51, 108, 111, 112, 126, 142, 160, 193 ],
             "posts": [21, 180],
@@ -99,8 +99,15 @@
             "map": "NYC.CMP",
             "missions":
             [
-                { "id": "gangsta_bang", "title_textid": "mission1", "player_start": [ { "block": [105, 119, 4], "direction": 256 } ] },
-                { "id": "heist_almighty", "title_textid": "mission2", "player_start": [ { "block": [102, 222, 4], "direction": 256 } ] }
+                { "section": 1 },
+                { "section": 2 }
+            ],
+            "multiplayer_missions":
+            [
+                { "section": 1001 },
+                { "section": 1002 },
+                { "section": 1003 },
+                { "section": 1004 }
             ],
             "fences": [ 46, 51, 55, 56, 108, 114, 168, 187, 190, 194 ],
             "posts": [97],
@@ -144,8 +151,15 @@
             "map": "SANB.CMP",
             "missions":
             [
-                { "id": "mandarin_mayhem", "title_textid": "mission102", "player_start": [ { "block": [6, 9, 1], "direction": 256 } ] },
-                { "id": "tequila_slammer", "title_textid": "mission103", "player_start": [ { "block": [168, 110, 4], "direction": 0 } ] }
+                { "section": 102 },
+                { "section": 103 }
+            ],
+            "multiplayer_missions":
+            [
+                { "section": 1101 },
+                { "section": 1102 },
+                { "section": 1103 },
+                { "section": 1104 }
             ],
             "fences": [ 6, 48, 51, 108, 111, 112, 126, 142, 160, 193 ],
             "posts": [21, 180],
@@ -189,8 +203,15 @@
             "map": "MIAMI.CMP",
             "missions":
             [
-                { "id": "bent_cop_blues", "title_textid": "mission202", "player_start": [ { "block": [9, 19, 4], "direction": 256 } ] },
-                { "id": "rasta_blasta", "title_textid": "mission203", "player_start": [ { "block": [228, 211, 4], "direction": 0 } ] }
+                { "section": 202 },
+                { "section": 203 }
+            ],
+            "multiplayer_missions":
+            [
+                { "section": 1201 },
+                { "section": 1202 },
+                { "section": 1203 },
+                { "section": 1204 }
             ],
             "fences": [ 69, 70, 100, 101, 102, 106, 124, 125, 155, 156, 159, 160, 161, 162, 163, 164, 169, 170, 184, 185, 186, 197 ],
             "posts": [140],

@@ -33,7 +33,7 @@ public:
     void OnMissionStartFailed(const std::string& cityId);
 
     // frontendui notifications
-    void OnPlayerSelectMission(std::string_view cityId, std::string_view missionId);
+    void OnPlayerSelectMission(std::string_view cityId, int missionSection);
     void OnPlayerQuittingGame();
 
 private:

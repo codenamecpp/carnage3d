@@ -114,7 +114,7 @@ bool CarnageGame::Initialize()
         }
     }
 
-    if (!StartScenario(autoloadCity, ""))
+    if (!StartScenario(autoloadCity, 0))
     {
         ShutdownCurrentScenario();
         gConsole.LogMessage(eLogMessage_Warning, "Fail to start game"); 
@@ -389,7 +389,7 @@ static void AddExtraPlayerStarts(std::vector<GameMissionPlayerStart>& playerStar
     }
 }
 
-bool CarnageGame::StartScenario(std::string_view cityId, std::string_view missionId)
+bool CarnageGame::StartScenario(std::string_view cityId, int missionSection)
 {
     if (!IsFrontendState())
     {
@@ -438,19 +438,10 @@ bool CarnageGame::StartScenario(std::string_view cityId, std::string_view missio
     gConsole.LogMessage(eLogMessage_Info, "Num players: %d", gCvarNumPlayers.mValue);
 
     std::vector<GameMissionPlayerStart> playerStarts;
-    if (const GameMissionInfo* missionInfo = GetMission(cityId, missionId))
+    const GameMissionInfo* missionInfo = GetMission(cityId, missionSection);
+    if (missionInfo && mMission.Start(GetMissionFileName(), *missionInfo, *cityInfo))
     {
-        playerStarts = missionInfo->mPlayerStarts;
-        for (int istart = 0; istart < (int) playerStarts.size(); ++istart)
-        {
-            const glm::ivec3& block = playerStarts[istart].mBlock;
-            if (!gGameMap.IsWalkableBlock(block.x, block.y, block.z))
-            {
-                gConsole.LogMessage(eLogMessage_Warning, "Player start %d of mission '%s' is not on walkable ground", istart + 1, missionInfo->mId.c_str());
-                playerStarts.clear();
-                break;
-            }
-        }
+        playerStarts = mMission.mPlayerStarts;
         if (!playerStarts.empty())
         {
             AddExtraPlayerStarts(playerStarts, gCvarNumPlayers.mValue);
@@ -524,6 +515,7 @@ void CarnageGame::ShutdownCurrentScenario()
     gTrafficManager.CleanupTraffic();
     gTrafficLights.ClearWorld();
     gWeatherManager.ClearWorld();
+    mMission.Clear();
     gGameObjectsManager.ClearWorld();
     gPhysics.ClearWorld();
     gGameMap.Cleanup();
@@ -638,6 +630,17 @@ std::string CarnageGame::GetTextsLanguageFileName(const std::string& languageID)
     return "ENGLISH.FXT";
 }
 
+std::string CarnageGame::GetMissionFileName() const
+{
+    if (gCvarGameVersion.mValue == eGtaGameVersion_MissionPack1_London69)
+        return "MISSUK.INI";
+
+    if (gCvarGameVersion.mValue == eGtaGameVersion_MissionPack2_London61)
+        return "missuke.ini";
+
+    return "MISSION.INI";
+}
+
 void CarnageGame::ProcessDebugCvars()
 {
     if (gCvarDbgDumpSpriteDeltas.IsModified())
@@ -698,6 +701,23 @@ void CarnageGame::ScreenResolutionChanged()
     }
 
     gGuiManager.OnScreenResolutionChanged();
+}
+
+static bool ReadMissions(cxx::json_node_array missionsNode, std::vector<GameMissionInfo>& missions)
+{
+    for (cxx::json_node_object missionNode = missionsNode.first_child();
+        missionNode;
+        missionNode = missionNode.next_sibling())
+    {
+        GameMissionInfo& missionInfo = missions.emplace_back();
+        if (!cxx::json_get_attribute(missionNode, "section", missionInfo.mSection))
+        {
+            cxx_assert(false);
+            return false;
+        }
+        missionInfo.mTitleTextId = cxx::va("mission%d", missionInfo.mSection);
+    }
+    return true;
 }
 
 bool CarnageGame::ReadCities(eGtaGameVersion gameVersion)
@@ -778,42 +798,12 @@ bool CarnageGame::ReadCities(eGtaGameVersion gameVersion)
 
         cxx::json_node_array missionsNode = cityNode["missions"];
         cxx_assert(missionsNode);
-        if (!missionsNode)
+        if (!missionsNode || !ReadMissions(missionsNode, cityInfo.mMissions))
             return false;
 
-        for (cxx::json_node_object missionNode = missionsNode.first_child();
-            missionNode;
-            missionNode = missionNode.next_sibling())
-        {
-            GameMissionInfo& missionInfo = cityInfo.mMissions.emplace_back();
-            if (!cxx::json_get_attribute(missionNode, "id", missionInfo.mId))
-            {
-                cxx_assert(false);
-                return false;
-            }
-            if (!cxx::json_get_attribute(missionNode, "title_textid", missionInfo.mTitleTextId))
-            {
-                cxx_assert(false);
-                return false;
-            }
-            if (cxx::json_node_array playerStartsNode = missionNode["player_start"])
-            {
-                for (cxx::json_node_object playerStartNode = playerStartsNode.first_child();
-                    playerStartNode;
-                    playerStartNode = playerStartNode.next_sibling())
-                {
-                    GameMissionPlayerStart& playerStart = missionInfo.mPlayerStarts.emplace_back();
-                    // block z counts from top of map
-                    int blockZ = 0;
-                    cxx::json_node_array blockNode = playerStartNode["block"];
-                    cxx::json_get_attribute(blockNode, 0, playerStart.mBlock.x);
-                    cxx::json_get_attribute(blockNode, 1, playerStart.mBlock.y);
-                    cxx::json_get_attribute(blockNode, 2, blockZ);
-                    playerStart.mBlock.z = MAP_LAYERS_COUNT - blockZ;
-                    cxx::json_get_attribute(playerStartNode, "direction", playerStart.mDirection);
-                }
-            }
-        }
+        cxx::json_node_array multiplayerMissionsNode = cityNode["multiplayer_missions"];
+        if (multiplayerMissionsNode && !ReadMissions(multiplayerMissionsNode, cityInfo.mMultiplayerMissions))
+            return false;
 
         mCities.push_back(std::move(cityInfo));
     }
@@ -860,7 +850,7 @@ bool CarnageGame::ReadPlayers(eGtaGameVersion gameVersion)
     return isSuccess;
 }
 
-bool CarnageGame::RequestMissionStart(std::string_view cityId, std::string_view missionId)
+bool CarnageGame::RequestMissionStart(std::string_view cityId, int missionSection)
 {
     bool cityExists = GetCity(cityId) != nullptr;
     cxx_assert(cityExists);
@@ -875,7 +865,7 @@ bool CarnageGame::RequestMissionStart(std::string_view cityId, std::string_view 
 
     GameRequest_StartMission& startMissionRequest = mRequestsQueue.emplace_back().emplace<GameRequest_StartMission>();
     startMissionRequest.mCityId = cityId;
-    startMissionRequest.mMissionId = missionId;
+    startMissionRequest.mMissionSection = missionSection;
     return true;
 }
 
@@ -914,7 +904,7 @@ void CarnageGame::ProcessPendingRequests()
 
 void CarnageGame::ProcessRequest(const GameRequest_StartMission& request)
 {
-    if (!StartScenario(request.mCityId, request.mMissionId))
+    if (!StartScenario(request.mCityId, request.mMissionSection))
     {
         mFrontendGamestate.OnMissionStartFailed(request.mCityId);
     }
@@ -954,20 +944,29 @@ const GameCityInfo* CarnageGame::GetCity(std::string_view cityId) const
     return nullptr;
 }
 
-const GameMissionInfo* CarnageGame::GetMission(std::string_view cityId, std::string_view missionId) const
+const GameMissionInfo* CarnageGame::GetMission(std::string_view cityId, int missionSection) const
 {
     if (const GameCityInfo* cityInfo = GetCity(cityId))
     {
-        if (missionId.empty() && !cityInfo->mMissions.empty())
-            return &cityInfo->mMissions.front();
+        const std::vector<GameMissionInfo>& missions = GetCityMissions(*cityInfo);
+        if (missionSection == 0 && !missions.empty())
+            return &missions.front();
 
-        for (const GameMissionInfo& roller: cityInfo->mMissions)
+        for (const GameMissionInfo& roller: missions)
         {
-            if (roller.mId == missionId)
+            if (roller.mSection == missionSection)
                 return &roller;
         }
     }
     return nullptr;
+}
+
+const std::vector<GameMissionInfo>& CarnageGame::GetCityMissions(const GameCityInfo& cityInfo) const
+{
+    if (gCvarNumPlayers.mValue > 1 && !cityInfo.mMultiplayerMissions.empty())
+        return cityInfo.mMultiplayerMissions;
+
+    return cityInfo.mMissions;
 }
 
 bool CarnageGame::HasFrontendImplementation(eGtaGameVersion gameVersion) const

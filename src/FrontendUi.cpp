@@ -463,9 +463,12 @@ void FrontendUi::MenuPage_SelectMission::StartMenuPage(FrontendUi& frontend)
         cityOnMap.mId = cityInfo.mId;
         cityOnMap.mDisplayName = gGameTexts.GetText(cityInfo.mTitleTextId);
 
-        cityOnMap.mMissions.reserve(cityInfo.mMissions.size());
-        for (const GameMissionInfo& missionInfo: cityInfo.mMissions)
+        const std::vector<GameMissionInfo>& missions = gCarnageGame.GetCityMissions(cityInfo);
+        cityOnMap.mMissions.reserve(missions.size());
+        cityOnMap.mMissionSections.reserve(missions.size());
+        for (const GameMissionInfo& missionInfo: missions)
         {
+            cityOnMap.mMissionSections.push_back(missionInfo.mSection);
             cityOnMap.mMissions.emplace_back();
             gGameTexts.GetTextF("dscolon", 
                 cityOnMap.mMissions.back(), 
@@ -628,7 +631,8 @@ void FrontendUi::MenuPage_SelectMission::HandleMenuPageInputEvent(FrontendUi& fr
         inputEvent.SetConsumed();
         if (!mCitiesOnMap.empty())
         {
-            frontend.mFrontendController.OnPlayerSelectMission(mCitiesOnMap[mCurrentCityIndex].mId, ""); // todo: missions
+            const CityOnMap& cityOnMap = mCitiesOnMap[mCurrentCityIndex];
+            frontend.mFrontendController.OnPlayerSelectMission(cityOnMap.mId, cityOnMap.mMissionSections[mCurrentMissionIndex]);
             PlayFrontendSfx(SfxFrontend_Enter);
         }
     }
