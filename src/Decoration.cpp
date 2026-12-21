@@ -77,6 +77,28 @@ void Decoration::PlayOnce()
     SetSprite(mAnimationState.GetSpriteIndex(), 0);
 }
 
+void Decoration::SetAnimationPaused(bool isPaused)
+{
+    if (isPaused)
+    {
+        mAnimationState.PauseAnimation();
+    }
+    else
+    {
+        mAnimationState.ContinueAnimation();
+    }
+}
+
+float Decoration::GetAnimationCycleProgress() const
+{
+    int framesCount = mAnimationState.mAnimDesc.GetFramesCount();
+    if (framesCount == 0)
+        return 0.0f;
+
+    float framePosition = mAnimationState.mFrameCursor + mAnimationState.mFrameTime * mAnimationState.mAnimDesc.mFrameRate;
+    return framePosition / framesCount;
+}
+
 void Decoration::SetDrawOrder(eSpriteDrawOrder drawOrder)
 {
     mDrawSprite.mDrawOrder = drawOrder;

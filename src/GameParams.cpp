@@ -70,6 +70,8 @@ void GameParams::SetToDefaults()
     mCarBulletWreckDamage = 75;
     mTurretRotationSpeed = 120.0f;
     mCarHeightSlideUnderThreshold = Convert::PixelsToMeters(20);
+    mHelicopterClimbSpeed = Convert::PixelsPerTickToMetersPerSecond(2);
+    mHelicopterMaxHeight = Convert::MapUnitsToMeters(MAP_LAYERS_COUNT) + Convert::PixelsToMeters(32);
     // broadcast events
     mBroadcastGunShotEventDuration = 1.0f;
     mBroadcastExplosionEventDuration = 1.5f;

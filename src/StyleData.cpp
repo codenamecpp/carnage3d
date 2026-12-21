@@ -1177,7 +1177,8 @@ int StyleData::GetWreckedVehicleSpriteIndex(const VehicleInfo& carInfo) const
         case eVehicleClass_Bus:
         case eVehicleClass_Train:
         case eVehicleClass_Tram:
-            spriteID = 3;
+            // there is no helicopter wreck, it breaks into red pieces as boat wreck
+            spriteID = (carInfo.mModelID == eVehicle_Helicopter) ? 6 : 3;
         break;
 
         case eVehicleClass_FrontOfJuggernaut:
