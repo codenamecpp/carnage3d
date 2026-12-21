@@ -983,9 +983,8 @@ public:
 struct GameMissionInfo
 {
 public:
-    std::string mId;
     std::string mTitleTextId;
-    std::vector<GameMissionPlayerStart> mPlayerStarts; // one for each player
+    int mSection = 0;
 };
 
 //////////////////////////////////////////////////////////////////////////
@@ -997,6 +996,7 @@ public:
     std::string mTitleTextId;
     std::string mMapName;
     std::vector<GameMissionInfo> mMissions;
+    std::vector<GameMissionInfo> mMultiplayerMissions;
     std::vector<int> mFenceTiles;
     std::vector<int> mPostTiles;
     std::vector<eVehicleModel> mTrafficCarModels;

@@ -209,6 +209,8 @@
     <ClInclude Include="math_defs.h" />
     <ClInclude Include="math_utils.h" />
     <ClInclude Include="MemoryManager.h" />
+    <ClInclude Include="GameMission.h" />
+    <ClInclude Include="MissionFile.h" />
     <ClInclude Include="mem_allocators.h" />
     <ClInclude Include="noncopyable.h" />
     <ClInclude Include="CameraController.h" />
@@ -333,6 +335,8 @@
     <ClCompile Include="HumanPlayer.cpp" />
     <ClCompile Include="InputActionsMapping.cpp" />
     <ClCompile Include="MemoryManager.cpp" />
+    <ClCompile Include="GameMission.cpp" />
+    <ClCompile Include="MissionFile.cpp" />
     <ClCompile Include="mem_allocators.cpp" />
     <ClCompile Include="Obstacle.cpp" />
     <ClCompile Include="path_utils.cpp" />

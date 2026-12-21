@@ -6,6 +6,7 @@
 #include "GameplayGamestate.h"
 #include "MainMenuGamestate.h"
 #include "GameRequests.h"
+#include "GameMission.h"
 
 // top level game application controller
 class CarnageGame final: public InputEventsHandler
@@ -28,7 +29,7 @@ public:
     // Common processing
     void UpdateFrame();
 
-    bool RequestMissionStart(std::string_view cityId, std::string_view missionId);
+    bool RequestMissionStart(std::string_view cityId, int missionSection);
     bool RequestMissionQuit();
 
     // override InputEventsHandler
@@ -63,8 +64,9 @@ public:
 
     const GameCityInfo* GetCurrentCity() const;
     const GameCityInfo* GetCity(std::string_view cityId) const;
-    // @param missionId: Empty for first mission of city
-    const GameMissionInfo* GetMission(std::string_view cityId, std::string_view missionId) const;
+    // @param missionSection: 0 for first mission of city
+    const GameMissionInfo* GetMission(std::string_view cityId, int missionSection) const;
+    const std::vector<GameMissionInfo>& GetCityMissions(const GameCityInfo& cityInfo) const;
 
     // playable characters
     const auto& GetAllPlayableCharacters() const { return mPlayableCharacters; }
@@ -82,13 +84,14 @@ private:
     bool DetectGameVersion();
 
     std::string GetTextsLanguageFileName(const std::string& languageID) const;
+    std::string GetMissionFileName() const;
 
     bool ReadCities(eGtaGameVersion gameVersion);
     bool ReadPlayers(eGtaGameVersion gameVersion);
 
     bool HasFrontendImplementation(eGtaGameVersion gameVersion) const;
 
-    bool StartScenario(std::string_view cityId, std::string_view missionId);
+    bool StartScenario(std::string_view cityId, int missionSection);
     void ShutdownCurrentScenario();
 
     void ChangeGamestate(GenericGamestate* gamestate);
@@ -103,6 +106,7 @@ private:
     MainMenuGamestate mFrontendGamestate;
     
     std::list<GameRequest> mRequestsQueue;
+    GameMission mMission;
 
     // persistent data
     std::vector<GameCityInfo> mCities;

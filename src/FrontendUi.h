@@ -54,6 +54,7 @@ protected:
         std::string_view mId;
         std::string_view mDisplayName;
         std::vector<std::string> mMissions;
+        std::vector<int> mMissionSections;
         Point mAnimPosition;
         Point mNamePosition;
         Point mMissionsPosition;
