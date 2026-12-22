@@ -120,21 +120,12 @@ void GameCamera::Translate(const glm::vec3& direction)
 
 bool GameCamera::CastRayFromScreenPoint(const glm::ivec2& screenCoordinate, cxx::ray3d_t& resultRay)
 {
-    // wrap y
-    const int32_t mouseY = mViewportRect.h - 1 - screenCoordinate.y;
-    const glm::ivec4 viewport { 
-        mViewportRect.x, 
-        mViewportRect.y, 
-        mViewportRect.w, 
-        mViewportRect.h };
-        //unproject twice to build a ray from near to far plane
-    const glm::vec3 v0 = glm::unProject(glm::vec3{screenCoordinate.x * 1.0f, mouseY * 1.0f, 0.0f}, 
-        mViewMatrix, 
-        mProjectionMatrix, viewport); // near plane
+    const glm::ivec4 viewport { 0, 0, mViewportRect.w, mViewportRect.h };
+    const float mouseX = screenCoordinate.x - mViewportRect.x;
+    const float mouseY = mViewportRect.h - 1 - (screenCoordinate.y - mViewportRect.y);
 
-    const glm::vec3 v1 = glm::unProject(glm::vec3{screenCoordinate.x * 1.0f, mouseY * 1.0f, 1.0f}, 
-        mViewMatrix, 
-        mProjectionMatrix, viewport); // far plane
+    const glm::vec3 v0 = glm::unProject(glm::vec3{mouseX, mouseY, 0.0f}, mViewMatrix, mProjectionMatrix, viewport);
+    const glm::vec3 v1 = glm::unProject(glm::vec3{mouseX, mouseY, 1.0f}, mViewMatrix, mProjectionMatrix, viewport);
 
     resultRay.mOrigin = v0;
     resultRay.mDirection = glm::normalize(v1 - v0);
@@ -143,15 +134,11 @@ bool GameCamera::CastRayFromScreenPoint(const glm::ivec2& screenCoordinate, cxx:
 
 bool GameCamera::ProjectPointToScreen(const glm::vec3& point, glm::vec2& resultScreenPoint)
 {
-    const glm::ivec4 viewport { 
-        mViewportRect.x, 
-        mViewportRect.y, 
-        mViewportRect.w, 
-        mViewportRect.h };
-    glm::vec3 screenCoordinate = glm::project(point, mViewMatrix, mProjectionMatrix, viewport);
-    
-    resultScreenPoint.x = (screenCoordinate.x);
-    resultScreenPoint.y = (mViewportRect.h - 1.0f - screenCoordinate.y);
+    const glm::ivec4 viewport { 0, 0, mViewportRect.w, mViewportRect.h };
+    const glm::vec3 viewportPoint = glm::project(point, mViewMatrix, mProjectionMatrix, viewport);
+
+    resultScreenPoint.x = mViewportRect.x + viewportPoint.x;
+    resultScreenPoint.y = mViewportRect.y + (mViewportRect.h - 1.0f - viewportPoint.y);
 
     return true;
 }
