@@ -26,6 +26,8 @@ public:
     float mPedestrianSlideUnderCarSpeed; // meters per second
     float mPedestrianWalkSpeed; // meters per second
     float mPedestrianRunSpeed; // meters per second
+    float mPedestrianSpeedUpRunSpeed; // meters per second
+    float mPedestrianSpeedUpTime; // seconds
     float mPedestrianKnockedDownTime; // knocked down duration after the punch in face, seconds
     float mPedestrianSpotTheCarDistance; // max distance to detect the car, meters
     float mPedestrianFallDeathHeight; // pedestrian dies when drop height is more than this, meters

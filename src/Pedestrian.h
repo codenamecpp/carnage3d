@@ -75,6 +75,9 @@ public:
     void DecArmor();
     void ClearAmmunition();
 
+    // Run faster for some time, time in car does not count
+    void StartSpeedUp();
+
     // Instant kill, pedestrian will remain in dead state until respawn
     void DieFromDamage(const DamageInfo& damageInfo);
 
@@ -92,6 +95,9 @@ public:
     void PutOnFoot();
 
     void FallOffBike();
+
+    // Get RC car when pedestrian controls it, otherwise current car, null when on foot
+    Vehicle* GetControlledCar() const;
 
     // check if pedestrian entering/exiting or driving car at this moment
     bool IsCarPassenger() const;
@@ -189,6 +195,7 @@ private:
     float mCurrentStateTime = 0.0f; // time since current state has started
     float mBurnStartTime = 0.0f;
     float mStandingOnRailwaysTimer = 0.0f; // how long standing on tracks, seconds
+    float mSpeedUpTime = 0.0f; // seconds left
     float mSlideUnderCarMoveSpeed = 0.0f; // move speed when slide under car starts
     int mFallOffBikeSpeed = 0; // pixels per tick
 
