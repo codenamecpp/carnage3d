@@ -139,6 +139,8 @@ public:
     // Get vehicle damage level at which vehicle explodes
     int GetMaxDamage() const;
 
+    void IncThrust();
+
     bool IsInAir() const;
 
     // Helicopter is above ground and its driver controls its height
@@ -229,6 +231,8 @@ private:
     // Add damage, it stops at max damage
     void AddDamage(int damage);
 
+    void SetCurrentDamage(int damage);
+
     int ComputeCollisionDamage(const Vehicle* otherCar) const;
 
     // Get damage from hit with other car, both cars are on ground
@@ -257,9 +261,6 @@ private:
     // Break car part that is near the point
     // @param worldPoint: Position, meters
     void SetDamageDeltaAtPoint(const glm::vec2& worldPoint);
-
-    // Get engine force, it gets lower with damage
-    float GetCurrentThrust() const;
 
     // Whether some chassis corner is on slope block
     bool HasCornerOnSlope() const;
@@ -331,6 +332,7 @@ private:
     int mRemapIndex = NO_REMAP;
     int mSpriteIndex = 0;
     int mCurrentDamage = 0;
+    float mCurrentThrust = 0.0f; // engine force, damage makes it lower
 
     bool mCarWrecked = false;
     bool mStatic = false;

@@ -26,6 +26,8 @@ void GameParams::SetToDefaults()
     mPedestrianSlideUnderCarSpeed = Convert::PixelsPerTickToMetersPerSecond(1.0f);
     mPedestrianWalkSpeed = Convert::MapUnitsToMeters(0.5f);
     mPedestrianRunSpeed = Convert::MapUnitsToMeters(1.5f);
+    mPedestrianSpeedUpRunSpeed = Convert::PixelsPerTickToMetersPerSecond(6.0f);
+    mPedestrianSpeedUpTime = 16.07f;
     mPedestrianSpotTheCarDistance = Convert::MapUnitsToMeters(3.0f);
     mPedestrianKnockedDownTime = 3.0f;
     mPedestrianFallDeathHeight = Convert::PixelsToMeters(114); // 49 ticks of fall and 16 px to ground

@@ -668,6 +668,7 @@ impl_enum_strings(ePowerupType)
     {ePowerupType_MachineGun, "machine_gun"},
     {ePowerupType_RocketLauncher, "rocket_launcher"},
     {ePowerupType_Flamethrower, "flamethrower"},
+    {ePowerupType_SpeedUp, "speed_up"},
     {ePowerupType_Bribe, "bribe"},
     {ePowerupType_Armor, "armor"},
     {ePowerupType_Multiplier, "multiplier"},

@@ -59,6 +59,7 @@ void Pedestrian::HandleSpawn()
 
     mBurnStartTime = 0.0f;
     mStandingOnRailwaysTimer = 0.0f;
+    mSpeedUpTime = 0.0f;
 
     mCurrentWeapon = eWeapon_Fists;
     mChangeWeapon = eWeapon_Fists;
@@ -184,6 +185,10 @@ void Pedestrian::UpdateFrame()
     }
 
     mCurrentStateTime += deltaTime;
+    if (mCurrentCar == nullptr)
+    {
+        mSpeedUpTime = std::max(mSpeedUpTime - deltaTime, 0.0f);
+    }
 
     UpdateDamageFromRailways();
 
@@ -348,7 +353,7 @@ float Pedestrian::GetMoveSpeed() const
 {
     const PedestrianCtlState& ctlState = GetCtlState();
     if (ctlState.mRun && CanRun())
-        return gGameParams.mPedestrianRunSpeed;
+        return (mSpeedUpTime > 0.0f) ? gGameParams.mPedestrianSpeedUpRunSpeed : gGameParams.mPedestrianRunSpeed;
 
     if (ctlState.mWalkBackward)
         return -gGameParams.mPedestrianWalkSpeed;
@@ -528,6 +533,14 @@ void Pedestrian::SetAnimationSprite()
 ePedestrianState Pedestrian::GetCurrentStateID() const
 {
     return mStatesManager.GetCurrentStateID();
+}
+
+Vehicle* Pedestrian::GetControlledCar() const
+{
+    if (mRemoteCar)
+        return mRemoteCar;
+
+    return mCurrentCar;
 }
 
 bool Pedestrian::IsCarPassenger() const
@@ -812,6 +825,11 @@ void Pedestrian::ClearAmmunition()
         mWeapons[icurrent].SetAmmunition(0);
     }
     mArmorHitPoints = 0;
+}
+
+void Pedestrian::StartSpeedUp()
+{
+    mSpeedUpTime = gGameParams.mPedestrianSpeedUpTime;
 }
 
 void Pedestrian::UpdateDamageFromRailways()

@@ -232,6 +232,7 @@ void Vehicle::HandleSpawn()
     mRotorPitch = 1.0f;
     mRotorPower = 0.0f;
     mCurrentDamage = 0;
+    mCurrentThrust = mCarInfo->mThrust;
     mDamageDeltaBits = 0;
     mPrevDeltaBits = 0;
     mSpriteIndex = mCarInfo->mSpriteIndex;
@@ -318,7 +319,7 @@ void Vehicle::SimulationStep()
     if (gGameCheatsWindow.mEnableBikeFall && (mCurrentDamage == 99) && IsStandingBike() && !IsInAir())
     {
         KnockOverBike();
-        mCurrentDamage = GetMaxDamage();
+        SetCurrentDamage(GetMaxDamage());
     }
 
     if (mCarInfo->mModelID == eVehicle_Superbike)
@@ -767,6 +768,10 @@ void Vehicle::RegisterPassenger(Pedestrian* pedestrian, eCarSeat carSeat)
     AttachObject(pedestrian);
     mPassengers.push_back(pedestrian);
     SetStatic(false); // car that ped enters is normal again
+    if (carSeat == eCarSeat_Driver)
+    {
+        mCurrentThrust = mCarInfo->mThrust; // new driver gets full engine force, also in damaged car
+    }
 }
 
 void Vehicle::UnregisterPassenger(Pedestrian* pedestrian)
@@ -896,7 +901,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         if (CanResistElectricity())
             return false;
 
-        mCurrentDamage += 1; // todo: magic numbers
+        SetCurrentDamage(mCurrentDamage + 1); // todo: magic numbers
         return true;
     }
 
@@ -938,7 +943,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         {
             mExplosionWaitTime = gGameParams.mCarExplosionChainDelayTime;
         }
-        mCurrentDamage = GetMaxDamage(); // force max damage
+        SetCurrentDamage(GetMaxDamage()); // force max damage
         return true;
     }
 
@@ -1663,6 +1668,7 @@ void Vehicle::Repair()
         return;
 
     mCurrentDamage = 0;
+    mCurrentThrust = mCarInfo->mThrust;
     mDamageDeltaBits = 0;
     mExplosionWaitTime = 0.0f;
 }
@@ -1843,7 +1849,24 @@ void Vehicle::AddDamage(int damage)
     if (IsCriticalDamageState() || mStatic)
         return;
 
-    mCurrentDamage = std::min(mCurrentDamage + damage, GetMaxDamage());
+    SetCurrentDamage(std::min(mCurrentDamage + damage, GetMaxDamage()));
+}
+
+void Vehicle::SetCurrentDamage(int damage)
+{
+    mCurrentDamage = damage;
+    if (mCurrentDamage > 25)
+    {
+        mCurrentThrust = (125 - std::min(mCurrentDamage, 100)) * 0.01f * mCarInfo->mThrust;
+    }
+}
+
+void Vehicle::IncThrust()
+{
+    if (mCurrentThrust < (1.4f * mCarInfo->mThrust))
+    {
+        mCurrentThrust *= 1.1f;
+    }
 }
 
 int Vehicle::ComputeCollisionDamage(const Vehicle* otherCar) const
@@ -1936,11 +1959,17 @@ void Vehicle::UpdateFallDamage()
         mFallDamagePixels += fallDistance / MAP_SPRITE_SCALE;
         int fallDamage = (int) mFallDamagePixels;
         mFallDamagePixels -= fallDamage;
-        AddDamage(fallDamage);
+        if (fallDamage > 0)
+        {
+            AddDamage(fallDamage);
+        }
     }
 
     // damage in air stops at 50, landing doubles it
-    mCurrentDamage = std::min(mCurrentDamage, 50);
+    if (mCurrentDamage > 50)
+    {
+        SetCurrentDamage(50);
+    }
 }
 
 bool Vehicle::IsInWater() const
@@ -2476,14 +2505,6 @@ int Vehicle::GetSpeedPixels() const
     return (int) Convert::MetersPerSecondToPixelsPerTick(glm::length(mPhysicsBody->GetLinearVelocity()));
 }
 
-float Vehicle::GetCurrentThrust() const
-{
-    if (mCurrentDamage > 25)
-        return (125 - std::min(mCurrentDamage, 100)) * 0.01f * mCarInfo->mThrust;
-
-    return mCarInfo->mThrust;
-}
-
 bool Vehicle::IsInAir() const
 {
     return mPhysicsBody->mFalling;
@@ -2680,7 +2701,7 @@ void Vehicle::UpdateTyreForces(const DriveCtlState& currCtlState)
     float driveForce = 0.0f;
     if (currCtlState.mDriveDirection > 0.0f)
     {
-        driveForce = GetCurrentThrust() * currCtlState.mDriveDirection;
+        driveForce = mCurrentThrust * currCtlState.mDriveDirection;
         if ((mCarInfo->mModelID == eVehicle_Tank) && (GetSpeedPixels() > mCarInfo->mMaxSpeed))
         {
             driveForce = 0.0f;
@@ -2689,7 +2710,7 @@ void Vehicle::UpdateTyreForces(const DriveCtlState& currCtlState)
     else if (currCtlState.mDriveDirection < 0.0f)
     {
         float reverseCoef = (mCarInfo->mClassID == eVehicleClass_Motorcycle) ? 0.15f : 0.5f;
-        driveForce = GetCurrentThrust() * reverseCoef * currCtlState.mDriveDirection;
+        driveForce = mCurrentThrust * reverseCoef * currCtlState.mDriveDirection;
     }
     mDriveForce = driveForce;
 

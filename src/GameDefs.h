@@ -868,7 +868,7 @@ enum eWeaponID
 
 decl_enum_strings(eWeaponID);
 
-// todo: 6 is speed up, 12 is jail card, 13 and 15 are extra life, 14 is info sign
+// todo: 12 is jail card, 13 and 15 are extra life, 14 is info sign
 // 5, 7 and 8 are unused
 enum ePowerupType
 {
@@ -876,6 +876,7 @@ enum ePowerupType
     ePowerupType_MachineGun = 2,
     ePowerupType_RocketLauncher = 3,
     ePowerupType_Flamethrower = 4,
+    ePowerupType_SpeedUp = 6,
     ePowerupType_Bribe = 9,
     ePowerupType_Armor = 10,
     ePowerupType_Multiplier = 11,

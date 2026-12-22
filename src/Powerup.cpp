@@ -6,6 +6,7 @@
 #include "Pedestrian.h"
 #include "PhysicsManager.h"
 #include "TimeManager.h"
+#include "Vehicle.h"
 
 struct PowerupInfo
 {
@@ -21,6 +22,7 @@ static const PowerupInfo Powerups[] =
     { ePowerupType_MachineGun, GameObjectType_PowerupMachineGun, SfxLevel_Pickup1, "machine-gun" },
     { ePowerupType_RocketLauncher, GameObjectType_PowerupRocketLauncher, SfxLevel_Pickup1, "rocket" },
     { ePowerupType_Flamethrower, GameObjectType_PowerupFlamethrower, SfxLevel_Pickup1, "flame" },
+    { ePowerupType_SpeedUp, GameObjectType_PowerupLightning, SfxLevel_Pickup3, "speed+" },
     { ePowerupType_Bribe, GameObjectType_PowerupCoin, SfxLevel_Pickup2, "bribe" },
     { ePowerupType_Armor, GameObjectType_PowerupShield, SfxLevel_Pickup3, "armour" },
     { ePowerupType_Multiplier, GameObjectType_PowerupExtra, SfxLevel_Pickup2, "multiplier+" },
@@ -85,7 +87,8 @@ void Powerup::PickUp(Pedestrian* pedestrian)
         return;
 
     const PowerupInfo& powerupInfo = GetPowerupInfo(mPowerupType);
-    player->mHUD.ShowPickupMessage(powerupInfo.mNameTextID);
+    const bool isCarSpeedUp = (mPowerupType == ePowerupType_SpeedUp) && pedestrian->GetControlledCar();
+    player->mHUD.ShowPickupMessage(isCarSpeedUp ? "car-speed+" : powerupInfo.mNameTextID);
     gAudioManager.StartPositionalSound(eSfxSampleType_Level, powerupInfo.mPickupSound, SfxFlags_None, mTransform.mPosition);
     MarkForDeletion();
 }
@@ -99,6 +102,17 @@ bool Powerup::ApplyEffect(HumanPlayer* player)
         case ePowerupType_MachineGun: return GiveWeapon(pedestrian, eWeapon_Machinegun, 20);
         case ePowerupType_RocketLauncher: return GiveWeapon(pedestrian, eWeapon_RocketLauncher, 5);
         case ePowerupType_Flamethrower: return GiveWeapon(pedestrian, eWeapon_Flamethrower, 10);
+
+        case ePowerupType_SpeedUp:
+            if (Vehicle* car = pedestrian->GetControlledCar())
+            {
+                car->IncThrust();
+            }
+            else
+            {
+                pedestrian->StartSpeedUp();
+            }
+            return true;
 
         case ePowerupType_Bribe:
             player->SetWantedLevel(0);
