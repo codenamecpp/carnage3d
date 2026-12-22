@@ -105,15 +105,13 @@ void GameMission::CreateCrate(int objectLineNumber)
         return;
     }
 
-    // todo: amount from 100 is kill frenzy
     ePowerupType powerupType;
-    const int amount = objectLine->mParams[1];
-    if (!cxx::parse_enum_int(objectLine->mParams[0], powerupType) || (amount >= 100))
+    if (!cxx::parse_enum_int(objectLine->mParams[0], powerupType))
         return;
 
     glm::vec3 position = Convert::MapBlockToMeters(GetMapBlock(*objectLine));
     position.y = gGameMap.GetHeightAtPosition(position);
-    gGameObjectsManager.CreateCrate(position, powerupType, amount);
+    gGameObjectsManager.CreateCrate(position, powerupType, objectLine->mParams[1]);
 }
 
 void GameMission::CreateParkedCar(const MissionObjectLine& objectLine, glm::vec3 position)

@@ -407,18 +407,30 @@ void HUDSprite::Self_UpdateFrame()
 
 //////////////////////////////////////////////////////////////////////////
 
-void HUDWeaponPanel::SetWeapon(Weapon& weaponState)
+void HUDWeaponPanel::SetWeapon(Weapon& weaponState, int killFrenzyTicks)
 {
-    if ((mCurrAmmoAmount == 0) || (mCurrAmmoAmount != weaponState.mAmmunition))
+    if (weaponState.mIsUnlimited)
     {
-        mCurrAmmoAmount = weaponState.mAmmunition;
+        mCounter.SetText(cxx::va("%d", killFrenzyTicks / 25)); // time left, 25 ticks count as one second
+    }
+    else
+    {
         mCounter.SetText(cxx::va("%02d", weaponState.mAmmunition));
     }
+    mIsBlinkOff = weaponState.mIsUnlimited && ((killFrenzyTicks % 5) < 2); // 3 ticks on and 2 ticks off
 
     WeaponInfo* weaponInfo = weaponState.GetWeaponInfo();
     int spriteIndex = gGameMap.mStyleData.GetSpriteIndex(eSpriteType_Arrow, weaponInfo->mSpriteIndex);
 
     gSpriteManager.GetSpriteTexture(GAMEOBJECT_ID_NULL, spriteIndex, 0, mIcon.mSprite);
+}
+
+void HUDWeaponPanel::DrawFrame(GuiDrawContext& guiContext)
+{
+    if (!mIsBlinkOff)
+    {
+        HUDPanel::DrawFrame(guiContext);
+    }
 }
 
 void HUDWeaponPanel::Self_SetupHUD()
@@ -926,7 +938,7 @@ void HUD::UpdateScreen()
     }
     else
     {
-        mWeaponPanel.SetWeapon(character->mWeapons[character->mCurrentWeapon]);
+        mWeaponPanel.SetWeapon(character->mWeapons[character->mCurrentWeapon], mHumanPlayer->GetKillFrenzyTicks());
         mWeaponPanel.SetVisible(true);
     }
 

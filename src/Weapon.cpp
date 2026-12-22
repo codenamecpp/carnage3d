@@ -13,6 +13,7 @@ void Weapon::Setup(eWeaponID weaponID, int ammunition)
     mWeaponID = weaponID;
     mLastFireTime = 0.0f;
     mShotsCounter = 0;
+    mIsUnlimited = false;
     mWeaponState = eWeaponState_ReadyToFire;
     SetAmmunition(ammunition);
 }
@@ -179,6 +180,12 @@ void Weapon::DecAmmunition(int ammunition)
     SetAmmunition(mAmmunition - ammunition);
 }
 
+void Weapon::SetUnlimited()
+{
+    SetAmmunition(1); // empty weapon cannot fire
+    mIsUnlimited = true;
+}
+
 void Weapon::ClearLastFireTime()
 {
     mLastFireTime = 0.0f;
@@ -204,7 +211,7 @@ bool Weapon::IsReloadingTime() const
 bool Weapon::IsUsesAmmunition() const
 {
     WeaponInfo* weaponInfo = GetWeaponInfo();
-    return weaponInfo->mBaseMaxAmmo > 0;
+    return !mIsUnlimited && (weaponInfo->mBaseMaxAmmo > 0);
 }
 
 bool Weapon::IsAmmunitionFull() const

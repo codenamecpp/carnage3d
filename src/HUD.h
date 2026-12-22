@@ -35,7 +35,7 @@ public:
     virtual ~HUDPanel();
 
     void SetupHUD();
-    void DrawFrame(GuiDrawContext& guiContext);
+    virtual void DrawFrame(GuiDrawContext& guiContext);
     void UpdateFrame();
 
     // Set top left corner position on screen
@@ -126,14 +126,16 @@ class Weapon;
 class HUDWeaponPanel: public HUDPanel
 {
 public:
-    void SetWeapon(Weapon& weaponState);
+    void SetWeapon(Weapon& weaponState, int killFrenzyTicks);
+    // override HUDPanel
+    void DrawFrame(GuiDrawContext& guiContext) override;
 protected:
     // override HUDPanel
     void Self_SetupHUD() override;
 private:
     HUDSprite mIcon;
     HUDText mCounter;
-    int mCurrAmmoAmount = 0;
+    bool mIsBlinkOff = false;
 };
 
 //////////////////////////////////////////////////////////////////////////
