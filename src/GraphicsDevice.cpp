@@ -1076,6 +1076,8 @@ void GraphicsDevice::ProcessGamepadsInputs()
         if (::glfwGetGamepadState(icurr, &gamepadstate) != GLFW_TRUE)
             continue;
 
+        ::memcpy(currGamepad.mAxes, gamepadstate.axes, sizeof(currGamepad.mAxes));
+
         for (int ibutton = 0; ibutton <= GLFW_GAMEPAD_BUTTON_LAST; ++ibutton)
         {
             eGamepadButton buttonNative = GlfwGamepadButtonToNative(ibutton);

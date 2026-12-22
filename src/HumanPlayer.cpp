@@ -13,6 +13,29 @@
 #include "DebugRenderer.h"
 #include "RenderingManager.h"
 
+//////////////////////////////////////////////////////////////////////////
+
+static const float GamepadAxisDeadZone = 0.1f;
+
+// Forward left stick deflection from which the character uses the run state and animation;
+// below it the analog pace walks
+static const float GamepadRunDeflection = 2.0f / 3.0f;
+
+// Right stick deflection above which the stick aims at an absolute direction instead of being ignored
+static const float GamepadAimDeflection = 0.5f;
+
+// Removes the deadzone and rescales the remaining range to 0..1
+static float ApplyGamepadDeadZone(float axisValue, float deadZone)
+{
+    const float magnitude = ::fabs(axisValue);
+    if (magnitude <= deadZone)
+        return 0.0f;
+
+    return ((magnitude - deadZone) / (1.0f - deadZone)) * ((axisValue < 0.0f) ? -1.0f : 1.0f);
+}
+
+//////////////////////////////////////////////////////////////////////////
+
 HumanPlayer::HumanPlayer(Pedestrian* character)
     : CharacterController(character, eCharacterControllerType_Human)
     , mLastDistrictIndex()
@@ -512,6 +535,18 @@ void HumanPlayer::Respawn()
 
 void HumanPlayer::ProcessRepetitiveActions()
 {
+    const glm::vec2 leftStick = GetGamepadLeftStick();
+    const glm::vec2 rightStick = GetGamepadRightStick();
+    const float throttleTrigger = GetGamepadTrigger(GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER);
+    const float brakeTrigger = GetGamepadTrigger(GLFW_GAMEPAD_AXIS_LEFT_TRIGGER);
+
+    // stick and trigger movement produce no button event, so they have to claim the inputs on their own
+    if ((leftStick.x != 0.0f) || (leftStick.y != 0.0f) || (rightStick.x != 0.0f) || (rightStick.y != 0.0f) ||
+        (throttleTrigger > 0.0f) || (brakeTrigger > 0.0f))
+    {
+        mUpdateInputs = true;
+    }
+
     if (!mUpdateInputs)
         return;
 
@@ -521,47 +556,102 @@ void HumanPlayer::ProcessRepetitiveActions()
     // update in car
     if (mCharacter->IsCarPassenger())
     {
-        mCtlState.mSteerDirection = 0.0f;
-        if (GetActionState(eInputAction_SteerRight))
-        {
-            mCtlState.mSteerDirection += 1.0f;
-        }
-        if (GetActionState(eInputAction_SteerLeft))
-        {
-            mCtlState.mSteerDirection -= 1.0f;
-        }
+        mCtlState.mSteerDirection = GetActionValue(eInputAction_SteerLeft, eInputAction_SteerRight, leftStick.x);
 
-        mCtlState.mAcceleration = 0.0f;
-        if (GetActionState(eInputAction_Accelerate))
+        // triggers are the analog throttle and brake, the mapped buttons stay the fallback
+        if ((throttleTrigger > 0.0f) || (brakeTrigger > 0.0f))
         {
-            mCtlState.mAcceleration += 1.0f;
+            mCtlState.mAcceleration = throttleTrigger - brakeTrigger;
         }
-        if (GetActionState(eInputAction_Reverse))
+        else
         {
-            mCtlState.mAcceleration -= 1.0f;
+            mCtlState.mAcceleration = GetActionValue(eInputAction_Reverse, eInputAction_Accelerate, 0.0f);
         }
 
         mCtlState.mHandBrake = GetActionState(eInputAction_HandBrake);
         mCtlState.mHorn = GetActionState(eInputAction_Horn);
-        mCtlState.mShoot = GetActionState(eInputAction_FireCarWeapon);
+        const bool fireCarWeapon = GetActionState(eInputAction_FireCarWeapon);
+        mCtlState.mShoot = fireCarWeapon;
+        // the left stick Y leans the bike: pulled back lifts the front wheel, pushed forward lowers it;
+        // the mapped button stays the full digital fallback
+        mCtlState.mWheelie = (leftStick.y != 0.0f) ? leftStick.y : (fireCarWeapon ? 1.0f : 0.0f);
     }
     // update on foot
     else
     {
-        mCtlState.mTurnLeft = GetActionState(eInputAction_TurnLeft);
-        mCtlState.mTurnRight = GetActionState(eInputAction_TurnRight);
-        mCtlState.mRun = GetActionState(eInputAction_Run);
-        mCtlState.mWalkBackward = GetActionState(eInputAction_WalkBackward);
-        mCtlState.mWalkForward = GetActionState(eInputAction_WalkForward);
+        // the left stick X turns the character gradually, the mapped buttons stay the fallback
+        mCtlState.mTurnDirection = GetActionValue(eInputAction_TurnLeft, eInputAction_TurnRight, leftStick.x);
+
+        // the left stick Y paces the character: forward travel scales the speed from standstill up to
+        // the run speed, with the run state from the upper end of it; pulling down walks backwards;
+        // the mapped buttons stay the fallback and pick the digital speeds
+        const float forwardPace = -leftStick.y;
+        const bool runAction = GetActionState(eInputAction_Run);
+        const bool walkForwardAction = GetActionState(eInputAction_WalkForward);
+        mCtlState.mRun = runAction || (forwardPace >= GamepadRunDeflection);
+        mCtlState.mWalkForward = walkForwardAction || ((forwardPace > 0.0f) && !mCtlState.mRun);
+        mCtlState.mWalkBackward = GetActionState(eInputAction_WalkBackward) || (leftStick.y > 0.0f);
+        if ((forwardPace > 0.0f) && !runAction && !walkForwardAction)
+        {
+            mCtlState.mForwardPace = forwardPace;
+        }
         mCtlState.mJump = GetActionState(eInputAction_Jump);
         mCtlState.mShoot = GetActionState(eInputAction_Shoot);
         mCtlState.mSpecial = GetActionState(eInputAction_Special);
 
-        if ((mCtlState.mTurnLeft == false) && (mCtlState.mTurnRight == false))
+        // the right stick pushed past half way aims at an absolute direction and overrides the relative turn,
+        // otherwise the mouse aims while the character is not turning
+        if ((glm::length(rightStick) >= GamepadAimDeflection) || (mCtlState.mTurnDirection == 0.0f))
         {
-            UpdateMouseAiming();
+            UpdateAbsoluteAiming();
         }
     }
+}
+
+float HumanPlayer::GetActionValue(eInputAction negativeAction, eInputAction positiveAction, float analogValue) const
+{
+    if (analogValue != 0.0f)
+        return analogValue;
+
+    if (GetActionState(positiveAction))
+        return 1.0f;
+
+    if (GetActionState(negativeAction))
+        return -1.0f;
+
+    return 0.0f;
+}
+
+glm::vec2 HumanPlayer::GetGamepadLeftStick() const
+{
+    const GamepadState& gamepadState = gInputs.GetGamepadState(mActionsMapping.mGamepadID);
+    if (!gamepadState.mPresent)
+        return glm::vec2(0.0f);
+
+    return glm::vec2(
+        ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_LEFT_X], GamepadAxisDeadZone),
+        ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_LEFT_Y], GamepadAxisDeadZone));
+}
+
+glm::vec2 HumanPlayer::GetGamepadRightStick() const
+{
+    const GamepadState& gamepadState = gInputs.GetGamepadState(mActionsMapping.mGamepadID);
+    if (!gamepadState.mPresent)
+        return glm::vec2(0.0f);
+
+    return glm::vec2(
+        ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_RIGHT_X], GamepadAxisDeadZone),
+        ApplyGamepadDeadZone(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_RIGHT_Y], GamepadAxisDeadZone));
+}
+
+float HumanPlayer::GetGamepadTrigger(int axis) const
+{
+    const GamepadState& gamepadState = gInputs.GetGamepadState(mActionsMapping.mGamepadID);
+    if (!gamepadState.mPresent)
+        return 0.0f;
+
+    // glfw reports trigger travel as -1 fully released to 1 fully pressed
+    return ApplyGamepadDeadZone((gamepadState.mAxes[axis] + 1.0f) * 0.5f, GamepadAxisDeadZone);
 }
 
 bool HumanPlayer::GetActionState(eInputAction action) const
@@ -619,12 +709,21 @@ bool HumanPlayer::IsMouseAmingEnabled() const
     return mMouseAimingEnabled;
 }
 
-void HumanPlayer::UpdateMouseAiming()
+void HumanPlayer::UpdateAbsoluteAiming()
 {
+    debug_assert(mCharacter);
+
+    // right stick pushed past half way aims at a direction in map coordinates, the rest of its deflection is ignored
+    const glm::vec2 rightStick = GetGamepadRightStick();
+    if (glm::length(rightStick) >= GamepadAimDeflection)
+    {
+        mCtlState.mRotateToDesiredAngle = true;
+        mCtlState.mDesiredRotationAngle = cxx::angle_t::from_radians(::atan2f(rightStick.y, rightStick.x));
+        return;
+    }
+
     if (!mMouseAimingEnabled)
         return;
-
-    debug_assert(mCharacter);
 
     // get current mouse position in world space
     glm::ivec2 screenPosition(gInputs.mCursorPositionX, gInputs.mCursorPositionY);

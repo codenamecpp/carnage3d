@@ -39,6 +39,7 @@ static const float WheelieLiftTime = 4.0f / GTA_TICKS_PER_SECOND;
 static const float WheelieBalanceTime = 1.5f;
 static const float WheelieWarningTime = 0.4f;
 static const float WheelieRecoveryRate = 4.0f;
+static const float WheelieCounterLeanRate = 8.0f;
 static const float WheelieMinSpeed = Convert::PixelsPerTickToMetersPerSecond(3.0f);
 static const float WheelieSteerScale = 0.5f;
 static const float CarBarrierHitSpeedScale = 1.0f / 1.1f; // each game tick
@@ -1701,7 +1702,8 @@ void Vehicle::UpdateWheelie()
     Pedestrian* driver = GetControllingDriver();
     const bool isRiding = driver && driver->IsCarDriver() && driver->IsHumanPlayerCharacter();
     const PedestrianCtlState* controls = isRiding ? &driver->GetCtlState() : nullptr;
-    const bool lift = controls && (controls->mAcceleration > 0.0f) && controls->mShoot;
+    const float lean = (controls && (controls->mAcceleration > 0.0f)) ? controls->mWheelie : 0.0f;
+    const bool lift = lean > 0.0f;
     if (!lift && (mWheelieTime == 0.0f))
         return;
 
@@ -1718,7 +1720,7 @@ void Vehicle::UpdateWheelie()
     }
     else if (lift)
     {
-        mWheelieTime += step;
+        mWheelieTime += step * lean;
         if (!gGameCheatsWindow.mEnableBikeFall)
         {
             mWheelieTime = std::min(mWheelieTime, warningStart);
@@ -1731,8 +1733,11 @@ void Vehicle::UpdateWheelie()
     }
     else
     {
-        // A short release restores balance. A longer release lowers the wheel.
-        const float rate = (mWheelieTime > WheelieLiftTime) ? WheelieRecoveryRate : 1.0f;
+        // A short release restores balance. A longer release lowers the wheel faster,
+        // and pushing the stick forward counter-leans at an analog rate.
+        const float balanceRate = (mWheelieTime > WheelieLiftTime) ? WheelieRecoveryRate : 1.0f;
+        const float counterLeanRate = std::max(0.0f, -lean) * WheelieCounterLeanRate;
+        const float rate = std::max(balanceRate, counterLeanRate);
         mWheelieTime = std::max(0.0f, mWheelieTime - step * rate);
     }
 

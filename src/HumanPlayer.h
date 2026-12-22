@@ -90,13 +90,21 @@ private:
     void ProcessRepetitiveActions();
     void ProcessInputAction(eInputAction action, bool isActivated);
     bool GetActionState(eInputAction action) const;
+    // Value of two opposite actions in -1..1, the analog stick overrides the mapped buttons when deflected
+    float GetActionValue(eInputAction negativeAction, eInputAction positiveAction, float analogValue) const;
+    // Left stick of the gamepad assigned to this player with the deadzone applied
+    glm::vec2 GetGamepadLeftStick() const;
+    // Right stick of the gamepad assigned to this player with the deadzone applied
+    glm::vec2 GetGamepadRightStick() const;
+    // Travel of a trigger axis in 0..1
+    float GetGamepadTrigger(int axis) const;
 
     void ShowLastDistrictLocation();
 
     void AddScoreEvent(eScoreEvent scoreEvent, int basePoints, int weight, const glm::vec3& position);
 
     void UpdateDistrictLocation();
-    void UpdateMouseAiming();
+    void UpdateAbsoluteAiming();
     void UpdateRespawnTimer();
 
 private:

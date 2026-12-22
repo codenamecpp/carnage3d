@@ -71,6 +71,17 @@ public:
         debug_assert(gpButton < eGamepadButton_COUNT);
         return mGamepadsState[gpID].mButtons[gpButton];
     }
+    bool IsGamepadPresent(eGamepadID gpID) const
+    {
+        debug_assert(gpID < eGamepadID_COUNT);
+        return mGamepadsState[gpID].mPresent;
+    }
+    // Get current gamepad state, including analog stick axes
+    const GamepadState& GetGamepadState(eGamepadID gpID) const
+    {
+        debug_assert(gpID < eGamepadID_COUNT);
+        return mGamepadsState[gpID];
+    }
     bool GetMouseButtonL() const { return mMouseButtons[eMButton_LEFT]; }
     bool GetMouseButtonR() const { return mMouseButtons[eMButton_RIGHT]; }
     bool GetMouseButtonM() const { return mMouseButtons[eMButton_MIDDLE]; }
