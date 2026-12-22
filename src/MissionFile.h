@@ -88,7 +88,7 @@ struct MissionObjectLine
 public:
     int mLineNumber = 0;
     int mFlag = -1; // -1 when the line has no flag
-    glm::ivec3 mPosition {0, 0, 0}; // block x, y and z, z counts from the top of the map
+    glm::ivec3 mPosition {0, 0, 0}; // blocks or pixels, z counts from the top of the map
     eMissionObjectType mType = eMissionObjectType_COUNT;
     int mParams[MISSION_OBJECT_MAX_PARAMS] {};
 };

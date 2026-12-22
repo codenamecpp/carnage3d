@@ -629,11 +629,7 @@ Vehicle* TrafficManager::GenerateRandomTrafficCar(int posx, int posy, int posz, 
 
     const MapBlockInfo* mapBlock = gGameMap.GetBlockInfo(posx, posz, posy);
   
-    glm::vec3 positions(
-        Convert::MapUnitsToMeters(posx + 0.5f),
-        Convert::MapUnitsToMeters(posy * 1.0f),
-        Convert::MapUnitsToMeters(posz + 0.5f)
-    );
+    glm::vec3 positions = Convert::MapBlockToMeters(glm::ivec3(posx, posz, posy));
 
     float turnAngle = 0.0f;
     if (mapBlock->mUpDirection)
@@ -676,11 +672,9 @@ Pedestrian* TrafficManager::GenerateRandomTrafficPedestrian(int posx, int posy, 
         Convert::MapUnitsToMeters(random.generate_float() - 0.5f)
     );
     cxx::angle_t pedestrianHeading(360.0f * random.generate_float(), cxx::angle_t::units::degrees);
-    glm::vec3 pedestrianPosition(
-        Convert::MapUnitsToMeters(posx + 0.5f) + positionOffset.x,
-        Convert::MapUnitsToMeters(posy * 1.0f),
-        Convert::MapUnitsToMeters(posz + 0.5f) + positionOffset.y
-    );
+    glm::vec3 pedestrianPosition = Convert::MapBlockToMeters(glm::ivec3(posx, posz, posy));
+    pedestrianPosition.x += positionOffset.x;
+    pedestrianPosition.z += positionOffset.y;
     // fix height
     pedestrianPosition.y = gGameMap.GetHeightAtPosition(pedestrianPosition);
 
@@ -705,11 +699,9 @@ Pedestrian* TrafficManager::GenerateHareKrishnas(int posx, int posy, int posz)
         Convert::MapUnitsToMeters(random.generate_float() - 0.5f)
     );
     cxx::angle_t pedestrianHeading(360.0f * random.generate_float(), cxx::angle_t::units::degrees);
-    glm::vec3 pedestrianPosition(
-        Convert::MapUnitsToMeters(posx + 0.5f) + positionOffset.x,
-        Convert::MapUnitsToMeters(posy * 1.0f),
-        Convert::MapUnitsToMeters(posz + 0.5f) + positionOffset.y
-    );
+    glm::vec3 pedestrianPosition = Convert::MapBlockToMeters(glm::ivec3(posx, posz, posy));
+    pedestrianPosition.x += positionOffset.x;
+    pedestrianPosition.z += positionOffset.y;
     // fix height
     pedestrianPosition.y = gGameMap.GetHeightAtPosition(pedestrianPosition);
 

@@ -9,6 +9,12 @@ static glm::ivec3 GetMapBlock(const MissionObjectLine& objectLine)
     return glm::ivec3(objectLine.mPosition.x, objectLine.mPosition.y, MAP_LAYERS_COUNT - objectLine.mPosition.z);
 }
 
+static glm::vec3 GetPixelPosition(const MissionObjectLine& objectLine)
+{
+    const int layer = MAP_LAYERS_COUNT - (objectLine.mPosition.z / PIXELS_PER_MAP_UNIT);
+    return glm::vec3(Convert::PixelsToMeters(objectLine.mPosition.x), Convert::MapUnitsToMeters(layer * 1.0f), Convert::PixelsToMeters(objectLine.mPosition.y));
+}
+
 bool GameMission::Load(const std::string& fileName, const GameMissionInfo& missionInfo, const GameCityInfo& cityInfo)
 {
     Clear();
@@ -41,7 +47,10 @@ void GameMission::Start()
             }
             break;
             case eMissionObjectType_Parked:
-                CreateParkedCar(objectLine);
+                CreateParkedCar(objectLine, Convert::MapBlockToMeters(GetMapBlock(objectLine)));
+            break;
+            case eMissionObjectType_ParkedPixels:
+                CreateParkedCar(objectLine, GetPixelPosition(objectLine));
             break;
             default:
             break;
@@ -71,17 +80,17 @@ void GameMission::Clear()
     mSection = 0;
 }
 
-void GameMission::CreateParkedCar(const MissionObjectLine& objectLine)
+void GameMission::CreateParkedCar(const MissionObjectLine& objectLine, glm::vec3 position)
 {
-    const glm::ivec3 block = GetMapBlock(objectLine);
-    const bool isInsideMap = (block.x >= 0) && (block.x < MAP_DIMENSIONS) && (block.y >= 0) && (block.y < MAP_DIMENSIONS) && (block.z >= 0) && (block.z < MAP_LAYERS_COUNT);
+    const glm::vec2 mapPosition = Convert::MetersToMapUnits(glm::vec2(position.x, position.z));
+    const float layer = Convert::MetersToMapUnits(position.y);
+    const bool isInsideMap = (mapPosition.x >= 0.0f) && (mapPosition.x < MAP_DIMENSIONS) && (mapPosition.y >= 0.0f) && (mapPosition.y < MAP_DIMENSIONS) && (layer >= 0.0f) && (layer < MAP_LAYERS_COUNT);
     if (!isInsideMap)
     {
         gConsole.LogMessage(eLogMessage_Warning, "Parked car at line %d of mission %d is outside the map", objectLine.mLineNumber, mSection);
         return;
     }
 
-    glm::vec3 position = Convert::MapUnitsToMeters(glm::vec3(block.x + 0.5f, block.z * 1.0f, block.y + 0.5f));
     position.y = gGameMap.GetHeightAtPosition(position);
 
     Vehicle* car = nullptr;

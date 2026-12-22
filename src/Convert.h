@@ -28,6 +28,11 @@ public:
             MapUnitsToMeters(units.z)
         };
     }
+    // Get center of map block in meters, block is x, y and layer
+    static glm::vec3 MapBlockToMeters(const glm::ivec3& mapBlock)
+    {
+        return MapUnitsToMeters(glm::vec3(mapBlock.x + 0.5f, mapBlock.z, mapBlock.y + 0.5f));
+    }
     // Convert meters to map units
     static glm::vec2 MetersToMapUnits(const glm::vec2& units) 
     {  
