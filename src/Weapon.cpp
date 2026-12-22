@@ -61,6 +61,18 @@ bool Weapon::Fire(Pedestrian* shooter)
             damageInfo.SetDamage(*weaponInfo, shooter);         
             otherPedestrian->ReceiveDamage(damageInfo);
         }
+
+        const glm::vec2 punchPosition = posA + shooter->mTransform.GetDirectionVector() * Convert::PixelsToMeters(8);
+        const glm::vec2 punchHalfSize(Convert::PixelsToMeters(6));
+        gPhysics.QueryObjectsWithinBox(punchPosition, punchHalfSize, queryResults, CollisionGroup_Obstacle);
+        for (int icurr = 0; icurr < queryResults.mElementsCount; ++icurr)
+        {
+            Crate* crate = ToCrate(queryResults.mElements[icurr].mPhysicsObject->mGameObject);
+            if (crate && (std::fabs(crate->mTransform.mPosition.y - currPosition.y) < METERS_PER_MAP_UNIT))
+            {
+                crate->Break();
+            }
+        }
     }
     else if (weaponInfo->IsRange())
     {   
@@ -193,4 +205,9 @@ bool Weapon::IsUsesAmmunition() const
 {
     WeaponInfo* weaponInfo = GetWeaponInfo();
     return weaponInfo->mBaseMaxAmmo > 0;
+}
+
+bool Weapon::IsAmmunitionFull() const
+{
+    return mAmmunition >= GetWeaponInfo()->mBaseMaxAmmo;
 }

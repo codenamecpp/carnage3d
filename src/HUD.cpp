@@ -793,6 +793,9 @@ void HUD::InitHUD(HumanPlayer* humanPlayer)
     mTopMiddleContainer.AttachPanel(&mWantedLevelPanel);
     mTopMiddleContainer.AttachPanel(&mDistrictNamePanel);
     mTopMiddleContainer.AttachPanel(&mCarNamePanel);
+    mPickupText.SetTextFont(gFontManager.GetFont("SUB2.FON"), FontRemap_Default);
+    mPickupText.SetAlignMode(HUDPanel::eHorzAlignMode_Center, HUDPanel::eVertAlignMode_None);
+    mTopMiddleContainer.AttachPanel(&mPickupText);
 
     mTopRightContainer.SetAlignMode(HUDPanel::eHorzAlignMode_Right, HUDPanel::eVertAlignMode_Top);
     mTopRightContainer.AttachPanel(&mScoresPanel);
@@ -806,6 +809,7 @@ void HUD::InitHUD(HumanPlayer* humanPlayer)
 
     mBigFontMessage.SetVisible(false);
     mCarNamePanel.SetVisible(false);
+    mPickupText.SetVisible(false);
     mDistrictNamePanel.SetVisible(false);
     mWantedLevelPanel.SetVisible(false);
     gGuiManager.AttachScreen(this);
@@ -888,6 +892,12 @@ void HUD::ShowCarNameMessage(eVehicleModel carModel)
     const std::string& messageText = gGameTexts.GetText(textID);
     mCarNamePanel.SetMessageText(messageText);
     ShowAutoHidePanel(&mCarNamePanel, gGameParams.mHudCarNameShowDuration);
+}
+
+void HUD::ShowPickupMessage(const char* textID)
+{
+    mPickupText.SetText(gGameTexts.GetText(textID));
+    ShowAutoHidePanel(&mPickupText, 45 / GTA_TICKS_PER_SECOND);
 }
 
 void HUD::ShowDistrictNameMessage(int districtIndex)

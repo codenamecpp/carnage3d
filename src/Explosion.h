@@ -23,6 +23,7 @@ public:
 private:
     void DamagePedsNearby();
     void PushObjectsNearby();
+    void BreakCratesNearby();
     void DamageCarsNearby();
 
     // Get offset from explosion center, fixed point

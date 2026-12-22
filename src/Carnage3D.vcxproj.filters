@@ -323,6 +323,12 @@
     <ClInclude Include="Box2D_Helpers.h">
       <Filter>Game\Physics</Filter>
     </ClInclude>
+    <ClInclude Include="Crate.h">
+      <Filter>Game\GameObjects</Filter>
+    </ClInclude>
+    <ClInclude Include="Powerup.h">
+      <Filter>Game\GameObjects</Filter>
+    </ClInclude>
     <ClInclude Include="Projectile.h">
       <Filter>Game\GameObjects</Filter>
     </ClInclude>
@@ -654,6 +660,12 @@
     </ClCompile>
     <ClCompile Include="TimeManager.cpp">
       <Filter>Application</Filter>
+    </ClCompile>
+    <ClCompile Include="Crate.cpp">
+      <Filter>Game\GameObjects</Filter>
+    </ClCompile>
+    <ClCompile Include="Powerup.cpp">
+      <Filter>Game\GameObjects</Filter>
     </ClCompile>
     <ClCompile Include="Projectile.cpp">
       <Filter>Game\GameObjects</Filter>

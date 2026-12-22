@@ -1,16 +1,28 @@
 #pragma once
 
 #include "GameObject.h"
+#include "Crate.h"
 #include "Decoration.h"
 #include "Explosion.h"
 #include "Obstacle.h"
 #include "Pedestrian.h"
+#include "Powerup.h"
 #include "Projectile.h"
 #include "Vehicle.h"
 
 //////////////////////////////////////////////////////////////////////////
 // Safe cast base to derived game object class
 //////////////////////////////////////////////////////////////////////////
+
+inline Crate* ToCrate(GameObject* gameObject)
+{
+    Crate* objectPointer = nullptr;
+    if (gameObject && gameObject->IsCrateClass())
+    {
+        objectPointer = static_cast<Crate*>(gameObject);
+    }
+    return objectPointer;
+}
 
 inline Decoration* ToDecoration(GameObject* gameObject)
 {
@@ -48,6 +60,16 @@ inline Obstacle* ToObstacle(GameObject* gameObject)
     if (gameObject && gameObject->IsObstacleClass())
     {
         objectPointer = static_cast<Obstacle*>(gameObject);
+    }
+    return objectPointer;
+}
+
+inline Powerup* ToPowerup(GameObject* gameObject)
+{
+    Powerup* objectPointer = nullptr;
+    if (gameObject && gameObject->IsPowerupClass())
+    {
+        objectPointer = static_cast<Powerup*>(gameObject);
     }
     return objectPointer;
 }

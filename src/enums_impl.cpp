@@ -570,6 +570,7 @@ impl_enum_strings(eGameObjectClass)
     {eGameObjectClass_Pedestrian, "pedestrian"},
     {eGameObjectClass_Car, "car"},
     {eGameObjectClass_Projectile, "projectile"},
+    {eGameObjectClass_Crate, "crate"},
     {eGameObjectClass_Powerup, "powerup"},
     {eGameObjectClass_Decoration, "decoration"},
     {eGameObjectClass_Obstacle, "obstacle"},
@@ -659,6 +660,23 @@ impl_enum_strings(eFrontendPictureCategory)
     {eFrontendPictureCategory_Cutscene, "cutscene"},
     {eFrontendPictureCategory_GameLogo, "gamelogo"},
     {eFrontendPictureCategory_Portrait, "portrait"},
+};
+
+impl_enum_strings(ePowerupType)
+{
+    {ePowerupType_Pistol, "pistol"},
+    {ePowerupType_MachineGun, "machine_gun"},
+    {ePowerupType_RocketLauncher, "rocket_launcher"},
+    {ePowerupType_Flamethrower, "flamethrower"},
+    {ePowerupType_Bribe, "bribe"},
+    {ePowerupType_Armor, "armor"},
+    {ePowerupType_Multiplier, "multiplier"},
+};
+
+impl_enum_strings(eMissionCommand)
+{
+    {eMissionCommand_Startup, "STARTUP"},
+    {eMissionCommand_PowerUpOn, "POWERUP_ON"},
 };
 
 impl_enum_strings(eMissionObjectType)

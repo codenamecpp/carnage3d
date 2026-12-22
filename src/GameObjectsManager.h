@@ -6,6 +6,8 @@
 #include "Decoration.h"
 #include "Obstacle.h"
 #include "Explosion.h"
+#include "Crate.h"
+#include "Powerup.h"
 
 // define game objects manager class
 class GameObjectsManager final: public cxx::noncopyable
@@ -59,6 +61,12 @@ public:
     // Add new obstacle instance to map at specific location
     Obstacle* CreateObstacle(const glm::vec3& position, cxx::angle_t heading, GameObjectInfo* desc);
 
+    // Add new crate instance to map at specific location
+    Crate* CreateCrate(const glm::vec3& position, ePowerupType powerupType, int powerupAmount);
+
+    // Add new powerup instance to map at specific location
+    Powerup* CreatePowerup(const glm::vec3& position, ePowerupType powerupType, int amount);
+
     // Find gameobject by its unique identifier
     // @param objectID: Unique identifier
     Vehicle* GetVehicleByID(GameObjectID objectID) const;
@@ -100,6 +108,8 @@ private:
     cxx::object_pool<Decoration> mDecorationsPool;
     cxx::object_pool<Obstacle> mObstaclesPool;
     cxx::object_pool<Explosion> mExplosionsPool;
+    cxx::object_pool<Crate> mCratesPool;
+    cxx::object_pool<Powerup> mPowerupsPool;
 };
 
 extern GameObjectsManager gGameObjectsManager;

@@ -226,6 +226,8 @@
     <ClInclude Include="GameMapHelpers.h" />
     <ClInclude Include="MapRenderer.h" />
     <ClInclude Include="GameMapManager.h" />
+    <ClInclude Include="Crate.h" />
+    <ClInclude Include="Powerup.h" />
     <ClInclude Include="Projectile.h" />
     <ClInclude Include="rtti.h" />
     <ClInclude Include="Sprite2D.h" />
@@ -346,6 +348,8 @@
     <ClCompile Include="FreeLookCameraController.cpp" />
     <ClCompile Include="GameMapHelpers.cpp" />
     <ClCompile Include="GameMapManager.cpp" />
+    <ClCompile Include="Crate.cpp" />
+    <ClCompile Include="Powerup.cpp" />
     <ClCompile Include="Projectile.cpp" />
     <ClCompile Include="Sprite2D.cpp" />
     <ClCompile Include="SpriteBatch.cpp" />
