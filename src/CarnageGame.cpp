@@ -464,7 +464,7 @@ bool CarnageGame::StartScenario(std::string_view cityId, int missionSection)
             {
                 if (gGameMap.IsWalkableBlock(xBlock, yBlock, zBlock))
                 {
-                    pos[currFindPosIter++] = Convert::MapUnitsToMeters(glm::vec3(xBlock + 0.5f, zBlock, yBlock + 0.5f));
+                    pos[currFindPosIter++] = Convert::MapBlockToMeters(glm::ivec3(xBlock, yBlock, zBlock));
                     break;
                 }
             }
@@ -485,7 +485,7 @@ bool CarnageGame::StartScenario(std::string_view cityId, int missionSection)
         if (icurr < (int) playerStarts.size())
         {
             const GameMissionPlayerStart& playerStart = playerStarts[icurr];
-            pos[icurr] = Convert::MapUnitsToMeters(glm::vec3(playerStart.mBlock.x + 0.5f, playerStart.mBlock.z, playerStart.mBlock.y + 0.5f));
+            pos[icurr] = Convert::MapBlockToMeters(playerStart.mBlock);
             heading = Convert::Fix16ToOrientation(playerStart.mDirection);
         }
 
