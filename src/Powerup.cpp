@@ -98,10 +98,10 @@ bool Powerup::ApplyEffect(HumanPlayer* player)
     Pedestrian* pedestrian = player->mCharacter;
     switch (mPowerupType)
     {
-        case ePowerupType_Pistol: return GiveWeapon(pedestrian, eWeapon_Pistol, 20);
-        case ePowerupType_MachineGun: return GiveWeapon(pedestrian, eWeapon_Machinegun, 20);
-        case ePowerupType_RocketLauncher: return GiveWeapon(pedestrian, eWeapon_RocketLauncher, 5);
-        case ePowerupType_Flamethrower: return GiveWeapon(pedestrian, eWeapon_Flamethrower, 10);
+        case ePowerupType_Pistol: return GiveWeapon(player, eWeapon_Pistol, 20);
+        case ePowerupType_MachineGun: return GiveWeapon(player, eWeapon_Machinegun, 20);
+        case ePowerupType_RocketLauncher: return GiveWeapon(player, eWeapon_RocketLauncher, 5);
+        case ePowerupType_Flamethrower: return GiveWeapon(player, eWeapon_Flamethrower, 10);
 
         case ePowerupType_SpeedUp:
             if (Vehicle* car = pedestrian->GetControlledCar())
@@ -132,14 +132,27 @@ bool Powerup::ApplyEffect(HumanPlayer* player)
     return false;
 }
 
-bool Powerup::GiveWeapon(Pedestrian* pedestrian, eWeaponID weaponID, int defaultAmount)
+bool Powerup::GiveWeapon(HumanPlayer* player, eWeaponID weaponID, int defaultAmount)
 {
-    Weapon& weapon = pedestrian->GetWeapon(weaponID);
+    const bool isKillFrenzy = player->IsKillFrenzy();
+    if (mAmount >= 100)
+    {
+        if (isKillFrenzy)
+            return false;
+
+        player->StartKillFrenzy(weaponID, mAmount - 100);
+        return true;
+    }
+
+    Weapon& weapon = player->mCharacter->GetWeapon(weaponID);
     if (weapon.IsAmmunitionFull())
         return false;
 
     weapon.AddAmmunition((mAmount > 0) ? mAmount : defaultAmount);
     weapon.ClearShotsCounter();
-    pedestrian->ChangeWeapon(weaponID);
+    if (!isKillFrenzy)
+    {
+        player->mCharacter->ChangeWeapon(weaponID);
+    }
     return true;
 }

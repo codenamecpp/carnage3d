@@ -13,6 +13,7 @@ public:
     float mLastFireTime = 0.0f;
     int mAmmunition = 0;
     int mShotsCounter = 0;
+    bool mIsUnlimited = false; // shots do not use ammunition
 
 public:
     Weapon() = default;
@@ -32,6 +33,9 @@ public:
     void SetAmmunition(int ammunition);
     void AddAmmunition(int ammunition);
     void DecAmmunition(int ammunition);
+
+    // Remove ammunition limit until next setup
+    void SetUnlimited();
 
     bool IsUsesAmmunition() const;
     bool IsAmmunitionFull() const;

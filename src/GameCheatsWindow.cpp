@@ -245,6 +245,7 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
         static ePowerupType powerupType = ePowerupType_Pistol;
         static bool isInCrate = true;
         static int amount = 0;
+        static bool isKillFrenzy = false;
         if (ImGui::BeginCombo("Type##powerup", cxx::enum_to_string(powerupType)))
         {
             for (const enum_string_elem<ePowerupType>& curr: enum_strings<ePowerupType>::mEnumValueStrings)
@@ -267,11 +268,13 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
         {
             ImGui::SliderInt("Amount##powerup", &amount, 0, 99, (amount == 0) ? "default" : "%d");
             amount = glm::clamp(amount, 0, 99); // slider accepts any typed value
+            ImGui::Checkbox("Kill Frenzy##powerup", &isKillFrenzy);
         }
         ImGui::Checkbox("In Crate##powerup", &isInCrate);
         if (ImGui::Button("Spawn##powerup"))
         {
-            CreatePowerupNearby(powerupType, isWeapon ? amount : 0, isInCrate, playerCharacter);
+            const int weaponAmount = isKillFrenzy ? 500 : amount;
+            CreatePowerupNearby(powerupType, isWeapon ? weaponAmount : 0, isInCrate, playerCharacter);
         }
     }
 

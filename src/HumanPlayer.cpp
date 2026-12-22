@@ -94,6 +94,9 @@ void HumanPlayer::OnCharacterUpdateFrame()
         SwitchPrevWeapon();
     }
 
+    // keep after weapon switch, which can replace old weapon that comes back
+    UpdateKillFrenzy();
+
     if (mCharacter->IsDead())
     {
         UpdateRespawnTimer();
@@ -358,8 +361,47 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian)
     AddScoreEvent(scoreEvent, basePoints, weight, pedestrian->mTransform.mPosition);
 }
 
+void HumanPlayer::StartKillFrenzy(eWeaponID weaponID, int ticks)
+{
+    mKillFrenzyTime = ticks / GTA_TICKS_PER_SECOND;
+    mWeaponBeforeKillFrenzy = mCharacter->GetWeapon(mCharacter->mChangeWeapon);
+    mCharacter->GetWeapon(weaponID).SetUnlimited();
+    mCharacter->ChangeWeapon(weaponID);
+    mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Voice, SfxVoice_KillFrenzy, SfxFlags_None);
+}
+
+bool HumanPlayer::IsKillFrenzy() const
+{
+    return mCharacter->GetWeapon(mCharacter->mChangeWeapon).mIsUnlimited;
+}
+
+int HumanPlayer::GetKillFrenzyTicks() const
+{
+    return (int) (mKillFrenzyTime * GTA_TICKS_PER_SECOND);
+}
+
+void HumanPlayer::UpdateKillFrenzy()
+{
+    if (!IsKillFrenzy())
+        return;
+
+    mKillFrenzyTime -= gTimeManager.mGameFrameDelta;
+    if (mKillFrenzyTime > 0.0f)
+        return;
+
+    // only weapon that was in hands comes back, kill frenzy weapon loses its old ammunition
+    const eWeaponID killFrenzyWeaponID = mCharacter->mChangeWeapon;
+    const eWeaponID oldWeaponID = mWeaponBeforeKillFrenzy.mWeaponID;
+    mCharacter->GetWeapon(killFrenzyWeaponID).Setup(killFrenzyWeaponID, 0);
+    mCharacter->GetWeapon(oldWeaponID) = mWeaponBeforeKillFrenzy;
+    mCharacter->ChangeWeapon(oldWeaponID);
+}
+
 void HumanPlayer::SwitchNextWeapon()
 {
+    if (IsKillFrenzy())
+        return;
+
     int nextWeaponIndex = (mCharacter->mCurrentWeapon + 1) % eWeapon_COUNT;
     for (; nextWeaponIndex != mCharacter->mCurrentWeapon; )
     {
@@ -375,6 +417,9 @@ void HumanPlayer::SwitchNextWeapon()
 
 void HumanPlayer::SwitchPrevWeapon()
 {
+    if (IsKillFrenzy())
+        return;
+
     int nextWeaponIndex = mCharacter->mCurrentWeapon == 0 ? (eWeapon_COUNT - 1) : (mCharacter->mCurrentWeapon - 1);
     for (; nextWeaponIndex != mCharacter->mCurrentWeapon; )
     {

@@ -7,6 +7,7 @@
 #include "FollowCameraController.h"
 #include "FreeLookCameraController.h"
 #include "HUD.h"
+#include "Weapon.h"
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -51,6 +52,11 @@ public:
     void AddScore(int points);
 
     void OnKillPedestrian(Pedestrian* pedestrian);
+
+    // Give weapon without ammunition limit, player cannot change it until time is over
+    void StartKillFrenzy(eWeaponID weaponID, int ticks);
+    bool IsKillFrenzy() const;
+    int GetKillFrenzyTicks() const;
 
     // Mouse aiming control
     void SetMouseAiming(bool isEnabled);
@@ -99,6 +105,7 @@ private:
     void UpdateDistrictLocation();
     void UpdateMouseAiming();
     void UpdateRespawnTimer();
+    void UpdateKillFrenzy();
 
 private:
     int mLastDistrictIndex = 0; // district index where character was last time
@@ -109,6 +116,9 @@ private:
     eScoreEvent mLastScoreEvent = eScoreEvent_KillPedestrian;
     int mScoreComboCount = 0; // score events of same kind in a row
     float mLastScoreEventTime = 0.0f;
+
+    float mKillFrenzyTime = 0.0f; // seconds left
+    Weapon mWeaponBeforeKillFrenzy;
 
     float mRespawnTime = 0.0f;
     float mRemoteCarWaitTime = 0.0f; // time since RC car is destroyed
