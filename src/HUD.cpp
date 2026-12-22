@@ -873,14 +873,19 @@ void HUD::ShowBigFontMessage(eHUDBigFontMessage messageType)
     };
     if (messageType < CountOf(messageIDs))
     {
-        const std::string& messageText = gGameTexts.GetText(messageIDs[messageType]);
-        mBigFontMessage.SetText(messageText);
-        ShowAutoHidePanel(&mBigFontMessage, gGameParams.mHudBigFontMessageShowDuration);
+        ShowBigFontMessage(gGameTexts.GetText(messageIDs[messageType]), FontRemap_Default);
     }
     else
     {
         debug_assert(false);
     }
+}
+
+void HUD::ShowBigFontMessage(const std::string& messageText, int fontRemap)
+{
+    mBigFontMessage.SetText(messageText);
+    mBigFontMessage.SetTextRemap(fontRemap);
+    ShowAutoHidePanel(&mBigFontMessage, gGameParams.mHudBigFontMessageShowDuration);
 }
 
 void HUD::ShowCarNameMessage(eVehicleModel carModel)

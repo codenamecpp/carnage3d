@@ -240,6 +240,41 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
         ImGui::Checkbox("Spray shop colors##car", &mEnableResprayCarColors);
     }
 
+    if (ImGui::CollapsingHeader("Powerup"))
+    {
+        static ePowerupType powerupType = ePowerupType_Pistol;
+        static bool isInCrate = true;
+        static int amount = 0;
+        if (ImGui::BeginCombo("Type##powerup", cxx::enum_to_string(powerupType)))
+        {
+            for (const enum_string_elem<ePowerupType>& curr: enum_strings<ePowerupType>::mEnumValueStrings)
+            {
+                const bool isSelected = (curr.mEnumValue == powerupType);
+                if (ImGui::Selectable(curr.mEnumString, isSelected))
+                {
+                    powerupType = curr.mEnumValue;
+                }
+                if (isSelected)
+                {
+                    ImGui::SetItemDefaultFocus();
+                }
+            }
+            ImGui::EndCombo();
+        }
+
+        const bool isWeapon = (powerupType <= ePowerupType_Flamethrower);
+        if (isWeapon)
+        {
+            ImGui::SliderInt("Amount##powerup", &amount, 0, 99, (amount == 0) ? "default" : "%d");
+            amount = glm::clamp(amount, 0, 99); // slider accepts any typed value
+        }
+        ImGui::Checkbox("In Crate##powerup", &isInCrate);
+        if (ImGui::Button("Spawn##powerup"))
+        {
+            CreatePowerupNearby(powerupType, isWeapon ? amount : 0, isInCrate, playerCharacter);
+        }
+    }
+
     if (ImGui::CollapsingHeader("Graphics"))
     {
         if (ImGui::Checkbox("Enable vsync", &gCvarGraphicsVSync.mValue))
@@ -296,4 +331,50 @@ void GameCheatsWindow::CreateCarNearby(VehicleInfo* carStyle, Pedestrian* pedest
     {
         vehicle->mObjectFlags = (vehicle->mObjectFlags | GameObjectFlags_Traffic);
     }
+}
+
+void GameCheatsWindow::CreatePowerupNearby(ePowerupType powerupType, int amount, bool isInCrate, Pedestrian* pedestrian)
+{
+    Vehicle* car = pedestrian->GetControlledCar();
+    glm::vec3 position;
+    if (!FindFreeBlockNearby(car ? car->mTransform.mPosition : pedestrian->mTransform.mPosition, position))
+    {
+        gCarnageGame.mHumanPlayers[0]->mHUD.ShowBigFontMessage("NO FREE BLOCK!", FontRemap_Red);
+        return;
+    }
+
+    if (isInCrate)
+    {
+        gGameObjectsManager.CreateCrate(position, powerupType, amount);
+    }
+    else
+    {
+        gGameObjectsManager.CreatePowerup(position, powerupType, amount);
+    }
+}
+
+bool GameCheatsWindow::FindFreeBlockNearby(const glm::vec3& position, glm::vec3& outPosition) const
+{
+    const glm::vec2 crateHalfSize (Convert::PixelsToMeters(16));
+    const glm::ivec3 center = Convert::MetersToMapUnits(position);
+    for (int distance = 1; distance <= 3; ++distance)
+    for (int offsety = -distance; offsety <= distance; ++offsety)
+    for (int offsetx = -distance; offsetx <= distance; ++offsetx)
+    {
+        const glm::ivec3 block (center.x + offsetx, center.z + offsety, center.y);
+        const bool isNearer = std::max(std::abs(offsetx), std::abs(offsety)) < distance; // already checked
+        if (isNearer || !gGameMap.IsWalkableBlock(block.x, block.y, block.z))
+            continue;
+
+        outPosition = Convert::MapBlockToMeters(block);
+        PhysicsQueryResult queryResult;
+        gPhysics.QueryObjectsWithinBox(glm::vec2(outPosition.x, outPosition.z), crateHalfSize, queryResult,
+            CollisionGroup_Car | CollisionGroup_Obstacle);
+        if (queryResult.IsNull())
+        {
+            outPosition.y = gGameMap.GetHeightAtPosition(outPosition);
+            return true;
+        }
+    }
+    return false;
 }
