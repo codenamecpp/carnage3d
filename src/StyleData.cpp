@@ -1154,6 +1154,10 @@ bool StyleData::InitGameObjects()
             {
                 currObject.mAnimationData.SetFrames(startSpriteIndex, frameCount);
             }
+            if (objectRaw.mStatus == eGameObjectStatus_Powerup)
+            {
+                currObject.mAnimationData.mFrameRate = GTA_TICKS_PER_SECOND / 3;
+            }
             // convert object dimensions pixels to meters
             currObject.mHeight = Convert::PixelsToMeters(objectRaw.mHeight);
             currObject.mWidth = Convert::PixelsToMeters(objectRaw.mWidth);

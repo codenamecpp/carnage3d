@@ -112,6 +112,7 @@ public:
     inline bool IsProjectileClass() const { return mClassID == eGameObjectClass_Projectile; }
     inline bool IsDecorationClass() const { return mClassID == eGameObjectClass_Decoration; }
     inline bool IsVehicleClass() const { return mClassID == eGameObjectClass_Car; }
+    inline bool IsCrateClass() const { return mClassID == eGameObjectClass_Crate; }
     inline bool IsPowerupClass() const { return mClassID == eGameObjectClass_Powerup; }
     inline bool IsObstacleClass() const { return mClassID == eGameObjectClass_Obstacle; }
     inline bool IsExplosionClass() const { return mClassID == eGameObjectClass_Explosion; }

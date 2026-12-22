@@ -248,6 +248,8 @@ private:
     int GetHitForwardSpeedPixels() const;
 
     void HandleObstacleHit(Obstacle* obstacle);
+    void HandleCrateHit(Crate* crate);
+    void HandlePowerupHit(Powerup* powerup);
 
     // Play one shot level sound at car position on shared channels
     void StartPositionalSound(SfxSampleIndex sfxIndex);

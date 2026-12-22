@@ -25,6 +25,8 @@ GameObjectsManager::~GameObjectsManager()
     mDecorationsPool.cleanup();
     mObstaclesPool.cleanup();
     mExplosionsPool.cleanup();
+    mCratesPool.cleanup();
+    mPowerupsPool.cleanup();
 
     debug_assert(mPedestriansList.empty());
     debug_assert(mVehiclesList.empty());
@@ -182,6 +184,32 @@ Obstacle* GameObjectsManager::CreateObstacle(const glm::vec3& position, cxx::ang
         instance->SetTransform(position, heading);
         instance->HandleSpawn();
     }
+    return instance;
+}
+
+Crate* GameObjectsManager::CreateCrate(const glm::vec3& position, ePowerupType powerupType, int powerupAmount)
+{
+    GameObjectID objectID = GenerateUniqueID();
+
+    Crate* instance = mCratesPool.create(objectID, powerupType, powerupAmount);
+    debug_assert(instance);
+    mAllObjects.push_back(instance);
+    // init
+    instance->SetTransform(position, Convert::Fix16ToOrientation(0));
+    instance->HandleSpawn();
+    return instance;
+}
+
+Powerup* GameObjectsManager::CreatePowerup(const glm::vec3& position, ePowerupType powerupType, int amount)
+{
+    GameObjectID objectID = GenerateUniqueID();
+
+    Powerup* instance = mPowerupsPool.create(objectID, powerupType, amount);
+    debug_assert(instance);
+    mAllObjects.push_back(instance);
+    // init
+    instance->SetTransform(position, Convert::Fix16ToOrientation(0));
+    instance->HandleSpawn();
     return instance;
 }
 
@@ -408,7 +436,20 @@ void GameObjectsManager::DestroyGameObject(GameObject* object)
         }
         break;
 
+        case eGameObjectClass_Crate:
+        {
+            Crate* crate = static_cast<Crate*>(object);
+            mCratesPool.destroy(crate);
+        }
+        break;
+
         case eGameObjectClass_Powerup:
+        {
+            Powerup* powerup = static_cast<Powerup*>(object);
+            mPowerupsPool.destroy(powerup);
+        }
+        break;
+
         default:
         {
             debug_assert(false);

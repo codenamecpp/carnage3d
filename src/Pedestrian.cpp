@@ -219,6 +219,15 @@ void Pedestrian::SimulationStep()
                 !otherPedestrian->IsDies(); // slowdown
         }
 
+        if (Powerup* powerup = ToPowerup(currContact.mThatObject))
+        {
+            if (!mCurrentCar && !IsDead())
+            {
+                powerup->PickUp(this);
+            }
+            continue;
+        }
+
         // check car hit
         Vehicle* contactCar = ToVehicle(currContact.mThatObject);
         if (contactCar && !contactCar->IsModelCar())

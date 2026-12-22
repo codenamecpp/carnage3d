@@ -221,26 +221,55 @@ bool MissionFile::LoadSection(const std::string& fileName, int sectionNumber)
         reader.ReadLineNumber();
     }
 
-    for (;;)
+    if (!ReadObjectLines(reader) || !ReadCommandLines(reader))
     {
-        if (reader.IsAtEnd())
-        {
-            gConsole.LogMessage(eLogMessage_Warning, "Mission section %s in '%s' has no end of object lines", sectionName.c_str(), fileName.c_str());
-            Clear();
-            return false;
-        }
+        gConsole.LogMessage(eLogMessage_Warning, "Cannot read mission section %s in '%s'", sectionName.c_str(), fileName.c_str());
+        Clear();
+        return false;
+    }
+    return true;
+}
 
+bool MissionFile::ReadObjectLines(MissionTextReader& reader)
+{
+    while (!reader.IsAtEnd())
+    {
         const int lineNumber = reader.ReadLineNumber();
         if (lineNumber < 0)
             return true;
 
         if (!ReadObjectLine(reader, lineNumber))
         {
-            gConsole.LogMessage(eLogMessage_Warning, "Invalid object line %d in mission section %s of '%s'", lineNumber, sectionName.c_str(), fileName.c_str());
-            Clear();
+            gConsole.LogMessage(eLogMessage_Warning, "Invalid mission object line %d", lineNumber);
             return false;
         }
     }
+    gConsole.LogMessage(eLogMessage_Warning, "Mission has no end of object lines");
+    return false;
+}
+
+bool MissionFile::ReadCommandLines(MissionTextReader& reader)
+{
+    while (!reader.IsAtEnd())
+    {
+        MissionCommandLine commandLine;
+        commandLine.mLineNumber = reader.ReadLineNumber();
+        if (commandLine.mLineNumber < 0)
+            return true;
+
+        cxx::parse_enum(reader.ReadWord().c_str(), commandLine.mCommand);
+        for (int& currParam: commandLine.mParams)
+        {
+            if (!reader.ReadNumber(currParam))
+            {
+                gConsole.LogMessage(eLogMessage_Warning, "Invalid mission command line %d", commandLine.mLineNumber);
+                return false;
+            }
+        }
+        mCommandLines.push_back(commandLine);
+    }
+    gConsole.LogMessage(eLogMessage_Warning, "Mission has no end of command lines");
+    return false;
 }
 
 bool MissionFile::ReadObjectLine(MissionTextReader& reader, int lineNumber)
@@ -265,9 +294,53 @@ bool MissionFile::ReadObjectLine(MissionTextReader& reader, int lineNumber)
     return true;
 }
 
+const MissionObjectLine* MissionFile::GetObjectLine(int lineNumber) const
+{
+    for (const MissionObjectLine& currLine: mObjectLines)
+    {
+        if (currLine.mLineNumber == lineNumber)
+            return &currLine;
+    }
+    return nullptr;
+}
+
+const MissionCommandLine* MissionFile::GetStartCommandLine() const
+{
+    for (const MissionCommandLine& currLine: mCommandLines)
+    {
+        if (currLine.mCommand == eMissionCommand_Startup)
+            return &currLine;
+    }
+    return nullptr;
+}
+
+const MissionCommandLine* MissionFile::GetCommandLine(int lineNumber) const
+{
+    for (const MissionCommandLine& currLine: mCommandLines)
+    {
+        if (currLine.mLineNumber == lineNumber)
+            return &currLine;
+    }
+    return nullptr;
+}
+
+const MissionCommandLine* MissionFile::GetNextCommandLine(const MissionCommandLine& commandLine) const
+{
+    const int nextLineNumber = commandLine.mParams[1];
+    if (nextLineNumber < 0)
+        return nullptr;
+
+    if (nextLineNumber > 0)
+        return GetCommandLine(nextLineNumber);
+
+    const MissionCommandLine* lineBelow = &commandLine + 1;
+    return (lineBelow <= &mCommandLines.back()) ? lineBelow : nullptr;
+}
+
 void MissionFile::Clear()
 {
     mMapName.clear();
     mStyleNumber = 0;
     mObjectLines.clear();
+    mCommandLines.clear();
 }

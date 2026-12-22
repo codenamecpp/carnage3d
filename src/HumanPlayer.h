@@ -46,6 +46,7 @@ public:
     // score is also money of player
     int GetScore() const { return mScore; }
     int GetScoreMultiplier() const { return mScoreMultiplier; }
+    void IncScoreMultiplier() { ++mScoreMultiplier; }
     // @param points: Negative value takes points, score stays in range from 0 to GAME_MAX_SCORE
     void AddScore(int points);
 

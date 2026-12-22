@@ -57,6 +57,8 @@ void GameMission::Start()
         }
     }
 
+    RunStartCommands();
+
     if (mPlayerStarts.empty())
     {
         gConsole.LogMessage(eLogMessage_Warning, "Mission %d has no player start", mSection);
@@ -78,6 +80,40 @@ void GameMission::Clear()
     mMissionFile.Clear();
     mPlayerStarts.clear();
     mSection = 0;
+}
+
+void GameMission::RunStartCommands()
+{
+    // script can jump back, step limit prevents endless loop
+    const MissionCommandLine* commandLine = mMissionFile.GetStartCommandLine();
+    for (size_t istep = 0; commandLine && (istep < mMissionFile.mCommandLines.size()); ++istep)
+    {
+        if (commandLine->mCommand == eMissionCommand_PowerUpOn)
+        {
+            CreateCrate(commandLine->mParams[0]);
+        }
+        commandLine = mMissionFile.GetNextCommandLine(*commandLine);
+    }
+}
+
+void GameMission::CreateCrate(int objectLineNumber)
+{
+    const MissionObjectLine* objectLine = mMissionFile.GetObjectLine(objectLineNumber);
+    if ((objectLine == nullptr) || (objectLine->mType != eMissionObjectType_PowerUp))
+    {
+        gConsole.LogMessage(eLogMessage_Warning, "Cannot find powerup line %d of mission %d", objectLineNumber, mSection);
+        return;
+    }
+
+    // todo: amount from 100 is kill frenzy
+    ePowerupType powerupType;
+    const int amount = objectLine->mParams[1];
+    if (!cxx::parse_enum_int(objectLine->mParams[0], powerupType) || (amount >= 100))
+        return;
+
+    glm::vec3 position = Convert::MapBlockToMeters(GetMapBlock(*objectLine));
+    position.y = gGameMap.GetHeightAtPosition(position);
+    gGameObjectsManager.CreateCrate(position, powerupType, amount);
 }
 
 void GameMission::CreateParkedCar(const MissionObjectLine& objectLine, glm::vec3 position)

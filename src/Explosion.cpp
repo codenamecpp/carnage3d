@@ -57,6 +57,7 @@ void Explosion::UpdateFrame()
     {
         DamagePedsNearby();
         PushObjectsNearby();
+        BreakCratesNearby();
         DamageCarsNearby();
     }
 
@@ -154,6 +155,28 @@ void Explosion::PushObjectsNearby()
             glm::vec3 position = obstacle->mTransform.mPosition;
             position.y += Convert::PixelsToMeters(BarrelChainHeight);
             gGameObjectsManager.AddDelayedExplosion(mExplosionCauser, position);
+        }
+    }
+}
+
+void Explosion::BreakCratesNearby()
+{
+    // crates break in area of 6x6 blocks, area starts at even block
+    const int areaSize = 6;
+    const glm::ivec2 explosionBlock = Convert::MetersToMapUnits(mTransform.GetPosition2());
+    const glm::ivec2 areaStart = (explosionBlock / 2 - 1) * 2;
+
+    for (size_t i = 0, NumElements = gGameObjectsManager.mAllObjects.size(); i < NumElements; ++i)
+    {
+        Crate* crate = ToCrate(gGameObjectsManager.mAllObjects[i]);
+        if (crate == nullptr)
+            continue;
+
+        const glm::ivec2 crateBlock = Convert::MetersToMapUnits(crate->mTransform.GetPosition2());
+        const glm::ivec2 offset = crateBlock - areaStart;
+        if ((offset.x >= 0) && (offset.x < areaSize) && (offset.y >= 0) && (offset.y < areaSize))
+        {
+            crate->Break();
         }
     }
 }

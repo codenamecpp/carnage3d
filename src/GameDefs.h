@@ -88,6 +88,8 @@ class Vehicle;
 class Projectile;
 class Decoration;
 class Obstacle;
+class Crate;
+class Powerup;
 class Explosion;
 
 class DebugRenderer;
@@ -204,6 +206,7 @@ enum eGameObjectClass
     eGameObjectClass_Car,
     eGameObjectClass_Pedestrian,
     eGameObjectClass_Projectile,
+    eGameObjectClass_Crate,
     eGameObjectClass_Powerup,
     eGameObjectClass_Decoration,
     eGameObjectClass_Obstacle,
@@ -358,6 +361,9 @@ struct GameObjectInfo
 
     SpriteAnimData mAnimationData; // optional
     eSpriteDrawOrder mDrawOrder = eSpriteDrawOrder_MapObject;
+
+public:
+    glm::vec3 GetHalfExtents() const { return glm::vec3(mHeight * 0.5f, 0.0f, mWidth * 0.5f); }
 };
 
 // map block lid rotation
@@ -861,6 +867,21 @@ enum eWeaponID
 };
 
 decl_enum_strings(eWeaponID);
+
+// todo: 6 is speed up, 12 is jail card, 13 and 15 are extra life, 14 is info sign
+// 5, 7 and 8 are unused
+enum ePowerupType
+{
+    ePowerupType_Pistol = 1,
+    ePowerupType_MachineGun = 2,
+    ePowerupType_RocketLauncher = 3,
+    ePowerupType_Flamethrower = 4,
+    ePowerupType_Bribe = 9,
+    ePowerupType_Armor = 10,
+    ePowerupType_Multiplier = 11,
+};
+
+decl_enum_strings(ePowerupType);
 
 // weapon fire type
 enum eWeaponFireType

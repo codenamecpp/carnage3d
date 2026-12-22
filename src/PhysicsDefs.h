@@ -79,7 +79,7 @@ public:
         mCircle.mRadius = circleRadius;
     }
     // setup box shape
-    void SetAsBox(const glm::vec3& halfExtents, const glm::vec3& center)
+    void SetAsBox(const glm::vec3& halfExtents, const glm::vec3& center = glm::vec3())
     {
         mType = eCollisionShape_Box;
         mBox.mHalfExtents = halfExtents;

@@ -17,6 +17,7 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/Console.cpp
 	${CMAKE_CURRENT_LIST_DIR}/ConsoleVar.cpp
 	${CMAKE_CURRENT_LIST_DIR}/ConsoleWindow.cpp
+	${CMAKE_CURRENT_LIST_DIR}/Crate.cpp
 	${CMAKE_CURRENT_LIST_DIR}/DamageInfo.cpp
 	${CMAKE_CURRENT_LIST_DIR}/DebugRenderer.cpp
 	${CMAKE_CURRENT_LIST_DIR}/DebugWindow.cpp
@@ -67,6 +68,7 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/PhysicsBody.cpp
 	${CMAKE_CURRENT_LIST_DIR}/PhysicsManager.cpp
 	${CMAKE_CURRENT_LIST_DIR}/PixelsArray.cpp
+	${CMAKE_CURRENT_LIST_DIR}/Powerup.cpp
 	${CMAKE_CURRENT_LIST_DIR}/Projectile.cpp
 	${CMAKE_CURRENT_LIST_DIR}/RenderProgram.cpp
 	${CMAKE_CURRENT_LIST_DIR}/RenderingManager.cpp

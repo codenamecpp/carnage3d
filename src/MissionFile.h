@@ -93,6 +93,25 @@ public:
     int mParams[MISSION_OBJECT_MAX_PARAMS] {};
 };
 
+enum eMissionCommand
+{
+    eMissionCommand_Startup,
+    eMissionCommand_PowerUpOn,
+    eMissionCommand_COUNT // unsupported command
+};
+
+decl_enum_strings(eMissionCommand);
+
+#define MISSION_COMMAND_PARAMS 5
+
+struct MissionCommandLine
+{
+public:
+    int mLineNumber = 0;
+    eMissionCommand mCommand = eMissionCommand_COUNT;
+    int mParams[MISSION_COMMAND_PARAMS] {};
+};
+
 class MissionTextReader;
 
 class MissionFile final: public cxx::noncopyable
@@ -101,11 +120,22 @@ public:
     bool LoadSection(const std::string& fileName, int sectionNumber);
     void Clear();
 
+    const MissionObjectLine* GetObjectLine(int lineNumber) const;
+    const MissionCommandLine* GetStartCommandLine() const;
+
+    // Get line that runs after this one, returns null when script ends
+    const MissionCommandLine* GetNextCommandLine(const MissionCommandLine& commandLine) const;
+
 public:
     std::string mMapName;
     int mStyleNumber = 0;
     std::vector<MissionObjectLine> mObjectLines;
+    std::vector<MissionCommandLine> mCommandLines;
 
 private:
+    bool ReadObjectLines(MissionTextReader& reader);
     bool ReadObjectLine(MissionTextReader& reader, int lineNumber);
+    bool ReadCommandLines(MissionTextReader& reader);
+
+    const MissionCommandLine* GetCommandLine(int lineNumber) const;
 };

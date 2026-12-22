@@ -198,7 +198,7 @@ void Vehicle::HandleSpawn()
         mCarInfo->mDimensions.x * 0.5f }; // swap z and x
 
     CollisionShape shapeData;
-    shapeData.SetAsBox(halfExtents, glm::vec3());
+    shapeData.SetAsBox(halfExtents);
 
     PhysicsMaterial materialData;
     materialData.mDensity = 80.0f; // todo: magic numbers
@@ -2263,7 +2263,7 @@ void Vehicle::UpdateHits()
     bool isBlocked = false;
     bool isHeld = false;
     int hitCount = 0;
-    Obstacle* hitObstacles[MaxPhysicsQueryElements];
+    GameObject* hitObjects[MaxPhysicsQueryElements];
     int crushCount = 0;
     Vehicle* crushedCars[MaxPhysicsQueryElements];
     for (int icurr = 0; icurr < touchingObjects.mElementsCount; ++icurr)
@@ -2288,9 +2288,9 @@ void Vehicle::UpdateHits()
             isBlocked = true;
             isHeld = isHeld || (otherCar && otherCar->DrivesThrough(this));
         }
-        else if (obstacle)
+        else if (obstacle || otherObject->IsCrateClass() || otherObject->IsPowerupClass())
         {
-            hitObstacles[hitCount++] = obstacle;
+            hitObjects[hitCount++] = otherObject;
         }
     }
 
@@ -2314,7 +2314,18 @@ void Vehicle::UpdateHits()
         }
         for (int icurr = 0; icurr < hitCount; ++icurr)
         {
-            HandleObstacleHit(hitObstacles[icurr]);
+            if (Obstacle* obstacle = ToObstacle(hitObjects[icurr]))
+            {
+                HandleObstacleHit(obstacle);
+            }
+            else if (Crate* crate = ToCrate(hitObjects[icurr]))
+            {
+                HandleCrateHit(crate);
+            }
+            else if (Powerup* powerup = ToPowerup(hitObjects[icurr]))
+            {
+                HandlePowerupHit(powerup);
+            }
         }
         for (int icurr = 0; icurr < crushCount; ++icurr)
         {
@@ -2435,6 +2446,23 @@ void Vehicle::HandleObstacleHit(Obstacle* obstacle)
             obstacle->MarkForDeletion();
         }
         break;
+    }
+}
+
+void Vehicle::HandleCrateHit(Crate* crate)
+{
+    Pedestrian* carDriver = GetCarDriver();
+    if (carDriver && carDriver->IsHumanPlayerCharacter())
+    {
+        crate->Break();
+    }
+}
+
+void Vehicle::HandlePowerupHit(Powerup* powerup)
+{
+    if (Pedestrian* carDriver = GetCarDriver())
+    {
+        powerup->PickUp(carDriver);
     }
 }
 

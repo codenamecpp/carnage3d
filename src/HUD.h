@@ -269,6 +269,7 @@ public:
 
     void ShowBigFontMessage(eHUDBigFontMessage messageType);
     void ShowCarNameMessage(eVehicleModel carModel);
+    void ShowPickupMessage(const char* textID);
     // Show district name where player is located now
     void ShowDistrictNameMessage(int districtIndex);
     // Show points that player gets, text stays at world position
@@ -324,6 +325,7 @@ private:
     HUDWeaponPanel mWeaponPanel;
     HUDBigFontMessage mBigFontMessage;
     HUDCarNamePanel mCarNamePanel;
+    HUDText mPickupText;
     HUDDistrictNamePanel mDistrictNamePanel;
     HUDWantedLevelPanel mWantedLevelPanel;
     HUDScoresPanel mScoresPanel;

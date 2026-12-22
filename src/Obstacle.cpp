@@ -196,7 +196,7 @@ void Obstacle::HandleSpawn()
             std::max(Convert::PixelsToMeters(GetHalfPixels(mGameObjectDesc->mWidth)), minHalfSize));
 
         CollisionShape shapeData;
-        shapeData.SetAsBox(halfExtents, glm::vec3());
+        shapeData.SetAsBox(halfExtents);
 
         PhysicsBody* physicsBody = gPhysics.CreateBody(this, shapeData, PhysicsMaterial(), CollisionGroup_Obstacle,
             CollisionGroup_Car, ColliderFlags_None, PhysicsBodyFlags_Static);

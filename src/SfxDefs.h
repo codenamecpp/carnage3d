@@ -46,7 +46,9 @@ enum : SfxSampleIndex
 {
     SfxLevel_CarDoorOpen = 0,
     SfxLevel_CarDoorClose = 1,
-    SfxLevel_Pickup = 2,
+    SfxLevel_Pickup1 = 2,
+    SfxLevel_Pickup2 = 3,
+    SfxLevel_Pickup3 = 4,
     SfxLevel_CarEngineStart = 5,
     SfxLevel_CarCrash1 = 6,
     SfxLevel_CarCrash2 = 7,

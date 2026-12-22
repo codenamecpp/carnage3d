@@ -51,7 +51,7 @@
         // base params
         "base_hit_range": 4.69,
         "base_fire_rate": 16.0,
-        "base_ammo_limit": 999,
+        "base_ammo_limit": 99,
         "shots_per_clip": 5,
         "vehicle_damage": { "normal": 5, "durable": 2 },
         "shot_sfx": 34, // sound index
@@ -75,7 +75,7 @@
         // base params
         "base_hit_range": 1.1,
         "base_fire_rate": 16.0,
-        "base_ammo_limit": 999,
+        "base_ammo_limit": 99,
         "shots_per_clip": 5,
         "vehicle_damage": 15,
         "shot_sfx": 35, // sound index

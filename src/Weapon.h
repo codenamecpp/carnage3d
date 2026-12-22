@@ -34,6 +34,7 @@ public:
     void DecAmmunition(int ammunition);
 
     bool IsUsesAmmunition() const;
+    bool IsAmmunitionFull() const;
 
     // Current weapon state shortcuts
     bool IsOutOfAmmunition() const;
