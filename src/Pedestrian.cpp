@@ -330,6 +330,7 @@ Pedestrian::CarContactSlide Pedestrian::SlideAlongCarContacts(const glm::vec2& v
     CarContactSlide slide;
     slide.mVelocity = velocity;
 
+    float maxIntoCar = 0.0f;
     for (const Contact& currContact: mObjectsContacts)
     {
         // all vehicles block, including parked model cars
@@ -346,9 +347,37 @@ Pedestrian::CarContactSlide Pedestrian::SlideAlongCarContacts(const glm::vec2& v
 
             // remove the component moving into the car
             slide.mVelocity += cp.mNormal * intoCar;
+            if (intoCar > maxIntoCar)
+            {
+                maxIntoCar = intoCar;
+                slide.mBlockNormal = cp.mNormal;
+            }
+            slide.mBlocked = true;
         }
     }
     return slide;
+}
+
+glm::vec2 Pedestrian::GetSteeredDirection(const glm::vec2& desiredDirection, const glm::vec2& destination) const
+{
+    const CarContactSlide slide = SlideAlongCarContacts(desiredDirection);
+    if (!slide.mBlocked)
+        return desiredDirection;
+
+    // walk along the car edge, keeping to the side that leads toward the destination
+    glm::vec2 tangent(-slide.mBlockNormal.y, slide.mBlockNormal.x);
+    const glm::vec2 toDestination = destination - mPhysicsBody->GetPosition2();
+    float destAlongEdge = glm::dot(tangent, toDestination);
+    if (::fabs(destAlongEdge) < glm::length(toDestination) * 0.5f)
+    {
+        // destination is nearly straight across the car, keep the side already facing
+        destAlongEdge = glm::dot(tangent, mPhysicsBody->GetSignVector());
+    }
+    if (destAlongEdge < 0.0f)
+    {
+        tangent = -tangent;
+    }
+    return tangent;
 }
 
 float Pedestrian::GetMoveSpeed() const

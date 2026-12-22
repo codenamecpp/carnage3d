@@ -85,6 +85,8 @@ private:
 
     glm::vec2 mDestinationPoint;
     float mDefaultNearDistance;
+    float mWaypointBestDistance = 0.0f; // closest approach to current waypoint
+    float mWaypointStuckTime = 0.0f; // time in seconds without getting closer to current waypoint
     
     PedestrianAiFlags mAiFlags = PedestrianAiFlags_None;
 

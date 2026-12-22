@@ -8,6 +8,7 @@
 #include "PhysicsManager.h"
 #include "Vehicle.h"
 #include "GameObjectHelpers.h"
+#include "TimeManager.h"
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -263,10 +264,12 @@ void AiCharacterController::UpdatePanic()
     if (ContinueWalkToWaypoint(mDefaultNearDistance))
         return;
 
-    if (!ChooseWalkWaypoint(true) || !ContinueWalkToWaypoint(mDefaultNearDistance))
+    if (!ChooseWalkWaypoint(true))
     {
         mAiMode = ePedestrianAiMode_Disabled; // disable ai
+        return;
     }
+    ContinueWalkToWaypoint(mDefaultNearDistance);
 }
 
 void AiCharacterController::UpdateWandering()
@@ -280,10 +283,12 @@ void AiCharacterController::UpdateWandering()
     if (ContinueWalkToWaypoint(mDefaultNearDistance))
         return;
 
-    if (!ChooseWalkWaypoint(false) || !ContinueWalkToWaypoint(mDefaultNearDistance))
+    if (!ChooseWalkWaypoint(false))
     {
         StartPanic();
+        return;
     }
+    ContinueWalkToWaypoint(mDefaultNearDistance);
 }
 
 void AiCharacterController::StartPanic()
@@ -294,10 +299,12 @@ void AiCharacterController::StartPanic()
     mRunToTarget = true;
 
     mCtlState.Clear();
-    if (!ChooseWalkWaypoint(true) || !ContinueWalkToWaypoint(mDefaultNearDistance))
+    if (!ChooseWalkWaypoint(true))
     {
         mAiMode = ePedestrianAiMode_Disabled; // disable ai
+        return;
     }
+    ContinueWalkToWaypoint(mDefaultNearDistance);
 }
 
 void AiCharacterController::StartScaredPanic()
@@ -317,10 +324,12 @@ void AiCharacterController::StartWandering()
     mFollowPedestrian.reset();
 
     mCtlState.Clear();
-    if (!ChooseWalkWaypoint(false) || !ContinueWalkToWaypoint(mDefaultNearDistance))
+    if (!ChooseWalkWaypoint(false))
     {
         StartPanic();
+        return;
     }
+    ContinueWalkToWaypoint(mDefaultNearDistance);
 }
 
 bool AiCharacterController::ChooseWalkWaypoint(bool isPanic)
@@ -397,23 +406,54 @@ bool AiCharacterController::ChooseWalkWaypoint(bool isPanic)
     float randomSubPosy = gCarnageGame.mGameRand.generate_float(0.1f, 0.9f);
     mDestinationPoint.x = Convert::MapUnitsToMeters(newWayPoint.x * 1.0f) + Convert::MapUnitsToMeters(randomSubPosx);
     mDestinationPoint.y = Convert::MapUnitsToMeters(newWayPoint.z * 1.0f) + Convert::MapUnitsToMeters(randomSubPosy);
+    mWaypointBestDistance = std::numeric_limits<float>::max();
+    mWaypointStuckTime = 0.0f;
     return true;
 }
 
 bool AiCharacterController::ContinueWalkToWaypoint(float distance)
 {
-    float tolerance2 = pow(gGameParams.mPedestrianBoundsSphereRadius, 2.0f);
+    const float nearDistance = gGameParams.mPedestrianBoundsSphereRadius;
 
     glm::vec2 currentPos2 = mCharacter->mTransform.GetPosition2();
-    if (glm::distance2(currentPos2, mDestinationPoint) <= tolerance2)
+    glm::vec2 toTarget = mDestinationPoint - currentPos2;
+    float distanceToTarget = glm::length(toTarget);
+
+    // reached or waypoint is covered by a car and cannot be reached
+    bool isReached = (distanceToTarget <= nearDistance);
+    bool isCoveredByCar = (mAiMode != ePedestrianAiMode_FollowTarget) &&
+        (mCharacter->GetCarInBox(mDestinationPoint, glm::vec2(0.0f)) != nullptr);
+    if (isReached || isCoveredByCar)
     {
         mCtlState.Clear();
+        mWaypointBestDistance = std::numeric_limits<float>::max();
+        mWaypointStuckTime = 0.0f;
         return false;
     }
 
-    // setup sign direction
-    glm::vec2 toTarget = mDestinationPoint - currentPos2;
-    mCtlState.mDesiredRotationAngle = cxx::angle_t::from_radians(::atan2f(toTarget.y, toTarget.x));
+    // give up the waypoint when the pedestrian stops making progress
+    if (distanceToTarget < mWaypointBestDistance - 0.1f)
+    {
+        mWaypointBestDistance = distanceToTarget;
+        mWaypointStuckTime = 0.0f;
+    }
+    else
+    {
+        static const float MaxStuckTime = 1.0f;
+        mWaypointStuckTime += gTimeManager.mGameFrameDelta;
+        if (mWaypointStuckTime > MaxStuckTime)
+        {
+            mWaypointBestDistance = std::numeric_limits<float>::max();
+            mWaypointStuckTime = 0.0f;
+            mCtlState.Clear();
+            return false;
+        }
+    }
+
+    // setup sign direction, steer AI pedestrians along contacted cars
+    glm::vec2 desiredDir = toTarget / distanceToTarget;
+    glm::vec2 moveDirection = mCharacter->GetSteeredDirection(desiredDir, mDestinationPoint);
+    mCtlState.mDesiredRotationAngle = cxx::angle_t::from_radians(::atan2f(moveDirection.y, moveDirection.x));
     mCtlState.mRotateToDesiredAngle = true;
     mCtlState.mWalkForward = true;
     mCtlState.mRun = mRunToTarget;
@@ -462,6 +502,8 @@ void AiCharacterController::StartFollowTarget()
 
     mCtlState.Clear();
     mAiMode = ePedestrianAiMode_FollowTarget;
+    mWaypointBestDistance = std::numeric_limits<float>::max();
+    mWaypointStuckTime = 0.0f;
 
     mDestinationPoint = mFollowPedestrian->mTransform.GetPosition2();
 }

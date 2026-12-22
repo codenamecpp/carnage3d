@@ -155,11 +155,15 @@ public:
     // Get car that overlaps box, model cars and cars one block or more above or below are ignored
     Vehicle* GetCarInBox(const glm::vec2& boxCenter, const glm::vec2& boxExtents) const;
 
+    // Direction to walk toward desiredDirection, steered along the contacted car when a car blocks it
+    glm::vec2 GetSteeredDirection(const glm::vec2& desiredDirection, const glm::vec2& destination) const;
+
 private:
-    // Velocity projected out of contacted cars
     struct CarContactSlide
     {
         glm::vec2 mVelocity{0.0f}; // velocity with components moving into cars removed
+        glm::vec2 mBlockNormal{0.0f}; // contact normal (car to pedestrian) opposing velocity most
+        bool mBlocked = false; // a car opposed the velocity
     };
 
     // Projects velocity out of contacted cars
