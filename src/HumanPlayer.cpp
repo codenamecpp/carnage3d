@@ -284,7 +284,7 @@ void HumanPlayer::SetWantedLevel(int wantedLevel)
 void HumanPlayer::AddScore(int points)
 {
     const long long score = (long long) mScore + points;
-    mScore = (int) glm::clamp(score, 0LL, (long long) GAME_MAX_SCORE);
+    mScore = (int) glm::clamp<long long>(score, 0, GAME_MAX_SCORE);
 }
 
 void HumanPlayer::AddScoreEvent(eScoreEvent scoreEvent, int basePoints, int weight, const glm::vec3& position)
@@ -302,13 +302,13 @@ void HumanPlayer::AddScoreEvent(eScoreEvent scoreEvent, int basePoints, int weig
     {
         combo = (long long) weight << std::min(mScoreComboCount - 1, 32);
     }
-    const long long points = std::min(combo * basePoints * mScoreMultiplier, (long long) GAME_MAX_SCORE);
+    const long long points = std::min<long long>(combo * basePoints * mScoreMultiplier, GAME_MAX_SCORE);
     AddScore((int) points);
     mHUD.ShowScorePoints((int) points, position);
 
     if ((scoreEvent == eScoreEvent_KillHareKrishna) && (mScoreComboCount == gGameParams.mTrafficHareKrishnasGroupSize))
     {
-        const int bonusPoints = 12300 * mScoreMultiplier;
+        const int bonusPoints = gGameParams.mBonusScoreForGouranga * mScoreMultiplier;
         AddScore(bonusPoints);
         mHUD.ShowScorePoints(bonusPoints, position);
         mHUD.ShowBigFontMessage(eHUDBigFontMessage_Gouranga);
@@ -320,7 +320,7 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian)
     debug_assert(pedestrian);
 
     eScoreEvent scoreEvent = eScoreEvent_KillPedestrian;
-    int basePoints = 100;
+    int basePoints = gGameParams.mScoreForKillPedestrian;
     switch (pedestrian->mPedestrianTypeID)
     {
         case ePedestrianType_Player1:
@@ -328,11 +328,11 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian)
         case ePedestrianType_Player3:
         case ePedestrianType_Player4:
             scoreEvent = eScoreEvent_KillPlayer;
-            basePoints = 10000;
+            basePoints = gGameParams.mScoreForKillPlayer;
         break;
         case ePedestrianType_Police:
             scoreEvent = eScoreEvent_KillPolice;
-            basePoints = 1000;
+            basePoints = gGameParams.mScoreForKillPolice;
         break;
         case ePedestrianType_HareKrishnasGang:
             scoreEvent = eScoreEvent_KillHareKrishna;

@@ -94,6 +94,13 @@ public:
 
     // collision
     float mSparksOnCarsContactThreshold; // how strong should the collision be for sparks to appear
+
+    // scores
+    int mBonusScoreForGouranga; // base score points for killing Hare Krishnas group
+    int mScoreForKillPedestrian;
+    int mScoreForKillPlayer;
+    int mScoreForKillPolice;
+
 };
 
 extern GameParams gGameParams;

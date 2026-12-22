@@ -121,8 +121,8 @@ void GameCamera::Translate(const glm::vec3& direction)
 bool GameCamera::CastRayFromScreenPoint(const glm::ivec2& screenCoordinate, cxx::ray3d_t& resultRay)
 {
     const glm::ivec4 viewport { 0, 0, mViewportRect.w, mViewportRect.h };
-    const float mouseX = screenCoordinate.x - mViewportRect.x;
-    const float mouseY = mViewportRect.h - 1 - (screenCoordinate.y - mViewportRect.y);
+    const float mouseX = static_cast<float>(screenCoordinate.x - mViewportRect.x);
+    const float mouseY = static_cast<float>(mViewportRect.h - 1 - (screenCoordinate.y - mViewportRect.y));
 
     const glm::vec3 v0 = glm::unProject(glm::vec3{mouseX, mouseY, 0.0f}, mViewMatrix, mProjectionMatrix, viewport);
     const glm::vec3 v1 = glm::unProject(glm::vec3{mouseX, mouseY, 1.0f}, mViewMatrix, mProjectionMatrix, viewport);

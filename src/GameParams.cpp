@@ -85,4 +85,9 @@ void GameParams::SetToDefaults()
     mHudDistrictNameShowDuration = 3.0f;
     // collision
     mSparksOnCarsContactThreshold = 60.0f;
+    // scores
+    mBonusScoreForGouranga = 12300;
+    mScoreForKillPedestrian = 100;
+    mScoreForKillPlayer = 10000;
+    mScoreForKillPolice = 1000;
 }
