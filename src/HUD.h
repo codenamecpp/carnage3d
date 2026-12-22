@@ -268,6 +268,7 @@ public:
     void PushBombCostMessage();
 
     void ShowBigFontMessage(eHUDBigFontMessage messageType);
+    void ShowBigFontMessage(const std::string& messageText, int fontRemap);
     void ShowCarNameMessage(eVehicleModel carModel);
     void ShowPickupMessage(const char* textID);
     // Show district name where player is located now
