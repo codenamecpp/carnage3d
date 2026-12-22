@@ -281,25 +281,81 @@ void HumanPlayer::SetWantedLevel(int wantedLevel)
     mWantedLevel = wantedLevel;
 }
 
+void HumanPlayer::AddScore(int points)
+{
+    const long long score = (long long) mScore + points;
+    mScore = (int) glm::clamp(score, 0LL, (long long) GAME_MAX_SCORE);
+}
+
+void HumanPlayer::AddScoreEvent(eScoreEvent scoreEvent, int basePoints, int weight, const glm::vec3& position)
+{
+    const bool isComboContinued = (mScoreComboCount > 0) && (mLastScoreEvent == scoreEvent) &&
+        ((mLastScoreEventTime + gGameParams.mGameScoreComboTime) >= gTimeManager.mGameTime);
+
+    mLastScoreEvent = scoreEvent;
+    mLastScoreEventTime = gTimeManager.mGameTime;
+    mScoreComboCount = isComboContinued ? (mScoreComboCount + 1) : 1;
+
+    // pedestrian kills grow linearly, other events double on each repeat
+    long long combo = (long long) mScoreComboCount * weight;
+    if (scoreEvent != eScoreEvent_KillPedestrian)
+    {
+        combo = (long long) weight << std::min(mScoreComboCount - 1, 32);
+    }
+    const long long points = std::min(combo * basePoints * mScoreMultiplier, (long long) GAME_MAX_SCORE);
+    AddScore((int) points);
+    mHUD.ShowScorePoints((int) points, position);
+
+    if ((scoreEvent == eScoreEvent_KillHareKrishna) && (mScoreComboCount == gGameParams.mTrafficHareKrishnasGroupSize))
+    {
+        const int bonusPoints = 12300 * mScoreMultiplier;
+        AddScore(bonusPoints);
+        mHUD.ShowScorePoints(bonusPoints, position);
+        mHUD.ShowBigFontMessage(eHUDBigFontMessage_Gouranga);
+    }
+}
+
 void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian)
 {
     debug_assert(pedestrian);
 
-    if (pedestrian->mPedestrianTypeID != ePedestrianType_HareKrishnasGang)
+    eScoreEvent scoreEvent = eScoreEvent_KillPedestrian;
+    int basePoints = 100;
+    switch (pedestrian->mPedestrianTypeID)
     {
-        mGourangaKillsCount = 0;
-        return;
+        case ePedestrianType_Player1:
+        case ePedestrianType_Player2:
+        case ePedestrianType_Player3:
+        case ePedestrianType_Player4:
+            scoreEvent = eScoreEvent_KillPlayer;
+            basePoints = 10000;
+        break;
+        case ePedestrianType_Police:
+            scoreEvent = eScoreEvent_KillPolice;
+            basePoints = 1000;
+        break;
+        case ePedestrianType_HareKrishnasGang:
+            scoreEvent = eScoreEvent_KillHareKrishna;
+        break;
+        default:
+        break;
     }
 
-    bool isComboContinued = (mGourangaKillsCount > 0) &&
-        ((mLastGourangaKillTime + gGameParams.mGameGourangaComboTime) >= gTimeManager.mGameTime);
-
-    mLastGourangaKillTime = gTimeManager.mGameTime;
-    mGourangaKillsCount = isComboContinued ? (mGourangaKillsCount + 1) : 1;
-    if (mGourangaKillsCount == gGameParams.mTrafficHareKrishnasGroupSize)
+    int weight = 1;
+    const Vehicle* car = mCharacter->mCurrentCar;
+    if (pedestrian->mDeathReason == ePedestrianDeathReason_BlownUp)
     {
-        mHUD.ShowBigFontMessage(eHUDBigFontMessage_Gouranga);
+        weight = 3;
     }
+    else if (car && ((car->mCarInfo->mModelID == eVehicle_Police) || (car->mCarInfo->mModelID == eVehicle_Ambulance) || (car->mCarInfo->mModelID == eVehicle_FireTruck)))
+    {
+        weight = 2;
+    }
+    else if (pedestrian->mDeathReason == ePedestrianDeathReason_Fried)
+    {
+        weight = 10;
+    }
+    AddScoreEvent(scoreEvent, basePoints, weight, pedestrian->mTransform.mPosition);
 }
 
 void HumanPlayer::SwitchNextWeapon()

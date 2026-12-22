@@ -44,6 +44,7 @@
 
 #define GAME_MAX_PLAYERS 4
 #define GAME_MAX_WANTED_LEVEL 4
+#define GAME_MAX_SCORE 999999999
 
 // car sprite deltas - damage
 #define CAR_DAMAGE_SPRITE_DELTA_FR 0 // front right
@@ -123,7 +124,10 @@ enum
 {
     FontRemap_Default = 0,
     FontRemap_Red = 1,
+    FontRemap_Yellow = 4,
     FontRemap_Green = 5,
+    FontRemap_Red2 = 6, // almost same as FontRemap_Red
+    FontRemap_Blue = 7,
 
     FontRemap_MAX = 8
 };
@@ -909,6 +913,15 @@ enum eCarSeat
 };
 
 decl_enum_strings(eCarSeat);
+
+// score event kind, same events in a row make combo
+enum eScoreEvent
+{
+    eScoreEvent_KillPedestrian,
+    eScoreEvent_KillPolice,
+    eScoreEvent_KillHareKrishna,
+    eScoreEvent_KillPlayer,
+};
 
 // pedestrian death cause
 enum ePedestrianDeathReason

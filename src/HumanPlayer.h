@@ -43,6 +43,12 @@ public:
     int GetWantedLevel() const;
     void SetWantedLevel(int wantedLevel);
 
+    // score is also money of player
+    int GetScore() const { return mScore; }
+    int GetScoreMultiplier() const { return mScoreMultiplier; }
+    // @param points: Negative value takes points, score stays in range from 0 to GAME_MAX_SCORE
+    void AddScore(int points);
+
     void OnKillPedestrian(Pedestrian* pedestrian);
 
     // Mouse aiming control
@@ -87,6 +93,8 @@ private:
 
     void ShowLastDistrictLocation();
 
+    void AddScoreEvent(eScoreEvent scoreEvent, int basePoints, int weight, const glm::vec3& position);
+
     void UpdateDistrictLocation();
     void UpdateMouseAiming();
     void UpdateRespawnTimer();
@@ -95,8 +103,11 @@ private:
     int mLastDistrictIndex = 0; // district index where character was last time
     int mWantedLevel = 0; // current police attention level
 
-    int mGourangaKillsCount = 0; // hare krishnas killed in a row
-    float mLastGourangaKillTime = 0.0f;
+    int mScore = 0;
+    int mScoreMultiplier = 1;
+    eScoreEvent mLastScoreEvent = eScoreEvent_KillPedestrian;
+    int mScoreComboCount = 0; // score events of same kind in a row
+    float mLastScoreEventTime = 0.0f;
 
     float mRespawnTime = 0.0f;
     float mRemoteCarWaitTime = 0.0f; // time since RC car is destroyed

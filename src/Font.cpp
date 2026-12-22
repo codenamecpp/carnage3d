@@ -318,6 +318,67 @@ void Font::DrawString(GuiDrawContext& guiContext, std::string_view text, const P
     guiContext.SetDefaultSpritesPalettesTable();
 }
 
+void Font::DrawExplodingString(GuiDrawContext& guiContext, std::string_view text, const Point& centerPosition, int grow, int paletteIndex)
+{
+    if (text.empty() || (mLineHeight < 2))
+        return;
+
+    Point textSize;
+    MeasureString(text, textSize);
+
+    const int numChars = (int) text.length();
+    const int textX = centerPosition.x - ((textSize.x + (grow * numChars)) >> 1);
+    const int textY = centerPosition.y - ((mLineHeight + grow) >> 1);
+
+    if (grow == 0)
+    {
+        DrawString(guiContext, text, Point(textX, textY), paletteIndex);
+        return;
+    }
+
+    Sprite2D spriteData;
+    spriteData.mTexture = mFontTexture;
+    spriteData.mScale = HUD_SPRITE_SCALE;
+    spriteData.mPaletteIndex = paletteIndex;
+    spriteData.mOriginMode = eSpriteOrigin_TopLeft;
+    spriteData.mDrawOrder = eSpriteDrawOrder_HUD_TextMessages;
+
+    // each pixel is drawn as one dot, steps between dots are fixed point 16.16
+    const int stepY = ((mLineHeight + grow - 1) << 16) / (mLineHeight - 1);
+
+    int charX = textX;
+    for (int ichar = 0; ichar < numChars; ++ichar)
+    {
+        const int charIndex = (unsigned char) text[ichar] - mBaseCharCode;
+        if ((charIndex < 0) || (charIndex >= (int) mCharacters.size()))
+            continue;
+
+        const RawCharacter& rawChar = mFontData.mRawCharacters[charIndex];
+        if (rawChar.mCharWidth == 0)
+            continue;
+
+        // left edges keep normal spacing, so next characters are wider and cover previous ones
+        const int charWidth = rawChar.mCharWidth + ((ichar + 1) * grow);
+        const int stepX = (charWidth << 16) / rawChar.mCharWidth;
+        const Rect& charRectangle = mCharacters[charIndex].mRectangle;
+        for (int iy = 0; iy < mLineHeight; ++iy)
+        {
+            for (int ix = 0; ix < rawChar.mCharWidth; ++ix)
+            {
+                if (rawChar.mCharData[(iy * rawChar.mCharWidth) + ix] == 0)
+                    continue;
+
+                const Rect pixelRectangle { charRectangle.x + ix, charRectangle.y + iy, 1, 1 };
+                spriteData.mTextureRegion.SetRegion(pixelRectangle, mFontTexture->mSize);
+                spriteData.mPosition.x = (charX + ((ix * stepX) >> 16)) * 1.0f;
+                spriteData.mPosition.y = (textY + (((iy * stepY) + 0x8000) >> 16)) * 1.0f;
+                guiContext.DrawSprite(spriteData);
+            }
+        }
+        charX += rawChar.mCharWidth;
+    }
+}
+
 bool Font::CreateFontAtlas()
 {
     const int numCharacters = (int) mFontData.mRawCharacters.size();

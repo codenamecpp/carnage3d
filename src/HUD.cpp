@@ -10,6 +10,7 @@
 #include "GameTextsManager.h"
 #include "TimeManager.h"
 #include "HumanPlayer.h"
+#include "CarnageGame.h"
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -809,6 +810,13 @@ void HUD::InitHUD(HumanPlayer* humanPlayer)
     mWantedLevelPanel.SetVisible(false);
     gGuiManager.AttachScreen(this);
 
+    mScorePointsFont = gFontManager.GetFont("EXPSCOR2.FON");
+    debug_assert(mScorePointsFont);
+    if (mScorePointsFont)
+    {
+        mScorePointsFont->SetFontBaseCharCode('0');
+    }
+
     // force update
     UpdateScreen();
 }
@@ -817,6 +825,7 @@ void HUD::DeinitHUD()
 {
     mAutoHidePanels.clear();
     mTextMessagesQueue.clear();
+    mScorePointsTexts.clear();
     gGuiManager.DetachScreen(this);
 }
 
@@ -919,7 +928,7 @@ void HUD::UpdateScreen()
     }
 
     // update scores
-    mScoresPanel.SetScores(100, 4, 1); // todo: implement scores system
+    mScoresPanel.SetScores(mHumanPlayer->GetScore(), 4, mHumanPlayer->GetScoreMultiplier()); // todo: lives
 
                                        // todo: implement bonus
     if (true)
@@ -929,6 +938,13 @@ void HUD::UpdateScreen()
     }
 
     TickAutoHidePanels();
+
+    int scorePointsGrow = 0;
+    while (!mScorePointsTexts.empty() && !GetScorePointsGrow(mScorePointsTexts.front().mShowTime, scorePointsGrow))
+    {
+        mScorePointsTexts.pop_front();
+    }
+
     mPanelsContainer.UpdateFrame();
 }
 
@@ -946,10 +962,62 @@ void HUD::DrawScreen(GuiDrawContext& context)
     mPanelsContainer.ComputePosition();
     mPanelsContainer.DrawFrame(context);
 
+    DrawScorePoints(context);
+
     if (CheckCharacterObscure())
     {
         DrawArrowAboveCharacter(context);
     }
+}
+
+void HUD::ShowScorePoints(int points, const glm::vec3& position)
+{
+    static const int MaxScorePointsTexts = 32;
+    if ((int) mScorePointsTexts.size() == MaxScorePointsTexts)
+    {
+        mScorePointsTexts.pop_front();
+    }
+    mScorePointsTexts.emplace_back();
+    ScorePointsText& scorePointsText = mScorePointsTexts.back();
+    scorePointsText.mText = cxx::va("%d", points);
+    scorePointsText.mPosition = position;
+    scorePointsText.mShowTime = gTimeManager.mGameTime;
+}
+
+void HUD::DrawScorePoints(GuiDrawContext& guiContext)
+{
+    if (mScorePointsFont == nullptr)
+        return;
+
+    static const int PlayerFontRemaps[GAME_MAX_PLAYERS] = { FontRemap_Yellow, FontRemap_Green, FontRemap_Red2, FontRemap_Blue };
+
+    const int playerIndex = std::max(gCarnageGame.GetHumanPlayerIndex(mHumanPlayer->mCharacter), 0);
+    const int paletteIndex = gGameMap.mStyleData.GetFontPaletteIndex(PlayerFontRemaps[playerIndex]);
+
+    for (const ScorePointsText& scorePointsText: mScorePointsTexts)
+    {
+        int grow = 0;
+        if (!GetScorePointsGrow(scorePointsText.mShowTime, grow))
+            continue;
+
+        glm::vec2 screenPosition;
+        if (!mHumanPlayer->mViewCamera.ProjectPointToScreen(scorePointsText.mPosition, screenPosition))
+            continue;
+
+        const glm::vec2 centerPosition = guiContext.ScreenToVirtualPoint(screenPosition);
+        mScorePointsFont->DrawExplodingString(guiContext, scorePointsText.mText, Point((int) centerPosition.x, (int) centerPosition.y), grow, paletteIndex);
+    }
+}
+
+bool HUD::GetScorePointsGrow(float showTime, int& grow) const
+{
+    static const int StillTicks = 4; // text keeps its size for this time
+    static const int GrowStep = 6; // then text grows by this on each tick, pixels
+    static const int MaxGrow = 99; // text goes away when it grows more than this, pixels
+
+    const int ticks = (int) ((gTimeManager.mGameTime - showTime) * GTA_TICKS_PER_SECOND);
+    grow = std::max(ticks - StillTicks, 0) * GrowStep;
+    return (grow <= MaxGrow);
 }
 
 void HUD::ShowAutoHidePanel(HUDPanel* panel, float showDuration)
