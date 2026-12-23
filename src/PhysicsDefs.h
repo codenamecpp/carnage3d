@@ -168,7 +168,7 @@ public:
     }
 public:
     glm::vec2 mPosition; // contact point position, world space 
-    glm::vec2 mNormal; // normal of contact point, world space
+    glm::vec2 mNormal; // world space contact normal, points from the contacted object toward the object that owns this contact
     float mPositionY; // additional dimension, height, world space
     float mSeparation; // negative value indicates overlap, in meters
 };
