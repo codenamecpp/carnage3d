@@ -585,6 +585,11 @@ void HumanPlayer::UpdateMissionTimers()
     {
         currTimer = std::max(currTimer - 1, -1);
     }
+
+    if (mHUD.HasTimedPagerMessage() && !mCharacter->CheckGameObjectSoundPlaying(ePedSfxChannelIndex_Pager))
+    {
+        mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Pager, eSfxSampleType_Level, SfxLevel_Clock, SfxFlags_None);
+    }
 }
 
 void HumanPlayer::SwitchNextWeapon()

@@ -37,7 +37,11 @@ static bool HasReward(eMissionCommand command)
         case eMissionCommand_PowerUpOn:
         case eMissionCommand_MessageBrief:
         case eMissionCommand_FrenzyBrief:
+        case eMissionCommand_PhoneBrief:
+        case eMissionCommand_SpeechBrief:
+        case eMissionCommand_MobileBrief:
         case eMissionCommand_PagerBrief:
+        case eMissionCommand_PagerBriefTimed:
         case eMissionCommand_KfBriefTimed:
         case eMissionCommand_KfBriefGeneral:
         case eMissionCommand_COUNT:
@@ -45,6 +49,11 @@ static bool HasReward(eMissionCommand command)
         default:
             return true;
     }
+}
+
+static const std::string& GetBriefText(const MissionCommandLine& commandLine)
+{
+    return gGameTexts.GetText(cxx::va("%d", commandLine.mParams[4]));
 }
 
 static int GetResprayCost(const Vehicle* car, const HumanPlayer* player)
@@ -280,6 +289,7 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
             return objectLine && (objectLine->mType == eMissionObjectType_PowerUp);
 
         case eMissionCommand_FrenzySet:
+        case eMissionCommand_CancelBriefing:
             return (mMissionFile.GetCommandLine(commandLine.mParams[0]) != nullptr);
 
         default:
@@ -432,8 +442,28 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             player->mHUD.PushKillFrenzyMessage(cxx::va("%d", params[4]));
         break;
 
+        case eMissionCommand_PhoneBrief:
+            player->mHUD.PushMissionMessage(GetBriefText(commandLine), eSpriteID_Arrow_PhoneMessage);
+        break;
+
+        case eMissionCommand_SpeechBrief:
+            player->mHUD.PushMissionMessage(GetBriefText(commandLine), eSpriteID_Arrow_SpeechMessage);
+        break;
+
+        case eMissionCommand_MobileBrief:
+            player->mHUD.PushMissionMessage(GetBriefText(commandLine), eSpriteID_Arrow_MobileMessage);
+        break;
+
         case eMissionCommand_PagerBrief:
-            player->ShowPagerMessage(gGameTexts.GetText(cxx::va("%d", params[4])));
+            player->ShowPagerMessage(GetBriefText(commandLine));
+        break;
+
+        case eMissionCommand_PagerBriefTimed:
+            player->mHUD.PushTimedPagerMessage(GetBriefText(commandLine), params[3]);
+        break;
+
+        case eMissionCommand_CancelBriefing:
+            player->mHUD.CancelTimedPagerMessage(GetBriefText(*mMissionFile.GetCommandLine(params[0])));
         break;
 
         case eMissionCommand_KfProcess:

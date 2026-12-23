@@ -93,6 +93,7 @@ enum : SfxSampleIndex
     SfxLevel_CarSkid = 65,
     SfxLevel_AmbulanceSiren = 66,
     SfxLevel_PoliceSiren = 67,
+    SfxLevel_Clock = 71,
     SfxLevel_HareKrishnasChant = 73,
 
     SfxLevel_SpecialSound1 = 76, // burp

@@ -154,7 +154,12 @@ enum eMissionCommand
 
     eMissionCommand_MessageBrief,
     eMissionCommand_FrenzyBrief,
+    eMissionCommand_PhoneBrief,
+    eMissionCommand_SpeechBrief,
+    eMissionCommand_MobileBrief,
     eMissionCommand_PagerBrief,
+    eMissionCommand_PagerBriefTimed,
+    eMissionCommand_CancelBriefing,
 
     eMissionCommand_KfProcess,
     eMissionCommand_ResetKf,

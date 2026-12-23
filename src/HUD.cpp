@@ -493,9 +493,15 @@ void HUDBigFontMessage::Self_SetupHUD()
 
 //////////////////////////////////////////////////////////////////////////
 
+static bool IsMissionMessageIcon(int iconID)
+{
+    return (iconID >= eSpriteID_Arrow_SpeechMessage) && (iconID <= eSpriteID_Arrow_MobileMessage);
+}
+
 void HUDMessageBox::SetMessageText(const std::string& messageText, int iconID)
 {
     mMessageText = messageText;
+    mIconID = iconID;
 
     const int spriteIndex = gGameMap.mStyleData.GetSpriteIndex(eSpriteType_Arrow, iconID);
     gSpriteManager.GetSpriteTexture(GAMEOBJECT_ID_NULL, spriteIndex, 0, mIcon.mSprite);
@@ -739,27 +745,65 @@ void HUDBonusPanel::SetupIcon(HUDSprite& icon, int frame1, int frame2)
 
 //////////////////////////////////////////////////////////////////////////
 
+static const float TimedTextSecond = MISSION_TICKS_PER_SECOND / GTA_TICKS_PER_SECOND;
+
 bool HUDPagerMessage::AddText(const std::string& messageText)
 {
-    const std::string upperText = cxx::upper_string(messageText); // font has no small letters
-    if (!IsVisible())
+    PagerText newText;
+    newText.mText = cxx::upper_string(messageText); // font has no small letters
+    PagerText* currentText = GetCurrentText();
+    if (currentText && !currentText->IsTimed())
     {
-        mScrollText.clear();
-        mScrollPosition = 0.0f;
-        mMessageText.SetPosition(Point(mMessageContainer.mMaxSize.x, 0));
-        SetVisible(true);
+        if (currentText->mText.find(newText.mText) != std::string::npos)
+            return false;
+
+        currentText->mText += ' ' + newText.mText;
+        return true;
     }
-    else if (mScrollText.find(upperText) != std::string::npos)
-    {
-        return false;
-    }
-    else
-    {
-        mScrollText += ' ';
-    }
-    mScrollText += upperText;
-    mMessageText.SetText(mScrollText);
+    AddText(newText);
     return true;
+}
+
+void HUDPagerMessage::AddTimedText(const std::string& messageText, int seconds)
+{
+    PagerText newText;
+    newText.mText = cxx::upper_string(messageText);
+    newText.mTimeLeft = seconds * TimedTextSecond;
+    AddText(newText);
+}
+
+void HUDPagerMessage::AddText(const PagerText& pagerText)
+{
+    mTexts.push_back(pagerText);
+    SetVisible(true);
+    UpdateTextScroll(0.0f);
+}
+
+void HUDPagerMessage::RemoveTimedText(const std::string& messageText)
+{
+    const std::string upperText = cxx::upper_string(messageText);
+    cxx::erase_elements_if(mTexts, [&upperText](const PagerText& pagerText) { return pagerText.IsTimed() && (pagerText.mText == upperText); });
+    SetVisible(!mTexts.empty());
+}
+
+bool HUDPagerMessage::HasTimedText() const
+{
+    for (const PagerText& currText: mTexts)
+    {
+        if (currText.IsTimed())
+            return true;
+    }
+    return false;
+}
+
+HUDPagerMessage::PagerText* HUDPagerMessage::GetCurrentText()
+{
+    for (PagerText& currText: mTexts)
+    {
+        if (!currText.IsTimed())
+            return &currText;
+    }
+    return mTexts.empty() ? nullptr : &mTexts.front();
 }
 
 void HUDPagerMessage::Self_SetupHUD()
@@ -797,19 +841,46 @@ void HUDPagerMessage::Self_SetupHUD()
 void HUDPagerMessage::Self_UpdateFrame()
 {
     UpdatePagerFlash(gTimeManager.mUiFrameDelta);
+    UpdateTimedTexts(gTimeManager.mUiFrameDelta);
     UpdateTextScroll(gTimeManager.mUiFrameDelta);
+}
+
+void HUDPagerMessage::UpdateTimedTexts(float dt)
+{
+    for (PagerText& currText: mTexts)
+    {
+        if (currText.IsTimed() && (currText.mTimeLeft <= dt))
+        {
+            currText.mText += '0'; // now it is usual text and scrolls out
+        }
+        currText.mTimeLeft -= dt;
+    }
 }
 
 void HUDPagerMessage::UpdateTextScroll(float dt)
 {
     static const float TextScrollSpeed = 2.0f * GTA_TICKS_PER_SECOND; // pixels per second
 
-    mScrollPosition += dt * TextScrollSpeed;
-    mMessageText.SetPosition(Point(mMessageContainer.mMaxSize.x - (int) mScrollPosition, 0));
+    PagerText* currentText = GetCurrentText();
+    currentText->mScrollPosition += dt * TextScrollSpeed;
 
-    if (mScrollPosition > (mMessageText.mSize.x + mMessageContainer.mSize.x))
+    std::string shownText = currentText->mText;
+    if (currentText->IsTimed())
     {
-        SetVisible(false);
+        shownText += std::to_string((int) std::ceil(currentText->mTimeLeft / TimedTextSecond));
+    }
+    mMessageText.SetText(shownText);
+    ComputeSize();
+    if (currentText->IsTimed())
+    {
+        currentText->mScrollPosition = std::min(currentText->mScrollPosition, mMessageText.mSize.x + (mMessageContainer.mMaxSize.x / 2.0f));
+    }
+    mMessageText.SetPosition(Point(mMessageContainer.mMaxSize.x - (int) currentText->mScrollPosition, 0));
+
+    if (currentText->mScrollPosition > (mMessageText.mSize.x + mMessageContainer.mSize.x))
+    {
+        mTexts.erase(mTexts.begin() + (currentText - &mTexts.front()));
+        SetVisible(!mTexts.empty());
     }
 }
 
@@ -901,19 +972,45 @@ bool HUD::PushPagerMessage(const std::string& messageText)
 
 void HUD::PushHelpMessage(const std::string& textID)
 {
-    PushMessage(textID, eSpriteID_Arrow_HelpMessage);
+    PushMessage(gGameTexts.GetText(textID), eSpriteID_Arrow_HelpMessage);
 }
 
 void HUD::PushKillFrenzyMessage(const std::string& textID)
 {
-    PushMessage(textID, eSpriteID_Arrow_KillFrenzy);
+    PushMessage(gGameTexts.GetText(textID), eSpriteID_Arrow_KillFrenzy);
 }
 
-void HUD::PushMessage(const std::string& textID, int iconID)
+void HUD::PushMissionMessage(const std::string& messageText, int iconID)
 {
-    mWaitingMessageText = gGameTexts.GetText(textID);
+    if (mMessageBox.IsVisible() && IsMissionMessageIcon(mMessageBox.GetIconID()))
+    {
+        PushMessage(messageText, iconID);
+        return;
+    }
+    ShowMessage(messageText, iconID);
+}
+
+void HUD::PushTimedPagerMessage(const std::string& messageText, int seconds)
+{
+    mPagerPanel.AddTimedText(messageText, seconds);
+}
+
+void HUD::CancelTimedPagerMessage(const std::string& messageText)
+{
+    mPagerPanel.RemoveTimedText(messageText);
+}
+
+void HUD::PushMessage(const std::string& messageText, int iconID)
+{
+    mWaitingMessageText = messageText;
     mWaitingMessageIconID = iconID;
     ShowWaitingMessage();
+}
+
+void HUD::ShowMessage(const std::string& messageText, int iconID)
+{
+    mMessageBox.SetMessageText(messageText, iconID);
+    ShowAutoHidePanel(&mMessageBox, (messageText.length() + 25) / GTA_TICKS_PER_SECOND);
 }
 
 void HUD::ShowWaitingMessage()
@@ -921,14 +1018,8 @@ void HUD::ShowWaitingMessage()
     if (mWaitingMessageText.empty() || mMessageBox.IsVisible())
         return;
 
-    mMessageBox.SetMessageText(mWaitingMessageText, mWaitingMessageIconID);
-    ShowAutoHidePanel(&mMessageBox, (mWaitingMessageText.length() + 25) / GTA_TICKS_PER_SECOND);
+    ShowMessage(mWaitingMessageText, mWaitingMessageIconID);
     mWaitingMessageText.clear();
-}
-
-void HUD::PushMissionMessage()
-{
-    // todo
 }
 
 void HUD::PushBombCostMessage()
