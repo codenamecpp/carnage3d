@@ -22,7 +22,7 @@ public:
     enum eHorzAlignMode { eHorzAlignMode_None, eHorzAlignMode_Left, eHorzAlignMode_Right, eHorzAlignMode_Center };
     eHorzAlignMode mHorzAlignMode = eHorzAlignMode_None;
 
-    enum eVertAlignMode { eVertAlignMode_None, eVertAlignMode_Top, eVertAlignMode_Bottom, eVertAlignMode_Center };
+    enum eVertAlignMode { eVertAlignMode_None, eVertAlignMode_Top, eVertAlignMode_Bottom, eVertAlignMode_Center, eVertAlignMode_Quarter };
     eVertAlignMode mVertAlignMode = eVertAlignMode_None;
 
     enum eLayoutMode { eLayoutMode_None, eLayoutMode_Vert, eLayoutMode_Horz };
@@ -140,11 +140,15 @@ private:
 
 //////////////////////////////////////////////////////////////////////////
 
-class HUDBigFontMessage: public HUDText
+class HUDBigFontMessage: public HUDPanel
 {
+public:
+    void SetMessageText(const std::string& messageText, int fontRemap);
 protected:
     // override HUDPanel
     void Self_SetupHUD() override;
+private:
+    HUDText mLines[3];
 };
 
 //////////////////////////////////////////////////////////////////////////
