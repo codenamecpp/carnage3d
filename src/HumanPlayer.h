@@ -44,6 +44,8 @@ public:
     // Get or set current police attention level
     int GetWantedLevel() const;
     void SetWantedLevel(int wantedLevel);
+    int GetWantedPoints() const { return mWantedPoints; }
+    void AddWantedPoints(int points);
 
     // score is also money of player
     int GetScore() const { return mScore; }
@@ -137,7 +139,7 @@ private:
 
 private:
     int mLastDistrictIndex = 0; // district index where character was last time
-    int mWantedLevel = 0; // current police attention level
+    int mWantedPoints = 0;
 
     int mScore = 0;
     int mScoreMultiplier = 1;

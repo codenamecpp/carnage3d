@@ -277,13 +277,30 @@ void HumanPlayer::ProcessInputAction(eInputAction action, bool isActivated)
 
 int HumanPlayer::GetWantedLevel() const
 {
-    return mWantedLevel;
+    int wantedLevel = 0;
+    for (int levelPoints: gCarnageGame.GetCurrentCity()->mWantedLevelPoints)
+    {
+        if (mWantedPoints > levelPoints)
+        {
+            ++wantedLevel;
+        }
+    }
+    return wantedLevel;
 }
 
 void HumanPlayer::SetWantedLevel(int wantedLevel)
 {
     debug_assert(wantedLevel <= GAME_MAX_WANTED_LEVEL);
-    mWantedLevel = wantedLevel;
+    mWantedPoints = 0;
+    if (wantedLevel > 0)
+    {
+        mWantedPoints = gCarnageGame.GetCurrentCity()->mWantedLevelPoints[wantedLevel - 1] + 1;
+    }
+}
+
+void HumanPlayer::AddWantedPoints(int points)
+{
+    mWantedPoints = std::min(mWantedPoints + points, gGameParams.mMaxWantedPoints);
 }
 
 void HumanPlayer::AddScore(int points)
@@ -379,6 +396,17 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian)
     }
     AddScoreEvent(scoreEvent, basePoints, weight, pedestrian->mTransform.mPosition);
 
+    // burned pedestrian gave points when fire started, people in exploded car give no points
+    const bool isBlownUpOnFoot = (pedestrian->mDeathReason == ePedestrianDeathReason_BlownUp) && !pedestrian->mCurrentCar;
+    if (isBlownUpOnFoot || (pedestrian->mDeathReason == ePedestrianDeathReason_Shot))
+    {
+        AddWantedPoints(gGameParams.mWantedPointsForKillPedestrian);
+    }
+    else if (pedestrian->mDeathReason == ePedestrianDeathReason_Smashed)
+    {
+        AddWantedPoints(gGameParams.mWantedPointsForRunOverPedestrian);
+    }
+
     if (IsAnyKillFrenzy() && !mCharacter->CheckGameObjectSoundPlaying(ePedSfxChannelIndex_Voice))
     {
         PlayVoice(SfxVoice_FrenzyKill + gCarnageGame.mGameRand.generate_int(3));
@@ -399,6 +427,7 @@ void HumanPlayer::OnDestroyCar(const Vehicle* car)
     }
     const int basePoints = (scoreEvent == eScoreEvent_DestroyCar) ? gGameParams.mScoreForDestroyCar : gGameParams.mScoreForDestroyEmergencyCar;
     AddScoreEvent(scoreEvent, basePoints, 1, car->mTransform.mPosition);
+    AddWantedPoints(gGameParams.mWantedPointsForHitCar);
 }
 
 void HumanPlayer::OnStealCar(const Vehicle* car)
@@ -440,6 +469,7 @@ void HumanPlayer::OnStealCar(const Vehicle* car)
         break;
     }
     AddScoreEvent(scoreEvent, basePoints, 1, car->mTransform.mPosition);
+    AddWantedPoints(gGameParams.mWantedPointsForStealCar);
 }
 
 void HumanPlayer::StartKillFrenzy(eWeaponID weaponID, int ticks)
@@ -722,7 +752,7 @@ void HumanPlayer::UpdateRemoteCar()
 
 void HumanPlayer::Respawn()
 {
-    SetWantedLevel(GAME_MAX_WANTED_LEVEL);//todo
+    SetWantedLevel(0);
     mLastDistrictIndex = 0;
     mRespawnTime = 0.0f;
 

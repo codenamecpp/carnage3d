@@ -115,8 +115,15 @@ public:
     int mScoreForStealPoliceCar;
     int mScoreForStealAmbulance;
     int mScoreForStealFireTruck;
-    int mCrashScoreMinSpeed; // slower crash gives no score, pixels per tick
+    int mCrashScoreMinSpeed; // slower crash gives no score and no wanted points, pixels per tick
     int mCrashScoreMinReverseSpeed;
+
+    int mMaxWantedPoints;
+    int mWantedPointsForCrashCar;
+    int mWantedPointsForHitCar; // bullet or explosion
+    int mWantedPointsForStealCar;
+    int mWantedPointsForRunOverPedestrian;
+    int mWantedPointsForKillPedestrian;
 
     // respray shops
     int mResprayMinCost; // no damage and no wanted level

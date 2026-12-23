@@ -194,7 +194,7 @@ void MissionScript::UseResprayShop(const MissionObjectLine& shopLine, HumanPlaye
 
     const int remap = shopLine.mParams[0];
     const bool isNewColor = car->mIsMissionCar && (car->mRemapIndex != remap) && car->mCarInfo->HasRemap(remap);
-    if (!isNewColor && (player->GetWantedLevel() == 0))
+    if (!isNewColor && (player->GetWantedPoints() == 0))
         return;
 
     const int cost = GetResprayCost(car, player);
