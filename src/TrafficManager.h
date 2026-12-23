@@ -1,6 +1,7 @@
 #pragma once
 
 class DebugRenderer;
+class SfxEmitter;
 
 // This class generates randomly wander pedestrians and vehicles on currently visible area on map
 class TrafficManager final: public cxx::noncopyable
@@ -16,6 +17,9 @@ public:
 
     void UpdateFrame();
     void DebugDraw(DebugRenderer& debugRender, GameCamera& view);
+
+    // Play random shout from car. Only one shout plays at a time, and after it some calls do nothing
+    void TryRoadRageShout(const Vehicle* car);
 
     int CountTrafficPedestrians() const;
     int CountTrafficCars() const;
@@ -61,6 +65,9 @@ private:
     int mGenPedsSinceHareKrishnas = 0;
     std::vector<VehicleInfo*> mCarModels; // shuffled car models of city, each new traffic car takes next model
     int mNextCarModel = 0;
+
+    SfxEmitter* mShoutEmitter = nullptr;
+    int mShoutsToSkip = 4; // calls that do nothing before next shout
 
     // live hare krishnas group, leader is first, each follower follows previous member
     std::vector<PedestrianHandle> mHareKrishnasGroup;

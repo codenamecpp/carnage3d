@@ -7,8 +7,13 @@
 #include "GameCheatsWindow.h"
 #include "AiCharacterController.h"
 #include "GameMapHelpers.h"
+#include "AudioManager.h"
 
 TrafficManager gTrafficManager;
+
+static const int ShoutsCount = 21;
+static const int MinShoutsToSkip = 5;
+static const int MaxShoutsToSkip = 10;
 
 // get rect of map blocks on screen, in map units
 static Rect GetOnScreenMapRect(const GameCamera& view)
@@ -147,6 +152,47 @@ void TrafficManager::CleanupTraffic()
     }
 
     mHareKrishnasGroup.clear();
+
+    if (mShoutEmitter)
+    {
+        gAudioManager.DestroyEmitter(mShoutEmitter);
+        mShoutEmitter = nullptr;
+    }
+}
+
+void TrafficManager::TryRoadRageShout(const Vehicle* car)
+{
+    // cars far from view do not use up calls to skip
+    if (!IsWithinPlayerView(car->mTransform.GetPosition2(), true))
+        return;
+
+    if (mShoutEmitter && mShoutEmitter->IsPlaying(0))
+        return;
+
+    if (mShoutsToSkip > 0)
+    {
+        --mShoutsToSkip;
+        return;
+    }
+
+    cxx::randomizer& random = gCarnageGame.mGameRand;
+    SfxSample* sfxSample = gAudioManager.GetSound(eSfxSampleType_Voice, SfxVoice_Shout + random.generate_int(ShoutsCount - 1));
+    if (sfxSample == nullptr)
+        return;
+
+    if (mShoutEmitter == nullptr)
+    {
+        mShoutEmitter = gAudioManager.CreateEmitter(nullptr, car->mTransform.mPosition);
+    }
+    else
+    {
+        mShoutEmitter->UpdateEmitterParams(car->mTransform.mPosition);
+    }
+    if (mShoutEmitter->StartSound(0, sfxSample, SfxFlags_RandomPitch))
+    {
+        mShoutEmitter->SetIgnoreDistance(0, true);
+        mShoutsToSkip = random.generate_int(MinShoutsToSkip, MaxShoutsToSkip);
+    }
 }
 
 void TrafficManager::UpdateFrame()
