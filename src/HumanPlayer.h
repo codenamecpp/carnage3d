@@ -63,6 +63,7 @@ public:
 
     void OnKillPedestrian(Pedestrian* pedestrian);
     void OnDestroyCar(const Vehicle* car);
+    void OnStealCar(const Vehicle* car);
 
     // Give weapon without ammunition limit, player cannot change it until time is over
     void StartKillFrenzy(eWeaponID weaponID, int ticks);

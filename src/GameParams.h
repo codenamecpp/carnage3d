@@ -107,6 +107,12 @@ public:
     int mScoreForCrashCar;
     int mScoreForDestroyCar;
     int mScoreForDestroyEmergencyCar;
+    int mScoreForStealCar; // player pulls driver out of car
+    int mScoreForStealBus;
+    int mScoreForStealLimousine;
+    int mScoreForStealPoliceCar;
+    int mScoreForStealAmbulance;
+    int mScoreForStealFireTruck;
     int mCrashScoreMinSpeed; // slower crash gives no score, pixels per tick
     int mCrashScoreMinReverseSpeed;
 
