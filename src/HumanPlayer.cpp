@@ -617,6 +617,15 @@ void HumanPlayer::EnterOrExitCar(bool alternative)
 
     gPhysics.QueryObjectsLinecast(posA, posB, queryResults, CollisionGroup_Car);
 
+    struct CarCandidate
+    {
+        Vehicle* mCarObject {};
+        eCarSeat mCarSeat {};
+        float mDistanceToCar {};
+    };
+
+    std::optional<CarCandidate> bestCarOption {};
+
     // process all cars
     for (int iElement = 0; iElement < queryResults.mElementsCount; ++iElement)
     {
@@ -629,12 +638,25 @@ void HumanPlayer::EnterOrExitCar(bool alternative)
         if (carObject->IsModelCar())
             continue;
 
-        eCarSeat carSeat = alternative ? eCarSeat_Passenger : eCarSeat_Driver;
-        if (carObject->IsSeatPresent(carSeat))
+        const eCarSeat carSeat = alternative ? eCarSeat_Passenger : eCarSeat_Driver;
+        if (!carObject->IsSeatPresent(carSeat))
+            continue;
+
+        const float distanceToCar = glm::distance(physicsBody->GetPosition2(), posA);
+
+        if (!bestCarOption || 
+            (distanceToCar < bestCarOption->mDistanceToCar))
         {
-            mCharacter->EnterCar(carObject, carSeat);
+            CarCandidate& candidate = bestCarOption.emplace();
+            candidate.mCarObject = carObject;
+            candidate.mCarSeat = carSeat;
+            candidate.mDistanceToCar = distanceToCar;
         }
-        return;
+    }
+
+    if (bestCarOption)
+    {
+        mCharacter->EnterCar(bestCarOption->mCarObject, bestCarOption->mCarSeat);
     }
 }
 
