@@ -785,6 +785,17 @@ bool CarnageGame::ReadCities(eGtaGameVersion gameVersion)
             }
         }
 
+        if (cxx::json_node_array levelPointsNode = cityNode["wanted_level_points"])
+        {
+            int wantedLevel = 0;
+            for (cxx::json_node_numeric pointsNode = levelPointsNode.first_child();
+                pointsNode && (wantedLevel < GAME_MAX_WANTED_LEVEL);
+                pointsNode = pointsNode.next_sibling())
+            {
+                cityInfo.mWantedLevelPoints[wantedLevel++] = pointsNode.get_value_integer();
+            }
+        }
+
         // chance of each traffic car model is its count out of all counts
         if (cxx::json_node_object trafficCarModelsNode = cityNode["traffic_car_models"])
         {

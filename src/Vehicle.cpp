@@ -197,6 +197,15 @@ static void AddPlayerScore(Pedestrian* pedestrian, int points, const GameObject*
     }
 }
 
+static void AddPlayerWantedPoints(Pedestrian* pedestrian, int points)
+{
+    HumanPlayer* player = pedestrian ? pedestrian->GetHumanPlayer() : nullptr;
+    if (player)
+    {
+        player->AddWantedPoints(points);
+    }
+}
+
 void Vehicle::HandleSpawn()
 {
     mStandingOnRailwaysTimer = 0.0f;
@@ -982,6 +991,10 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         }
         SetCurrentDamage(GetMaxDamage()); // force max damage
         mAttacker = attacker;
+        if (!IsModelCar())
+        {
+            AddPlayerWantedPoints(attacker, gGameParams.mWantedPointsForHitCar);
+        }
         return true;
     }
 
@@ -1008,6 +1021,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
             AddDamage(GetMaxDamage());
             mAttacker = attacker;
             AddPlayerScore(attacker, gGameParams.mScoreForShootDamagedCar, this);
+            AddPlayerWantedPoints(attacker, gGameParams.mWantedPointsForHitCar);
             return true;
         }
 
@@ -1020,6 +1034,15 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
             mAttacker = attacker;
         }
         AddPlayerScore(attacker, gGameParams.mScoreForShootCar, isBullet ? this : damageInfo.mSourceObject);
+        HumanPlayer* player = attacker ? attacker->GetHumanPlayer() : nullptr;
+        if (player && isBullet)
+        {
+            if ((mCarInfo->mModelID == eVehicle_Police) && (player->GetWantedLevel() == 0))
+            {
+                player->SetWantedLevel(1);
+            }
+            player->AddWantedPoints(gGameParams.mWantedPointsForHitCar);
+        }
 
         Pedestrian* carDriver = GetCarDriver();
         if (carDriver && !carDriver->IsHumanPlayerCharacter())
@@ -1214,6 +1237,7 @@ void Vehicle::HandleCollision(const Collision& collision)
             if (isCrash && isFirstHit && !IsWrecked() && !IsModelCar() && !otherCar->IsRailCar())
             {
                 AddPlayerScore(GetCarDriver(), gGameParams.mScoreForCrashCar, otherCar);
+                AddPlayerWantedPoints(GetCarDriver(), gGameParams.mWantedPointsForCrashCar);
             }
             mCarCollision = true;
         }

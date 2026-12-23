@@ -107,6 +107,12 @@ void GameParams::SetToDefaults()
     mScoreForStealFireTruck = 150;
     mCrashScoreMinSpeed = 12;
     mCrashScoreMinReverseSpeed = 6;
+    mMaxWantedPoints = 2000;
+    mWantedPointsForCrashCar = 2;
+    mWantedPointsForHitCar = 1;
+    mWantedPointsForStealCar = 15;
+    mWantedPointsForRunOverPedestrian = 50;
+    mWantedPointsForKillPedestrian = 100;
     mResprayMinCost = 500;
     mResprayWantedCost = 1000;
 }

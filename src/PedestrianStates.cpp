@@ -272,6 +272,13 @@ bool PedestrianStatesManager::TryProcessDamage(const DamageInfo& damageInfo)
         if (mPedestrian->IsBurn()) // already burning
             return false;
         mPedestrian->SetBurnEffectActive(true);
+
+        const Pedestrian* attacker = damageInfo.GetDamageCauser();
+        HumanPlayer* player = attacker ? attacker->GetHumanPlayer() : nullptr;
+        if (player && !mPedestrian->IsHumanPlayerCharacter())
+        {
+            player->AddWantedPoints(gGameParams.mWantedPointsForKillPedestrian);
+        }
         return true;
     }
 
