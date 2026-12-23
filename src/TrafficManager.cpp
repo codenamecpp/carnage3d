@@ -8,6 +8,7 @@
 #include "AiCharacterController.h"
 #include "GameMapHelpers.h"
 #include "AudioManager.h"
+#include "PhysicsManager.h"
 
 TrafficManager gTrafficManager;
 
@@ -625,7 +626,7 @@ void TrafficManager::GenerateTrafficCars(int carsCount, GameCamera& view)
         return (mapBlock.mGroundType == eGroundType_Road) && !mapBlock.mIsRailway && (GetDirectionsCount(mapBlock) == 1);
     });
 
-    if (mCandidatePosArray.empty())
+    if (mCandidatePosArray.empty() || mCarModels.empty())
         return;
 
     // shuffle candidates
@@ -636,43 +637,51 @@ void TrafficManager::GenerateTrafficCars(int carsCount, GameCamera& view)
         if (!random.random_chance(gGameParams.mTrafficGenCarsChance))
             continue;
 
-        VehicleInfo* model = nullptr;
+        Vehicle* freeCar = nullptr;
         if (CountTrafficCars() >= gGameParams.mTrafficCarsPoolSize)
         {
-            model = RemoveFreeTrafficCar();
-            if (model == nullptr)
+            freeCar = GetFreeTrafficCar();
+            if (freeCar == nullptr)
                 break;
         }
 
-        CandidatePos candidate = mCandidatePosArray.back();
-        mCandidatePosArray.pop_back();
+        VehicleInfo* model = freeCar ? freeCar->mCarInfo : mCarModels[mNextCarModel];
 
-        GenerateRandomTrafficCar(candidate.mMapX, candidate.mMapLayer, candidate.mMapY, model);
+        // try next candidate when place is not free
+        Vehicle* car = nullptr;
+        while ((car == nullptr) && !mCandidatePosArray.empty())
+        {
+            CandidatePos candidate = mCandidatePosArray.back();
+            mCandidatePosArray.pop_back();
+
+            car = GenerateRandomTrafficCar(candidate.mMapX, candidate.mMapLayer, candidate.mMapY, model);
+        }
+        if (car == nullptr)
+            break;
+
+        if (freeCar)
+        {
+            TryRemoveTrafficCar(freeCar);
+        }
+        else
+        {
+            mNextCarModel = (mNextCarModel + 1) % (int) mCarModels.size();
+        }
     }
 }
 
-VehicleInfo* TrafficManager::RemoveFreeTrafficCar()
+Vehicle* TrafficManager::GetFreeTrafficCar() const
 {
     for (Vehicle* car: gGameObjectsManager.mVehiclesList)
     {
-        VehicleInfo* model = car->mCarInfo;
-        if (IsFreeTrafficCar(car) && TryRemoveTrafficCar(car))
-            return model;
+        if (IsFreeTrafficCar(car))
+            return car;
     }
     return nullptr;
 }
 
 Vehicle* TrafficManager::GenerateRandomTrafficCar(int posx, int posy, int posz, VehicleInfo* model)
 {
-    if (model == nullptr)
-    {
-        if (mCarModels.empty())
-            return nullptr;
-
-        model = mCarModels[mNextCarModel];
-        mNextCarModel = (mNextCarModel + 1) % (int) mCarModels.size();
-    }
-
     const MapBlockInfo* mapBlock = gGameMap.GetBlockInfo(posx, posz, posy);
   
     glm::vec3 positions = Convert::MapBlockToMeters(glm::ivec3(posx, posz, posy));
@@ -694,6 +703,16 @@ Vehicle* TrafficManager::GenerateRandomTrafficCar(int posx, int posy, int posz, 
     // generate car
     cxx::angle_t carHeading(turnAngle, cxx::angle_t::units::degrees);
     positions.y = gGameMap.GetHeightAtPosition(positions);
+
+    glm::vec2 extents = glm::vec2(model->mDimensions.x, model->mDimensions.z) * 0.5f + Convert::PixelsToMeters(gGameParams.mTrafficGenCarsClearance);
+    if (mapBlock->mLeftDirection || mapBlock->mRightDirection)
+    {
+        std::swap(extents.x, extents.y);
+    }
+    PhysicsQueryResult queryResult;
+    gPhysics.QueryObjectsWithinBox(positions, extents, queryResult, CollisionGroup_Car | CollisionGroup_Pedestrian | CollisionGroup_Obstacle);
+    if (!queryResult.IsNull())
+        return nullptr;
 
     Vehicle* vehicle = gGameObjectsManager.CreateVehicle(positions, carHeading, model);
     debug_assert(vehicle);

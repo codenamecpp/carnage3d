@@ -60,6 +60,7 @@ public:
     int mTrafficGenCarsChance; // chance to generate new traffic car on current turn
     int mTrafficGenCarsMaxDistance; // maximum distance from player camera, blocks
     float mTrafficGenCarsCooldownTime; // seconds between traffic generation
+    int mTrafficGenCarsClearance; // free space around a new car, pixels
     int mTrafficCarsPoolSize; // max number of traffic cars on the map, then a new car replaces a free car
 
     // vehicles

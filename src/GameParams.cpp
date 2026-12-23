@@ -57,6 +57,7 @@ void GameParams::SetToDefaults()
     mTrafficGenCarsChance = 65;
     mTrafficGenCarsMaxDistance = 4;
     mTrafficGenCarsCooldownTime = 3.0f;
+    mTrafficGenCarsClearance = 4;
     mTrafficCarsPoolSize = 100;
     // vehicles
     mCarBurnDuration = 20.0f;

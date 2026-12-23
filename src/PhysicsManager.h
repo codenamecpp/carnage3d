@@ -37,6 +37,9 @@ public:
     void QueryObjectsLinecast(const glm::vec2& pointA, const glm::vec2& pointB, PhysicsQueryResult& outputResult, CollisionGroup collisionMask) const;
     void QueryObjectsWithinBox(const glm::vec2& center, const glm::vec2& extents, PhysicsQueryResult& outputResult, CollisionGroup collisionMask) const;
 
+    // Same but skips objects one block or more above or below center, and cars with chassis outside of box
+    void QueryObjectsWithinBox(const glm::vec3& center, const glm::vec2& extents, PhysicsQueryResult& outputResult, CollisionGroup collisionMask) const;
+
     // Get objects that touch body, also those without collision response
     void QueryObjectsTouching(PhysicsBody* physicsBody, PhysicsQueryResult& outputResult) const;
 
