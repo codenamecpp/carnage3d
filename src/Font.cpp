@@ -181,7 +181,7 @@ void Font::MeasureString(std::string_view text, const Point& maxSize, Point& out
         if (currChar == ' ')
         {
             ++charsCounter;
-            currLineWidth += mFontData.mRawCharacters[0].mCharWidth;
+            currLineWidth += GetSpaceWidth();
             continue;
         }
 
@@ -225,6 +225,42 @@ void Font::MeasureString(std::string_view text, const Point& maxSize, Point& out
     outputSize.y = linesCounter * mLineHeight;
 }
 
+std::string Font::WrapText(std::string_view text, int maxWidth) const
+{
+    std::string wrappedText(text);
+    size_t lineStart = 0;
+    size_t lastSpace = std::string::npos;
+    for (size_t ichar = 0; ichar <= wrappedText.length(); ++ichar)
+    {
+        const char currChar = wrappedText[ichar];
+        if ((currChar != ' ') && (currChar != '\n') && (currChar != 0))
+            continue;
+
+        Point lineSize;
+        MeasureString(std::string_view(wrappedText).substr(lineStart, ichar - lineStart), lineSize);
+        if ((lineSize.x > maxWidth) && (lastSpace != std::string::npos))
+        {
+            wrappedText[lastSpace] = '\n';
+            lineStart = lastSpace + 1;
+        }
+
+        lastSpace = ichar;
+        if (currChar == '\n')
+        {
+            lineStart = ichar + 1;
+            lastSpace = std::string::npos;
+        }
+    }
+    return wrappedText;
+}
+
+int Font::GetSpaceWidth() const
+{
+    // fonts have no space character, it is as wide as 'n'
+    const int charIndex = 'n' - mBaseCharCode;
+    return mFontData.mRawCharacters[(charIndex < GetNumCharacters()) ? charIndex : 0].mCharWidth;
+}
+
 void Font::SetFontBaseCharCode(int charCode)
 {
     debug_assert(charCode >= 0);
@@ -266,7 +302,7 @@ void Font::DrawString(GuiDrawContext& guiContext, std::string_view text, const P
 
         if (currChar == ' ')
         {
-            currentOffsetX += mCharacters[0].mRectangle.w;
+            currentOffsetX += GetSpaceWidth();
             continue;
         }
 

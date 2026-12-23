@@ -363,6 +363,11 @@ void HUDText::SetText(const std::string& textString)
     mText = textString;
 }
 
+void HUDText::SetText(const std::string& textString, int maxWidth)
+{
+    mText = mTextFont ? mTextFont->WrapText(textString, maxWidth) : textString;
+}
+
 void HUDText::SetTextRemap(int fontRemap)
 {
     mTextPaletteIndex = gGameMap.mStyleData.GetFontPaletteIndex(fontRemap);
@@ -484,6 +489,39 @@ void HUDBigFontMessage::Self_SetupHUD()
         currLine.SetSizeLimits(lineSize, lineSize);
         AttachPanel(&currLine);
     }
+}
+
+//////////////////////////////////////////////////////////////////////////
+
+void HUDMessageBox::SetMessageText(const std::string& messageText)
+{
+    mMessageText = messageText;
+}
+
+void HUDMessageBox::FitWidth(int maxWidth)
+{
+    mTextLines.SetText(mMessageText, maxWidth - mIcon.mSprite.mTextureRegion.mRectangle.w - mInnerSpacing);
+}
+
+void HUDMessageBox::Self_SetupHUD()
+{
+    SetAlignMode(HUDPanel::eHorzAlignMode_Left, HUDPanel::eVertAlignMode_Bottom);
+    SetLayoutMode(HUDPanel::eLayoutMode_Horz);
+    SetInnerSpacing(2);
+
+    const int spriteIndex = gGameMap.mStyleData.GetSpriteIndex(eSpriteType_Arrow, eSpriteID_Arrow_HelpMessage);
+    gSpriteManager.GetSpriteTexture(GAMEOBJECT_ID_NULL, spriteIndex, 0, mIcon.mSprite);
+    mIcon.mSprite.mHeight = 0.0f;
+    mIcon.mSprite.mScale = HUD_SPRITE_SCALE;
+    mIcon.mSprite.mOriginMode = eSpriteOrigin_TopLeft;
+    mIcon.SetAlignMode(HUDPanel::eHorzAlignMode_None, HUDPanel::eVertAlignMode_Bottom);
+    AttachPanel(&mIcon);
+
+    Font* textFont = gFontManager.GetFont("SUB2.FON");
+    debug_assert(textFont);
+    mTextLines.SetTextFont(textFont, FontRemap_Default);
+    mTextLines.SetAlignMode(HUDPanel::eHorzAlignMode_None, HUDPanel::eVertAlignMode_Bottom);
+    AttachPanel(&mTextLines);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -830,10 +868,12 @@ void HUD::InitHUD(HumanPlayer* humanPlayer)
     mPanelsContainer.AttachPanel(&mTopMiddleContainer);
     mPanelsContainer.AttachPanel(&mTopRightContainer);
     mPanelsContainer.AttachPanel(&mBigFontMessage);
+    mPanelsContainer.AttachPanel(&mMessageBox);
 
     mPanelsContainer.SetupHUD();
 
     mBigFontMessage.SetVisible(false);
+    mMessageBox.SetVisible(false);
     mCarNamePanel.SetVisible(false);
     mPickupText.SetVisible(false);
     mDistrictNamePanel.SetVisible(false);
@@ -855,6 +895,7 @@ void HUD::DeinitHUD()
 {
     mAutoHidePanels.clear();
     mTextMessagesQueue.clear();
+    mWaitingHelpText.clear();
     mScorePointsTexts.clear();
     gGuiManager.DetachScreen(this);
 }
@@ -864,9 +905,20 @@ void HUD::PushPagerMessage()
     // todo
 }
 
-void HUD::PushHelpMessage()
+void HUD::PushHelpMessage(const std::string& textID)
 {
-    // todo
+    mWaitingHelpText = gGameTexts.GetText(textID);
+    ShowWaitingHelpMessage();
+}
+
+void HUD::ShowWaitingHelpMessage()
+{
+    if (mWaitingHelpText.empty() || mMessageBox.IsVisible())
+        return;
+
+    mMessageBox.SetMessageText(mWaitingHelpText);
+    ShowAutoHidePanel(&mMessageBox, (mWaitingHelpText.length() + 25) / GTA_TICKS_PER_SECOND);
+    mWaitingHelpText.clear();
 }
 
 void HUD::PushMissionMessage()
@@ -973,6 +1025,7 @@ void HUD::UpdateScreen()
     mBonusPanel.SetBonus(mHumanPlayer->HasJailCard(), character->mArmorHitPoints, character->IsSpeedUp());
 
     TickAutoHidePanels();
+    ShowWaitingHelpMessage();
 
     int scorePointsGrow = 0;
     while (!mScorePointsTexts.empty() && !GetScorePointsGrow(mScorePointsTexts.front().mShowTime, scorePointsGrow))
@@ -991,6 +1044,7 @@ void HUD::DrawScreen(GuiDrawContext& context)
         context.GetScreenSizey()
     };
 
+    mMessageBox.FitWidth(viewportSize.x);
     mPanelsContainer.SetPosition(Point(0, 0));
     mPanelsContainer.SetSizeLimits(viewportSize, viewportSize);
     mPanelsContainer.ComputeSize();

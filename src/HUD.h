@@ -96,6 +96,9 @@ class HUDText: public HUDPanel
 public:
     void SetTextFont(Font* textFont, int fontRemap);
     void SetText(const std::string& textString);
+    // Set text and break it into lines
+    // @param maxWidth: Max line width in pixels
+    void SetText(const std::string& textString, int maxWidth);
     void SetTextRemap(int fontRemap);
 protected:
     // override HUDPanel
@@ -149,6 +152,24 @@ protected:
     void Self_SetupHUD() override;
 private:
     HUDText mLines[3];
+};
+
+//////////////////////////////////////////////////////////////////////////
+
+// Icon and text at the bottom of screen
+class HUDMessageBox: public HUDPanel
+{
+public:
+    void SetMessageText(const std::string& messageText);
+    // Break text into lines
+    void FitWidth(int maxWidth);
+protected:
+    // override HUDPanel
+    void Self_SetupHUD() override;
+private:
+    HUDSprite mIcon;
+    HUDText mTextLines;
+    std::string mMessageText;
 };
 
 //////////////////////////////////////////////////////////////////////////
@@ -271,7 +292,8 @@ public:
     
     // Show messages
     void PushPagerMessage();
-    void PushHelpMessage();
+    // Only one message can wait until message box is free
+    void PushHelpMessage(const std::string& textID);
     void PushMissionMessage();
     void PushBombCostMessage();
 
@@ -294,6 +316,8 @@ private:
     // @returns false when text is gone
     bool GetScorePointsGrow(float showTime, int& grow) const;
 
+    void ShowWaitingHelpMessage();
+
     // Manager auto-hide panels
     void ShowAutoHidePanel(HUDPanel* panel, float showDuration);
     void TickAutoHidePanels();
@@ -305,6 +329,7 @@ private:
     HumanPlayer* mHumanPlayer = nullptr;
 
     std::deque<HUDMessageData> mTextMessagesQueue;
+    std::string mWaitingHelpText;
 
     HUDPanel mPanelsContainer;
 
@@ -340,4 +365,5 @@ private:
     HUDScoresPanel mScoresPanel;
     HUDBonusPanel mBonusPanel;
     HUDPagerMessage mPagerPanel;
+    HUDMessageBox mMessageBox;
 };

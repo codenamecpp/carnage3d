@@ -13,7 +13,7 @@ struct PowerupInfo
     ePowerupType mPowerupType;
     int mObjectType;
     SfxSampleIndex mPickupSound;
-    const char* mNameTextID; // key in game text file
+    const char* mNameTextID; // key in game text file, info sign has no name
 };
 
 static const PowerupInfo Powerups[] =
@@ -28,6 +28,7 @@ static const PowerupInfo Powerups[] =
     { ePowerupType_Multiplier, GameObjectType_PowerupExtra, SfxLevel_Pickup2, "multiplier+" },
     { ePowerupType_JailCard, GameObjectType_PowerupKey, SfxLevel_Pickup3, "jail-free" },
     { ePowerupType_ExtraLife, GameObjectType_PowerupHeart, SfxLevel_Pickup2, "life+" },
+    { ePowerupType_InfoSign, GameObjectType_PowerupInfo, SfxLevel_Pickup3, nullptr },
 };
 
 static const PowerupInfo& GetPowerupInfo(ePowerupType powerupType)
@@ -90,7 +91,10 @@ void Powerup::PickUp(Pedestrian* pedestrian)
 
     const PowerupInfo& powerupInfo = GetPowerupInfo(mPowerupType);
     const bool isCarSpeedUp = (mPowerupType == ePowerupType_SpeedUp) && pedestrian->GetControlledCar();
-    player->mHUD.ShowPickupMessage(isCarSpeedUp ? "car-speed+" : powerupInfo.mNameTextID);
+    if (powerupInfo.mNameTextID)
+    {
+        player->mHUD.ShowPickupMessage(isCarSpeedUp ? "car-speed+" : powerupInfo.mNameTextID);
+    }
     gAudioManager.StartPositionalSound(eSfxSampleType_Level, powerupInfo.mPickupSound, SfxFlags_None, mTransform.mPosition);
     MarkForDeletion();
 }
@@ -138,6 +142,10 @@ bool Powerup::ApplyEffect(HumanPlayer* player)
 
         case ePowerupType_ExtraLife:
             player->AddLife();
+            return true;
+
+        case ePowerupType_InfoSign:
+            player->mHUD.PushHelpMessage(cxx::va("help%d", mAmount));
             return true;
     }
     debug_assert(false);
