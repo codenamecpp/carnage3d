@@ -50,6 +50,7 @@ static const int TankExplosionMaxDamage = 97; // tank gets explosion damage only
 static const float CarPushMaxMass = 20.0f;
 static const float CarPushScale = 1.0f / 42.0f;
 static const float CarHeldSpeedScale = 0.5f; // each game tick
+static const int SirenHornValue = 127;
 static const int CarEngineSampleRates[] = { 18000, 33000, 41000, 48000, 53000, 58000, 62000, 66000, 69500, 72000, 74000, 76500, 77000 };
 
 // engine and skid sounds get louder with speed
@@ -2295,9 +2296,6 @@ void Vehicle::CreateSkidMark(const glm::vec2& localPosition, cxx::angle_t headin
 
 void Vehicle::UpdateHorn()
 {
-    const int SirenHornValue = 127;
-    const int HornSoundsCount = SfxLevel_CarAlarm - SfxLevel_FirstCarHornSound;
-
     Pedestrian* carDriver = GetControllingDriver();
     if (carDriver == nullptr)
     {
@@ -2307,28 +2305,37 @@ void Vehicle::UpdateHorn()
     if (mSfxEmitter == nullptr)
         return;
 
-    bool isSoundActive = false;
-    SfxSampleIndex sfxIndex = 0;
-    if (mCarInfo->mHorn == SirenHornValue)
-    {
-        isSoundActive = IsEmergencyLightsEnabled();
-        sfxIndex = (mCarInfo->mModelID == eVehicle_Ambulance) ? SfxLevel_AmbulanceSiren : SfxLevel_PoliceSiren;
-    }
-    else if (carDriver && carDriver->GetCtlState().mHorn && HasHorn())
-    {
-        isSoundActive = true;
-        sfxIndex = SfxLevel_FirstCarHornSound + (mCarInfo->mHorn % HornSoundsCount);
-    }
-
+    const bool isSiren = (mCarInfo->mHorn == SirenHornValue);
+    const bool isSoundActive = isSiren ? IsEmergencyLightsEnabled() : (carDriver && carDriver->GetCtlState().mHorn && HasHorn());
     if (!isSoundActive)
     {
         mSfxEmitter->StopSound(eCarSfxChannelIndex_Misc);
-        return;
     }
-
-    if (!mSfxEmitter->IsPlaying(eCarSfxChannelIndex_Misc))
+    else if (isSiren)
     {
-        StartGameObjectSound(eCarSfxChannelIndex_Misc, eSfxSampleType_Level, sfxIndex, SfxFlags_Loop);
+        PlayLoopSound(eCarSfxChannelIndex_Misc, (mCarInfo->mModelID == eVehicle_Ambulance) ? SfxLevel_AmbulanceSiren : SfxLevel_PoliceSiren, 1.0f);
+    }
+    else
+    {
+        PlayHornSound(eCarSfxChannelIndex_Misc);
+    }
+}
+
+void Vehicle::PlayHornSound(eCarSfxChannelIndex channel)
+{
+    // tens digit is sound, ones digit is pitch
+    const SfxSampleIndex sfxIndex = SfxLevel_FirstCarHornSound + (mCarInfo->mHorn / 10);
+    if (const SfxSample* sfxSample = gAudioManager.GetSound(eSfxSampleType_Level, sfxIndex))
+    {
+        PlayLoopSound(channel, sfxIndex, 1.0f + (mCarInfo->mHorn % 10) * 512.0f / sfxSample->GetSampleRate());
+    }
+}
+
+void Vehicle::PlayLoopSound(eCarSfxChannelIndex channel, SfxSampleIndex sfxIndex, float pitch)
+{
+    if (!mSfxEmitter->IsPlaying(channel) && StartGameObjectSound(channel, eSfxSampleType_Level, sfxIndex, SfxFlags_Loop))
+    {
+        mSfxEmitter->SetPitch(channel, pitch);
     }
 }
 
