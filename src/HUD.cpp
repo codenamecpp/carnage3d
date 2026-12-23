@@ -819,7 +819,7 @@ void HUD::InitHUD(HumanPlayer* humanPlayer)
     mTopMiddleContainer.AttachPanel(&mWantedLevelPanel);
     mTopMiddleContainer.AttachPanel(&mDistrictNamePanel);
     mTopMiddleContainer.AttachPanel(&mCarNamePanel);
-    mPickupText.SetTextFont(gFontManager.GetFont("SUB2.FON"), FontRemap_Default);
+    mPickupText.SetTextFont(gFontManager.GetFont("SUB2.FON"), FontRemap_Red);
     mPickupText.SetAlignMode(HUDPanel::eHorzAlignMode_Center, HUDPanel::eVertAlignMode_None);
     mTopMiddleContainer.AttachPanel(&mPickupText);
 
