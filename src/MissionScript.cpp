@@ -443,15 +443,15 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         break;
 
         case eMissionCommand_PhoneBrief:
-            player->mHUD.PushMissionMessage(GetBriefText(commandLine), eSpriteID_Arrow_PhoneMessage);
+            player->ShowMissionBriefing(GetBriefText(commandLine), eSpriteID_Arrow_PhoneMessage);
         break;
 
         case eMissionCommand_SpeechBrief:
-            player->mHUD.PushMissionMessage(GetBriefText(commandLine), eSpriteID_Arrow_SpeechMessage);
+            player->ShowMissionBriefing(GetBriefText(commandLine), eSpriteID_Arrow_SpeechMessage);
         break;
 
         case eMissionCommand_MobileBrief:
-            player->mHUD.PushMissionMessage(GetBriefText(commandLine), eSpriteID_Arrow_MobileMessage);
+            player->ShowMissionBriefing(GetBriefText(commandLine), eSpriteID_Arrow_MobileMessage);
         break;
 
         case eMissionCommand_PagerBrief:

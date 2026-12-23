@@ -38,6 +38,10 @@ public:
     // @param sfxIndex: Sound index
     SfxSample* GetSound(eSfxSampleType sfxType, SfxSampleIndex sfxIndex);
 
+    // Make new random speech, it stops the current one
+    // @param textLength: Short text gives short speech
+    SfxSample* CreateSpeechSound(int textLength);
+
     // Allocate new sound emitter instance
     // @param gameObject: Game object which emitting sounds, optional
     SfxEmitter* CreateEmitter(GameObject* gameObject, const glm::vec3& emitterPosition, SfxEmitterFlags emitterFlags = SfxEmitterFlags_None);
@@ -93,6 +97,7 @@ private:
     std::vector<AudioSource*> mSfxAudioSources; // available hardware audio sources
     std::vector<AudioSource*> mAcquiredSfxAudioSources; // sources in use by emitter channels
     std::vector<SfxSample*> mSamplesByType[eSfxSampleType_COUNT];
+    SfxSample* mSpeechSample = nullptr;
     std::vector<SfxEmitter*> mActiveEmitters;
     AudioSource* mMusicAudioSource = nullptr;
     std::deque<AudioSampleBuffer*> mMusicSampleBuffers;

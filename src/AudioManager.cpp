@@ -48,6 +48,7 @@ void AudioManager::Deinit()
     ReleaseLevelSounds();
 
     ShutdownAudioResources();
+    SafeDelete(mSpeechSample);
 }
 
 void AudioManager::UpdateFrame()
@@ -320,6 +321,50 @@ SfxSample* AudioManager::GetSound(eSfxSampleType sfxType, SfxSampleIndex sfxInde
         }
     }
     return samples[sfxIndex];
+}
+
+SfxSample* AudioManager::CreateSpeechSound(int textLength)
+{
+    const int SpeechSampleRate = 16000;
+    const int SpeechRandomSounds = 15;
+
+    // speech is many level sounds in one block, played too fast
+    const int firstSound = SfxLevel_SpeechStart + gCarnageGame.mGameRand.generate_int() % SpeechRandomSounds;
+    const int endSound = SfxLevel_SpeechEnd + gCarnageGame.mGameRand.generate_int() % SpeechRandomSounds;
+    std::vector<unsigned char> speechData;
+    if (!mAudioSampleArchives[eSfxSampleType_Level].ReadEntriesData(firstSound, endSound, speechData))
+        return nullptr;
+
+    size_t speechLength = speechData.size();
+    if (textLength < 40)
+    {
+        speechLength /= 3;
+    }
+    else if (textLength < 90)
+    {
+        speechLength = speechLength / 3 * 2;
+    }
+
+    if (mSpeechSample == nullptr)
+    {
+        AudioSampleBuffer* speechBuffer = gAudioDevice.CreateSampleBuffer();
+        if (speechBuffer == nullptr)
+            return nullptr;
+
+        mSpeechSample = new SfxSample(eSfxSampleType_Level, firstSound, speechBuffer);
+    }
+
+    // data of buffer in use cannot change
+    AudioSampleBuffer* speechBuffer = mSpeechSample->GetSampleBufer();
+    for (AudioSource* source: mSfxAudioSources)
+    {
+        if (source->GetSampleBuffer() == speechBuffer)
+        {
+            source->SetSampleBuffer(nullptr);
+        }
+    }
+    speechBuffer->SetupBufferData(SpeechSampleRate, 8, 1, (int) speechLength, speechData.data());
+    return mSpeechSample;
 }
 
 SfxEmitter* AudioManager::CreateEmitter(GameObject* gameObject, const glm::vec3& emitterPosition, SfxEmitterFlags emitterFlags)
