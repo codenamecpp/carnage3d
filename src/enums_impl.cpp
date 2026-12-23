@@ -674,6 +674,7 @@ impl_enum_strings(ePowerupType)
     {ePowerupType_Multiplier, "multiplier"},
     {ePowerupType_JailCard, "jail_card"},
     {ePowerupType_ExtraLife, "extra_life"},
+    {ePowerupType_InfoSign, "info_sign"},
 };
 
 impl_enum_strings(eMissionCommand)

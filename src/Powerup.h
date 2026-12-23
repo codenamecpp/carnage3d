@@ -7,7 +7,8 @@ class Powerup final: public GameObject
     friend class GameObjectsManager;
 
 public:
-    // @param amount: Ammunition for weapons, 0 gives default amount, from 100 is kill frenzy for (amount - 100) ticks
+    // @param amount: Ammunition for weapons, 0 gives default amount, from 100 is kill frenzy for (amount - 100) ticks.
+    // Info sign uses it as help text number
     Powerup(GameObjectID id, ePowerupType powerupType, int amount);
 
     // override GameObject

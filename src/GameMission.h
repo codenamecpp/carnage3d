@@ -20,7 +20,7 @@ public:
 private:
     void CreateParkedCar(const MissionObjectLine& objectLine, glm::vec3 position);
     void RunStartCommands();
-    void CreateCrate(int objectLineNumber);
+    void CreatePowerup(int objectLineNumber);
 
 private:
     MissionFile mMissionFile;

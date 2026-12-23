@@ -90,13 +90,13 @@ void GameMission::RunStartCommands()
     {
         if (commandLine->mCommand == eMissionCommand_PowerUpOn)
         {
-            CreateCrate(commandLine->mParams[0]);
+            CreatePowerup(commandLine->mParams[0]);
         }
         commandLine = mMissionFile.GetNextCommandLine(*commandLine);
     }
 }
 
-void GameMission::CreateCrate(int objectLineNumber)
+void GameMission::CreatePowerup(int objectLineNumber)
 {
     const MissionObjectLine* objectLine = mMissionFile.GetObjectLine(objectLineNumber);
     if ((objectLine == nullptr) || (objectLine->mType != eMissionObjectType_PowerUp))
@@ -111,6 +111,11 @@ void GameMission::CreateCrate(int objectLineNumber)
 
     glm::vec3 position = Convert::MapBlockToMeters(GetMapBlock(*objectLine));
     position.y = gGameMap.GetHeightAtPosition(position);
+    if (powerupType == ePowerupType_InfoSign)
+    {
+        gGameObjectsManager.CreatePowerup(position, powerupType, objectLine->mParams[1]);
+        return;
+    }
     gGameObjectsManager.CreateCrate(position, powerupType, objectLine->mParams[1]);
 }
 

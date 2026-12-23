@@ -53,11 +53,16 @@ public:
     void MeasureString(std::string_view text, Point& outputSize) const;
     void MeasureString(std::string_view text, const Point& maxSize, Point& outputSize) const;
 
+    // Break text into lines at spaces
+    // @param maxWidth: Max line width in pixels
+    std::string WrapText(std::string_view text, int maxWidth) const;
+
     // Dump font characters to specified folder, for debug purposes only
     void DumpCharacters(const std::string& outputPath);
 
 private:
     bool CreateFontAtlas();
+    int GetSpaceWidth() const;
     void EnsurePaletteTextureInited();
 
 private:
