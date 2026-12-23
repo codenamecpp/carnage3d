@@ -192,6 +192,8 @@ enum
     eSpriteID_Arrow_BonusArmorFrame2 = 44,
     eSpriteID_Arrow_BonusKeyFrame1 = 45,
     eSpriteID_Arrow_BonusKeyFrame2 = 46,
+    eSpriteID_Arrow_BonusSpeedFrame1 = 47,
+    eSpriteID_Arrow_BonusSpeedFrame2 = 48,
 
     // traffic light
     eSpriteID_TrafficLight_Red = 0,

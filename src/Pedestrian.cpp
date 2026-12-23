@@ -353,7 +353,7 @@ float Pedestrian::GetMoveSpeed() const
 {
     const PedestrianCtlState& ctlState = GetCtlState();
     if (ctlState.mRun && CanRun())
-        return (mSpeedUpTime > 0.0f) ? gGameParams.mPedestrianSpeedUpRunSpeed : gGameParams.mPedestrianRunSpeed;
+        return IsSpeedUp() ? gGameParams.mPedestrianSpeedUpRunSpeed : gGameParams.mPedestrianRunSpeed;
 
     if (ctlState.mWalkBackward)
         return -gGameParams.mPedestrianWalkSpeed;
@@ -649,6 +649,8 @@ void Pedestrian::SetDead(ePedestrianDeathReason deathReason)
     debug_assert(mDeathReason == ePedestrianDeathReason_null);
     debug_assert(deathReason != ePedestrianDeathReason_null);
     mDeathReason = deathReason;
+    mArmorHitPoints = 0;
+    mSpeedUpTime = 0.0f;
 }
 
 void Pedestrian::DieFromDamage(const DamageInfo& damageInfo)

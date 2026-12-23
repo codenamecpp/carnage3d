@@ -627,7 +627,7 @@ void HUDScoresPanel::Self_UpdateFrame()
 
 //////////////////////////////////////////////////////////////////////////
 
-void HUDBonusPanel::SetBonus(bool hasJailCard, int armorCount)
+void HUDBonusPanel::SetBonus(bool hasJailCard, int armorCount, bool isSpeedUp)
 {
     if ((mCurrArmorAmount == 0) || (mCurrArmorAmount != armorCount))
     {
@@ -637,51 +637,39 @@ void HUDBonusPanel::SetBonus(bool hasJailCard, int armorCount)
 
     mKeyIcon.SetVisible(hasJailCard);
     mArmorIcon.SetVisible(mCurrArmorAmount > 0);
+    mSpeedIcon.SetVisible(isSpeedUp);
 }
 
 void HUDBonusPanel::Self_SetupHUD()
 {
     SetLayoutMode(HUDPanel::eLayoutMode_Horz);
-
-    mKeyIcon.mSprite.mHeight = 0.0f;
-    mKeyIcon.mSprite.mScale = HUD_SPRITE_SCALE;
-    mKeyIcon.mSprite.mOriginMode = eSpriteOrigin_TopLeft;
-
-    mKeyIcon.mAnimationState.Clear();
-    mKeyIcon.mAnimationState.mAnimDesc.SetFrames(
-        {
-            eSpriteID_Arrow_BonusKeyFrame1,
-            eSpriteID_Arrow_BonusKeyFrame2
-        });
-    mKeyIcon.mAnimationState.PlayAnimation(eSpriteAnimLoop_FromStart);
-    AttachPanel(&mKeyIcon);
-
-    // setup sprite
-    int keySpriteIndex = gGameMap.mStyleData.GetSpriteIndex(eSpriteType_Arrow, mKeyIcon.mAnimationState.GetSpriteIndex());
-    gSpriteManager.GetSpriteTexture(GAMEOBJECT_ID_NULL, keySpriteIndex, 0, mKeyIcon.mSprite);
-
-    mArmorIcon.mSprite.mHeight = 0.0f;
-    mArmorIcon.mSprite.mScale = HUD_SPRITE_SCALE;
-    mArmorIcon.mSprite.mOriginMode = eSpriteOrigin_TopLeft;
-
-    mArmorIcon.mAnimationState.Clear();
-    mArmorIcon.mAnimationState.mAnimDesc.SetFrames(
-        {
-            eSpriteID_Arrow_BonusArmorFrame1,
-            eSpriteID_Arrow_BonusArmorFrame2
-        });
-    mArmorIcon.mAnimationState.PlayAnimation(eSpriteAnimLoop_FromStart);
-    AttachPanel(&mArmorIcon);
-
-    // setup sprite
-    int armorSpriteIndex = gGameMap.mStyleData.GetSpriteIndex(eSpriteType_Arrow, mArmorIcon.mAnimationState.GetSpriteIndex());
-    gSpriteManager.GetSpriteTexture(GAMEOBJECT_ID_NULL, armorSpriteIndex, 0, mArmorIcon.mSprite);
+    SetupIcon(mKeyIcon, eSpriteID_Arrow_BonusKeyFrame1, eSpriteID_Arrow_BonusKeyFrame2);
+    SetupIcon(mArmorIcon, eSpriteID_Arrow_BonusArmorFrame1, eSpriteID_Arrow_BonusArmorFrame2);
+    SetupIcon(mSpeedIcon, eSpriteID_Arrow_BonusSpeedFrame1, eSpriteID_Arrow_BonusSpeedFrame2);
 
     Font* font = gFontManager.GetFont("SUB1.FON");
     debug_assert(font);
     mArmorCounter.SetTextFont(font, FontRemap_Red);
     mArmorCounter.SetAlignMode(HUDPanel::eHorzAlignMode_Right, HUDPanel::eVertAlignMode_Bottom);
     mArmorIcon.AttachPanel(&mArmorCounter);
+}
+
+void HUDBonusPanel::SetupIcon(HUDSprite& icon, int frame1, int frame2)
+{
+    icon.mSprite.mHeight = 0.0f;
+    icon.mSprite.mScale = HUD_SPRITE_SCALE;
+    icon.mSprite.mOriginMode = eSpriteOrigin_TopLeft;
+
+    // one frame for each game tick, second sprite shows longer
+    icon.mAnimationState.Clear();
+    icon.mAnimationState.mAnimDesc.SetFrames({ frame2, frame2, frame2, frame1, frame1 });
+    icon.mAnimationState.mAnimDesc.mFrameRate = GTA_TICKS_PER_SECOND;
+    icon.mAnimationState.PlayAnimation(eSpriteAnimLoop_FromStart);
+    AttachPanel(&icon);
+
+    // setup sprite
+    const int spriteIndex = gGameMap.mStyleData.GetSpriteIndex(eSpriteType_Arrow, icon.mAnimationState.GetSpriteIndex());
+    gSpriteManager.GetSpriteTexture(GAMEOBJECT_ID_NULL, spriteIndex, 0, icon.mSprite);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -957,7 +945,7 @@ void HUD::UpdateScreen()
     // update scores
     mScoresPanel.SetScores(mHumanPlayer->GetScore(), mHumanPlayer->GetLives(), mHumanPlayer->GetScoreMultiplier());
 
-    mBonusPanel.SetBonus(mHumanPlayer->HasJailCard(), character->mArmorHitPoints);
+    mBonusPanel.SetBonus(mHumanPlayer->HasJailCard(), character->mArmorHitPoints, character->IsSpeedUp());
 
     TickAutoHidePanels();
 
