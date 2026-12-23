@@ -937,6 +937,15 @@ enum ePedestrianState
 
 decl_enum_strings(ePedestrianState);
 
+// parked cars get alarm sounds in this order
+enum eCarAlarm
+{
+    eCarAlarm_Fast,
+    eCarAlarm_Horn,
+    eCarAlarm_Normal,
+    eCarAlarm_COUNT
+};
+
 // cat seat identifier
 enum eCarSeat
 {

@@ -153,4 +153,5 @@ enum eCarSfxChannelIndex
     eCarSfxChannelIndex_Misc, // horn, etc
     eCarSfxChannelIndex_Weapon,
     eCarSfxChannelIndex_Skid,
+    eCarSfxChannelIndex_Alarm,
 };

@@ -97,6 +97,7 @@ void HumanPlayer::OnCharacterUpdateFrame()
 
     // keep after weapon switch, which can replace old weapon that comes back
     UpdateKillFrenzy();
+    UpdateCarAlarm();
 
     if (mCharacter->IsDead())
     {
@@ -474,6 +475,24 @@ void HumanPlayer::UpdateKillFrenzy()
     if (mKillFrenzyTime <= 0.0f)
     {
         StopKillFrenzy();
+    }
+}
+
+void HumanPlayer::UpdateCarAlarm()
+{
+    if (!mCharacter->IsCarDriver())
+        return;
+
+    if (!mCharacter->mCurrentCar->IsAlarmActive())
+    {
+        mCarAlarmTime = gGameParams.mCarAlarmDuration;
+        return;
+    }
+
+    mCarAlarmTime -= gTimeManager.mGameFrameDelta;
+    if (mCarAlarmTime <= 0.0f)
+    {
+        mCharacter->mCurrentCar->StopAlarm();
     }
 }
 

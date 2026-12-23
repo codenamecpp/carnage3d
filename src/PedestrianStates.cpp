@@ -454,6 +454,11 @@ void PedestrianStatesManager::StateExitCar_ProcessFrame()
 
 void PedestrianStatesManager::StateExitCar_ProcessEnter(const PedestrianStateEvent& stateEvent)
 {
+    if (mPedestrian->mCurrentSeat == eCarSeat_Driver)
+    {
+        mPedestrian->mCurrentCar->StopAlarm();
+    }
+
     bool isBike = (mPedestrian->mCurrentCar->mCarInfo->mClassID == eVehicleClass_Motorcycle);
     mPedestrian->SetAnimation(isBike ? ePedestrianAnim_ExitBike : ePedestrianAnim_ExitCar, eSpriteAnimLoop_None);
     if (isBike)
@@ -522,6 +527,7 @@ void PedestrianStatesManager::StateEnterCar_ProcessEnter(const PedestrianStateEv
     {
         mPedestrian->mCurrentCar->OpenDoor(doorIndex);
     }
+    mPedestrian->mCurrentCar->StartAlarm();
 
     // pullout passenger
     if (Pedestrian* prevDriver = mPedestrian->mCurrentCar->GetFirstPassenger(mPedestrian->mCurrentSeat))

@@ -73,6 +73,7 @@ public:
     float mCarMinImpactSpeed; // slower hits do not bounce and do not damage, meters per second
     float mCarRestSpeed; // car is at rest when it moves slower than this on each axis, meters per second
     int mCarSkidMarksMaxCount; // max skid marks on map, 0 for no limit
+    float mCarAlarmDuration; // time before alarm stops when player is in car, seconds
     int mCarBulletWreckDamage; // shooting a car at this or above damage wrecks it
     // vehicles misc
     float mTurretRotationSpeed; // tank/firetruck turret, degrees per second
