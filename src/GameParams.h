@@ -90,7 +90,6 @@ public:
     float mAiReactOnCarOnPavementDistance; // half size of box around car point where car on pavement scares pedestrians, meters
 
     // hud
-    float mHudBigFontMessageShowDuration; // how long show 'wasted' on screen, seconds
     float mHudCarNameShowDuration; // how long show car name on screen, seconds
     float mHudDistrictNameShowDuration; // how long show district name on screen, seconds
 

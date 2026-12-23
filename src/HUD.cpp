@@ -214,6 +214,9 @@ void HUDPanel::ComputeOwnScreenPosition()
         case HUDPanel::eVertAlignMode_Center:
             mScreenPosition.y = mParentContainer->mScreenPosition.y + (mParentContainer->mSize.y / 2) - (mSize.y / 2);
         break;
+        case HUDPanel::eVertAlignMode_Quarter:
+            mScreenPosition.y = mParentContainer->mScreenPosition.y + (mParentContainer->mSize.y - mSize.y) / 4;
+        break;
         }
     }
 }
@@ -450,14 +453,37 @@ void HUDWeaponPanel::Self_SetupHUD()
 
 //////////////////////////////////////////////////////////////////////////
 
+void HUDBigFontMessage::SetMessageText(const std::string& messageText, int fontRemap)
+{
+    // one word per line, last line has the rest
+    const int lastLine = CountOf(mLines) - 1;
+    std::string text = messageText;
+    for (int iline = 0; iline <= lastLine; ++iline)
+    {
+        const size_t lineLength = (iline == lastLine) ? text.length() : std::min(text.find(' '), text.length());
+        mLines[iline].SetText(text.substr(0, lineLength));
+        mLines[iline].SetTextRemap(fontRemap);
+        mLines[iline].SetVisible(lineLength > 0);
+        text.erase(0, lineLength + 1);
+    }
+}
+
 void HUDBigFontMessage::Self_SetupHUD()
 {
-    SetAlignMode(HUDPanel::eHorzAlignMode_Center, HUDPanel::eVertAlignMode_Center);
+    SetAlignMode(HUDPanel::eHorzAlignMode_Center, HUDPanel::eVertAlignMode_Quarter);
+    SetLayoutMode(HUDPanel::eLayoutMode_Vert);
 
     Font* bigFont = gFontManager.GetFont("BIG2.FON");
     debug_assert(bigFont);
 
-    SetTextFont(bigFont, FontRemap_Default);
+    const Point lineSize(0, bigFont->GetLineHeight() + 1);
+    for (HUDText& currLine: mLines)
+    {
+        currLine.SetTextFont(bigFont, FontRemap_Default);
+        currLine.SetAlignMode(HUDPanel::eHorzAlignMode_Center, HUDPanel::eVertAlignMode_None);
+        currLine.SetSizeLimits(lineSize, lineSize);
+        AttachPanel(&currLine);
+    }
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -883,9 +909,8 @@ void HUD::ShowBigFontMessage(eHUDBigFontMessage messageType)
 
 void HUD::ShowBigFontMessage(const std::string& messageText, int fontRemap)
 {
-    mBigFontMessage.SetText(messageText);
-    mBigFontMessage.SetTextRemap(fontRemap);
-    ShowAutoHidePanel(&mBigFontMessage, gGameParams.mHudBigFontMessageShowDuration);
+    mBigFontMessage.SetMessageText(messageText, fontRemap);
+    ShowAutoHidePanel(&mBigFontMessage, (5 * messageText.length()) / GTA_TICKS_PER_SECOND);
 }
 
 void HUD::ShowCarNameMessage(eVehicleModel carModel)
