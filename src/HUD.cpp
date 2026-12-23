@@ -739,19 +739,27 @@ void HUDBonusPanel::SetupIcon(HUDSprite& icon, int frame1, int frame2)
 
 //////////////////////////////////////////////////////////////////////////
 
-void HUDPagerMessage::SetTextScrolling(bool isScrolling)
+bool HUDPagerMessage::AddText(const std::string& messageText)
 {
-    if (isScrolling)
+    const std::string upperText = cxx::upper_string(messageText); // font has no small letters
+    if (!IsVisible())
     {
-        mScrollTimeDelta = 0.0f;
-        mScrollTextValue = 0;
+        mScrollText.clear();
+        mScrollPosition = 0.0f;
+        mMessageText.SetPosition(Point(mMessageContainer.mMaxSize.x, 0));
+        SetVisible(true);
     }
-    mScrollingText = isScrolling;
-}
-
-bool HUDPagerMessage::IsTextScrolling() const
-{
-    return mScrollingText;
+    else if (mScrollText.find(upperText) != std::string::npos)
+    {
+        return false;
+    }
+    else
+    {
+        mScrollText += ' ';
+    }
+    mScrollText += upperText;
+    mMessageText.SetText(mScrollText);
+    return true;
 }
 
 void HUDPagerMessage::Self_SetupHUD()
@@ -775,19 +783,15 @@ void HUDPagerMessage::Self_SetupHUD()
     mFlash.SetPosition(Point(22, 0));
     AttachPanel(&mFlash);
 
-    mMessageContainer.SetAlignMode(HUDPanel::eHorzAlignMode_None, HUDPanel::eVertAlignMode_Center);
-    mMessageContainer.SetPosition(Point(22, 16));
-    mMessageContainer.SetSizeLimits(Point(114, 32), Point(114, 32));
+    mMessageContainer.SetPosition(Point(22, 12));
+    mMessageContainer.SetSizeLimits(Point(116, 20), Point(116, 20));
     mMessageContainer.SetClipChildren(true);
     AttachPanel(&mMessageContainer);
 
-    Font* messageFont = gFontManager.GetFont("PAGER1.FON");
+    Font* messageFont = gFontManager.GetFont("PAGER2.FON");
     debug_assert(messageFont);
     mMessageText.SetTextFont(messageFont, FontRemap_Default);
-    mMessageText.SetText("HELLO, WORLD! THIS IS LONG PAGER MESSAGE!");
     mMessageContainer.AttachPanel(&mMessageText);
-
-    SetTextScrolling(true);
 }
 
 void HUDPagerMessage::Self_UpdateFrame()
@@ -798,38 +802,20 @@ void HUDPagerMessage::Self_UpdateFrame()
 
 void HUDPagerMessage::UpdateTextScroll(float dt)
 {
-    static const float TextScrollSpeed = 24.0f; // pixels per second
-    static const float SinglePixelScrollTime = 1.0f / TextScrollSpeed;
+    static const float TextScrollSpeed = 2.0f * GTA_TICKS_PER_SECOND; // pixels per second
 
-    if (IsTextScrolling())
-    {
-        mScrollTimeDelta += dt;
-        int pixelsToScroll = (int)(mScrollTimeDelta / SinglePixelScrollTime);
-        if (pixelsToScroll > 0)
-        {
-            mScrollTimeDelta -= (pixelsToScroll * SinglePixelScrollTime);
-            mScrollTextValue += pixelsToScroll;
-        }
-    }
+    mScrollPosition += dt * TextScrollSpeed;
+    mMessageText.SetPosition(Point(mMessageContainer.mMaxSize.x - (int) mScrollPosition, 0));
 
-    if (mScrollTextValue)
+    if (mScrollPosition > (mMessageText.mSize.x + mMessageContainer.mSize.x))
     {
-        int x_position = mMessageContainer.mMaxSize.x - mScrollTextValue;
-        mMessageText.SetPosition(Point(x_position, mMessageText.mLocalPosition.y));
-    }
-
-    if (IsTextScrolling())
-    {
-        if (mScrollTextValue > (mMessageText.mSize.x + mMessageContainer.mSize.x))
-        {
-            SetTextScrolling(true);
-        }  
+        SetVisible(false);
     }
 }
 
 void HUDPagerMessage::UpdatePagerFlash(float dt)
 {
-    static const float PagerFlashStateChangeTime = 0.5f; // seconds
+    static const float PagerFlashStateChangeTime = 5.0f / GTA_TICKS_PER_SECOND; // seconds
     mFlashTimeDelta += dt;
     if (mFlashTimeDelta > PagerFlashStateChangeTime)
     {
@@ -879,6 +865,7 @@ void HUD::InitHUD(HumanPlayer* humanPlayer)
 
     mPanelsContainer.SetupHUD();
 
+    mPagerPanel.SetVisible(false);
     mBigFontMessage.SetVisible(false);
     mMessageBox.SetVisible(false);
     mCarNamePanel.SetVisible(false);
@@ -907,9 +894,9 @@ void HUD::DeinitHUD()
     gGuiManager.DetachScreen(this);
 }
 
-void HUD::PushPagerMessage()
+bool HUD::PushPagerMessage(const std::string& messageText)
 {
-    // todo
+    return mPagerPanel.AddText(messageText);
 }
 
 void HUD::PushHelpMessage(const std::string& textID)

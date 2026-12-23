@@ -520,6 +520,14 @@ void HumanPlayer::ShowMissionMessage(int textID)
     }
 }
 
+void HumanPlayer::ShowPagerMessage(const std::string& messageText)
+{
+    if (mHUD.PushPagerMessage(messageText))
+    {
+        mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Pager, eSfxSampleType_Level, SfxLevel_Pager, SfxFlags_None);
+    }
+}
+
 void HumanPlayer::PlayVoice(SfxSampleIndex voiceIndex)
 {
     mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Voice, voiceIndex, SfxFlags_None);

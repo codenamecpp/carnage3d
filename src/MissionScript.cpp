@@ -3,6 +3,7 @@
 #include "CarnageGame.h"
 #include "GameMapManager.h"
 #include "GameObjectsManager.h"
+#include "GameTextsManager.h"
 #include "Pedestrian.h"
 #include "TimeManager.h"
 #include "Vehicle.h"
@@ -35,6 +36,7 @@ static bool HasReward(eMissionCommand command)
         case eMissionCommand_PowerUpOn:
         case eMissionCommand_MessageBrief:
         case eMissionCommand_FrenzyBrief:
+        case eMissionCommand_PagerBrief:
         case eMissionCommand_KfBriefTimed:
         case eMissionCommand_KfBriefGeneral:
         case eMissionCommand_COUNT:
@@ -363,6 +365,10 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
 
         case eMissionCommand_FrenzyBrief:
             player->mHUD.PushKillFrenzyMessage(cxx::va("%d", params[4]));
+        break;
+
+        case eMissionCommand_PagerBrief:
+            player->ShowPagerMessage(gGameTexts.GetText(cxx::va("%d", params[4])));
         break;
 
         case eMissionCommand_KfProcess:

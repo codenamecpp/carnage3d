@@ -146,6 +146,7 @@ enum ePedSfxChannelIndex
     ePedSfxChannelIndex_Weapon,
     ePedSfxChannelIndex_Misc,
     ePedSfxChannelIndex_Chant,
+    ePedSfxChannelIndex_Pager,
 };
 enum eCarSfxChannelIndex
 {
