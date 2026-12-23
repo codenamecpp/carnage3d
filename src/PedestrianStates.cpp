@@ -273,11 +273,13 @@ bool PedestrianStatesManager::TryProcessDamage(const DamageInfo& damageInfo)
             return false;
         mPedestrian->SetBurnEffectActive(true);
 
+        // fire counts as kill at once, death from it gives no more points
         const Pedestrian* attacker = damageInfo.GetDamageCauser();
         HumanPlayer* player = attacker ? attacker->GetHumanPlayer() : nullptr;
-        if (player && !mPedestrian->IsHumanPlayerCharacter())
+        if (player && (attacker != mPedestrian))
         {
-            player->AddWantedPoints(gGameParams.mWantedPointsForKillPedestrian);
+            const bool isExplosion = (ToExplosion(damageInfo.mSourceObject) != nullptr);
+            player->OnKillPedestrian(mPedestrian, isExplosion ? ePedestrianDeathReason_BlownUp : ePedestrianDeathReason_Fried);
         }
         return true;
     }

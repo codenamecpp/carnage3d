@@ -130,7 +130,7 @@ void GameplayGamestate::OnGamestateBroadcastEvent(const BroadcastEvent& broadcas
         Pedestrian* attacker = broadcastEvent.mCharacter;
         if (pedestrian && attacker && (attacker != pedestrian) && attacker->IsHumanPlayerCharacter())
         {
-            attacker->GetHumanPlayer()->OnKillPedestrian(pedestrian);
+            attacker->GetHumanPlayer()->OnKillPedestrian(pedestrian, pedestrian->mDeathReason);
         }
         return;
     }
