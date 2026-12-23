@@ -110,6 +110,7 @@ void GameMapManager::Cleanup()
         }
     }
     mStartupObjects.clear();
+    mOpenDoors.clear();
     for (int ibase = 0; ibase < eAccidentServise_COUNT; ++ibase)
     {
         mAccidentServicesBases[ibase].clear();
@@ -317,10 +318,54 @@ static bool IsBlockFaceInBox(int x, int y, eBlockFace face, const glm::vec2& box
     return (boxMin.y <= faceY) && (faceY <= boxMax.y) && (boxMin.x <= x + 1) && (x <= boxMax.x);
 }
 
+int GameMapManager::AddDoor(const glm::ivec3& block, eBlockFace face, int floorTile)
+{
+    const int doorTile = mStyleData.GetBlockTexturesCount(eBlockType_Side) + GetDoorsCount();
+    if (doorTile > 255) // tile is one byte in map block
+        return 0;
+
+    const bool isWestEast = (face == eBlockFace_W) || (face == eBlockFace_E);
+    if (floorTile != 0)
+    {
+        for (int offset = -1; offset <= 1; ++offset)
+        {
+            GetBlock(block.x + (isWestEast ? 0 : offset), block.y + (isWestEast ? offset : 0), block.z - 1).mFaces[eBlockFace_Lid] = floorTile;
+        }
+    }
+
+    MapBlockInfo& doorBlock = GetBlock(block.x, block.y, block.z);
+    doorBlock.mFaces[face] = 0;
+    doorBlock.mIsFlat = true;
+    doorBlock.mGroundType = eGroundType_Field;
+
+    // sides of flat block are at its west and north, so door on other side belongs to next block
+    MapBlockInfo& sideBlock = GetBlock(block.x + (face == eBlockFace_E), block.y + (face == eBlockFace_S), block.z);
+    sideBlock.mFaces[isWestEast ? eBlockFace_W : eBlockFace_N] = doorTile;
+    sideBlock.mFaces[isWestEast ? eBlockFace_E : eBlockFace_S] = doorTile;
+    sideBlock.mIsFlat = true;
+
+    mOpenDoors.push_back(false);
+    return doorTile;
+}
+
+void GameMapManager::SetDoorOpen(int doorTile, bool isOpen)
+{
+    mOpenDoors[doorTile - mStyleData.GetBlockTexturesCount(eBlockType_Side)] = isOpen;
+}
+
+bool GameMapManager::IsFenceTile(int tile) const
+{
+    const int doorIndex = tile - mStyleData.GetBlockTexturesCount(eBlockType_Side);
+    if ((doorIndex >= 0) && (doorIndex < GetDoorsCount()))
+        return !mOpenDoors[doorIndex];
+
+    const GameCityInfo* cityInfo = gCarnageGame.GetCurrentCity();
+    return cityInfo && cxx::contains(cityInfo->mFenceTiles, tile);
+}
+
 bool GameMapManager::IsFenceInBox(const glm::vec2& center, const glm::vec2& extents, int layer) const
 {
-    const GameCityInfo* cityInfo = gCarnageGame.GetCurrentCity();
-    if ((cityInfo == nullptr) || (layer < 0) || (layer >= MAP_LAYERS_COUNT))
+    if ((layer < 0) || (layer >= MAP_LAYERS_COUNT))
         return false;
 
     const glm::vec2 boxMin = Convert::MetersToMapUnits(center - extents);
@@ -338,7 +383,7 @@ bool GameMapManager::IsFenceInBox(const glm::vec2& center, const glm::vec2& exte
             // fences are on west and north faces only
             for (eBlockFace face: {eBlockFace_W, eBlockFace_N})
             {
-                if (IsBlockFaceInBox(x, y, face, boxMin, boxMax) && cxx::contains(cityInfo->mFenceTiles, (int) blockData->mFaces[face]))
+                if (IsBlockFaceInBox(x, y, face, boxMin, boxMax) && IsFenceTile(blockData->mFaces[face]))
                     return true;
             }
         }

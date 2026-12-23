@@ -61,6 +61,16 @@ public:
     // @param position: Current position on map, meters
     bool IsWaterAtPosition(const glm::vec3& position) const;
 
+    // Put closed door to block, it gets its own side tile
+    // @param floorTile: Lid tile for floor at door, 0 to not change floor
+    // @returns side tile of door or 0 on error
+    int AddDoor(const glm::ivec3& block, eBlockFace face, int floorTile);
+    void SetDoorOpen(int doorTile, bool isOpen);
+    int GetDoorsCount() const { return (int) mOpenDoors.size(); }
+
+    // Closed doors are fences too
+    bool IsFenceTile(int tile) const;
+
     // Whether fence on block face is in box, posts are ignored
     // @param center, extents: Box, meters
     // @param layer: Map layer of box
@@ -86,6 +96,8 @@ public:
     bool TraceSegment2D(const glm::vec2& origin, const glm::vec2& destination, float height, glm::vec2& outPoint);
 
 private:
+    MapBlockInfo& GetBlock(int coordx, int coordy, int layer) { return const_cast<MapBlockInfo&>(*GetBlockInfo(coordx, coordy, layer)); }
+
     // Reading map data internals
     // @param file: Source stream
     bool ReadCompressedMapData(std::istream& file, int columnLength, int blockLength);
@@ -105,6 +117,8 @@ private:
     std::vector<glm::ivec3> mAccidentServicesBases[eAccidentServise_COUNT];
 
     std::vector<DistrictInfo> mDistricts;
+
+    std::vector<bool> mOpenDoors; // side tiles of doors go after side tiles of style
 };
 
 extern GameMapManager gGameMap;

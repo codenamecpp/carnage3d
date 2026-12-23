@@ -77,6 +77,7 @@ enum : SfxSampleIndex
     SfxLevel_MachineGunShot = 34,
     SfxLevel_FlamethrowerShot = 35,
     SfxLevel_RocketLauncherShot = 36,
+    SfxLevel_DoorStop = 38,
     SfxLevel_HugeExplosion = 39,
     SfxLevel_Pager = 40,
     SfxLevel_Respray = 42,

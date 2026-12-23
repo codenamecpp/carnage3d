@@ -1,5 +1,6 @@
 #pragma once
 
+#include "MissionDoors.h"
 #include "MissionScript.h"
 
 class GameMission final: public cxx::noncopyable
@@ -7,6 +8,8 @@ class GameMission final: public cxx::noncopyable
 public:
     // read mission section before the map loads
     bool Load(const std::string& fileName, const GameMissionInfo& missionInfo, const GameCityInfo& cityInfo);
+    // call this before map mesh is built
+    void CreateDoors() { mMissionDoors.Create(); }
     // make mission objects after the map loads
     void Start();
     // run mission commands after players enter the game
@@ -25,6 +28,7 @@ private:
 
 private:
     MissionFile mMissionFile;
-    MissionScript mMissionScript { mMissionFile };
+    MissionDoors mMissionDoors { mMissionFile };
+    MissionScript mMissionScript { mMissionFile, mMissionDoors };
     int mSection = 0;
 };

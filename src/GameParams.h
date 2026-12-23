@@ -129,6 +129,13 @@ public:
     int mResprayMinCost; // no damage and no wanted level
     int mResprayWantedCost; // first wanted level, each next level doubles it
 
+    // mission doors, distances are in blocks
+    int mDoorRadius;
+    int mSpecificDoorRadius;
+    int mBarrierRadius;
+    int mDoorInsideDistance; // door does not close while player is behind it
+    int mDoorFrameTicks;
+
 };
 
 extern GameParams gGameParams;

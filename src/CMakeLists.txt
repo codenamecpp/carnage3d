@@ -57,6 +57,7 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/MainMenuGamestate.cpp
 	${CMAKE_CURRENT_LIST_DIR}/MapRenderer.cpp
 	${CMAKE_CURRENT_LIST_DIR}/MemoryManager.cpp
+	${CMAKE_CURRENT_LIST_DIR}/MissionDoors.cpp
 	${CMAKE_CURRENT_LIST_DIR}/MissionFile.cpp
 	${CMAKE_CURRENT_LIST_DIR}/MissionScript.cpp
 	${CMAKE_CURRENT_LIST_DIR}/Obstacle.cpp

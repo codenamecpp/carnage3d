@@ -3,6 +3,7 @@
 #include "MissionFile.h"
 
 class HumanPlayer;
+class MissionDoors;
 
 // Starts process or respray shop when player comes to its place or drives its car
 struct MissionTrigger
@@ -41,7 +42,7 @@ enum eMissionCommandResult
 class MissionScript final: public cxx::noncopyable
 {
 public:
-    MissionScript(MissionFile& missionFile);
+    MissionScript(MissionFile& missionFile, MissionDoors& missionDoors);
 
     void Start(HumanPlayer* player);
     void Clear();
@@ -76,6 +77,7 @@ private:
 
 private:
     MissionFile& mMissionFile;
+    MissionDoors& mMissionDoors;
     std::vector<MissionTrigger> mTriggers;
     MissionProcess mProcesses[GAME_MAX_MISSION_PROCESSES];
     GameTicksCounter mTicksCounter;

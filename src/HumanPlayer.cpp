@@ -304,6 +304,13 @@ void HumanPlayer::AddWantedPoints(int points)
     mWantedPoints = std::min(mWantedPoints + points, gGameParams.mMaxWantedPoints);
 }
 
+glm::ivec2 HumanPlayer::GetMapBlock() const
+{
+    const Vehicle* car = mCharacter->GetControlledCar();
+    const glm::vec3& position = car ? car->mTransform.mPosition : mCharacter->mTransform.mPosition;
+    return Convert::MetersToMapUnits(glm::vec2(position.x, position.z));
+}
+
 void HumanPlayer::AddScore(int points)
 {
     const long long score = (long long) mScore + points;

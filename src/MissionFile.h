@@ -152,6 +152,11 @@ enum eMissionCommand
     eMissionCommand_PowerUpOff,
     eMissionCommand_IsPowerUpDone,
 
+    eMissionCommand_DoorOn,
+    eMissionCommand_DoorOff,
+    eMissionCommand_OpenDoor,
+    eMissionCommand_CloseDoor,
+
     eMissionCommand_MessageBrief,
     eMissionCommand_FrenzyBrief,
     eMissionCommand_PhoneBrief,

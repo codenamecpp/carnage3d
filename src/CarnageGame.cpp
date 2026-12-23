@@ -418,6 +418,11 @@ bool CarnageGame::StartScenario(std::string_view cityId, int missionSection)
         return false;
     }
 
+    if (isMissionLoaded)
+    {
+        mMission.CreateDoors();
+    }
+
     // refresh current city var
     gCvarCity.mValue = cityId;
     gCvarCity.ClearModified();

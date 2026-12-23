@@ -47,6 +47,8 @@ public:
     int GetWantedPoints() const { return mWantedPoints; }
     void AddWantedPoints(int points);
 
+    glm::ivec2 GetMapBlock() const;
+
     // score is also money of player
     int GetScore() const { return mScore; }
     int GetScoreMultiplier() const { return mScoreMultiplier; }

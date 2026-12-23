@@ -242,7 +242,8 @@ bool SpriteManager::InitBlocksIndicesTable()
         return true;
     }
 
-    mBlocksIndices.resize(totalTextures);
+    // doors have no texture until they get it from mission
+    mBlocksIndices.assign(totalTextures + gGameMap.GetDoorsCount(), 0);
 
     // reset to default order
     for (int i = 0; i < totalTextures; ++i)
@@ -332,6 +333,13 @@ void SpriteManager::UpdateBlocksAnimations(float deltaTime)
         mBlocksIndices[currAnim.mBlockIndex] = currAnim.GetSpriteIndex(); // patch table
         mIndicesTableChanged = true;
     }
+}
+
+void SpriteManager::SetDoorTexture(int doorTile, int auxTile)
+{
+    const StyleData& cityStyle = gGameMap.mStyleData;
+    mBlocksIndices[cityStyle.GetBlockTextureLinearIndex(eBlockType_Side, doorTile)] = cityStyle.GetBlockTextureLinearIndex(eBlockType_Aux, auxTile);
+    mIndicesTableChanged = true;
 }
 
 void SpriteManager::DumpBlocksTexture(const std::string& outputLocation)
