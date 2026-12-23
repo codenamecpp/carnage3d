@@ -63,7 +63,7 @@ public:
     bool HasJailCard() const { return mHasJailCard; }
     void GiveJailCard() { mHasJailCard = true; }
 
-    void OnKillPedestrian(Pedestrian* pedestrian);
+    void OnKillPedestrian(Pedestrian* pedestrian, ePedestrianDeathReason deathReason);
     void OnDestroyCar(const Vehicle* car);
     void OnStealCar(const Vehicle* car);
 

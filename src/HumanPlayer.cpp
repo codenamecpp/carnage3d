@@ -350,7 +350,7 @@ void HumanPlayer::AddScoreEvent(eScoreEvent scoreEvent, int basePoints, int weig
     }
 }
 
-void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian)
+void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian, ePedestrianDeathReason deathReason)
 {
     debug_assert(pedestrian);
 
@@ -382,7 +382,7 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian)
     {
         weight = 7; // driver of the car that player has stolen
     }
-    else if (pedestrian->mDeathReason == ePedestrianDeathReason_BlownUp)
+    else if (deathReason == ePedestrianDeathReason_BlownUp)
     {
         weight = 3;
     }
@@ -390,19 +390,20 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian)
     {
         weight = 2;
     }
-    else if (pedestrian->mDeathReason == ePedestrianDeathReason_Fried)
+    else if (deathReason == ePedestrianDeathReason_Fried)
     {
         weight = 10;
     }
     AddScoreEvent(scoreEvent, basePoints, weight, pedestrian->mTransform.mPosition);
 
-    // burned pedestrian gave points when fire started, people in exploded car give no points
-    const bool isBlownUpOnFoot = (pedestrian->mDeathReason == ePedestrianDeathReason_BlownUp) && !pedestrian->mCurrentCar;
-    if (isBlownUpOnFoot || (pedestrian->mDeathReason == ePedestrianDeathReason_Shot))
+    // no wanted points for people in exploded car and for flamethrower hit on player
+    const bool isBlownUpOnFoot = (deathReason == ePedestrianDeathReason_BlownUp) && !pedestrian->mCurrentCar;
+    const bool isBurned = (deathReason == ePedestrianDeathReason_Fried) && !pedestrian->IsHumanPlayerCharacter();
+    if (isBlownUpOnFoot || isBurned || (deathReason == ePedestrianDeathReason_Shot))
     {
         AddWantedPoints(gGameParams.mWantedPointsForKillPedestrian);
     }
-    else if (pedestrian->mDeathReason == ePedestrianDeathReason_Smashed)
+    else if (deathReason == ePedestrianDeathReason_Smashed)
     {
         AddWantedPoints(gGameParams.mWantedPointsForRunOverPedestrian);
     }
