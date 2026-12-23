@@ -32,6 +32,7 @@ public:
     int mKickNumber = 0; // number in group, starts from 1
     bool mIsNewCommand = true;
     int mWaitTicks = 0;
+    GameObjectID mParkingCarID = GAMEOBJECT_ID_NULL; // player cannot park other car
 };
 
 enum eMissionCommandResult
@@ -72,6 +73,8 @@ private:
 
     eMissionCommandResult RunCommand(MissionProcess& process, const MissionCommandLine& commandLine);
     eMissionCommandResult WaitForPowerup(MissionProcess& process);
+    // Wait until player drives car into garage, then player gets out in front of door
+    eMissionCommandResult WaitForParking(MissionProcess& process);
     // Start next process of group
     // @param kickLine: First command of group, it keeps count of processes
     void Kickstart(const MissionProcess& process, MissionCommandLine& kickLine);

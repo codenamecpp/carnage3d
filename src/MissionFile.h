@@ -179,6 +179,7 @@ enum eMissionCommand
     eMissionCommand_DoorOff,
     eMissionCommand_OpenDoor,
     eMissionCommand_CloseDoor,
+    eMissionCommand_Park,
 
     eMissionCommand_MessageBrief,
     eMissionCommand_FrenzyBrief,

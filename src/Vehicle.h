@@ -358,6 +358,7 @@ private:
     float mBombTimeLeft = 0.0f; // seconds
     int mSpriteIndex = 0;
     int mCurrentDamage = 0;
+    bool mIsDamageProof = false; // until player leaves this car
     PedestrianHandle mAttacker; // who destroyed this car, optional
     float mCurrentThrust = 0.0f; // engine force, damage makes it lower
     eCarAlarm mAlarmType = eCarAlarm_COUNT; // eCarAlarm_COUNT is no alarm

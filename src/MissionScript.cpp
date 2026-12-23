@@ -353,6 +353,9 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_CloseDoor:
             return (mMissionDoors.GetDoor(commandLine.mParams[0]) != nullptr);
 
+        case eMissionCommand_Park:
+            return (mMissionDoors.GetDoor(commandLine.mParams[0]) != nullptr) && (commandLine.mParams[3] >= 0) && (commandLine.mParams[3] <= 3);
+
         case eMissionCommand_NextKick:
             return (mMissionFile.GetCommandLine(commandLine.mParams[3]) != nullptr);
 
@@ -589,6 +592,9 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             mMissionDoors.GetDoor(params[0])->SetOpen(commandLine.mCommand == eMissionCommand_OpenDoor);
         break;
 
+        case eMissionCommand_Park:
+            return WaitForParking(process);
+
         case eMissionCommand_MessageBrief:
             player->ShowMissionMessage(params[4]);
         break;
@@ -754,6 +760,58 @@ eMissionCommandResult MissionScript::WaitForPowerup(MissionProcess& process)
         process.mPlayer->PlayVoice(SfxVoice_PlayerDies);
     }
     return eMissionCommandResult_Branch;
+}
+
+eMissionCommandResult MissionScript::WaitForParking(MissionProcess& process)
+{
+    static const glm::ivec2 ParkingDirections[] = { {0, -1}, {1, 0}, {0, 1}, {-1, 0} };
+    static const int ParkingExitDistance = 10; // player gets out at this distance from door, pixels
+
+    const int* params = process.mCommandLine->mParams;
+    HumanPlayer* player = process.mPlayer;
+    Pedestrian* pedestrian = player->mCharacter;
+    if (!pedestrian->IsCarDriver() || pedestrian->IsDead())
+        return eMissionCommandResult_Wait;
+
+    Vehicle* car = pedestrian->mCurrentCar;
+    if (process.mParkingCarID == GAMEOBJECT_ID_NULL)
+    {
+        process.mParkingCarID = car->mObjectID;
+        car->mIsDamageProof = true;
+
+        const MissionObjectLine* cameraLine = (params[2] > 0) ? mMissionFile.GetObjectLine(params[2]) : nullptr;
+        const bool isAtCameraPlace = cameraLine ? cameraLine->IsInRadius(player->GetMapBlock(), 0) :
+            (process.mTrigger && IsPlayerAtTrigger(*process.mTrigger, player));
+        if (isAtCameraPlace)
+        {
+            player->HoldCamera(car->mTransform.mPosition);
+        }
+    }
+
+    if (process.mParkingCarID != car->mObjectID)
+        return eMissionCommandResult_Wait;
+
+    MissionDoor* door = mMissionDoors.GetDoor(params[0]);
+    const glm::ivec2 direction = ParkingDirections[params[3]];
+    const glm::ivec2 doorCenter = glm::ivec2(door->mObjectLine->mPosition) * PIXELS_PER_MAP_UNIT + (PIXELS_PER_MAP_UNIT / 2);
+    const glm::ivec2 distance = Convert::MetersToPixels(car->mTransform.GetPosition2()) - doorCenter;
+    const int depth = distance.x * direction.x + distance.y * direction.y;
+    const int sideDistance = std::abs(distance.x * direction.y) + std::abs(distance.y * direction.x);
+
+    // long car goes deeper
+    const bool isLongCar = Convert::MetersToPixels(car->mCarInfo->mDimensions.z) > PIXELS_PER_MAP_UNIT;
+    const int parkingDepth = isLongCar ? (PIXELS_PER_MAP_UNIT / 2) : 0;
+    if ((depth < parkingDepth) || (depth > PIXELS_PER_MAP_UNIT * 5 / 2) || (sideDistance > PIXELS_PER_MAP_UNIT / 2))
+        return eMissionCommandResult_Wait;
+
+    pedestrian->PutOnFoot();
+    pedestrian->SetPosition2(Convert::PixelsToMeters(doorCenter - direction * (PIXELS_PER_MAP_UNIT / 2 + ParkingExitDistance)));
+    pedestrian->SetOrientation(glm::vec2(-direction));
+    player->ReleaseCamera();
+    car->MarkForDeletion();
+    door->SetOpen(false);
+    process.mParkingCarID = GAMEOBJECT_ID_NULL;
+    return eMissionCommandResult_Next;
 }
 
 void MissionScript::CreatePowerup(const MissionObjectLine& objectLine)

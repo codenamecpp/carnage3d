@@ -91,6 +91,21 @@ void FollowCameraController::UpdateFrame()
         }
     }
 
+    if (mIsHeld)
+    {
+        cxx::aabbox2d_t heldArea = mCamera->mOnScreenMapArea;
+        heldArea.mMin += METERS_PER_MAP_UNIT;
+        heldArea.mMax -= METERS_PER_MAP_UNIT;
+        mIsHeld = heldArea.contains(glm::vec2(actorPosition.x, actorPosition.z));
+    }
+
+    if (mIsHeld)
+    {
+        actorPosition = mHeldPosition;
+        desiredHeight = FollowPedCameraHeight;
+        desiredOffset = glm::vec2(0.0f);
+    }
+
     const glm::vec3 desiredCameraPosition
     {
         actorPosition.x + desiredOffset.x,
@@ -129,6 +144,17 @@ void FollowCameraController::InputEvent(MouseScrollInputEvent& inputEvent)
 void FollowCameraController::SetFollowTarget(Pedestrian* pedestrian)
 {
     mFollowPedestrian = pedestrian;
+}
+
+void FollowCameraController::HoldPosition(const glm::vec3& position)
+{
+    mIsHeld = true;
+    mHeldPosition = position;
+}
+
+void FollowCameraController::ReleasePosition()
+{
+    mIsHeld = false;
 }
 
 void FollowCameraController::InputEventLost()
