@@ -77,6 +77,7 @@ public:
 
     // Run faster for some time, time in car does not count
     void StartSpeedUp();
+    bool IsSpeedUp() const { return mSpeedUpTime > 0.0f; }
 
     // Instant kill, pedestrian will remain in dead state until respawn
     void DieFromDamage(const DamageInfo& damageInfo);

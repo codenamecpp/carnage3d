@@ -216,13 +216,16 @@ private:
 class HUDBonusPanel: public HUDPanel
 {
 public:
-    void SetBonus(bool hasJailCard, int armorCount);
+    void SetBonus(bool hasJailCard, int armorCount, bool isSpeedUp);
 protected:
     // override HUDPanel
     void Self_SetupHUD() override;
 private:
+    void SetupIcon(HUDSprite& icon, int frame1, int frame2);
+private:
     HUDSprite mKeyIcon;
     HUDSprite mArmorIcon;
+    HUDSprite mSpeedIcon;
     HUDText mArmorCounter;
     int mCurrArmorAmount = 0;
 };
