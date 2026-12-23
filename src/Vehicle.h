@@ -195,6 +195,8 @@ private:
     void UpdateSkidMarks();
     void CreateSkidMark(const glm::vec2& localPosition, cxx::angle_t heading, int& bloodSkidMarks);
     void UpdateHorn();
+    void PlayHornSound(eCarSfxChannelIndex channel);
+    void PlayLoopSound(eCarSfxChannelIndex channel, SfxSampleIndex sfxIndex, float pitch);
 
     void SetRemap(int remapIndex);
     void SetBurnEffectActive(bool isActive);
