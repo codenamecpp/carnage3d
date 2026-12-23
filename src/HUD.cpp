@@ -955,7 +955,7 @@ void HUD::UpdateScreen()
     }
 
     // update scores
-    mScoresPanel.SetScores(mHumanPlayer->GetScore(), 4, mHumanPlayer->GetScoreMultiplier()); // todo: lives
+    mScoresPanel.SetScores(mHumanPlayer->GetScore(), mHumanPlayer->GetLives(), mHumanPlayer->GetScoreMultiplier());
 
                                        // todo: implement bonus
     if (true)

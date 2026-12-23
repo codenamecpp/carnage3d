@@ -26,6 +26,7 @@ static const PowerupInfo Powerups[] =
     { ePowerupType_Bribe, GameObjectType_PowerupCoin, SfxLevel_Pickup2, "bribe" },
     { ePowerupType_Armor, GameObjectType_PowerupShield, SfxLevel_Pickup3, "armour" },
     { ePowerupType_Multiplier, GameObjectType_PowerupExtra, SfxLevel_Pickup2, "multiplier+" },
+    { ePowerupType_ExtraLife, GameObjectType_PowerupHeart, SfxLevel_Pickup2, "life+" },
 };
 
 static const PowerupInfo& GetPowerupInfo(ePowerupType powerupType)
@@ -126,6 +127,10 @@ bool Powerup::ApplyEffect(HumanPlayer* player)
 
         case ePowerupType_Multiplier:
             player->IncScoreMultiplier();
+            return true;
+
+        case ePowerupType_ExtraLife:
+            player->AddLife();
             return true;
     }
     debug_assert(false);
