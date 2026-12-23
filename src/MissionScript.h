@@ -28,6 +28,8 @@ public:
     HumanPlayer* mPlayer = nullptr;
     MissionTrigger* mTrigger = nullptr; // works again when process ends, optional
     eMissionProcessType mType = eMissionProcessType_Normal;
+    int mKickLineNumber = 0; // command line of its group, 0 when process has no group
+    int mKickNumber = 0; // number in group, starts from 1
     bool mIsNewCommand = true;
     int mWaitTicks = 0;
 };
@@ -69,7 +71,12 @@ private:
 
     eMissionCommandResult RunCommand(MissionProcess& process, const MissionCommandLine& commandLine);
     eMissionCommandResult WaitForPowerup(MissionProcess& process);
-    void Kickstart(const MissionProcess& process);
+    // Start next process of group
+    // @param kickLine: First command of group, it keeps count of processes
+    void Kickstart(const MissionProcess& process, MissionCommandLine& kickLine);
+    void EndGroupProcess(int kickLineNumber, int kickNumber);
+    // Stop other processes, disable triggers and doors of current mission
+    void ResetMission(const MissionProcess& currentProcess);
 
     void CreatePowerup(const MissionObjectLine& objectLine);
     // @returns crate or powerup that is still on map

@@ -10,6 +10,8 @@
 #include "TimeManager.h"
 #include "Vehicle.h"
 
+static const int MaxGroupProcesses = 4;
+
 // Command goes to other line when its condition is false
 static bool HasBranch(eMissionCommand command)
 {
@@ -35,6 +37,7 @@ static bool HasReward(eMissionCommand command)
     {
         case eMissionCommand_Startup:
         case eMissionCommand_Kickstart:
+        case eMissionCommand_MissionEnd:
         case eMissionCommand_PowerUpOn:
         case eMissionCommand_MessageBrief:
         case eMissionCommand_FrenzyBrief:
@@ -256,7 +259,7 @@ bool MissionScript::IsScriptSupported(MissionCommandLine* startLine)
         {
             add_next_line(commandLine->mParams[2]);
         }
-        if (commandLine->mCommand == eMissionCommand_Kickstart)
+        if ((commandLine->mCommand == eMissionCommand_Kickstart) || (commandLine->mCommand == eMissionCommand_NextKick))
         {
             add_next_line(commandLine->mParams[0]);
         }
@@ -292,6 +295,9 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_OpenDoor:
         case eMissionCommand_CloseDoor:
             return (mMissionDoors.GetDoor(commandLine.mParams[0]) != nullptr);
+
+        case eMissionCommand_NextKick:
+            return (mMissionFile.GetCommandLine(commandLine.mParams[3]) != nullptr);
 
         case eMissionCommand_FrenzySet:
         case eMissionCommand_CancelBriefing:
@@ -344,6 +350,9 @@ void MissionScript::UpdateProcess(MissionProcess& process)
 
     // only start script can have unsupported commands, skip them
     const eMissionCommandResult result = IsCommandSupported(commandLine) ? RunCommand(process, commandLine) : eMissionCommandResult_Next;
+    if (process.mCommandLine != &commandLine) // process can stop its own group
+        return;
+
     process.mIsNewCommand = false;
     if (result == eMissionCommandResult_Wait)
         return;
@@ -373,11 +382,46 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
     switch (commandLine.mCommand)
     {
         case eMissionCommand_Kickstart:
-            Kickstart(process);
+            process.mCommandLine->mParams[3] = 0;
+            Kickstart(process, *process.mCommandLine);
+        break;
+
+        case eMissionCommand_NextKick:
+            Kickstart(process, *mMissionFile.GetCommandLine(params[3]));
+        break;
+
+        case eMissionCommand_KillProcess:
+        case eMissionCommand_KillSideProc:
+            for (int inumber = 1; inumber <= MaxGroupProcesses; ++inumber)
+            {
+                EndGroupProcess(params[0], inumber);
+            }
+        break;
+
+        case eMissionCommand_KillSpecProc:
+            EndGroupProcess(params[0], params[3]);
         break;
 
         case eMissionCommand_KeepThisProc:
             process.mType = eMissionProcessType_Permanent;
+        break;
+
+        case eMissionCommand_Reset:
+            ResetMission(process);
+        break;
+
+        case eMissionCommand_ResetWithBriefs:
+            ResetMission(process);
+            player->mHUD.ClearMissionMessages();
+        break;
+
+        case eMissionCommand_MissionEnd:
+            // this reward uses old multiplier
+            player->AddScore(params[4] * player->GetScoreMultiplier());
+            player->IncScoreMultiplier();
+        break;
+
+        case eMissionCommand_DoNowt:
         break;
 
         case eMissionCommand_Enable:
@@ -538,7 +582,7 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
     return eMissionCommandResult_Next;
 }
 
-void MissionScript::Kickstart(const MissionProcess& process)
+void MissionScript::Kickstart(const MissionProcess& process, MissionCommandLine& kickLine)
 {
     MissionCommandLine* startLine = mMissionFile.GetNextCommandLine(*process.mCommandLine, process.mCommandLine->mParams[0]);
     if (!IsScriptSupported(startLine))
@@ -547,7 +591,40 @@ void MissionScript::Kickstart(const MissionProcess& process)
     if (MissionProcess* newProcess = StartProcess(startLine, process.mPlayer))
     {
         newProcess->mType = process.mType;
+        newProcess->mKickLineNumber = kickLine.mLineNumber;
+        newProcess->mKickNumber = ++kickLine.mParams[3];
     }
+}
+
+void MissionScript::EndGroupProcess(int kickLineNumber, int kickNumber)
+{
+    for (MissionProcess& currProcess: mProcesses)
+    {
+        if (currProcess.mCommandLine && (currProcess.mKickLineNumber == kickLineNumber) && (currProcess.mKickNumber == kickNumber))
+        {
+            EndProcess(currProcess);
+        }
+    }
+}
+
+void MissionScript::ResetMission(const MissionProcess& currentProcess)
+{
+    for (MissionProcess& currProcess: mProcesses)
+    {
+        if ((&currProcess != &currentProcess) && currProcess.mCommandLine && (currProcess.mType == eMissionProcessType_Normal))
+        {
+            EndProcess(currProcess);
+        }
+    }
+
+    for (MissionTrigger& currTrigger: mTriggers)
+    {
+        if (!currTrigger.mObjectLine->IsPermanent())
+        {
+            currTrigger.mIsEnabled = false;
+        }
+    }
+    mMissionDoors.Reset();
 }
 
 eMissionCommandResult MissionScript::WaitForPowerup(MissionProcess& process)

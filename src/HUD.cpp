@@ -786,6 +786,12 @@ void HUDPagerMessage::RemoveTimedText(const std::string& messageText)
     SetVisible(!mTexts.empty());
 }
 
+void HUDPagerMessage::ClearTexts()
+{
+    mTexts.clear();
+    SetVisible(false);
+}
+
 bool HUDPagerMessage::HasTimedText() const
 {
     for (const PagerText& currText: mTexts)
@@ -998,6 +1004,19 @@ void HUD::PushTimedPagerMessage(const std::string& messageText, int seconds)
 void HUD::CancelTimedPagerMessage(const std::string& messageText)
 {
     mPagerPanel.RemoveTimedText(messageText);
+}
+
+void HUD::ClearMissionMessages()
+{
+    if (IsMissionMessageIcon(mMessageBox.GetIconID()))
+    {
+        mMessageBox.SetVisible(false);
+    }
+    if (IsMissionMessageIcon(mWaitingMessageIconID))
+    {
+        mWaitingMessageText.clear();
+    }
+    mPagerPanel.ClearTexts();
 }
 
 void HUD::PushMessage(const std::string& messageText, int iconID)

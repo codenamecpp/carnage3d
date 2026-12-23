@@ -269,6 +269,7 @@ public:
     // Text with countdown stays on pager until time is over
     void AddTimedText(const std::string& messageText, int seconds);
     void RemoveTimedText(const std::string& messageText);
+    void ClearTexts();
     bool HasTimedText() const;
 protected:
     // override HUDPanel
@@ -320,6 +321,7 @@ public:
     void PushMissionMessage(const std::string& messageText, int iconID);
     void PushTimedPagerMessage(const std::string& messageText, int seconds);
     void CancelTimedPagerMessage(const std::string& messageText);
+    void ClearMissionMessages();
     bool HasTimedPagerMessage() const { return mPagerPanel.HasTimedText(); }
     void PushBombCostMessage();
 

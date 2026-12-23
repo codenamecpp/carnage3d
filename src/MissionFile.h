@@ -119,6 +119,7 @@ enum eMissionPedTask
 struct MissionObjectLine
 {
 public:
+    bool IsPermanent() const { return mFlag > 0; } // mission reset does not change it
     glm::ivec3 GetMapBlock() const { return glm::ivec3(mPosition.x, mPosition.y, MAP_LAYERS_COUNT - mPosition.z); }
     // @param radius: Blocks in each direction, area is square
     bool IsInRadius(const glm::ivec2& block, int radius) const
@@ -139,7 +140,15 @@ enum eMissionCommand
 {
     eMissionCommand_Startup,
     eMissionCommand_Kickstart,
+    eMissionCommand_NextKick,
+    eMissionCommand_KillProcess,
+    eMissionCommand_KillSideProc,
+    eMissionCommand_KillSpecProc,
     eMissionCommand_KeepThisProc,
+    eMissionCommand_Reset,
+    eMissionCommand_ResetWithBriefs,
+    eMissionCommand_MissionEnd,
+    eMissionCommand_DoNowt,
     eMissionCommand_Enable,
     eMissionCommand_Disable,
     eMissionCommand_Survive,
