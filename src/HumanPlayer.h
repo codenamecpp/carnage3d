@@ -55,6 +55,9 @@ public:
     void AddLife();
     void LoseLife();
 
+    bool HasJailCard() const { return mHasJailCard; }
+    void GiveJailCard() { mHasJailCard = true; }
+
     void OnKillPedestrian(Pedestrian* pedestrian);
 
     // Give weapon without ammunition limit, player cannot change it until time is over
@@ -118,6 +121,7 @@ private:
     int mScore = 0;
     int mScoreMultiplier = 1;
     int mLives = 4;
+    bool mHasJailCard = false; // todo: arrest takes it
     eScoreEvent mLastScoreEvent = eScoreEvent_KillPedestrian;
     int mScoreComboCount = 0; // score events of same kind in a row
     float mLastScoreEventTime = 0.0f;

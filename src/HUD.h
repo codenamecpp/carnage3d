@@ -216,7 +216,7 @@ private:
 class HUDBonusPanel: public HUDPanel
 {
 public:
-    void SetBonus(bool showBonusKey, int armorCount);
+    void SetBonus(bool hasJailCard, int armorCount);
 protected:
     // override HUDPanel
     void Self_SetupHUD() override;
@@ -225,7 +225,6 @@ private:
     HUDSprite mArmorIcon;
     HUDText mArmorCounter;
     int mCurrArmorAmount = 0;
-    bool mShowBonusKey = false;
 };
 
 //////////////////////////////////////////////////////////////////////////

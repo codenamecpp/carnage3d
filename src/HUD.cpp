@@ -627,7 +627,7 @@ void HUDScoresPanel::Self_UpdateFrame()
 
 //////////////////////////////////////////////////////////////////////////
 
-void HUDBonusPanel::SetBonus(bool showBonusKey, int armorCount)
+void HUDBonusPanel::SetBonus(bool hasJailCard, int armorCount)
 {
     if ((mCurrArmorAmount == 0) || (mCurrArmorAmount != armorCount))
     {
@@ -635,7 +635,7 @@ void HUDBonusPanel::SetBonus(bool showBonusKey, int armorCount)
         mCurrArmorAmount = armorCount;
     }
 
-    mShowBonusKey = showBonusKey;
+    mKeyIcon.SetVisible(hasJailCard);
     mArmorIcon.SetVisible(mCurrArmorAmount > 0);
 }
 
@@ -957,12 +957,7 @@ void HUD::UpdateScreen()
     // update scores
     mScoresPanel.SetScores(mHumanPlayer->GetScore(), mHumanPlayer->GetLives(), mHumanPlayer->GetScoreMultiplier());
 
-                                       // todo: implement bonus
-    if (true)
-    {
-        mBonusPanel.SetBonus(true, character->mArmorHitPoints);
-        mBonusPanel.SetVisible(true);
-    }
+    mBonusPanel.SetBonus(mHumanPlayer->HasJailCard(), character->mArmorHitPoints);
 
     TickAutoHidePanels();
 
