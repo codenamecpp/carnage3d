@@ -51,6 +51,10 @@ public:
     // @param points: Negative value takes points, score stays in range from 0 to GAME_MAX_SCORE
     void AddScore(int points);
 
+    int GetLives() const { return mLives; }
+    void AddLife();
+    void LoseLife();
+
     void OnKillPedestrian(Pedestrian* pedestrian);
 
     // Give weapon without ammunition limit, player cannot change it until time is over
@@ -113,6 +117,7 @@ private:
 
     int mScore = 0;
     int mScoreMultiplier = 1;
+    int mLives = 4;
     eScoreEvent mLastScoreEvent = eScoreEvent_KillPedestrian;
     int mScoreComboCount = 0; // score events of same kind in a row
     float mLastScoreEventTime = 0.0f;

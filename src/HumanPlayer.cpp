@@ -290,6 +290,16 @@ void HumanPlayer::AddScore(int points)
     mScore = (int) glm::clamp<long long>(score, 0, GAME_MAX_SCORE);
 }
 
+void HumanPlayer::AddLife()
+{
+    mLives = std::min(mLives + 1, GAME_MAX_LIVES);
+}
+
+void HumanPlayer::LoseLife()
+{
+    mLives = std::max(mLives - 1, 1); // todo: end game after last life
+}
+
 void HumanPlayer::AddScoreEvent(eScoreEvent scoreEvent, int basePoints, int weight, const glm::vec3& position)
 {
     const bool isComboContinued = (mScoreComboCount > 0) && (mLastScoreEvent == scoreEvent) &&

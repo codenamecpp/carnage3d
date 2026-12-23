@@ -672,6 +672,7 @@ impl_enum_strings(ePowerupType)
     {ePowerupType_Bribe, "bribe"},
     {ePowerupType_Armor, "armor"},
     {ePowerupType_Multiplier, "multiplier"},
+    {ePowerupType_ExtraLife, "extra_life"},
 };
 
 impl_enum_strings(eMissionCommand)

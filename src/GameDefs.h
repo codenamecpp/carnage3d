@@ -45,6 +45,7 @@
 #define GAME_MAX_PLAYERS 4
 #define GAME_MAX_WANTED_LEVEL 4
 #define GAME_MAX_SCORE 999999999
+#define GAME_MAX_LIVES 99
 
 // car sprite deltas - damage
 #define CAR_DAMAGE_SPRITE_DELTA_FR 0 // front right
@@ -868,7 +869,7 @@ enum eWeaponID
 
 decl_enum_strings(eWeaponID);
 
-// todo: 12 is jail card, 13 and 15 are extra life, 14 is info sign
+// todo: 12 is jail card, 14 is info sign, 15 is extra life from missions
 // 5, 7 and 8 are unused
 enum ePowerupType
 {
@@ -880,6 +881,7 @@ enum ePowerupType
     ePowerupType_Bribe = 9,
     ePowerupType_Armor = 10,
     ePowerupType_Multiplier = 11,
+    ePowerupType_ExtraLife = 13,
 };
 
 decl_enum_strings(ePowerupType);

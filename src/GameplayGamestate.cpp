@@ -158,7 +158,7 @@ void GameplayGamestate::OnHumanPlayerDie(int playerIndex)
 
     humanPlayer->mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Voice, SfxVoice_PlayerDies, SfxFlags_None);
 
-    // todo: check lives left
+    humanPlayer->LoseLife();
     humanPlayer->SetRespawnTimer();
 
     gConsole.LogMessage(eLogMessage_Info, "Player %d died (%s)", (playerIndex + 1), cxx::enum_to_string(humanPlayer->mCharacter->mDeathReason));
