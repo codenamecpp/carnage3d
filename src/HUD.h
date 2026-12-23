@@ -160,7 +160,8 @@ private:
 class HUDMessageBox: public HUDPanel
 {
 public:
-    void SetMessageText(const std::string& messageText);
+    // @param iconID: Arrow sprite
+    void SetMessageText(const std::string& messageText, int iconID);
     // Break text into lines
     void FitWidth(int maxWidth);
 protected:
@@ -294,6 +295,7 @@ public:
     void PushPagerMessage();
     // Only one message can wait until message box is free
     void PushHelpMessage(const std::string& textID);
+    void PushKillFrenzyMessage(const std::string& textID);
     void PushMissionMessage();
     void PushBombCostMessage();
 
@@ -311,12 +313,14 @@ public:
     void DrawScreen(GuiDrawContext& context) override;
 
 private:
+    void UpdateMissionTimers();
     void DrawArrowAboveCharacter(GuiDrawContext& guiContext);
     void DrawScorePoints(GuiDrawContext& guiContext);
     // @returns false when text is gone
     bool GetScorePointsGrow(float showTime, int& grow) const;
 
-    void ShowWaitingHelpMessage();
+    void PushMessage(const std::string& textID, int iconID);
+    void ShowWaitingMessage();
 
     // Manager auto-hide panels
     void ShowAutoHidePanel(HUDPanel* panel, float showDuration);
@@ -329,7 +333,8 @@ private:
     HumanPlayer* mHumanPlayer = nullptr;
 
     std::deque<HUDMessageData> mTextMessagesQueue;
-    std::string mWaitingHelpText;
+    std::string mWaitingMessageText;
+    int mWaitingMessageIconID = 0;
 
     HUDPanel mPanelsContainer;
 
@@ -358,6 +363,7 @@ private:
 
     HUDWeaponPanel mWeaponPanel;
     HUDBigFontMessage mBigFontMessage;
+    HUDText mMissionTimers[eMissionTimer_COUNT];
     HUDCarNamePanel mCarNamePanel;
     HUDText mPickupText;
     HUDDistrictNamePanel mDistrictNamePanel;

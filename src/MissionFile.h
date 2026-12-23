@@ -86,17 +86,52 @@ decl_enum_strings(eMissionObjectType);
 struct MissionObjectLine
 {
 public:
+    glm::ivec3 GetMapBlock() const { return glm::ivec3(mPosition.x, mPosition.y, MAP_LAYERS_COUNT - mPosition.z); }
+
+public:
     int mLineNumber = 0;
     int mFlag = -1; // -1 when the line has no flag
     glm::ivec3 mPosition {0, 0, 0}; // blocks or pixels, z counts from the top of the map
     eMissionObjectType mType = eMissionObjectType_COUNT;
-    int mParams[MISSION_OBJECT_MAX_PARAMS] {};
+    int mParams[MISSION_OBJECT_MAX_PARAMS] {}; // script changes value of counters
+    GameObjectID mObjectID = GAMEOBJECT_ID_NULL; // set when object is on map
 };
 
 enum eMissionCommand
 {
     eMissionCommand_Startup,
+    eMissionCommand_Kickstart,
+    eMissionCommand_KeepThisProc,
+    eMissionCommand_Enable,
+    eMissionCommand_Disable,
+    eMissionCommand_Survive,
+
+    eMissionCommand_IncCount,
+    eMissionCommand_DecCount,
+    eMissionCommand_Compare,
+
+    eMissionCommand_DeadArrested,
+    eMissionCommand_IsPedInCar,
+    eMissionCommand_DropWantedLevel,
+    eMissionCommand_AddALife,
+
     eMissionCommand_PowerUpOn,
+    eMissionCommand_PowerUpOff,
+    eMissionCommand_IsPowerUpDone,
+
+    eMissionCommand_MessageBrief,
+    eMissionCommand_FrenzyBrief,
+
+    eMissionCommand_KfProcess,
+    eMissionCommand_ResetKf,
+    eMissionCommand_FrenzySet,
+    eMissionCommand_FrenzyCheck,
+    eMissionCommand_StopFrenzy,
+    eMissionCommand_KfBriefTimed,
+    eMissionCommand_KfCancelBriefing,
+    eMissionCommand_KfBriefGeneral,
+    eMissionCommand_KfCancelGeneral,
+
     eMissionCommand_COUNT // unsupported command
 };
 
@@ -109,7 +144,7 @@ struct MissionCommandLine
 public:
     int mLineNumber = 0;
     eMissionCommand mCommand = eMissionCommand_COUNT;
-    int mParams[MISSION_COMMAND_PARAMS] {};
+    int mParams[MISSION_COMMAND_PARAMS] {}; // script can store values here
 };
 
 class MissionTextReader;
@@ -120,11 +155,14 @@ public:
     bool LoadSection(const std::string& fileName, int sectionNumber);
     void Clear();
 
-    const MissionObjectLine* GetObjectLine(int lineNumber) const;
-    const MissionCommandLine* GetStartCommandLine() const;
+    MissionObjectLine* GetObjectLine(int lineNumber);
+    MissionCommandLine* GetCommandLine(int lineNumber);
+    MissionCommandLine* GetStartCommandLine();
 
-    // Get line that runs after this one, returns null when script ends
-    const MissionCommandLine* GetNextCommandLine(const MissionCommandLine& commandLine) const;
+    // Get line where script goes from this one
+    // @param lineNumber: 0 is the line below, negative value ends the script
+    // @returns null when script ends or line does not exist
+    MissionCommandLine* GetNextCommandLine(MissionCommandLine& commandLine, int lineNumber);
 
 public:
     std::string mMapName;
@@ -136,6 +174,4 @@ private:
     bool ReadObjectLines(MissionTextReader& reader);
     bool ReadObjectLine(MissionTextReader& reader, int lineNumber);
     bool ReadCommandLines(MissionTextReader& reader);
-
-    const MissionCommandLine* GetCommandLine(int lineNumber) const;
 };

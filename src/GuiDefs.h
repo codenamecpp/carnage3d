@@ -30,6 +30,14 @@ enum eHUDBigFontMessage
     eHUDBigFontMessage_COUNT
 };
 
+// Mission timers on screen
+enum eMissionTimer
+{
+    eMissionTimer_KillFrenzy, // car frenzy only, frenzy on foot uses weapon time
+    eMissionTimer_General,
+    eMissionTimer_COUNT
+};
+
 // HUD message data
 struct HUDMessageData
 {

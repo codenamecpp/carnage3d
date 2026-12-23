@@ -30,6 +30,7 @@ void GameplayGamestate::OnGamestateFrame()
     gSpriteManager.UpdateBlocksAnimations(deltaTime);
     gPhysics.UpdateFrame();
     gGameObjectsManager.UpdateFrame();
+    gCarnageGame.mMission.UpdateFrame();
     gWeatherManager.UpdateFrame();
     gParticleManager.UpdateFrame();
     gTrafficManager.UpdateFrame();

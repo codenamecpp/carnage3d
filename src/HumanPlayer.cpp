@@ -8,6 +8,7 @@
 #include "GameObjectsManager.h"
 #include "GameMapManager.h"
 #include "CarnageGame.h"
+#include "GameTextsManager.h"
 #include "TimeManager.h"
 #include "AudioDevice.h"
 #include "DebugRenderer.h"
@@ -326,6 +327,11 @@ void HumanPlayer::AddScoreEvent(eScoreEvent scoreEvent, int basePoints, int weig
         mHUD.ShowScorePoints(bonusPoints, position);
         mHUD.ShowBigFontMessage(eHUDBigFontMessage_Gouranga);
     }
+
+    if (IsAnyKillFrenzy() && !mCharacter->CheckGameObjectSoundPlaying(ePedSfxChannelIndex_Voice))
+    {
+        PlayVoice(SfxVoice_FrenzyKill + gCarnageGame.mGameRand.generate_int(3));
+    }
 }
 
 void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian)
@@ -377,12 +383,17 @@ void HumanPlayer::StartKillFrenzy(eWeaponID weaponID, int ticks)
     mWeaponBeforeKillFrenzy = mCharacter->GetWeapon(mCharacter->mChangeWeapon);
     mCharacter->GetWeapon(weaponID).SetUnlimited();
     mCharacter->ChangeWeapon(weaponID);
-    mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Voice, SfxVoice_KillFrenzy, SfxFlags_None);
+    PlayVoice(SfxVoice_KillFrenzy);
 }
 
 bool HumanPlayer::IsKillFrenzy() const
 {
     return mCharacter->GetWeapon(mCharacter->mChangeWeapon).mIsUnlimited;
+}
+
+bool HumanPlayer::IsAnyKillFrenzy() const
+{
+    return IsKillFrenzy() || (GetMissionTimerTicks(eMissionTimer_KillFrenzy) >= 0);
 }
 
 int HumanPlayer::GetKillFrenzyTicks() const
@@ -396,7 +407,15 @@ void HumanPlayer::UpdateKillFrenzy()
         return;
 
     mKillFrenzyTime -= gTimeManager.mGameFrameDelta;
-    if (mKillFrenzyTime > 0.0f)
+    if (mKillFrenzyTime <= 0.0f)
+    {
+        StopKillFrenzy();
+    }
+}
+
+void HumanPlayer::StopKillFrenzy()
+{
+    if (!IsKillFrenzy())
         return;
 
     // only weapon that was in hands comes back, kill frenzy weapon loses its old ammunition
@@ -405,6 +424,45 @@ void HumanPlayer::UpdateKillFrenzy()
     mCharacter->GetWeapon(killFrenzyWeaponID).Setup(killFrenzyWeaponID, 0);
     mCharacter->GetWeapon(oldWeaponID) = mWeaponBeforeKillFrenzy;
     mCharacter->ChangeWeapon(oldWeaponID);
+}
+
+void HumanPlayer::ShowMissionMessage(int textID)
+{
+    mHUD.ShowBigFontMessage(gGameTexts.GetText(cxx::va("%d", textID)), FontRemap_Default);
+    switch (textID) // see messageIDs in HUD
+    {
+        case 2500: PlayVoice(SfxVoice_MissionComplete); break;
+        case 2501: PlayVoice(SfxVoice_MissionFailed); break;
+        case 2504: PlayVoice(SfxVoice_FrenzyFailed); break;
+    }
+}
+
+void HumanPlayer::PlayVoice(SfxSampleIndex voiceIndex)
+{
+    mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Voice, voiceIndex, SfxFlags_None);
+}
+
+void HumanPlayer::SetMissionTimer(eMissionTimer timer, int seconds)
+{
+    mMissionTimers[timer] = seconds * MISSION_TICKS_PER_SECOND;
+}
+
+void HumanPlayer::StopMissionTimer(eMissionTimer timer)
+{
+    mMissionTimers[timer] = -1;
+}
+
+void HumanPlayer::UpdateMissionTimers()
+{
+    if (mCharacter->IsDead())
+    {
+        StopMissionTimer(eMissionTimer_KillFrenzy);
+    }
+
+    for (int& currTimer: mMissionTimers)
+    {
+        currTimer = std::max(currTimer - 1, -1);
+    }
 }
 
 void HumanPlayer::SwitchNextWeapon()

@@ -38,6 +38,9 @@
 
 #define GTA_TICKS_PER_SECOND (70.0f / 3.0f)
 
+// timers on screen count a bit slower than real seconds
+#define MISSION_TICKS_PER_SECOND 25
+
 // in original gta1 map height levels is counting from top to bottom - 
 // 0 is highest and 5 is lowest level
 #define INVERT_MAP_LAYER(index) (MAP_LAYERS_COUNT - (index) - 1)
@@ -46,6 +49,7 @@
 #define GAME_MAX_WANTED_LEVEL 4
 #define GAME_MAX_SCORE 999999999
 #define GAME_MAX_LIVES 99
+#define GAME_MAX_MISSION_PROCESSES 28
 
 // car sprite deltas - damage
 #define CAR_DAMAGE_SPRITE_DELTA_FR 0 // front right
@@ -187,6 +191,7 @@ enum
     eSpriteID_Arrow_Pager = 28,
     eSpriteID_Arrow_PagerFlash = 29,
     eSpriteID_Arrow_HelpMessage = 39,
+    eSpriteID_Arrow_KillFrenzy = 40,
     eSpriteID_Arrow_WantedFrame1 = 41,
     eSpriteID_Arrow_WantedFrame2 = 42,
     eSpriteID_Arrow_BonusArmorFrame1 = 43,
@@ -872,7 +877,6 @@ enum eWeaponID
 
 decl_enum_strings(eWeaponID);
 
-// todo: 15 is extra life from missions
 // 5, 7 and 8 are unused
 enum ePowerupType
 {
@@ -887,6 +891,7 @@ enum ePowerupType
     ePowerupType_JailCard = 12,
     ePowerupType_ExtraLife = 13,
     ePowerupType_InfoSign = 14,
+    ePowerupType_MissionPrize = 15, // extra life too
 };
 
 decl_enum_strings(ePowerupType);

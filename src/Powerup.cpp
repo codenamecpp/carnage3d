@@ -29,6 +29,7 @@ static const PowerupInfo Powerups[] =
     { ePowerupType_JailCard, GameObjectType_PowerupKey, SfxLevel_Pickup3, "jail-free" },
     { ePowerupType_ExtraLife, GameObjectType_PowerupHeart, SfxLevel_Pickup2, "life+" },
     { ePowerupType_InfoSign, GameObjectType_PowerupInfo, SfxLevel_Pickup3, nullptr },
+    { ePowerupType_MissionPrize, GameObjectType_PowerupHeart, SfxLevel_Pickup2, "life+" },
 };
 
 static const PowerupInfo& GetPowerupInfo(ePowerupType powerupType)
@@ -147,6 +148,11 @@ bool Powerup::ApplyEffect(HumanPlayer* player)
         case ePowerupType_InfoSign:
             player->mHUD.PushHelpMessage(cxx::va("help%d", mAmount));
             return true;
+
+        case ePowerupType_MissionPrize:
+            player->AddLife();
+            player->PlayVoice(SfxVoice_PrizeTaken);
+            return true;
     }
     debug_assert(false);
     return false;
@@ -157,7 +163,7 @@ bool Powerup::GiveWeapon(HumanPlayer* player, eWeaponID weaponID, int defaultAmo
     const bool isKillFrenzy = player->IsKillFrenzy();
     if (mAmount >= 100)
     {
-        if (isKillFrenzy)
+        if (player->IsAnyKillFrenzy())
             return false;
 
         player->StartKillFrenzy(weaponID, mAmount - 100);

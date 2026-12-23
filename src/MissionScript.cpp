@@ -1,0 +1,478 @@
+#include "stdafx.h"
+#include "MissionScript.h"
+#include "CarnageGame.h"
+#include "GameMapManager.h"
+#include "GameObjectsManager.h"
+#include "Pedestrian.h"
+#include "TimeManager.h"
+#include "Vehicle.h"
+
+// Command goes to other line when its condition is false
+static bool HasBranch(eMissionCommand command)
+{
+    switch (command)
+    {
+        case eMissionCommand_IncCount:
+        case eMissionCommand_DecCount:
+        case eMissionCommand_Compare:
+        case eMissionCommand_DeadArrested:
+        case eMissionCommand_IsPedInCar:
+        case eMissionCommand_IsPowerUpDone:
+        case eMissionCommand_FrenzyCheck:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// Last parameter is score for player, but not for these commands
+static bool HasReward(eMissionCommand command)
+{
+    switch (command)
+    {
+        case eMissionCommand_Startup:
+        case eMissionCommand_Kickstart:
+        case eMissionCommand_PowerUpOn:
+        case eMissionCommand_MessageBrief:
+        case eMissionCommand_FrenzyBrief:
+        case eMissionCommand_KfBriefTimed:
+        case eMissionCommand_KfBriefGeneral:
+        case eMissionCommand_COUNT:
+            return false;
+        default:
+            return true;
+    }
+}
+
+MissionScript::MissionScript(MissionFile& missionFile)
+    : mMissionFile(missionFile)
+{
+}
+
+void MissionScript::Start(HumanPlayer* player)
+{
+    Clear();
+    CreateTriggers();
+
+    if (MissionCommandLine* startLine = mMissionFile.GetStartCommandLine())
+    {
+        StartProcess(startLine, player);
+    }
+}
+
+void MissionScript::Clear()
+{
+    mTriggers.clear();
+    for (MissionProcess& currProcess: mProcesses)
+    {
+        currProcess = MissionProcess();
+    }
+    mTicksCounter.Reset();
+}
+
+void MissionScript::UpdateFrame()
+{
+    mTicksCounter.AddTime(gTimeManager.mGameFrameDelta);
+    while (mTicksCounter.NextTick())
+    {
+        UpdateTriggers();
+        for (MissionProcess& currProcess: mProcesses)
+        {
+            if (currProcess.mCommandLine)
+            {
+                UpdateProcess(currProcess);
+            }
+        }
+
+        for (HumanPlayer* currPlayer: gCarnageGame.mHumanPlayers)
+        {
+            if (currPlayer)
+            {
+                currPlayer->UpdateMissionTimers();
+            }
+        }
+    }
+}
+
+void MissionScript::CreateTriggers()
+{
+    for (const MissionObjectLine& objectLine: mMissionFile.mObjectLines)
+    {
+        if ((objectLine.mType != eMissionObjectType_Trigger) && (objectLine.mType != eMissionObjectType_CarTrigger))
+            continue;
+
+        if (IsScriptSupported(mMissionFile.GetCommandLine(objectLine.mParams[0])))
+        {
+            mTriggers.emplace_back();
+            mTriggers.back().mObjectLine = &objectLine;
+        }
+    }
+    gConsole.LogMessage(eLogMessage_Info, "Mission has %d active triggers", (int) mTriggers.size());
+}
+
+void MissionScript::UpdateTriggers()
+{
+    for (MissionTrigger& currTrigger: mTriggers)
+    {
+        for (HumanPlayer* currPlayer: gCarnageGame.mHumanPlayers)
+        {
+            if ((currPlayer == nullptr) || !currTrigger.mIsEnabled || !IsPlayerAtTrigger(currTrigger, currPlayer))
+                continue;
+
+            currTrigger.mIsEnabled = false;
+            if (MissionProcess* process = StartProcess(mMissionFile.GetCommandLine(currTrigger.mObjectLine->mParams[0]), currPlayer))
+            {
+                process->mTrigger = &currTrigger;
+            }
+        }
+    }
+}
+
+bool MissionScript::IsPlayerAtTrigger(const MissionTrigger& trigger, HumanPlayer* player) const
+{
+    const MissionObjectLine& objectLine = *trigger.mObjectLine;
+    const Pedestrian* pedestrian = player->mCharacter;
+    if (objectLine.mType == eMissionObjectType_CarTrigger)
+    {
+        const MissionObjectLine* carLine = mMissionFile.GetObjectLine(objectLine.mParams[1]);
+        return carLine && pedestrian->IsCarDriver() && (pedestrian->mCurrentCar->mObjectID == carLine->mObjectID);
+    }
+
+    const Vehicle* car = pedestrian->GetControlledCar();
+    const glm::vec3& position = car ? car->mTransform.mPosition : pedestrian->mTransform.mPosition;
+    const glm::ivec2 block = Convert::MetersToMapUnits(glm::vec2(position.x, position.z));
+    const int radius = objectLine.mParams[1];
+    return (abs(block.x - objectLine.mPosition.x) <= radius) && (abs(block.y - objectLine.mPosition.y) <= radius);
+}
+
+void MissionScript::EnableTrigger(int objectLineNumber, bool isEnabled)
+{
+    for (MissionTrigger& currTrigger: mTriggers)
+    {
+        if (currTrigger.mObjectLine->mLineNumber == objectLineNumber)
+        {
+            currTrigger.mIsEnabled = isEnabled;
+        }
+    }
+}
+
+bool MissionScript::IsScriptSupported(MissionCommandLine* startLine)
+{
+    if (startLine == nullptr)
+        return false;
+
+    std::vector<MissionCommandLine*> scriptLines { startLine };
+    for (size_t iline = 0; iline < scriptLines.size(); ++iline)
+    {
+        MissionCommandLine* commandLine = scriptLines[iline];
+        if (!IsCommandSupported(*commandLine))
+            return false;
+
+        auto add_next_line = [&](int lineNumber)
+        {
+            MissionCommandLine* nextLine = mMissionFile.GetNextCommandLine(*commandLine, lineNumber);
+            if (nextLine && !cxx::contains(scriptLines, nextLine))
+            {
+                scriptLines.push_back(nextLine);
+            }
+        };
+        add_next_line(commandLine->mParams[1]);
+        if (HasBranch(commandLine->mCommand))
+        {
+            add_next_line(commandLine->mParams[2]);
+        }
+        if (commandLine->mCommand == eMissionCommand_Kickstart)
+        {
+            add_next_line(commandLine->mParams[0]);
+        }
+    }
+    return true;
+}
+
+bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
+{
+    const MissionObjectLine* objectLine = mMissionFile.GetObjectLine(commandLine.mParams[0]);
+    switch (commandLine.mCommand)
+    {
+        case eMissionCommand_Startup: // start script runs only one time
+        case eMissionCommand_COUNT:
+            return false;
+
+        case eMissionCommand_IncCount:
+        case eMissionCommand_DecCount:
+        case eMissionCommand_Compare:
+            return (objectLine != nullptr);
+
+        case eMissionCommand_DeadArrested:
+        case eMissionCommand_IsPedInCar:
+            return objectLine && (objectLine->mType == eMissionObjectType_Player); // todo: other pedestrians
+
+        case eMissionCommand_PowerUpOn:
+        case eMissionCommand_PowerUpOff:
+        case eMissionCommand_IsPowerUpDone:
+            return objectLine && (objectLine->mType == eMissionObjectType_PowerUp);
+
+        case eMissionCommand_FrenzySet:
+            return (mMissionFile.GetCommandLine(commandLine.mParams[0]) != nullptr);
+
+        default:
+            return true;
+    }
+}
+
+MissionProcess* MissionScript::StartProcess(MissionCommandLine* commandLine, HumanPlayer* player)
+{
+    for (MissionProcess& currProcess: mProcesses)
+    {
+        if (currProcess.mCommandLine == nullptr)
+        {
+            currProcess.mCommandLine = commandLine;
+            currProcess.mPlayer = player;
+            return &currProcess;
+        }
+    }
+    gConsole.LogMessage(eLogMessage_Warning, "No free process for mission line %d", commandLine->mLineNumber);
+    return nullptr;
+}
+
+void MissionScript::EndProcess(MissionProcess& process)
+{
+    if (process.mTrigger)
+    {
+        process.mTrigger->mIsEnabled = true;
+    }
+    process = MissionProcess();
+}
+
+void MissionScript::EndKillFrenzyProcesses(const MissionProcess& currentProcess)
+{
+    for (MissionProcess& currProcess: mProcesses)
+    {
+        if ((&currProcess != &currentProcess) && currProcess.mCommandLine && (currProcess.mPlayer == currentProcess.mPlayer) &&
+            (currProcess.mType == eMissionProcessType_KillFrenzy))
+        {
+            EndProcess(currProcess);
+        }
+    }
+}
+
+void MissionScript::UpdateProcess(MissionProcess& process)
+{
+    MissionCommandLine& commandLine = *process.mCommandLine;
+
+    // only start script can have unsupported commands, skip them
+    const eMissionCommandResult result = IsCommandSupported(commandLine) ? RunCommand(process, commandLine) : eMissionCommandResult_Next;
+    process.mIsNewCommand = false;
+    if (result == eMissionCommandResult_Wait)
+        return;
+
+    const bool isNext = (result == eMissionCommandResult_Next);
+    if (isNext && HasReward(commandLine.mCommand) && (commandLine.mParams[4] > 0))
+    {
+        process.mPlayer->AddScore(commandLine.mParams[4] * process.mPlayer->GetScoreMultiplier());
+    }
+
+    process.mCommandLine = mMissionFile.GetNextCommandLine(commandLine, commandLine.mParams[isNext ? 1 : 2]);
+    process.mIsNewCommand = true;
+    if (process.mCommandLine == nullptr)
+    {
+        EndProcess(process);
+    }
+}
+
+eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const MissionCommandLine& commandLine)
+{
+    const int* params = commandLine.mParams;
+    HumanPlayer* player = process.mPlayer;
+    MissionObjectLine* objectLine = mMissionFile.GetObjectLine(params[0]);
+
+    auto next_if = [](bool condition) { return condition ? eMissionCommandResult_Next : eMissionCommandResult_Branch; };
+
+    switch (commandLine.mCommand)
+    {
+        case eMissionCommand_Kickstart:
+            Kickstart(process);
+        break;
+
+        case eMissionCommand_KeepThisProc:
+            process.mType = eMissionProcessType_Permanent;
+        break;
+
+        case eMissionCommand_Enable:
+            EnableTrigger(params[0], true);
+        break;
+
+        case eMissionCommand_Disable:
+            EnableTrigger(params[0], false);
+            process.mTrigger = nullptr; // from now only script can enable it
+        break;
+
+        case eMissionCommand_Survive:
+            if (process.mIsNewCommand)
+            {
+                process.mWaitTicks = params[3];
+                return eMissionCommandResult_Wait;
+            }
+            return (--process.mWaitTicks > 0) ? eMissionCommandResult_Wait : eMissionCommandResult_Next;
+
+        case eMissionCommand_IncCount:
+            ++objectLine->mParams[0];
+            return next_if((params[3] >= 0) && (objectLine->mParams[0] >= params[3]));
+
+        case eMissionCommand_DecCount:
+            --objectLine->mParams[0];
+            return next_if(objectLine->mParams[0] <= 0);
+
+        case eMissionCommand_Compare:
+            return next_if(objectLine->mParams[0] == params[3]);
+
+        case eMissionCommand_DeadArrested:
+            return next_if(player->mCharacter->IsDead());
+
+        case eMissionCommand_IsPedInCar:
+        {
+            const Vehicle* car = player->mCharacter->mCurrentCar;
+            return next_if(car && ((params[3] < 0) || (params[3] == car->mCarInfo->mModelID)));
+        }
+
+        case eMissionCommand_DropWantedLevel:
+            player->SetWantedLevel(0);
+        break;
+
+        case eMissionCommand_AddALife:
+            player->AddLife();
+        break;
+
+        case eMissionCommand_PowerUpOn:
+            CreatePowerup(*objectLine);
+        break;
+
+        case eMissionCommand_PowerUpOff:
+            if (GameObject* powerup = FindPowerup(*objectLine))
+            {
+                powerup->MarkForDeletion();
+            }
+        break;
+
+        case eMissionCommand_IsPowerUpDone:
+            return WaitForPowerup(process);
+
+        case eMissionCommand_MessageBrief:
+            player->ShowMissionMessage(params[4]);
+        break;
+
+        case eMissionCommand_FrenzyBrief:
+            player->mHUD.PushKillFrenzyMessage(cxx::va("%d", params[4]));
+        break;
+
+        case eMissionCommand_KfProcess:
+            process.mType = eMissionProcessType_KillFrenzy;
+        break;
+
+        case eMissionCommand_ResetKf:
+            EndKillFrenzyProcesses(process);
+        break;
+
+        case eMissionCommand_FrenzySet:
+            mMissionFile.GetCommandLine(params[0])->mParams[3] = player->GetScore();
+        break;
+
+        case eMissionCommand_FrenzyCheck:
+            if (player->GetScore() - params[3] < params[0])
+                return eMissionCommandResult_Branch;
+
+            player->PlayVoice(SfxVoice_Excellent);
+        break;
+
+        case eMissionCommand_StopFrenzy:
+            player->StopKillFrenzy();
+        break;
+
+        case eMissionCommand_KfBriefTimed:
+            player->SetMissionTimer(eMissionTimer_KillFrenzy, params[3]);
+            player->PlayVoice(SfxVoice_KillFrenzy);
+        break;
+
+        case eMissionCommand_KfCancelBriefing:
+            player->StopMissionTimer(eMissionTimer_KillFrenzy);
+        break;
+
+        case eMissionCommand_KfBriefGeneral:
+            player->SetMissionTimer(eMissionTimer_General, params[3]);
+        break;
+
+        case eMissionCommand_KfCancelGeneral:
+            player->StopMissionTimer(eMissionTimer_General);
+        break;
+
+        default:
+            debug_assert(false);
+        break;
+    }
+    return eMissionCommandResult_Next;
+}
+
+void MissionScript::Kickstart(const MissionProcess& process)
+{
+    MissionCommandLine* startLine = mMissionFile.GetNextCommandLine(*process.mCommandLine, process.mCommandLine->mParams[0]);
+    if (!IsScriptSupported(startLine))
+        return;
+
+    if (MissionProcess* newProcess = StartProcess(startLine, process.mPlayer))
+    {
+        newProcess->mType = process.mType;
+    }
+}
+
+eMissionCommandResult MissionScript::WaitForPowerup(MissionProcess& process)
+{
+    const int* params = process.mCommandLine->mParams;
+    if (process.mIsNewCommand)
+    {
+        process.mWaitTicks = params[3];
+    }
+
+    const MissionObjectLine& objectLine = *mMissionFile.GetObjectLine(params[0]);
+    if (FindPowerup(objectLine) == nullptr)
+        return eMissionCommandResult_Next;
+
+    if (--process.mWaitTicks > 0)
+        return eMissionCommandResult_Wait;
+
+    if (objectLine.mParams[0] == ePowerupType_MissionPrize)
+    {
+        process.mPlayer->PlayVoice(SfxVoice_PlayerDies);
+    }
+    return eMissionCommandResult_Branch;
+}
+
+void MissionScript::CreatePowerup(const MissionObjectLine& objectLine)
+{
+    ePowerupType powerupType;
+    if (!cxx::parse_enum_int(objectLine.mParams[0], powerupType))
+        return;
+
+    glm::vec3 position = Convert::MapBlockToMeters(objectLine.GetMapBlock());
+    position.y = gGameMap.GetHeightAtPosition(position);
+    if (powerupType == ePowerupType_InfoSign)
+    {
+        gGameObjectsManager.CreatePowerup(position, powerupType, objectLine.mParams[1]);
+        return;
+    }
+    gGameObjectsManager.CreateCrate(position, powerupType, objectLine.mParams[1]);
+}
+
+GameObject* MissionScript::FindPowerup(const MissionObjectLine& objectLine) const
+{
+    for (GameObject* currObject: gGameObjectsManager.mAllObjects)
+    {
+        if (!(currObject->IsCrateClass() || currObject->IsPowerupClass()) || currObject->IsMarkedForDeletion())
+            continue;
+
+        const glm::vec3& position = currObject->mTransform.mPosition;
+        const glm::ivec2 block = Convert::MetersToMapUnits(glm::vec2(position.x, position.z));
+        if ((block.x == objectLine.mPosition.x) && (block.y == objectLine.mPosition.y))
+            return currObject;
+    }
+    return nullptr;
+}

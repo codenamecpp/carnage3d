@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MissionFile.h"
+#include "MissionScript.h"
 
 class GameMission final: public cxx::noncopyable
 {
@@ -9,6 +9,9 @@ public:
     bool Load(const std::string& fileName, const GameMissionInfo& missionInfo, const GameCityInfo& cityInfo);
     // make mission objects after the map loads
     void Start();
+    // run mission commands after players enter the game
+    void StartScript(HumanPlayer* player);
+    void UpdateFrame();
     void Clear();
 
     // @returns 0 when the mission uses the style of the map
@@ -18,11 +21,10 @@ public:
     std::vector<GameMissionPlayerStart> mPlayerStarts;
 
 private:
-    void CreateParkedCar(const MissionObjectLine& objectLine, glm::vec3 position);
-    void RunStartCommands();
-    void CreatePowerup(int objectLineNumber);
+    void CreateParkedCar(MissionObjectLine& objectLine, glm::vec3 position);
 
 private:
     MissionFile mMissionFile;
+    MissionScript mMissionScript { mMissionFile };
     int mSection = 0;
 };

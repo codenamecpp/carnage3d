@@ -108,6 +108,9 @@ enum : SfxSampleIndex
     SfxVoice_MissionFailed = 2,
     SfxVoice_KillFrenzy = 3,
     SfxVoice_Excellent = 4,
+    SfxVoice_FrenzyFailed = 5,
+    SfxVoice_FrenzyKill = 7, // first of 4
+    SfxVoice_PrizeTaken = 11,
     SfxVoice_PlayerDies = 12,
 
     SfxVoice_COUT
