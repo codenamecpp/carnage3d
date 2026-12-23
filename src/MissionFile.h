@@ -121,6 +121,7 @@ enum eMissionCommand
 
     eMissionCommand_MessageBrief,
     eMissionCommand_FrenzyBrief,
+    eMissionCommand_PagerBrief,
 
     eMissionCommand_KfProcess,
     eMissionCommand_ResetKf,

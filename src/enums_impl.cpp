@@ -698,6 +698,7 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_IsPowerUpDone, "IS_POWERUP_DONE"},
     {eMissionCommand_MessageBrief, "MESSAGE_BRIEF"},
     {eMissionCommand_FrenzyBrief, "FRENZY_BRIEF"},
+    {eMissionCommand_PagerBrief, "P_BRIEF"},
     {eMissionCommand_KfProcess, "KF_PROCESS"},
     {eMissionCommand_ResetKf, "RESET_KF"},
     {eMissionCommand_FrenzySet, "FRENZY_SET"},

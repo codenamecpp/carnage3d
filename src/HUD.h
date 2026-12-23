@@ -261,8 +261,9 @@ private:
 class HUDPagerMessage: public HUDPanel
 {
 public:
-    void SetTextScrolling(bool isScrolling);
-    bool IsTextScrolling() const;
+    // Text scrolls one time, new text goes after the current one
+    // @returns false when pager already shows this text
+    bool AddText(const std::string& messageText);
 protected:
     // override HUDPanel
     void Self_SetupHUD() override;
@@ -276,9 +277,8 @@ private:
     HUDText mMessageText;
     HUDPanel mMessageContainer;
     float mFlashTimeDelta = 0.0; // seconds since last flash state change
-    float mScrollTimeDelta = 0.0; // seconds since last text scroll
-    int mScrollTextValue = 0;
-    bool mScrollingText = false;
+    float mScrollPosition = 0.0f; // pixels
+    std::string mScrollText;
 };
 
 //////////////////////////////////////////////////////////////////////////
@@ -292,7 +292,8 @@ public:
     void DeinitHUD();
     
     // Show messages
-    void PushPagerMessage();
+    // @returns false when pager already shows this text
+    bool PushPagerMessage(const std::string& messageText);
     // Only one message can wait until message box is free
     void PushHelpMessage(const std::string& textID);
     void PushKillFrenzyMessage(const std::string& textID);
