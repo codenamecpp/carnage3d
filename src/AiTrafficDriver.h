@@ -14,6 +14,8 @@ public:
     // @param car: Car that driver drives
     void UpdateFrame(Vehicle* car);
 
+    bool IsHornOn() const;
+
 private:
     enum eRoadAhead
     {
@@ -25,15 +27,20 @@ private:
     // set position and heading from car body
     void SetPositionFromCar(Vehicle* car);
 
+    void UpdateHorn();
+
     // game tick steps
     void UpdateTick(Vehicle* car);
     void ChooseTurn(Vehicle* car);
     eRoadAhead CheckRoadAhead(Vehicle* car);
     eRoadAhead CheckRoadFurtherAhead(Vehicle* car, int halfLength);
     bool IsBlockedAt(Vehicle* car, int distance) const;
+    // driver that comes too fast to blocked road can honk and brake, or shout
+    void ReactToBlockedRoad(Vehicle* car);
     void CheckJunctionAhead(Vehicle* car, int boxDistance);
     void UpdateSpeed(Vehicle* car, eRoadAhead roadAhead);
     void MoveCar(Vehicle* car);
+    void UpdateBrake();
     void UpdateShiftMode();
     void ShiftToLaneCenter(Vehicle* car, glm::ivec2& front, const glm::ivec2& rear);
     void UpdateTurnEnd();
@@ -88,7 +95,11 @@ private:
     int mSpeed = 0; // pixels per tick
     int mSpeedFraction = 0;
     int mSpeedTicks = 0;
+    bool mIsBraking = false; // honking driver brakes
     eJunctionWait mJunctionWait = eJunctionWait_None;
     int mLastJunction = -1; // junction of last traffic light that car tested
     GameTicksCounter mTicks;
+    GameTicksCounter mHornTicksCounter;
+    int mHornTicks = 0; // ticks until honk ends
+    int mHornPattern = 0;
 };

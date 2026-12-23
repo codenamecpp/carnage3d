@@ -15,6 +15,7 @@
 #include "BroadcastEventsManager.h"
 #include "GameCheatsWindow.h"
 #include "CarnageGame.h"
+#include "TrafficManager.h"
 
 // original game physics constants
 static const float CarMassScale = 60.0f; // style data mass to kilograms
@@ -51,6 +52,10 @@ static const float CarPushMaxMass = 20.0f;
 static const float CarPushScale = 1.0f / 42.0f;
 static const float CarHeldSpeedScale = 0.5f; // each game tick
 static const int SirenHornValue = 127;
+static const float PlayerHornGain = 80.0f / 127.0f;
+static const float AiHornGain = 0.4f;
+static const int CarHitShoutMinSpeed = 10; // pixels per tick
+static const int CarHitShoutChance = 49; // percent
 static const int CarEngineSampleRates[] = { 18000, 33000, 41000, 48000, 53000, 58000, 62000, 66000, 69500, 72000, 74000, 76500, 77000 };
 
 // engine and skid sounds get louder with speed
@@ -1194,8 +1199,13 @@ void Vehicle::HandleCollision(const Collision& collision)
             }
 
             const bool isCrash = (forwardSpeed >= gGameParams.mCrashScoreMinSpeed) || (forwardSpeed <= -gGameParams.mCrashScoreMinReverseSpeed);
-            // cars must separate before next score
-            if (isCrash && !mCarCollision && !mObstacleCollision && !IsWrecked() && !IsModelCar() && !otherCar->IsRailCar())
+            // cars must separate before next score and shout
+            const bool isFirstHit = !mCarCollision && !mObstacleCollision;
+            if (isFirstHit && (std::abs(forwardSpeed) > CarHitShoutMinSpeed) && gCarnageGame.mGameRand.random_chance(CarHitShoutChance))
+            {
+                gTrafficManager.TryRoadRageShout(this);
+            }
+            if (isCrash && isFirstHit && !IsWrecked() && !IsModelCar() && !otherCar->IsRailCar())
             {
                 AddPlayerScore(GetCarDriver(), gGameParams.mScoreForCrashCar, otherCar);
             }
@@ -2323,6 +2333,7 @@ void Vehicle::UpdateHorn()
     else
     {
         PlayHornSound(eCarSfxChannelIndex_Misc);
+        mSfxEmitter->SetGain(eCarSfxChannelIndex_Misc, carDriver->IsHumanPlayerCharacter() ? PlayerHornGain : AiHornGain);
     }
 }
 

@@ -438,6 +438,7 @@ void AiCharacterController::UpdateDrivingCar()
     }
 
     mTrafficDriver.UpdateFrame(mCharacter->mCurrentCar);
+    mCtlState.mHorn = mTrafficDriver.IsHornOn();
 }
 
 void AiCharacterController::FollowPedestrian(Pedestrian* pedestrian)

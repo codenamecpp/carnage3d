@@ -8,6 +8,8 @@
 #include "Pedestrian.h"
 #include "GameObjectHelpers.h"
 #include "TrafficLights.h"
+#include "TrafficManager.h"
+#include "CarnageGame.h"
 
 //////////////////////////// HERE BE DRAGONS ////////////////////////////
 
@@ -40,6 +42,25 @@ static const int GiveWayLids[] = {77, 81, 82};
 static const int CrossLaneBlocks = 4; // blocks ahead and to side that car tests at give-way line
 static const int MergeAheadBlocks = 3; // blocks ahead where car finds lane that it turns into
 static const int MergeLaneBlocks = 5; // blocks of that lane that car tests
+static const int BrakeFastSpeed = 20; // pixels per tick, braking car above this speed slows down twice as fast
+static const int HornTicks = 40; // honk length
+static const int BlockedRoadHonkChance = 49; // percent
+static const int BlockedRoadShoutChance = 25; // percent
+
+// one character is one tick, horn sounds at #
+static const char* const HornPatterns[] =
+{
+    "###############################.........",
+    "#....####....####....##########.........",
+    "#.............#################.........",
+    "###...#####....################.........",
+    "..###################...#######.........",
+    "###############.....###########.........",
+    "..######....####...############.........",
+    ".#############..........................",
+    "###..#######............................",
+    "####...###..########..###...............",
+};
 
 // difference of directions
 static int GetDirectionDistance(int directionA, int directionB)
@@ -224,6 +245,9 @@ void AiTrafficDriver::Start(Vehicle* car)
     mSpeed = car->GetSpeedPixels();
     mSpeedFraction = 0;
     mSpeedTicks = 0;
+    mIsBraking = false;
+    mHornTicks = 0;
+    mHornPattern = gCarnageGame.mGameRand.generate_int(CountOf(HornPatterns) - 1);
     mLookAhead = 0;
     mJunctionWait = eJunctionWait_None;
     mLastJunction = FindJunctionBehind(car);
@@ -238,8 +262,24 @@ void AiTrafficDriver::SetPositionFromCar(Vehicle* car)
     mTicks.Reset();
 }
 
+void AiTrafficDriver::UpdateHorn()
+{
+    mHornTicksCounter.AddTime(gTimeManager.mGameFrameDelta);
+    while (mHornTicksCounter.NextTick())
+    {
+        mHornTicks = std::max(mHornTicks - 1, 0);
+    }
+}
+
+bool AiTrafficDriver::IsHornOn() const
+{
+    return (mHornTicks > 0) && (HornPatterns[mHornPattern][HornTicks - mHornTicks] == '#');
+}
+
 void AiTrafficDriver::UpdateFrame(Vehicle* car)
 {
+    UpdateHorn();
+
     // take over driving when car stops after hit
     if (car->IsOutOfControl())
     {
@@ -385,6 +425,7 @@ AiTrafficDriver::eRoadAhead AiTrafficDriver::CheckRoadFurtherAhead(Vehicle* car,
     if (!IsBlockedAt(car, halfLength + mLookAhead * PIXELS_PER_MAP_UNIT))
     {
         mLookAhead = (mLookAhead % MaxLookAhead) + 1;
+        mIsBraking = false;
         return eRoadAhead_Free;
     }
 
@@ -392,16 +433,37 @@ AiTrafficDriver::eRoadAhead AiTrafficDriver::CheckRoadFurtherAhead(Vehicle* car,
     {
         --mSpeed;
     }
+
+    eRoadAhead roadAhead = eRoadAhead_BlockedNear;
     if (mLookAhead >= 2)
     {
         --mLookAhead;
-        return eRoadAhead_BlockedFar;
+        roadAhead = eRoadAhead_BlockedFar;
     }
-    if ((mSpeed > 5) && (mTurnOffset > 0))
+    else if ((mSpeed > 5) && (mTurnOffset > 0))
     {
         mSpeed -= 2;
     }
-    return eRoadAhead_BlockedNear;
+    ReactToBlockedRoad(car);
+    return roadAhead;
+}
+
+void AiTrafficDriver::ReactToBlockedRoad(Vehicle* car)
+{
+    const bool isTooFast = (mSpeed > 10) || ((mSpeed > 4) && (mLookAhead < 2)) || ((mSpeed > 0) && (mLookAhead == 0));
+    if (!isTooFast)
+        return;
+
+    const int roll = gCarnageGame.mGameRand.generate_int(99);
+    if (roll < BlockedRoadHonkChance)
+    {
+        mHornTicks = HornTicks;
+        mIsBraking = true;
+    }
+    else if (roll < BlockedRoadHonkChance + BlockedRoadShoutChance)
+    {
+        gTrafficManager.TryRoadRageShout(car);
+    }
 }
 
 bool AiTrafficDriver::IsBlockedAt(Vehicle* car, int distance) const
@@ -474,12 +536,14 @@ void AiTrafficDriver::UpdateSpeed(Vehicle* car, eRoadAhead roadAhead)
         if ((mJunctionWait == eJunctionWait_Light) && CanPassTrafficLight(car))
         {
             mJunctionWait = eJunctionWait_None;
+            mIsBraking = false;
             mSpeed = 1;
             acceleration = car->mCarInfo->mAcceleration;
         }
         else if ((mJunctionWait == eJunctionWait_GiveWay) && IsGiveWayFree(car))
         {
             mJunctionWait = eJunctionWait_None;
+            mIsBraking = false;
             acceleration = car->mCarInfo->mAcceleration;
         }
     }
@@ -495,6 +559,7 @@ void AiTrafficDriver::UpdateSpeed(Vehicle* car, eRoadAhead roadAhead)
         if (mSpeed >= maxSpeed)
         {
             --mSpeed;
+            mIsBraking = false;
         }
         else if (roadAhead == eRoadAhead_Free)
         {
@@ -504,6 +569,7 @@ void AiTrafficDriver::UpdateSpeed(Vehicle* car, eRoadAhead roadAhead)
     else if (mSpeed > TrafficTurnSpeed)
     {
         mSpeed = TrafficTurnSpeed - 1;
+        mIsBraking = false;
     }
     else if (roadAhead == eRoadAhead_Free)
     {
@@ -702,6 +768,25 @@ void AiTrafficDriver::MoveCar(Vehicle* car)
 
     mPosition = GetMiddle(nextFront, nextRear);
     mHeading = nextHeading;
+
+    if (mIsBraking)
+    {
+        UpdateBrake();
+    }
+}
+
+void AiTrafficDriver::UpdateBrake()
+{
+    mShiftMode = eShiftMode_None;
+    if ((mSteer != 0) || (mSpeed < 1))
+        return;
+
+    --mSpeed;
+    if (mSpeed > BrakeFastSpeed)
+    {
+        --mSpeed;
+    }
+    mIsBraking = (mSpeed > 0);
 }
 
 void AiTrafficDriver::UpdateShiftMode()

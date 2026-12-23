@@ -112,6 +112,7 @@ enum : SfxSampleIndex
     SfxVoice_FrenzyKill = 7, // first of 4
     SfxVoice_PrizeTaken = 11,
     SfxVoice_PlayerDies = 12,
+    SfxVoice_Shout = 30, // first of 21
 
     SfxVoice_COUT
 };
