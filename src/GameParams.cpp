@@ -97,6 +97,12 @@ void GameParams::SetToDefaults()
     mScoreForCrashCar = 10;
     mScoreForDestroyCar = 100;
     mScoreForDestroyEmergencyCar = 300;
+    mScoreForStealCar = 100;
+    mScoreForStealBus = 50;
+    mScoreForStealLimousine = 250;
+    mScoreForStealPoliceCar = 250;
+    mScoreForStealAmbulance = 200;
+    mScoreForStealFireTruck = 150;
     mCrashScoreMinSpeed = 12;
     mCrashScoreMinReverseSpeed = 6;
 }

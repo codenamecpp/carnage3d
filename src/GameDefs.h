@@ -959,6 +959,14 @@ enum eScoreEvent
     eScoreEvent_DestroyPoliceCar,
     eScoreEvent_DestroyAmbulance,
     eScoreEvent_DestroyFireTruck,
+    eScoreEvent_StealCar,
+    eScoreEvent_StealBike,
+    eScoreEvent_StealBus,
+    eScoreEvent_StealCoach,
+    eScoreEvent_StealLimousine,
+    eScoreEvent_StealPoliceCar,
+    eScoreEvent_StealAmbulance,
+    eScoreEvent_StealFireTruck,
 };
 
 // pedestrian death cause

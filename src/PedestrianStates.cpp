@@ -527,7 +527,12 @@ void PedestrianStatesManager::StateEnterCar_ProcessEnter(const PedestrianStateEv
     if (Pedestrian* prevDriver = mPedestrian->mCurrentCar->GetFirstPassenger(mPedestrian->mCurrentSeat))
     {
         PedestrianStateEvent ev {ePedestrianStateEvent_PullOutFromCar};
-        prevDriver->mStatesManager.ProcessEvent(ev);
+        const bool isPulledOut = prevDriver->mStatesManager.ProcessEvent(ev);
+        HumanPlayer* player = mPedestrian->GetHumanPlayer();
+        if (isPulledOut && player)
+        {
+            player->OnStealCar(mPedestrian->mCurrentCar);
+        }
     }
 }
 

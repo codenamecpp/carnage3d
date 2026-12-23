@@ -400,6 +400,47 @@ void HumanPlayer::OnDestroyCar(const Vehicle* car)
     AddScoreEvent(scoreEvent, basePoints, 1, car->mTransform.mPosition);
 }
 
+void HumanPlayer::OnStealCar(const Vehicle* car)
+{
+    debug_assert(car);
+
+    eScoreEvent scoreEvent = eScoreEvent_StealCar;
+    int basePoints = gGameParams.mScoreForStealCar;
+    switch (car->mCarInfo->mModelID)
+    {
+        case eVehicle_Bike:
+        case eVehicle_Superbike:
+            scoreEvent = eScoreEvent_StealBike;
+        break;
+        case eVehicle_Coach:
+            scoreEvent = eScoreEvent_StealCoach;
+        break;
+        case eVehicle_Bus:
+            scoreEvent = eScoreEvent_StealBus;
+            basePoints = gGameParams.mScoreForStealBus;
+        break;
+        case eVehicle_Limousine_1:
+            scoreEvent = eScoreEvent_StealLimousine;
+            basePoints = gGameParams.mScoreForStealLimousine;
+        break;
+        case eVehicle_Police:
+            scoreEvent = eScoreEvent_StealPoliceCar;
+            basePoints = gGameParams.mScoreForStealPoliceCar;
+        break;
+        case eVehicle_Ambulance:
+            scoreEvent = eScoreEvent_StealAmbulance;
+            basePoints = gGameParams.mScoreForStealAmbulance;
+        break;
+        case eVehicle_FireTruck:
+            scoreEvent = eScoreEvent_StealFireTruck;
+            basePoints = gGameParams.mScoreForStealFireTruck;
+        break;
+        default:
+        break;
+    }
+    AddScoreEvent(scoreEvent, basePoints, 1, car->mTransform.mPosition);
+}
+
 void HumanPlayer::StartKillFrenzy(eWeaponID weaponID, int ticks)
 {
     mKillFrenzyTime = ticks / GTA_TICKS_PER_SECOND;
