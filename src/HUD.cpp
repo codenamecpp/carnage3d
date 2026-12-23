@@ -419,7 +419,7 @@ void HUDWeaponPanel::SetWeapon(Weapon& weaponState, int killFrenzyTicks)
 {
     if (weaponState.mIsUnlimited)
     {
-        mCounter.SetText(cxx::va("%d", killFrenzyTicks / 25)); // time left, 25 ticks count as one second
+        mCounter.SetText(cxx::va("%d", killFrenzyTicks / MISSION_TICKS_PER_SECOND)); // time left
     }
     else
     {
@@ -493,9 +493,12 @@ void HUDBigFontMessage::Self_SetupHUD()
 
 //////////////////////////////////////////////////////////////////////////
 
-void HUDMessageBox::SetMessageText(const std::string& messageText)
+void HUDMessageBox::SetMessageText(const std::string& messageText, int iconID)
 {
     mMessageText = messageText;
+
+    const int spriteIndex = gGameMap.mStyleData.GetSpriteIndex(eSpriteType_Arrow, iconID);
+    gSpriteManager.GetSpriteTexture(GAMEOBJECT_ID_NULL, spriteIndex, 0, mIcon.mSprite);
 }
 
 void HUDMessageBox::FitWidth(int maxWidth)
@@ -509,8 +512,6 @@ void HUDMessageBox::Self_SetupHUD()
     SetLayoutMode(HUDPanel::eLayoutMode_Horz);
     SetInnerSpacing(2);
 
-    const int spriteIndex = gGameMap.mStyleData.GetSpriteIndex(eSpriteType_Arrow, eSpriteID_Arrow_HelpMessage);
-    gSpriteManager.GetSpriteTexture(GAMEOBJECT_ID_NULL, spriteIndex, 0, mIcon.mSprite);
     mIcon.mSprite.mHeight = 0.0f;
     mIcon.mSprite.mScale = HUD_SPRITE_SCALE;
     mIcon.mSprite.mOriginMode = eSpriteOrigin_TopLeft;
@@ -850,6 +851,12 @@ void HUD::InitHUD(HumanPlayer* humanPlayer)
     mTopLeftContainer.AttachPanel(&mPagerPanel);
     mTopLeftContainer.AttachPanel(&mWeaponPanel);
     mTopLeftContainer.AttachPanel(&mBonusPanel);
+    for (HUDText& currTimer: mMissionTimers)
+    {
+        currTimer.SetTextFont(gFontManager.GetFont("SUB2.FON"), FontRemap_Default);
+        currTimer.SetVisible(false);
+        mTopLeftContainer.AttachPanel(&currTimer);
+    }
 
     mTopMiddleContainer.SetAlignMode(HUDPanel::eHorzAlignMode_Center, HUDPanel::eVertAlignMode_Top);
     mTopMiddleContainer.SetLayoutMode(HUDPanel::eLayoutMode_Vert);
@@ -895,7 +902,7 @@ void HUD::DeinitHUD()
 {
     mAutoHidePanels.clear();
     mTextMessagesQueue.clear();
-    mWaitingHelpText.clear();
+    mWaitingMessageText.clear();
     mScorePointsTexts.clear();
     gGuiManager.DetachScreen(this);
 }
@@ -907,18 +914,29 @@ void HUD::PushPagerMessage()
 
 void HUD::PushHelpMessage(const std::string& textID)
 {
-    mWaitingHelpText = gGameTexts.GetText(textID);
-    ShowWaitingHelpMessage();
+    PushMessage(textID, eSpriteID_Arrow_HelpMessage);
 }
 
-void HUD::ShowWaitingHelpMessage()
+void HUD::PushKillFrenzyMessage(const std::string& textID)
 {
-    if (mWaitingHelpText.empty() || mMessageBox.IsVisible())
+    PushMessage(textID, eSpriteID_Arrow_KillFrenzy);
+}
+
+void HUD::PushMessage(const std::string& textID, int iconID)
+{
+    mWaitingMessageText = gGameTexts.GetText(textID);
+    mWaitingMessageIconID = iconID;
+    ShowWaitingMessage();
+}
+
+void HUD::ShowWaitingMessage()
+{
+    if (mWaitingMessageText.empty() || mMessageBox.IsVisible())
         return;
 
-    mMessageBox.SetMessageText(mWaitingHelpText);
-    ShowAutoHidePanel(&mMessageBox, (mWaitingHelpText.length() + 25) / GTA_TICKS_PER_SECOND);
-    mWaitingHelpText.clear();
+    mMessageBox.SetMessageText(mWaitingMessageText, mWaitingMessageIconID);
+    ShowAutoHidePanel(&mMessageBox, (mWaitingMessageText.length() + 25) / GTA_TICKS_PER_SECOND);
+    mWaitingMessageText.clear();
 }
 
 void HUD::PushMissionMessage()
@@ -949,6 +967,12 @@ void HUD::ShowBigFontMessage(eHUDBigFontMessage messageType)
         "4004", // Wasted
         "4005", // GoGoGo
     };
+
+    // these messages cannot replace other ones
+    const bool isLowPriority = (messageType == eHUDBigFontMessage_Wasted) || (messageType == eHUDBigFontMessage_Busted);
+    if (isLowPriority && mBigFontMessage.IsVisible())
+        return;
+
     if (messageType < CountOf(messageIDs))
     {
         ShowBigFontMessage(gGameTexts.GetText(messageIDs[messageType]), FontRemap_Default);
@@ -963,6 +987,16 @@ void HUD::ShowBigFontMessage(const std::string& messageText, int fontRemap)
 {
     mBigFontMessage.SetMessageText(messageText, fontRemap);
     ShowAutoHidePanel(&mBigFontMessage, (5 * messageText.length()) / GTA_TICKS_PER_SECOND);
+}
+
+void HUD::UpdateMissionTimers()
+{
+    for (int itimer = 0; itimer < eMissionTimer_COUNT; ++itimer)
+    {
+        const int ticks = mHumanPlayer->GetMissionTimerTicks((eMissionTimer) itimer);
+        mMissionTimers[itimer].SetVisible(ticks >= 0);
+        mMissionTimers[itimer].SetText(cxx::va("%d", ticks / MISSION_TICKS_PER_SECOND));
+    }
 }
 
 void HUD::ShowCarNameMessage(eVehicleModel carModel)
@@ -1024,8 +1058,10 @@ void HUD::UpdateScreen()
 
     mBonusPanel.SetBonus(mHumanPlayer->HasJailCard(), character->mArmorHitPoints, character->IsSpeedUp());
 
+    UpdateMissionTimers();
+
     TickAutoHidePanels();
-    ShowWaitingHelpMessage();
+    ShowWaitingMessage();
 
     int scorePointsGrow = 0;
     while (!mScorePointsTexts.empty() && !GetScorePointsGrow(mScorePointsTexts.front().mShowTime, scorePointsGrow))

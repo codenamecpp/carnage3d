@@ -4,11 +4,6 @@
 #include "GameObjectsManager.h"
 #include "Vehicle.h"
 
-static glm::ivec3 GetMapBlock(const MissionObjectLine& objectLine)
-{
-    return glm::ivec3(objectLine.mPosition.x, objectLine.mPosition.y, MAP_LAYERS_COUNT - objectLine.mPosition.z);
-}
-
 static glm::vec3 GetPixelPosition(const MissionObjectLine& objectLine)
 {
     const int layer = MAP_LAYERS_COUNT - (objectLine.mPosition.z / PIXELS_PER_MAP_UNIT);
@@ -35,19 +30,19 @@ bool GameMission::Load(const std::string& fileName, const GameMissionInfo& missi
 
 void GameMission::Start()
 {
-    for (const MissionObjectLine& objectLine: mMissionFile.mObjectLines)
+    for (MissionObjectLine& objectLine: mMissionFile.mObjectLines)
     {
         switch (objectLine.mType)
         {
             case eMissionObjectType_Player:
             {
                 GameMissionPlayerStart& playerStart = mPlayerStarts.emplace_back();
-                playerStart.mBlock = GetMapBlock(objectLine);
+                playerStart.mBlock = objectLine.GetMapBlock();
                 playerStart.mDirection = objectLine.mParams[1];
             }
             break;
             case eMissionObjectType_Parked:
-                CreateParkedCar(objectLine, Convert::MapBlockToMeters(GetMapBlock(objectLine)));
+                CreateParkedCar(objectLine, Convert::MapBlockToMeters(objectLine.GetMapBlock()));
             break;
             case eMissionObjectType_ParkedPixels:
                 CreateParkedCar(objectLine, GetPixelPosition(objectLine));
@@ -56,8 +51,6 @@ void GameMission::Start()
             break;
         }
     }
-
-    RunStartCommands();
 
     if (mPlayerStarts.empty())
     {
@@ -75,51 +68,25 @@ void GameMission::Start()
     }
 }
 
+void GameMission::StartScript(HumanPlayer* player)
+{
+    mMissionScript.Start(player);
+}
+
+void GameMission::UpdateFrame()
+{
+    mMissionScript.UpdateFrame();
+}
+
 void GameMission::Clear()
 {
+    mMissionScript.Clear();
     mMissionFile.Clear();
     mPlayerStarts.clear();
     mSection = 0;
 }
 
-void GameMission::RunStartCommands()
-{
-    // script can jump back, step limit prevents endless loop
-    const MissionCommandLine* commandLine = mMissionFile.GetStartCommandLine();
-    for (size_t istep = 0; commandLine && (istep < mMissionFile.mCommandLines.size()); ++istep)
-    {
-        if (commandLine->mCommand == eMissionCommand_PowerUpOn)
-        {
-            CreatePowerup(commandLine->mParams[0]);
-        }
-        commandLine = mMissionFile.GetNextCommandLine(*commandLine);
-    }
-}
-
-void GameMission::CreatePowerup(int objectLineNumber)
-{
-    const MissionObjectLine* objectLine = mMissionFile.GetObjectLine(objectLineNumber);
-    if ((objectLine == nullptr) || (objectLine->mType != eMissionObjectType_PowerUp))
-    {
-        gConsole.LogMessage(eLogMessage_Warning, "Cannot find powerup line %d of mission %d", objectLineNumber, mSection);
-        return;
-    }
-
-    ePowerupType powerupType;
-    if (!cxx::parse_enum_int(objectLine->mParams[0], powerupType))
-        return;
-
-    glm::vec3 position = Convert::MapBlockToMeters(GetMapBlock(*objectLine));
-    position.y = gGameMap.GetHeightAtPosition(position);
-    if (powerupType == ePowerupType_InfoSign)
-    {
-        gGameObjectsManager.CreatePowerup(position, powerupType, objectLine->mParams[1]);
-        return;
-    }
-    gGameObjectsManager.CreateCrate(position, powerupType, objectLine->mParams[1]);
-}
-
-void GameMission::CreateParkedCar(const MissionObjectLine& objectLine, glm::vec3 position)
+void GameMission::CreateParkedCar(MissionObjectLine& objectLine, glm::vec3 position)
 {
     const glm::vec2 mapPosition = Convert::MetersToMapUnits(glm::vec2(position.x, position.z));
     const float layer = Convert::MetersToMapUnits(position.y);
@@ -144,4 +111,5 @@ void GameMission::CreateParkedCar(const MissionObjectLine& objectLine, glm::vec3
         return;
     }
     car->SetRemap(NO_REMAP);
+    objectLine.mObjectID = car->mObjectID;
 }

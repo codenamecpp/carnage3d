@@ -675,12 +675,38 @@ impl_enum_strings(ePowerupType)
     {ePowerupType_JailCard, "jail_card"},
     {ePowerupType_ExtraLife, "extra_life"},
     {ePowerupType_InfoSign, "info_sign"},
+    {ePowerupType_MissionPrize, "mission_prize"},
 };
 
 impl_enum_strings(eMissionCommand)
 {
     {eMissionCommand_Startup, "STARTUP"},
+    {eMissionCommand_Kickstart, "KICKSTART"},
+    {eMissionCommand_KeepThisProc, "KEEP_THIS_PROC"},
+    {eMissionCommand_Enable, "ENABLE"},
+    {eMissionCommand_Disable, "DISABLE"},
+    {eMissionCommand_Survive, "SURVIVE"},
+    {eMissionCommand_IncCount, "INCCOUNT"},
+    {eMissionCommand_DecCount, "DECCOUNT"},
+    {eMissionCommand_Compare, "COMPARE"},
+    {eMissionCommand_DeadArrested, "DEAD_ARRESTED"},
+    {eMissionCommand_IsPedInCar, "IS_PED_IN_CAR"},
+    {eMissionCommand_DropWantedLevel, "DROP_WANTED_LEVEL"},
+    {eMissionCommand_AddALife, "ADD_A_LIFE"},
     {eMissionCommand_PowerUpOn, "POWERUP_ON"},
+    {eMissionCommand_PowerUpOff, "POWERUP_OFF"},
+    {eMissionCommand_IsPowerUpDone, "IS_POWERUP_DONE"},
+    {eMissionCommand_MessageBrief, "MESSAGE_BRIEF"},
+    {eMissionCommand_FrenzyBrief, "FRENZY_BRIEF"},
+    {eMissionCommand_KfProcess, "KF_PROCESS"},
+    {eMissionCommand_ResetKf, "RESET_KF"},
+    {eMissionCommand_FrenzySet, "FRENZY_SET"},
+    {eMissionCommand_FrenzyCheck, "FRENZY_CHECK"},
+    {eMissionCommand_StopFrenzy, "STOP_FRENZY"},
+    {eMissionCommand_KfBriefTimed, "KF_BRIEF_TIMED"},
+    {eMissionCommand_KfCancelBriefing, "KF_CANCEL_BRIEFING"},
+    {eMissionCommand_KfBriefGeneral, "KF_BRIEF_GENERAL"},
+    {eMissionCommand_KfCancelGeneral, "KF_CANCEL_GENERAL"},
 };
 
 impl_enum_strings(eMissionObjectType)

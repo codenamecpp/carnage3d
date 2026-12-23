@@ -1,0 +1,79 @@
+#pragma once
+
+#include "MissionFile.h"
+
+class HumanPlayer;
+
+// Starts process when player comes to its place or drives its car
+struct MissionTrigger
+{
+public:
+    const MissionObjectLine* mObjectLine = nullptr;
+    bool mIsEnabled = true;
+};
+
+enum eMissionProcessType
+{
+    eMissionProcessType_Normal,
+    eMissionProcessType_Permanent, // mission reset does not stop it
+    eMissionProcessType_KillFrenzy, // stops when kill frenzy ends
+};
+
+// Runs one script line in each tick, many processes can run at the same time
+struct MissionProcess
+{
+public:
+    MissionCommandLine* mCommandLine = nullptr; // null when process is free
+    HumanPlayer* mPlayer = nullptr;
+    MissionTrigger* mTrigger = nullptr; // works again when process ends, optional
+    eMissionProcessType mType = eMissionProcessType_Normal;
+    bool mIsNewCommand = true;
+    int mWaitTicks = 0;
+};
+
+enum eMissionCommandResult
+{
+    eMissionCommandResult_Wait, // run same command again on next tick
+    eMissionCommandResult_Next,
+    eMissionCommandResult_Branch, // condition is false, go to other line
+};
+
+class MissionScript final: public cxx::noncopyable
+{
+public:
+    MissionScript(MissionFile& missionFile);
+
+    void Start(HumanPlayer* player);
+    void Clear();
+    void UpdateFrame();
+
+private:
+    void CreateTriggers();
+    void UpdateTriggers();
+    bool IsPlayerAtTrigger(const MissionTrigger& trigger, HumanPlayer* player) const;
+    void EnableTrigger(int objectLineNumber, bool isEnabled);
+
+    // Script that has unsupported commands does not start, mission must not stop in the middle
+    bool IsScriptSupported(MissionCommandLine* startLine);
+    bool IsCommandSupported(const MissionCommandLine& commandLine);
+
+    // @returns null when there is no free process
+    MissionProcess* StartProcess(MissionCommandLine* commandLine, HumanPlayer* player);
+    void EndProcess(MissionProcess& process);
+    void UpdateProcess(MissionProcess& process);
+    void EndKillFrenzyProcesses(const MissionProcess& currentProcess);
+
+    eMissionCommandResult RunCommand(MissionProcess& process, const MissionCommandLine& commandLine);
+    eMissionCommandResult WaitForPowerup(MissionProcess& process);
+    void Kickstart(const MissionProcess& process);
+
+    void CreatePowerup(const MissionObjectLine& objectLine);
+    // @returns crate or powerup that is still on map
+    GameObject* FindPowerup(const MissionObjectLine& objectLine) const;
+
+private:
+    MissionFile& mMissionFile;
+    std::vector<MissionTrigger> mTriggers;
+    MissionProcess mProcesses[GAME_MAX_MISSION_PROCESSES];
+    GameTicksCounter mTicksCounter;
+};

@@ -7,6 +7,7 @@
 #include "FollowCameraController.h"
 #include "FreeLookCameraController.h"
 #include "HUD.h"
+#include "SfxDefs.h"
 #include "Weapon.h"
 
 //////////////////////////////////////////////////////////////////////////
@@ -63,7 +64,21 @@ public:
     // Give weapon without ammunition limit, player cannot change it until time is over
     void StartKillFrenzy(eWeaponID weaponID, int ticks);
     bool IsKillFrenzy() const;
+    // Kill frenzy with weapon or in car
+    bool IsAnyKillFrenzy() const;
     int GetKillFrenzyTicks() const;
+    void StopKillFrenzy();
+
+    // Show big mission text and play its voice
+    void ShowMissionMessage(int textID);
+    void PlayVoice(SfxSampleIndex voiceIndex);
+
+    void SetMissionTimer(eMissionTimer timer, int seconds);
+    void StopMissionTimer(eMissionTimer timer);
+    // @returns negative value when timer is off
+    int GetMissionTimerTicks(eMissionTimer timer) const { return mMissionTimers[timer]; }
+    // Call this on each game tick
+    void UpdateMissionTimers();
 
     // Mouse aiming control
     void SetMouseAiming(bool isEnabled);
@@ -128,6 +143,7 @@ private:
 
     float mKillFrenzyTime = 0.0f; // seconds left
     Weapon mWeaponBeforeKillFrenzy;
+    int mMissionTimers[eMissionTimer_COUNT] { -1, -1 }; // ticks left
 
     float mRespawnTime = 0.0f;
     float mRemoteCarWaitTime = 0.0f; // time since RC car is destroyed

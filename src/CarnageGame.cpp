@@ -496,6 +496,11 @@ bool CarnageGame::StartScenario(std::string_view cityId, int missionSection)
     SetInputActionsFromConfig();
     SetupScreenLayout();
 
+    if (isMissionLoaded)
+    {
+        mMission.StartScript(mHumanPlayers[0]);
+    }
+
     gTrafficManager.StartupTraffic();
     gTrafficLights.EnterWorld();
     gWeatherManager.EnterWorld();

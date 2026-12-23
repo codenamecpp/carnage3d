@@ -294,9 +294,9 @@ bool MissionFile::ReadObjectLine(MissionTextReader& reader, int lineNumber)
     return true;
 }
 
-const MissionObjectLine* MissionFile::GetObjectLine(int lineNumber) const
+MissionObjectLine* MissionFile::GetObjectLine(int lineNumber)
 {
-    for (const MissionObjectLine& currLine: mObjectLines)
+    for (MissionObjectLine& currLine: mObjectLines)
     {
         if (currLine.mLineNumber == lineNumber)
             return &currLine;
@@ -304,9 +304,9 @@ const MissionObjectLine* MissionFile::GetObjectLine(int lineNumber) const
     return nullptr;
 }
 
-const MissionCommandLine* MissionFile::GetStartCommandLine() const
+MissionCommandLine* MissionFile::GetStartCommandLine()
 {
-    for (const MissionCommandLine& currLine: mCommandLines)
+    for (MissionCommandLine& currLine: mCommandLines)
     {
         if (currLine.mCommand == eMissionCommand_Startup)
             return &currLine;
@@ -314,9 +314,9 @@ const MissionCommandLine* MissionFile::GetStartCommandLine() const
     return nullptr;
 }
 
-const MissionCommandLine* MissionFile::GetCommandLine(int lineNumber) const
+MissionCommandLine* MissionFile::GetCommandLine(int lineNumber)
 {
-    for (const MissionCommandLine& currLine: mCommandLines)
+    for (MissionCommandLine& currLine: mCommandLines)
     {
         if (currLine.mLineNumber == lineNumber)
             return &currLine;
@@ -324,16 +324,15 @@ const MissionCommandLine* MissionFile::GetCommandLine(int lineNumber) const
     return nullptr;
 }
 
-const MissionCommandLine* MissionFile::GetNextCommandLine(const MissionCommandLine& commandLine) const
+MissionCommandLine* MissionFile::GetNextCommandLine(MissionCommandLine& commandLine, int lineNumber)
 {
-    const int nextLineNumber = commandLine.mParams[1];
-    if (nextLineNumber < 0)
+    if (lineNumber < 0)
         return nullptr;
 
-    if (nextLineNumber > 0)
-        return GetCommandLine(nextLineNumber);
+    if (lineNumber > 0)
+        return GetCommandLine(lineNumber);
 
-    const MissionCommandLine* lineBelow = &commandLine + 1;
+    MissionCommandLine* lineBelow = &commandLine + 1;
     return (lineBelow <= &mCommandLines.back()) ? lineBelow : nullptr;
 }
 
