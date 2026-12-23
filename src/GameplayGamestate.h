@@ -23,5 +23,5 @@ public:
 
 private:
     void OnHumanPlayerDie(int playerIndex);
-    void OnHumanPlayerStartDriveCar(int playerIndex);
+    void OnHumanPlayerStartDriveCar(HumanPlayer* humanPlayer);
 };

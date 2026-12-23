@@ -130,8 +130,7 @@ void GameplayGamestate::OnGamestateBroadcastEvent(const BroadcastEvent& broadcas
         Pedestrian* attacker = broadcastEvent.mCharacter;
         if (pedestrian && attacker && (attacker != pedestrian) && attacker->IsHumanPlayerCharacter())
         {
-            int playerIndex = gCarnageGame.GetHumanPlayerIndex(attacker);
-            gCarnageGame.mHumanPlayers[playerIndex]->OnKillPedestrian(pedestrian);
+            attacker->GetHumanPlayer()->OnKillPedestrian(pedestrian);
         }
         return;
     }
@@ -141,8 +140,7 @@ void GameplayGamestate::OnGamestateBroadcastEvent(const BroadcastEvent& broadcas
         Pedestrian* pedestrian = broadcastEvent.mCharacter;
         if (pedestrian && pedestrian->IsHumanPlayerCharacter())
         {
-            int playerIndex = gCarnageGame.GetHumanPlayerIndex(pedestrian);
-            OnHumanPlayerStartDriveCar(playerIndex);
+            OnHumanPlayerStartDriveCar(pedestrian->GetHumanPlayer());
         }
         return;
     }
@@ -167,12 +165,8 @@ void GameplayGamestate::OnHumanPlayerDie(int playerIndex)
     humanPlayer->mHUD.ShowBigFontMessage(eHUDBigFontMessage_Wasted);
 }
 
-void GameplayGamestate::OnHumanPlayerStartDriveCar(int playerIndex)
+void GameplayGamestate::OnHumanPlayerStartDriveCar(HumanPlayer* humanPlayer)
 {
-    debug_assert(playerIndex != -1);
-
-    HumanPlayer* humanPlayer = gCarnageGame.mHumanPlayers[playerIndex];
-
     debug_assert(humanPlayer);
     debug_assert(humanPlayer->mCharacter);
 

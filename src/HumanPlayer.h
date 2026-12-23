@@ -51,6 +51,8 @@ public:
     void IncScoreMultiplier() { ++mScoreMultiplier; }
     // @param points: Negative value takes points, score stays in range from 0 to GAME_MAX_SCORE
     void AddScore(int points);
+    // Multiply points, add them to score and show them on map
+    void AddScorePoints(long long points, const glm::vec3& position);
 
     int GetLives() const { return mLives; }
     void AddLife();
@@ -60,6 +62,7 @@ public:
     void GiveJailCard() { mHasJailCard = true; }
 
     void OnKillPedestrian(Pedestrian* pedestrian);
+    void OnDestroyCar(const Vehicle* car);
 
     // Give weapon without ammunition limit, player cannot change it until time is over
     void StartKillFrenzy(eWeaponID weaponID, int ticks);
