@@ -147,6 +147,31 @@ private:
     const char* mCursor;
 };
 
+static bool IsPixelPosition(eMissionObjectType objectType)
+{
+    switch (objectType)
+    {
+        case eMissionObjectType_Ped:
+        case eMissionObjectType_Object:
+        case eMissionObjectType_Target:
+        case eMissionObjectType_Future:
+        case eMissionObjectType_FuturePed:
+        case eMissionObjectType_ParkedPixels:
+            return true;
+        default:
+            return false;
+    }
+}
+
+glm::vec3 MissionObjectLine::GetPosition() const
+{
+    if (!IsPixelPosition(mType))
+        return Convert::MapBlockToMeters(GetMapBlock());
+
+    const int layer = MAP_LAYERS_COUNT - (mPosition.z / PIXELS_PER_MAP_UNIT);
+    return glm::vec3(Convert::PixelsToMeters(mPosition.x), Convert::MapUnitsToMeters(layer * 1.0f), Convert::PixelsToMeters(mPosition.y));
+}
+
 static const int HeaderNumbersCount = 6;
 
 // All tasks have color, some tasks also have line of target object

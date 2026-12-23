@@ -302,6 +302,26 @@ private:
 
 //////////////////////////////////////////////////////////////////////////
 
+enum eHUDArrow
+{
+    eHUDArrow_Mission,
+    eHUDArrow_Red,
+    eHUDArrow_COUNT
+};
+
+// Arrow near player that points to its target
+struct HUDArrow
+{
+public:
+    bool mIsVisible = false;
+    glm::vec3 mTargetPosition;
+    GameObjectID mTargetObjectID = GAMEOBJECT_ID_NULL; // arrow follows this object, optional
+    int mTargetDistance = 32; // arrow stops in front of target, pixels
+    int mMoveDistance = 0; // arrow moves closer to target that is on screen, pixels
+};
+
+//////////////////////////////////////////////////////////////////////////
+
 // In-game heads-up-display
 class HUD: public GuiScreen
 {
@@ -334,6 +354,10 @@ public:
     // Show points that player gets, text stays at world position
     void ShowScorePoints(int points, const glm::vec3& position);
 
+    void ShowArrow(eHUDArrow arrowType, const glm::vec3& targetPosition);
+    void ShowArrow(eHUDArrow arrowType, const GameObject* targetObject);
+    void HideArrow(eHUDArrow arrowType);
+
     // override GuiScreen
     void UpdateScreen() override;
     void DrawScreen(GuiDrawContext& context) override;
@@ -341,6 +365,14 @@ public:
 private:
     void UpdateMissionTimers();
     void DrawArrowAboveCharacter(GuiDrawContext& guiContext);
+    int GetPlayerFontRemap() const;
+    void DrawArrow(GuiDrawContext& guiContext, const HUDArrow& arrow, int fontRemap);
+    // @returns false when arrow is hidden
+    bool GetArrowTarget(const HUDArrow& arrow, glm::vec3& targetPosition) const;
+    // @returns distance from player to arrow while target is not on screen, pixels
+    int GetArrowBaseDistance(const HUDArrow& arrow) const;
+    glm::vec3 GetPlayerPosition() const;
+    void UpdateArrow(HUDArrow& arrow);
     void DrawScorePoints(GuiDrawContext& guiContext);
     // @returns false when text is gone
     bool GetScorePointsGrow(float showTime, int& grow) const;
@@ -364,6 +396,9 @@ private:
     int mWaitingMessageIconID = 0;
 
     HUDPanel mPanelsContainer;
+
+    HUDArrow mArrows[eHUDArrow_COUNT];
+    GameTicksCounter mArrowTicks;
 
     // show panel for a limited time and then automatically hide it
     struct AutoHidePanel

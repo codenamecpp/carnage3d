@@ -78,6 +78,10 @@ private:
     // Stop other processes, disable triggers and doors of current mission
     void ResetMission(const MissionProcess& currentProcess);
 
+    // @returns null when object is not on map
+    GameObject* GetObject(const MissionObjectLine* objectLine) const;
+    glm::vec3 GetArrowPosition(const MissionObjectLine& objectLine) const;
+
     void CreatePowerup(const MissionObjectLine& objectLine);
     // @returns crate or powerup that is still on map
     GameObject* FindPowerup(const MissionObjectLine& objectLine) const;

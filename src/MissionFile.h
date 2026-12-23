@@ -120,6 +120,8 @@ struct MissionObjectLine
 {
 public:
     bool IsPermanent() const { return mFlag > 0; } // mission reset does not change it
+    // @returns position in meters
+    glm::vec3 GetPosition() const;
     glm::ivec3 GetMapBlock() const { return glm::ivec3(mPosition.x, mPosition.y, MAP_LAYERS_COUNT - mPosition.z); }
     // @param radius: Blocks in each direction, area is square
     bool IsInRadius(const glm::ivec2& block, int radius) const
@@ -161,6 +163,13 @@ enum eMissionCommand
     eMissionCommand_IsPedInCar,
     eMissionCommand_DropWantedLevel,
     eMissionCommand_AddALife,
+
+    eMissionCommand_Arrow,
+    eMissionCommand_ArrowCar,
+    eMissionCommand_ArrowPed,
+    eMissionCommand_ArrowOff,
+    eMissionCommand_RedArrow,
+    eMissionCommand_RedArrowOff,
 
     eMissionCommand_PowerUpOn,
     eMissionCommand_PowerUpOff,
