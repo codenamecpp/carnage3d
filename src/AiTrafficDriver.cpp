@@ -201,17 +201,13 @@ static bool IsLaneBlock(const MapBlockInfo* blockInfo, int laneCompass)
 static bool IsBlockedInBox(Vehicle* car, const glm::vec2& center, const glm::vec2& extents, CollisionGroup collisionMask, bool isMovingCarsOnly = false)
 {
     PhysicsQueryResult queryResult;
-    gPhysics.QueryObjectsWithinBox(center, extents, queryResult, collisionMask);
+    gPhysics.QueryObjectsWithinBox(glm::vec3(center.x, car->mPhysicsBody->mPositionY, center.y), extents, queryResult, collisionMask);
     for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
     {
-        PhysicsBody* physicsBody = queryResult.mElements[icurr].mPhysicsObject;
-        if (std::fabs(physicsBody->mPositionY - car->mPhysicsBody->mPositionY) >= METERS_PER_MAP_UNIT)
-            continue;
-
-        GameObject* gameObject = physicsBody->mGameObject;
+        GameObject* gameObject = queryResult.mElements[icurr].mPhysicsObject->mGameObject;
         if (Vehicle* otherCar = ToVehicle(gameObject))
         {
-            if ((otherCar != car) && (!isMovingCarsOnly || (otherCar->GetSpeedPixels() != 0)) && otherCar->IsChassisOverlappingBox(center, extents))
+            if ((otherCar != car) && (!isMovingCarsOnly || (otherCar->GetSpeedPixels() != 0)))
                 return true;
         }
         else if (Pedestrian* pedestrian = ToPedestrian(gameObject))

@@ -793,6 +793,27 @@ void PhysicsManager::QueryObjectsWithinBox(const glm::vec2& center, const glm::v
     mBox2World->QueryAABB(&query_callback, aabb);
 }
 
+void PhysicsManager::QueryObjectsWithinBox(const glm::vec3& center, const glm::vec2& extents, PhysicsQueryResult& outputResult, CollisionGroup collisionMask) const
+{
+    const glm::vec2 center2(center.x, center.z);
+    PhysicsQueryResult queryResult;
+    QueryObjectsWithinBox(center2, extents, queryResult, collisionMask);
+
+    outputResult.Clear();
+    for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
+    {
+        PhysicsBody* physicsBody = queryResult.mElements[icurr].mPhysicsObject;
+        if (std::fabs(physicsBody->mPositionY - center.y) >= METERS_PER_MAP_UNIT)
+            continue;
+
+        Vehicle* carObject = ToVehicle(physicsBody->mGameObject);
+        if (carObject && !carObject->IsChassisOverlappingBox(center2, extents))
+            continue;
+
+        outputResult.mElements[outputResult.mElementsCount++] = queryResult.mElements[icurr];
+    }
+}
+
 void PhysicsManager::QueryObjectsTouching(PhysicsBody* physicsBody, PhysicsQueryResult& outputResult) const
 {
     outputResult.Clear();

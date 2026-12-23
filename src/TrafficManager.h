@@ -36,8 +36,8 @@ private:
     // traffic cars generation
     void GenerateCars();
     void GenerateTrafficCars(int carsCount, GameCamera& view);
-    // @returns model of removed car, or null if no free car
-    VehicleInfo* RemoveFreeTrafficCar();
+    // @returns car that new car can replace, or null if no free car
+    Vehicle* GetFreeTrafficCar() const;
     int GetCarsToGenerateCount(GameCamera& view) const;
 
     // debug draw traffic lane directions of road blocks in visible map area
@@ -51,7 +51,7 @@ private:
     Pedestrian* GenerateRandomTrafficCarDriver(Vehicle* vehicle);
     Pedestrian* GenerateRandomTrafficPedestrian(int posx, int posy, int posz);
     Pedestrian* GenerateHareKrishnas(int posx, int posy, int posz);
-    // @param model: Null to take next model of city
+    // @returns null if place is not free
     Vehicle* GenerateRandomTrafficCar(int posx, int posy, int posz, VehicleInfo* model);
 
     // attempt to remove traffic pedestrian or vehicle
