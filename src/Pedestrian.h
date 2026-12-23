@@ -127,6 +127,8 @@ public:
 
     // Whether pedestrian is under human player control
     bool IsHumanPlayerCharacter() const;
+    // @returns null when pedestrian is not under human player control
+    HumanPlayer* GetHumanPlayer() const;
 
     // Whether pedestrian has specific fears
     bool HasFear_Players() const

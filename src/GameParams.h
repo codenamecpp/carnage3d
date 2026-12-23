@@ -101,6 +101,14 @@ public:
     int mScoreForKillPedestrian;
     int mScoreForKillPlayer;
     int mScoreForKillPolice;
+    int mScoreForShootCar; // bullet or flame hits car
+    int mScoreForShootDamagedCar; // bullet hits car at or above mCarBulletWreckDamage
+    int mScoreForRocketHitTank; // rocket hits tank but does not destroy it
+    int mScoreForCrashCar;
+    int mScoreForDestroyCar;
+    int mScoreForDestroyEmergencyCar;
+    int mCrashScoreMinSpeed; // slower crash gives no score, pixels per tick
+    int mCrashScoreMinReverseSpeed;
 
 };
 

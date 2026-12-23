@@ -757,6 +757,7 @@ Pedestrian* TrafficManager::GenerateRandomTrafficCarDriver(Vehicle* car)
         if (controller)
         {
             pedestrian->PutInsideCar(car, eCarSeat_Driver);
+            car->mTrafficDriver = pedestrian;
         }
     }
     return pedestrian;

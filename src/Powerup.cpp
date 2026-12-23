@@ -82,11 +82,10 @@ bool Powerup::ShouldCollide(GameObject* otherObject) const
 
 void Powerup::PickUp(Pedestrian* pedestrian)
 {
-    const int playerIndex = gCarnageGame.GetHumanPlayerIndex(pedestrian);
-    if (IsMarkedForDeletion() || (playerIndex < 0))
+    HumanPlayer* player = pedestrian->GetHumanPlayer();
+    if (IsMarkedForDeletion() || (player == nullptr))
         return;
 
-    HumanPlayer* player = gCarnageGame.mHumanPlayers[playerIndex];
     if (!ApplyEffect(player))
         return;
 

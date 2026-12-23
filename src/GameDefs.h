@@ -955,6 +955,10 @@ enum eScoreEvent
     eScoreEvent_KillPolice,
     eScoreEvent_KillHareKrishna,
     eScoreEvent_KillPlayer,
+    eScoreEvent_DestroyCar,
+    eScoreEvent_DestroyPoliceCar,
+    eScoreEvent_DestroyAmbulance,
+    eScoreEvent_DestroyFireTruck,
 };
 
 // pedestrian death cause

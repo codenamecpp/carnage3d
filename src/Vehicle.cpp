@@ -182,6 +182,15 @@ Vehicle::Vehicle(GameObjectID id) : GameObject(eGameObjectClass_Car, id)
 {
 }
 
+static void AddPlayerScore(Pedestrian* pedestrian, int points, const GameObject* target)
+{
+    HumanPlayer* player = pedestrian ? pedestrian->GetHumanPlayer() : nullptr;
+    if (player)
+    {
+        player->AddScorePoints(points, target->mTransform.mPosition);
+    }
+}
+
 void Vehicle::HandleSpawn()
 {
     mStandingOnRailwaysTimer = 0.0f;
@@ -822,19 +831,25 @@ void Vehicle::Explode()
     // helicopter wreck is only red pieces
     DestroyRotorBlades();
 
-    Explosion* explosion = gGameObjectsManager.CreateExplosion(nullptr, explosionPos);
+    Explosion* explosion = gGameObjectsManager.CreateExplosion(mAttacker, explosionPos);
     debug_assert(explosion);
 
     SetBurnEffectActive(true);
 
     // kill passengers inside
     DamageInfo damageInfo;
-    damageInfo.SetExplosionDamage(nullptr);
+    damageInfo.SetExplosionDamage(mAttacker);
     for (Pedestrian* currentPed: mPassengers)
     {
         currentPed->DieFromDamage(damageInfo);
     }
     mExplosionWaitTime = 0.0f;
+
+    HumanPlayer* player = mAttacker ? mAttacker->GetHumanPlayer() : nullptr;
+    if (player && !IsModelCar() && (mCarInfo->mModelID != eVehicle_Tank))
+    {
+        player->OnDestroyCar(this);
+    }
 }
 
 bool Vehicle::HasHardTop() const
@@ -920,6 +935,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         return true;
     }
 
+    Pedestrian* attacker = damageInfo.GetDamageCauser();
     if ((damageInfo.mDamageCause == eDamageCause_Explosion) ||
         (damageInfo.mDamageCause == eDamageCause_ExplosionChain))
     {
@@ -931,6 +947,14 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
             if (damageInfo.mDamageCause == eDamageCause_Explosion) // rocket hit
             {
                 AddDamage(TankRocketDamage);
+                if (IsCriticalDamageState())
+                {
+                    mAttacker = attacker;
+                }
+                else
+                {
+                    AddPlayerScore(attacker, gGameParams.mScoreForRocketHitTank, damageInfo.mSourceObject);
+                }
             }
             else if (mCurrentDamage < TankExplosionMaxDamage)
             {
@@ -944,6 +968,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
             mExplosionWaitTime = gGameParams.mCarExplosionChainDelayTime;
         }
         SetCurrentDamage(GetMaxDamage()); // force max damage
+        mAttacker = attacker;
         return true;
     }
 
@@ -961,9 +986,15 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
     if ((damageInfo.mDamageCause == eDamageCause_Bullet) ||
         (damageInfo.mDamageCause == eDamageCause_Flame))
     {
-        if ((damageInfo.mDamageCause == eDamageCause_Bullet) && (mCurrentDamage >= gGameParams.mCarBulletWreckDamage))
+        if (IsCriticalDamageState())
+            return false;
+
+        const bool isBullet = (damageInfo.mDamageCause == eDamageCause_Bullet);
+        if (isBullet && (mCurrentDamage >= gGameParams.mCarBulletWreckDamage))
         {
             AddDamage(GetMaxDamage());
+            mAttacker = attacker;
+            AddPlayerScore(attacker, gGameParams.mScoreForShootDamagedCar, this);
             return true;
         }
 
@@ -971,11 +1002,16 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         const bool isDurable = (carClass == eVehicleClass_Bus) || (carClass == eVehicleClass_FrontOfJuggernaut) ||
             (carClass == eVehicleClass_BackOfJuggernaut) || (mCarInfo->mModelID == eVehicle_Jugular);
         AddDamage(isDurable ? damageInfo.mVehicleDamageDurable : damageInfo.mVehicleDamage);
+        if (IsCriticalDamageState())
+        {
+            mAttacker = attacker;
+        }
+        AddPlayerScore(attacker, gGameParams.mScoreForShootCar, isBullet ? this : damageInfo.mSourceObject);
 
         Pedestrian* carDriver = GetCarDriver();
         if (carDriver && !carDriver->IsHumanPlayerCharacter())
         {
-            const bool shouldLeaveShotCar = (damageInfo.mDamageCause == eDamageCause_Bullet) && (GetSpeedPixels() < 1) &&
+            const bool shouldLeaveShotCar = isBullet && (GetSpeedPixels() < 1) &&
                 gCarnageGame.mGameRand.random_chance(ShotDriverExitChance);
             const bool shouldLeaveBurningCar = (damageInfo.mDamageCause == eDamageCause_Flame) && (mCarInfo->mModelID != eVehicle_Police) &&
                 (GetSpeedPixels() <= DriverExitMaxSpeed);
@@ -1038,6 +1074,10 @@ bool Vehicle::ReceiveCarHitDamage(Vehicle* otherCar, const glm::vec2& hitPoint)
         return false;
 
     AddDamage(collisionDamage);
+    if (IsCriticalDamageState())
+    {
+        mAttacker = otherCar->GetCarDriver();
+    }
     return true;
 }
 
@@ -1146,6 +1186,14 @@ void Vehicle::HandleCollision(const Collision& collision)
             {
                 mHitSound = GetCrashSound();
             }
+
+            const bool isCrash = (forwardSpeed >= gGameParams.mCrashScoreMinSpeed) || (forwardSpeed <= -gGameParams.mCrashScoreMinReverseSpeed);
+            // cars must separate before next score
+            if (isCrash && !mCarCollision && !mObstacleCollision && !IsWrecked() && !IsModelCar() && !otherCar->IsRailCar())
+            {
+                AddPlayerScore(GetCarDriver(), gGameParams.mScoreForCrashCar, otherCar);
+            }
+            mCarCollision = true;
         }
     }
 
@@ -2362,8 +2410,9 @@ void Vehicle::UpdateHits()
         }
     }
     // solid object or car hit also blocks when car moved away from it before tick
-    mObstacleCollision = isBlocked || (mHitSound != SfxLevel_COUNT);
+    mObstacleCollision = isBlocked || mCarCollision || (mHitSound != SfxLevel_COUNT);
     mHitSound = SfxLevel_COUNT;
+    mCarCollision = false;
 }
 
 void Vehicle::CrushCar(Vehicle* otherCar)

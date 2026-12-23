@@ -238,7 +238,7 @@ void HumanPlayer::ProcessInputAction(eInputAction action, bool isActivated)
             if (isActivated && mCharacter->mRemoteCar)
             {
                 DamageInfo damageInfo;
-                damageInfo.SetExplosionDamage(nullptr);
+                damageInfo.SetExplosionDamage(mCharacter);
                 mCharacter->mRemoteCar->ReceiveDamage(damageInfo);
             }
         break;
@@ -301,6 +301,13 @@ void HumanPlayer::LoseLife()
     mLives = std::max(mLives - 1, 1); // todo: end game after last life
 }
 
+void HumanPlayer::AddScorePoints(long long points, const glm::vec3& position)
+{
+    const int score = (int) std::min<long long>(points * mScoreMultiplier, GAME_MAX_SCORE);
+    AddScore(score);
+    mHUD.ShowScorePoints(score, position);
+}
+
 void HumanPlayer::AddScoreEvent(eScoreEvent scoreEvent, int basePoints, int weight, const glm::vec3& position)
 {
     const bool isComboContinued = (mScoreComboCount > 0) && (mLastScoreEvent == scoreEvent) &&
@@ -316,21 +323,12 @@ void HumanPlayer::AddScoreEvent(eScoreEvent scoreEvent, int basePoints, int weig
     {
         combo = (long long) weight << std::min(mScoreComboCount - 1, 32);
     }
-    const long long points = std::min<long long>(combo * basePoints * mScoreMultiplier, GAME_MAX_SCORE);
-    AddScore((int) points);
-    mHUD.ShowScorePoints((int) points, position);
+    AddScorePoints(combo * basePoints, position);
 
     if ((scoreEvent == eScoreEvent_KillHareKrishna) && (mScoreComboCount == gGameParams.mTrafficHareKrishnasGroupSize))
     {
-        const int bonusPoints = gGameParams.mBonusScoreForGouranga * mScoreMultiplier;
-        AddScore(bonusPoints);
-        mHUD.ShowScorePoints(bonusPoints, position);
+        AddScorePoints(gGameParams.mBonusScoreForGouranga, position);
         mHUD.ShowBigFontMessage(eHUDBigFontMessage_Gouranga);
-    }
-
-    if (IsAnyKillFrenzy() && !mCharacter->CheckGameObjectSoundPlaying(ePedSfxChannelIndex_Voice))
-    {
-        PlayVoice(SfxVoice_FrenzyKill + gCarnageGame.mGameRand.generate_int(3));
     }
 }
 
@@ -362,7 +360,11 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian)
 
     int weight = 1;
     const Vehicle* car = mCharacter->mCurrentCar;
-    if (pedestrian->mDeathReason == ePedestrianDeathReason_BlownUp)
+    if (car && (car->mTrafficDriver == pedestrian))
+    {
+        weight = 7; // driver of the car that player has stolen
+    }
+    else if (pedestrian->mDeathReason == ePedestrianDeathReason_BlownUp)
     {
         weight = 3;
     }
@@ -375,6 +377,27 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian)
         weight = 10;
     }
     AddScoreEvent(scoreEvent, basePoints, weight, pedestrian->mTransform.mPosition);
+
+    if (IsAnyKillFrenzy() && !mCharacter->CheckGameObjectSoundPlaying(ePedSfxChannelIndex_Voice))
+    {
+        PlayVoice(SfxVoice_FrenzyKill + gCarnageGame.mGameRand.generate_int(3));
+    }
+}
+
+void HumanPlayer::OnDestroyCar(const Vehicle* car)
+{
+    debug_assert(car);
+
+    eScoreEvent scoreEvent = eScoreEvent_DestroyCar;
+    switch (car->mCarInfo->mModelID)
+    {
+        case eVehicle_Police: scoreEvent = eScoreEvent_DestroyPoliceCar; break;
+        case eVehicle_Ambulance: scoreEvent = eScoreEvent_DestroyAmbulance; break;
+        case eVehicle_FireTruck: scoreEvent = eScoreEvent_DestroyFireTruck; break;
+        default: break;
+    }
+    const int basePoints = (scoreEvent == eScoreEvent_DestroyCar) ? gGameParams.mScoreForDestroyCar : gGameParams.mScoreForDestroyEmergencyCar;
+    AddScoreEvent(scoreEvent, basePoints, 1, car->mTransform.mPosition);
 }
 
 void HumanPlayer::StartKillFrenzy(eWeaponID weaponID, int ticks)

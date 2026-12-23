@@ -805,6 +805,11 @@ bool Pedestrian::IsHumanPlayerCharacter() const
     return mController && mController->IsControllerTypeHuman();
 }
 
+HumanPlayer* Pedestrian::GetHumanPlayer() const
+{
+    return IsHumanPlayerCharacter() ? static_cast<HumanPlayer*>(mController) : nullptr;
+}
+
 void Pedestrian::IncArmorMax()
 {
     mArmorHitPoints = gGameParams.mPedestrianMaxArmor;

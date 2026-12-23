@@ -28,6 +28,7 @@ public:
     // public for convenience, should not be modified directly
     VehicleInfo* mCarInfo; // cannot be null
     std::vector<Pedestrian*> mPassengers;
+    PedestrianHandle mTrafficDriver; // first driver of this car, optional
     Pedestrian* mRemoteDriver = nullptr; // drives this RC car from other car
     int mGroundClearancePixels = 3; // sort height above ground
 
@@ -325,6 +326,7 @@ private:
     float mFallPrevHeight = 0.0f;
     bool mMapContact = false; // touched map in last simulation step
     bool mObstacleCollision = false; // touched solid object or car on last game tick
+    bool mCarCollision = false; // hit other car since last game tick
     SfxSampleIndex mHitSound = SfxLevel_COUNT; // level sound of hit since last game tick, SfxLevel_COUNT is no hit
     bool mPrevMapContact = false;
     glm::vec2 mStepStartVelocity; // velocity before last simulation step, meters per second
@@ -332,6 +334,7 @@ private:
     int mRemapIndex = NO_REMAP;
     int mSpriteIndex = 0;
     int mCurrentDamage = 0;
+    PedestrianHandle mAttacker; // who destroyed this car, optional
     float mCurrentThrust = 0.0f; // engine force, damage makes it lower
 
     bool mCarWrecked = false;
