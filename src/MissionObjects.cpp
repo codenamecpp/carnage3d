@@ -71,6 +71,12 @@ bool MissionObjects::IsDestroyed(const MissionObjectLine& objectLine) const
     return (object == nullptr);
 }
 
+void MissionObjects::ReleaseCar(Vehicle* car)
+{
+    car->mIsMissionCar = false;
+    car->mObjectFlags = (car->mObjectFlags & ~GameObjectFlags_Mission) | GameObjectFlags_Traffic;
+}
+
 void MissionObjects::RemoveCar(Vehicle* car)
 {
     if (cxx::contains_if(car->mPassengers, [](Pedestrian* pedestrian) { return pedestrian->IsHumanPlayerCharacter(); }))

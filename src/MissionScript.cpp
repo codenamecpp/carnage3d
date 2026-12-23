@@ -37,6 +37,8 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_Steal:
         case eMissionCommand_StartModel:
         case eMissionCommand_DoModel:
+        case eMissionCommand_ScoreCheck:
+        case eMissionCommand_ParkedPixelsOn:
         case eMissionCommand_IsPowerUpDone:
         case eMissionCommand_FrenzyCheck:
             return true;
@@ -104,6 +106,8 @@ static bool IsCarLine(const MissionObjectLine& objectLine)
         case eMissionObjectType_ParkedPixels:
         case eMissionObjectType_FutureCar:
             return true;
+        case eMissionObjectType_Target:
+            return objectLine.mParams[0] != 0; // place with car model
         default:
             return false;
     }
@@ -153,6 +157,7 @@ void MissionScript::Start(HumanPlayer* player)
 void MissionScript::Clear()
 {
     mTriggers.clear();
+    StopAlarms();
     for (MissionProcess& currProcess: mProcesses)
     {
         currProcess = MissionProcess();
@@ -166,6 +171,7 @@ void MissionScript::UpdateFrame()
     while (mTicksCounter.NextTick())
     {
         mMissionDoors.UpdateTick();
+        UpdateAlarms();
         UpdateTriggers();
         for (MissionProcess& currProcess: mProcesses)
         {
@@ -386,12 +392,19 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_Compare:
             return (objectLine != nullptr);
 
+        case eMissionCommand_BankAlarmOn:
+            return (mMissionFile.GetObjectLine(commandLine.mParams[3]) != nullptr);
+
+        case eMissionCommand_BankAlarmOff:
         case eMissionCommand_Goto:
         case eMissionCommand_Locate:
         case eMissionCommand_GeneralOnscreen:
         case eMissionCommand_LockDoor:
         case eMissionCommand_UnlockDoor:
         case eMissionCommand_StartModel:
+        case eMissionCommand_SetNoCollide:
+        case eMissionCommand_SetCollide:
+        case eMissionCommand_FreeUpCar:
             return (objectLine != nullptr);
 
         case eMissionCommand_Enable:
@@ -406,6 +419,7 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_Steal:
         case eMissionCommand_ExplodeCar:
         case eMissionCommand_KillCar:
+        case eMissionCommand_ParkedPixelsOn:
             return objectLine && IsCarLine(*objectLine);
 
         case eMissionCommand_DoModel:
@@ -620,6 +634,41 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             return next_if(pedestrian->IsCarPassenger() && ((params[3] < 0) || (params[3] == pedestrian->mCurrentCar->mCarInfo->mModelID)));
         }
 
+        case eMissionCommand_BankRobbery:
+            player->AddWantedPoints(gGameParams.mWantedPointsForRobBank);
+        break;
+
+        case eMissionCommand_BankAlarmOn:
+            StartAlarm(*mMissionFile.GetObjectLine(params[3]));
+        break;
+
+        case eMissionCommand_BankAlarmOff:
+            StopAlarm(*objectLine);
+        break;
+
+        case eMissionCommand_IncHeads:
+            if (player->GetWantedLevel() < GAME_MAX_WANTED_LEVEL)
+            {
+                player->SetWantedLevel(std::min(player->GetWantedLevel() + params[0], GAME_MAX_WANTED_LEVEL));
+            }
+        break;
+
+        case eMissionCommand_ScoreCheck:
+            return next_if(player->GetScore() >= params[0]);
+
+        case eMissionCommand_FreezeEnter:
+        case eMissionCommand_UnfreezeEnter:
+            player->SetEnterExitLocked(commandLine.mCommand == eMissionCommand_FreezeEnter);
+        break;
+
+        case eMissionCommand_FreezeTimed: // has no effect
+        break;
+
+        case eMissionCommand_End: // todo: go to next city
+            process.mTrigger = nullptr;
+            EndProcess(process);
+            return eMissionCommandResult_Wait;
+
         case eMissionCommand_DropWantedLevel:
             player->SetWantedLevel(0);
         break;
@@ -651,6 +700,7 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         }
 
         case eMissionCommand_ParkedOn:
+        case eMissionCommand_ParkedPixelsOn:
             return next_if(mMissionObjects.CreateCar(*objectLine) != nullptr);
 
         case eMissionCommand_CheckCar:
@@ -668,6 +718,26 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             if (car)
             {
                 car->mIsLocked = (commandLine.mCommand == eMissionCommand_LockDoor);
+            }
+        break;
+
+        case eMissionCommand_SetNoCollide:
+        case eMissionCommand_SetCollide:
+            if (car)
+            {
+                const bool isProtected = (commandLine.mCommand == eMissionCommand_SetNoCollide);
+                car->mIsDamageProof = isProtected;
+                if (car->mPassengers.empty())
+                {
+                    car->SetStatic(isProtected); // other cars do not push it
+                }
+            }
+        break;
+
+        case eMissionCommand_FreeUpCar:
+            if (car)
+            {
+                mMissionObjects.ReleaseCar(car);
             }
         break;
 
@@ -883,6 +953,49 @@ void MissionScript::EndGroupProcess(int kickLineNumber, int kickNumber)
     }
 }
 
+void MissionScript::StartAlarm(const MissionObjectLine& objectLine)
+{
+    StopAlarm(objectLine);
+
+    MissionAlarm alarm;
+    alarm.mObjectLine = &objectLine;
+    alarm.mSoundEmitter = gAudioManager.CreateEmitter(nullptr, objectLine.GetPosition());
+    mAlarms.push_back(alarm);
+}
+
+void MissionScript::StopAlarm(const MissionObjectLine& objectLine)
+{
+    for (auto it = mAlarms.begin(); it != mAlarms.end(); ++it)
+    {
+        if (it->mObjectLine == &objectLine)
+        {
+            it->mSoundEmitter->ReleaseEmitter(true);
+            mAlarms.erase(it);
+            return;
+        }
+    }
+}
+
+void MissionScript::StopAlarms()
+{
+    for (MissionAlarm& currAlarm: mAlarms)
+    {
+        currAlarm.mSoundEmitter->ReleaseEmitter(true);
+    }
+    mAlarms.clear();
+}
+
+void MissionScript::UpdateAlarms()
+{
+    for (MissionAlarm& currAlarm: mAlarms)
+    {
+        if (!currAlarm.mSoundEmitter->IsPlaying(0)) // sound cannot start while player is far away
+        {
+            currAlarm.mSoundEmitter->StartSound(0, gAudioManager.GetSound(eSfxSampleType_Level, SfxLevel_BankAlarm), SfxFlags_Loop);
+        }
+    }
+}
+
 void MissionScript::ResetMission(const MissionProcess& currentProcess)
 {
     for (MissionProcess& currProcess: mProcesses)
@@ -902,6 +1015,7 @@ void MissionScript::ResetMission(const MissionProcess& currentProcess)
     }
     mMissionDoors.Reset();
     mMissionObjects.RemoveTemporaryObjects();
+    StopAlarms();
     currentProcess.mPlayer->mHUD.HideArrow(eHUDArrow_Mission);
 }
 

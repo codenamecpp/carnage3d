@@ -254,6 +254,8 @@ private:
 
     // Add damage, it stops at max damage
     void AddDamage(int damage);
+    // Damage from hit or fall, static or damage proof car does not get it
+    void AddCollisionDamage(int damage);
 
     void SetCurrentDamage(int damage);
 
@@ -361,7 +363,7 @@ private:
     float mBombTimeLeft = 0.0f; // seconds
     int mSpriteIndex = 0;
     int mCurrentDamage = 0;
-    bool mIsDamageProof = false; // until player leaves this car
+    bool mIsDamageProof = false; // no damage from hits and falls, until someone enters this car or player leaves it
     PedestrianHandle mAttacker; // who destroyed this car, optional
     float mCurrentThrust = 0.0f; // engine force, damage makes it lower
     eCarAlarm mAlarmType = eCarAlarm_COUNT; // eCarAlarm_COUNT is no alarm

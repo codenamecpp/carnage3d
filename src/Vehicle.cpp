@@ -796,7 +796,9 @@ void Vehicle::RegisterPassenger(Pedestrian* pedestrian, eCarSeat carSeat)
 
     AttachObject(pedestrian);
     mPassengers.push_back(pedestrian);
-    SetStatic(false); // car that ped enters is normal again
+    // car that ped enters is normal again
+    SetStatic(false);
+    mIsDamageProof = false;
     if (carSeat == eCarSeat_Driver)
     {
         mCurrentThrust = mCarInfo->mThrust; // new driver gets full engine force, also in damaged car
@@ -955,7 +957,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         // landing doubles current damage, but not on slope
         if (!HasCornerOnSlope())
         {
-            AddDamage(mCurrentDamage);
+            AddCollisionDamage(mCurrentDamage);
         }
         if ((mCurrentDamage > 50) && !IsCriticalDamageState())
         {
@@ -1076,7 +1078,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         // cars explode when they hit each other in air
         if (IsInAir() || otherCar->IsInAir())
         {
-            AddDamage(GetMaxDamage());
+            AddCollisionDamage(GetMaxDamage());
             return true;
         }
 
@@ -1104,7 +1106,7 @@ bool Vehicle::ReceiveCarHitDamage(Vehicle* otherCar, const glm::vec2& hitPoint)
             {
                 KnockOverBike();
             }
-            AddDamage(1);
+            AddCollisionDamage(1);
         }
     }
 
@@ -1117,7 +1119,7 @@ bool Vehicle::ReceiveCarHitDamage(Vehicle* otherCar, const glm::vec2& hitPoint)
     if (collisionDamage < 1)
         return false;
 
-    AddDamage(collisionDamage);
+    AddCollisionDamage(collisionDamage);
     if (IsCriticalDamageState())
     {
         mAttacker = otherCar->GetCarDriver();
@@ -1948,10 +1950,18 @@ int Vehicle::GetMaxDamage() const
 
 void Vehicle::AddDamage(int damage)
 {
-    if (IsCriticalDamageState() || mStatic)
+    if (IsCriticalDamageState())
         return;
 
     SetCurrentDamage(std::min(mCurrentDamage + damage, GetMaxDamage()));
+}
+
+void Vehicle::AddCollisionDamage(int damage)
+{
+    if (!mStatic && !mIsDamageProof)
+    {
+        AddDamage(damage);
+    }
 }
 
 void Vehicle::SetBomb(eCarBomb bombType)
@@ -2020,9 +2030,6 @@ void Vehicle::ExplodeBomb()
 
 void Vehicle::SetCurrentDamage(int damage)
 {
-    if (mIsDamageProof)
-        return;
-
     mCurrentDamage = damage;
     if (mCurrentDamage > 25)
     {
@@ -2082,7 +2089,7 @@ void Vehicle::UpdateMapContactDamage()
     // wall hit damages car when it moves away from wall
     if (mPrevMapContact && !mMapContact && !IsWrecked())
     {
-        AddDamage(GetSpeedPixels() / 4);
+        AddCollisionDamage(GetSpeedPixels() / 4);
     }
     mPrevMapContact = mMapContact;
     mMapContact = false;
@@ -2130,12 +2137,12 @@ void Vehicle::UpdateFallDamage()
         mFallDamagePixels -= fallDamage;
         if (fallDamage > 0)
         {
-            AddDamage(fallDamage);
+            AddCollisionDamage(fallDamage);
         }
     }
 
     // damage in air stops at 50, landing doubles it
-    if (mCurrentDamage > 50)
+    if ((mCurrentDamage > 50) && !mIsDamageProof)
     {
         SetCurrentDamage(50);
     }
@@ -2587,8 +2594,8 @@ void Vehicle::CrushCar(Vehicle* otherCar)
     // cars explode when they hit each other in air
     if (IsInAir() || otherCar->IsInAir())
     {
-        AddDamage(GetMaxDamage());
-        otherCar->AddDamage(GetMaxDamage());
+        AddCollisionDamage(GetMaxDamage());
+        otherCar->AddCollisionDamage(GetMaxDamage());
     }
     else
     {

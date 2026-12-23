@@ -124,6 +124,7 @@ public:
     int mWantedPointsForStealCar;
     int mWantedPointsForRunOverPedestrian;
     int mWantedPointsForKillPedestrian;
+    int mWantedPointsForRobBank;
 
     // respray shops
     int mResprayMinCost; // no damage and no wanted level

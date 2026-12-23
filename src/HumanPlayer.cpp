@@ -266,7 +266,7 @@ void HumanPlayer::ProcessInputAction(eInputAction action, bool isActivated)
         case eInputAction_EnterCar:
         case eInputAction_LeaveCar:
         case eInputAction_EnterCarAsPassenger:
-            if (isActivated)
+            if (isActivated && !mIsEnterExitLocked)
             {
                 EnterOrExitCar(action == eInputAction_EnterCarAsPassenger);
             }
@@ -790,6 +790,7 @@ void HumanPlayer::UpdateRemoteCar()
 void HumanPlayer::Respawn()
 {
     SetWantedLevel(0);
+    mIsEnterExitLocked = false;
     mLastDistrictIndex = 0;
     mRespawnTime = 0.0f;
 

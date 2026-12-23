@@ -3,6 +3,7 @@
 #include "MissionFile.h"
 
 class HumanPlayer;
+class SfxEmitter;
 class MissionDoors;
 class MissionObjects;
 
@@ -12,6 +13,13 @@ struct MissionTrigger
 public:
     const MissionObjectLine* mObjectLine = nullptr;
     bool mIsEnabled = true;
+};
+
+struct MissionAlarm
+{
+public:
+    const MissionObjectLine* mObjectLine = nullptr;
+    SfxEmitter* mSoundEmitter = nullptr;
 };
 
 enum eMissionProcessType
@@ -89,6 +97,11 @@ private:
     // Stop other processes, disable triggers and doors of current mission
     void ResetMission(const MissionProcess& currentProcess);
 
+    void StartAlarm(const MissionObjectLine& objectLine);
+    void StopAlarm(const MissionObjectLine& objectLine);
+    void StopAlarms();
+    void UpdateAlarms();
+
     glm::vec3 GetArrowPosition(const MissionObjectLine& objectLine) const;
 
     void CreatePowerup(const MissionObjectLine& objectLine);
@@ -100,6 +113,7 @@ private:
     MissionObjects& mMissionObjects;
     MissionDoors& mMissionDoors;
     std::vector<MissionTrigger> mTriggers;
+    std::vector<MissionAlarm> mAlarms;
     MissionProcess mProcesses[GAME_MAX_MISSION_PROCESSES];
     GameTicksCounter mTicksCounter;
 };
