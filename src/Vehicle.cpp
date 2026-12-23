@@ -880,6 +880,12 @@ bool Vehicle::IsModelCar() const
     return mCarInfo->mModelID == eVehicle_ModelCar;
 }
 
+bool Vehicle::IsEmergencyCar() const
+{
+    const eVehicleModel carModel = mCarInfo->mModelID;
+    return (carModel == eVehicle_Police) || (carModel == eVehicle_Ambulance) || (carModel == eVehicle_FireTruck);
+}
+
 bool Vehicle::IsRailCar() const
 {
     return (mCarInfo->mClassID == eVehicleClass_Train) || (mCarInfo->mClassID == eVehicleClass_Tram);

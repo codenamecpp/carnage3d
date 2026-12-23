@@ -369,7 +369,7 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian)
     {
         weight = 3;
     }
-    else if (car && ((car->mCarInfo->mModelID == eVehicle_Police) || (car->mCarInfo->mModelID == eVehicle_Ambulance) || (car->mCarInfo->mModelID == eVehicle_FireTruck)))
+    else if (car && car->IsEmergencyCar())
     {
         weight = 2;
     }

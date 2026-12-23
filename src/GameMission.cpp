@@ -111,5 +111,6 @@ void GameMission::CreateParkedCar(MissionObjectLine& objectLine, glm::vec3 posit
         return;
     }
     car->SetRemap(NO_REMAP);
+    car->mIsMissionCar = true;
     objectLine.mObjectID = car->mObjectID;
 }

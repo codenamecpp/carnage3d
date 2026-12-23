@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "MissionScript.h"
+#include "AudioManager.h"
 #include "CarnageGame.h"
 #include "GameMapManager.h"
 #include "GameObjectsManager.h"
@@ -44,6 +45,19 @@ static bool HasReward(eMissionCommand command)
         default:
             return true;
     }
+}
+
+static int GetResprayCost(const Vehicle* car, const HumanPlayer* player)
+{
+    const int wantedLevel = player->GetWantedLevel();
+    const int wantedCost = (wantedLevel > 0) ? (gGameParams.mResprayWantedCost << (wantedLevel - 1)) : 0;
+    const int carPrice = car->mCarInfo->mValue[0] * 1000; // game data has price in thousands
+    const int damageCost = carPrice * car->GetCurrentDamage() / 100;
+    const int cost = wantedCost + damageCost;
+    if (cost == 0)
+        return gGameParams.mResprayMinCost;
+
+    return cost * (100 + player->GetScoreMultiplier()) / 100;
 }
 
 MissionScript::MissionScript(MissionFile& missionFile)
@@ -100,10 +114,9 @@ void MissionScript::CreateTriggers()
 {
     for (const MissionObjectLine& objectLine: mMissionFile.mObjectLines)
     {
-        if ((objectLine.mType != eMissionObjectType_Trigger) && (objectLine.mType != eMissionObjectType_CarTrigger))
-            continue;
-
-        if (IsScriptSupported(mMissionFile.GetCommandLine(objectLine.mParams[0])))
+        const bool isResprayShop = (objectLine.mType == eMissionObjectType_Spray);
+        const bool isScriptTrigger = (objectLine.mType == eMissionObjectType_Trigger) || (objectLine.mType == eMissionObjectType_CarTrigger);
+        if (isResprayShop || (isScriptTrigger && IsScriptSupported(mMissionFile.GetCommandLine(objectLine.mParams[0]))))
         {
             mTriggers.emplace_back();
             mTriggers.back().mObjectLine = &objectLine;
@@ -120,6 +133,12 @@ void MissionScript::UpdateTriggers()
         {
             if ((currPlayer == nullptr) || !currTrigger.mIsEnabled || !IsPlayerAtTrigger(currTrigger, currPlayer))
                 continue;
+
+            if (currTrigger.mObjectLine->mType == eMissionObjectType_Spray)
+            {
+                UseResprayShop(*currTrigger.mObjectLine, currPlayer);
+                continue;
+            }
 
             currTrigger.mIsEnabled = false;
             if (MissionProcess* process = StartProcess(mMissionFile.GetCommandLine(currTrigger.mObjectLine->mParams[0]), currPlayer))
@@ -140,6 +159,9 @@ bool MissionScript::IsPlayerAtTrigger(const MissionTrigger& trigger, HumanPlayer
         return carLine && pedestrian->IsCarDriver() && (pedestrian->mCurrentCar->mObjectID == carLine->mObjectID);
     }
 
+    if ((objectLine.mType == eMissionObjectType_Spray) && !pedestrian->IsCarDriver())
+        return false;
+
     const Vehicle* car = pedestrian->GetControlledCar();
     const glm::vec3& position = car ? car->mTransform.mPosition : pedestrian->mTransform.mPosition;
     const glm::ivec2 block = Convert::MetersToMapUnits(glm::vec2(position.x, position.z));
@@ -156,6 +178,49 @@ void MissionScript::EnableTrigger(int objectLineNumber, bool isEnabled)
             currTrigger.mIsEnabled = isEnabled;
         }
     }
+}
+
+void MissionScript::UseResprayShop(const MissionObjectLine& shopLine, HumanPlayer* player)
+{
+    Vehicle* car = player->mCharacter->GetControlledCar();
+    if (car->IsEmergencyCar())
+        return;
+
+    if (car->IsModelCar())
+    {
+        player->ShowPagerMessage(gGameTexts.GetText("no_modelcar_respray"));
+        return;
+    }
+
+    const int remap = shopLine.mParams[0];
+    const bool isNewColor = car->mIsMissionCar && (car->mRemapIndex != remap) && car->mCarInfo->HasRemap(remap);
+    if (!isNewColor && (player->GetWantedLevel() == 0))
+        return;
+
+    const int cost = GetResprayCost(car, player);
+    if (player->GetScore() < cost)
+    {
+        player->ShowPagerMessage(gGameTexts.GetText("no_respray"));
+        return;
+    }
+
+    if (isNewColor)
+    {
+        car->SetRemap(remap);
+        gAudioManager.StartPositionalSound(eSfxSampleType_Level, SfxLevel_Respray, SfxFlags_None, car->mTransform.mPosition);
+    }
+    player->ShowPagerMessage(gGameTexts.GetText(isNewColor ? "resray_done" : "clean_done"));
+
+    std::string costMessage = gGameTexts.GetText("all_your");
+    if (player->GetScore() > cost)
+    {
+        gGameTexts.GetTextF("bomb_cost", costMessage, std::to_string(cost).c_str());
+    }
+    player->ShowPagerMessage(costMessage);
+
+    car->Repair();
+    player->AddScore(-cost);
+    player->SetWantedLevel(0);
 }
 
 bool MissionScript::IsScriptSupported(MissionCommandLine* startLine)

@@ -107,4 +107,6 @@ void GameParams::SetToDefaults()
     mScoreForStealFireTruck = 150;
     mCrashScoreMinSpeed = 12;
     mCrashScoreMinReverseSpeed = 6;
+    mResprayMinCost = 500;
+    mResprayWantedCost = 1000;
 }
