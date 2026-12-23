@@ -4,7 +4,7 @@
 
 class HumanPlayer;
 
-// Starts process when player comes to its place or drives its car
+// Starts process or respray shop when player comes to its place or drives its car
 struct MissionTrigger
 {
 public:
@@ -52,6 +52,9 @@ private:
     void UpdateTriggers();
     bool IsPlayerAtTrigger(const MissionTrigger& trigger, HumanPlayer* player) const;
     void EnableTrigger(int objectLineNumber, bool isEnabled);
+
+    // Repair car and remove wanted level, cars of mission get shop color too
+    void UseResprayShop(const MissionObjectLine& shopLine, HumanPlayer* player);
 
     // Script that has unsupported commands does not start, mission must not stop in the middle
     bool IsScriptSupported(MissionCommandLine* startLine);

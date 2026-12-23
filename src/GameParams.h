@@ -118,6 +118,10 @@ public:
     int mCrashScoreMinSpeed; // slower crash gives no score, pixels per tick
     int mCrashScoreMinReverseSpeed;
 
+    // respray shops
+    int mResprayMinCost; // no damage and no wanted level
+    int mResprayWantedCost; // first wanted level, each next level doubles it
+
 };
 
 extern GameParams gGameParams;

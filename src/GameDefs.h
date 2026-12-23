@@ -743,6 +743,16 @@ struct VehicleInfo
     int mFastChangeFlag;
     int mDoorsCount;
     CarDoorInfo mDoors[MAX_CAR_DOORS];
+
+    // Remap with only zeros does not change the car color
+    inline bool HasRemap(int remap) const
+    {
+        if ((remap < 1) || (remap > MAX_CAR_REMAPS))
+            return false;
+
+        const HLSRemap& carRemap = mRemap[remap - 1];
+        return (carRemap.mH != 0) || (carRemap.mL != 0) || (carRemap.mS != 0);
+    }
 };
 
 // define sprite information

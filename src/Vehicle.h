@@ -22,6 +22,7 @@ class Vehicle final: public GameObject, public SpriteAnimListener
     friend class GameObjectsManager;
     friend class GameCheatsWindow;
     friend class GameMission;
+    friend class MissionScript;
     friend class PhysicsManager;
 
 public:
@@ -91,6 +92,9 @@ public:
 
     // RC car collides only with RC cars and trains
     bool IsModelCar() const;
+
+    // Police car, ambulance or fire truck
+    bool IsEmergencyCar() const;
 
     // Train or tram
     bool IsRailCar() const;
@@ -340,6 +344,7 @@ private:
     glm::vec2 mStepStartVelocity; // velocity before last simulation step, meters per second
 
     int mRemapIndex = NO_REMAP;
+    bool mIsMissionCar = false; // mission file created this car
     int mSpriteIndex = 0;
     int mCurrentDamage = 0;
     PedestrianHandle mAttacker; // who destroyed this car, optional
