@@ -543,6 +543,7 @@ bool GameObjectsManager::CreateStartupObjects()
     debug_assert(gGameMap.IsLoaded());
 
     StyleData& styleData = gGameMap.mStyleData;
+    std::vector<Vehicle*> startupCars;
 
     // first object in map file is drawn on top of others at same height, so it is created last
     for (auto it = gGameMap.mStartupObjects.rbegin(); it != gGameMap.mStartupObjects.rend(); ++it)
@@ -572,6 +573,7 @@ bool GameObjectsManager::CreateStartupObjects()
             {
                 startupCar->mObjectFlags = (startupCar->mObjectFlags | GameObjectFlags_Startup);
                 startupCar->SetRemap(NO_REMAP); // map cars keep base colors
+                startupCars.push_back(startupCar);
                 continue;
             }
             debug_assert(false);
@@ -614,6 +616,21 @@ bool GameObjectsManager::CreateStartupObjects()
                 debug_assert(false);
             break;
         }
+    }
+
+    // each second standard car in map file order has alarm
+    bool hasAlarm = true;
+    std::reverse(startupCars.begin(), startupCars.end());
+    for (size_t icar = 0; icar < startupCars.size(); ++icar)
+    {
+        if (startupCars[icar]->mCarInfo->mClassID != eVehicleClass_StandardCar)
+            continue;
+
+        if (hasAlarm)
+        {
+            startupCars[icar]->mAlarmType = (eCarAlarm) (icar % eCarAlarm_COUNT);
+        }
+        hasAlarm = !hasAlarm;
     }
     return true;
 }

@@ -132,6 +132,7 @@ private:
     void UpdateMouseAiming();
     void UpdateRespawnTimer();
     void UpdateKillFrenzy();
+    void UpdateCarAlarm();
 
 private:
     int mLastDistrictIndex = 0; // district index where character was last time
@@ -147,6 +148,7 @@ private:
 
     float mKillFrenzyTime = 0.0f; // seconds left
     Weapon mWeaponBeforeKillFrenzy;
+    float mCarAlarmTime = gGameParams.mCarAlarmDuration; // seconds left, next car gets rest of time after early exit
     int mMissionTimers[eMissionTimer_COUNT] { -1, -1 }; // ticks left
 
     float mRespawnTime = 0.0f;

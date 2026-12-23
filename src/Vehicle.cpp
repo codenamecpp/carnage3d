@@ -299,6 +299,7 @@ void Vehicle::UpdateFrame()
     UpdateDamageFromRailways();
     UpdateEngineSound();
     UpdateHorn();
+    UpdateAlarm();
     if (mRotorBlades)
     {
         mRotorBlades->SetAnimationPaused(GetControllingDriver() == nullptr);
@@ -1186,6 +1187,10 @@ void Vehicle::HandleCollision(const Collision& collision)
             if ((forwardSpeed > otherForwardSpeed) || ((forwardSpeed == otherForwardSpeed) && (mObjectID < otherCar->mObjectID)))
             {
                 mHitSound = GetCrashSound();
+            }
+            if (GetHitSpeedPixels() < otherCar->GetHitSpeedPixels())
+            {
+                StartAlarm();
             }
 
             const bool isCrash = (forwardSpeed >= gGameParams.mCrashScoreMinSpeed) || (forwardSpeed <= -gGameParams.mCrashScoreMinReverseSpeed);
@@ -2339,6 +2344,43 @@ void Vehicle::PlayLoopSound(eCarSfxChannelIndex channel, SfxSampleIndex sfxIndex
     }
 }
 
+void Vehicle::StartAlarm()
+{
+    mIsAlarmActive = (mAlarmType != eCarAlarm_COUNT);
+}
+
+void Vehicle::StopAlarm()
+{
+    mIsAlarmActive = false;
+    mAlarmType = eCarAlarm_COUNT;
+}
+
+void Vehicle::UpdateAlarm()
+{
+    if (mSfxEmitter == nullptr)
+        return;
+
+    if (!mIsAlarmActive || IsWrecked() || IsEmergencyLightsEnabled())
+    {
+        mSfxEmitter->StopSound(eCarSfxChannelIndex_Alarm);
+        return;
+    }
+
+    if (mCarInfo->mHorn == SirenHornValue)
+    {
+        PlayLoopSound(eCarSfxChannelIndex_Alarm, SfxLevel_PoliceSiren, 1.0f);
+    }
+    else if (mAlarmType == eCarAlarm_Horn)
+    {
+        PlayHornSound(eCarSfxChannelIndex_Alarm);
+    }
+    else
+    {
+        PlayLoopSound(eCarSfxChannelIndex_Alarm, SfxLevel_CarAlarm, (mAlarmType == eCarAlarm_Fast) ? 1.7f : 1.0f);
+    }
+    mSfxEmitter->SetGain(eCarSfxChannelIndex_Alarm, 0.5f);
+}
+
 void Vehicle::UpdateHits()
 {
     PhysicsQueryResult touchingObjects;
@@ -2438,6 +2480,7 @@ void Vehicle::CrushCar(Vehicle* otherCar)
         Vehicle* soundCar = (otherCar->GetHitForwardSpeedPixels() > GetHitForwardSpeedPixels()) ? otherCar : this;
         soundCar->StartPositionalSound(soundCar->GetCrashSound());
         otherCar->ReceiveCarHitDamage(this, hitPoint);
+        otherCar->StartAlarm();
     }
 
     // push car away from tank position before move and along move

@@ -106,6 +106,11 @@ public:
     bool IsEmergencyLightsEnabled() const;
     void EnableEmergencyLights(bool isEnabled);
 
+    // Alarm starts only one time, it has no effect on cars without alarm
+    void StartAlarm();
+    void StopAlarm();
+    bool IsAlarmActive() const { return mIsAlarmActive; }
+
     // get door index for specific seat
     // @param carSeat: Seat identifier, 'any' treated as driver
     int GetDoorIndexForSeat(eCarSeat carSeat) const;
@@ -195,6 +200,7 @@ private:
     void UpdateSkidMarks();
     void CreateSkidMark(const glm::vec2& localPosition, cxx::angle_t heading, int& bloodSkidMarks);
     void UpdateHorn();
+    void UpdateAlarm();
     void PlayHornSound(eCarSfxChannelIndex channel);
     void PlayLoopSound(eCarSfxChannelIndex channel, SfxSampleIndex sfxIndex, float pitch);
 
@@ -338,6 +344,8 @@ private:
     int mCurrentDamage = 0;
     PedestrianHandle mAttacker; // who destroyed this car, optional
     float mCurrentThrust = 0.0f; // engine force, damage makes it lower
+    eCarAlarm mAlarmType = eCarAlarm_COUNT; // eCarAlarm_COUNT is no alarm
+    bool mIsAlarmActive = false;
 
     bool mCarWrecked = false;
     bool mStatic = false;
