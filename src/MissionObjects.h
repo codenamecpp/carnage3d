@@ -33,6 +33,8 @@ public:
     // Mission line gets object that exists on map
     void SetObject(MissionObjectLine& objectLine, GameObject* object);
 
+    // @param maxSpeed: Pixels per tick, optional
+    void SendCar(Vehicle* car, const MissionObjectLine& placeLine, int maxSpeed = 0);
     static void SetPedestrianWeapon(Pedestrian* pedestrian, int weaponID);
     static bool IsPedestrianTaskSupported(int task);
     static int GetPedestrianRemap(int remapID);

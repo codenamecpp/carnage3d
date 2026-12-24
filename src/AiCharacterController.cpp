@@ -1280,6 +1280,15 @@ void AiCharacterController::OnCarShot(Pedestrian* shooter)
     mDangerPedestrian = shooter;
 }
 
+void AiCharacterController::DriveToBlock(const glm::ivec3& mapBlock, int maxSpeed)
+{
+    if (mAiMode != ePedestrianAiMode_DrivingCar)
+    {
+        StartDrivingCar();
+    }
+    mTrafficDriver.SetRoute(mapBlock, maxSpeed);
+}
+
 bool AiCharacterController::IsGivingWay() const
 {
     return (mAiMode == ePedestrianAiMode_DrivingCar) && mTrafficDriver.IsGivingWay();

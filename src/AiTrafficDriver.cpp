@@ -10,6 +10,8 @@
 #include "TrafficLights.h"
 #include "TrafficManager.h"
 #include "CarnageGame.h"
+#include <climits>
+#include <queue>
 
 //////////////////////////// HERE BE DRAGONS ////////////////////////////
 
@@ -45,6 +47,14 @@ static const int MergeAheadBlocks = 3; // blocks ahead where car finds lane that
 static const int MergeLaneBlocks = 5; // blocks of that lane that car tests
 static const int BrakeFastSpeed = 20; // pixels per tick, braking car above this speed slows down twice as fast
 static const int HornTicks = 40; // honk length
+static const int RouteStartRadius = 3; // blocks, car can start off road
+static const int RouteMaxStep = 2; // blocks
+static const int RouteLaneChangeCost = 5; // blocks
+static const int RouteTurnCost = 3; // blocks
+static const int RouteForcedTurnCost = 7; // blocks
+static const int RouteStopTicks = 4; // car slows down before last block, wall can be close behind it
+static const int RouteLostDistance = 320; // pixels
+static const int RouteMaxTurnAngle = 170; // 60 degrees
 static const int BlockedRoadHonkChance = 49; // percent
 static const int BlockedRoadShoutChance = 25; // percent
 
@@ -95,6 +105,11 @@ static int GetRoadDirections(const MapBlockInfo* mapBlock)
         (mapBlock->mDownDirection ? RoadDirection_South : 0) |
         (mapBlock->mLeftDirection ? RoadDirection_West : 0) |
         (mapBlock->mRightDirection ? RoadDirection_East : 0);
+}
+
+static int GetRoadDirections(const glm::ivec3& mapBlock)
+{
+    return gGameMap.IsInsideMap(mapBlock) ? GetRoadDirections(GetBlockInfo(glm::ivec2(mapBlock), mapBlock.z)) : 0;
 }
 
 static int GetCompass(int direction)
@@ -169,16 +184,21 @@ static bool IsAlmostWrecked(Vehicle* car)
     return car->GetCurrentDamage() > NoControlDamage;
 }
 
-// first ground layer at or below half block above car
-static int GetGroundLayerAt(const glm::ivec2& position, Vehicle* car)
+// first ground layer at or below given layer
+static int GetGroundLayer(const glm::ivec2& mapBlock, int layer)
 {
-    int layer = glm::clamp((int) (Convert::MetersToMapUnits(car->mTransform.mPosition.y) + 0.5f), 1, MAP_LAYERS_COUNT - 1);
-    const glm::ivec2 mapBlock = GetMapBlock(position);
+    layer = glm::clamp(layer, 1, MAP_LAYERS_COUNT - 1);
     while ((layer > 1) && (GetBlockInfo(mapBlock, layer)->mGroundType == eGroundType_Air))
     {
         --layer;
     }
     return layer;
+}
+
+// first ground layer at or below half block above car
+static int GetGroundLayerAt(const glm::ivec2& position, Vehicle* car)
+{
+    return GetGroundLayer(GetMapBlock(position), (int) (Convert::MetersToMapUnits(car->mTransform.mPosition.y) + 0.5f));
 }
 
 static const MapBlockInfo* GetGroundBlockAt(const glm::ivec2& position, Vehicle* car)
@@ -196,6 +216,22 @@ static bool IsGiveWayLine(const glm::ivec2& mapBlock, int groundLayer)
 static bool IsLaneBlock(const MapBlockInfo* blockInfo, int laneCompass)
 {
     return (blockInfo->mGroundType == eGroundType_Road) && (GetRoadDirections(blockInfo) & laneCompass);
+}
+
+// @returns false when road does not go on
+static bool GetNextRoadBlock(const glm::ivec3& mapBlock, int compass, glm::ivec3& nextBlock)
+{
+    // last block of bridge slope can have no direction
+    for (int distance = 1; distance <= RouteMaxStep; ++distance)
+    // road can go one layer up or down on slope
+    for (int layer: {mapBlock.z, mapBlock.z + 1, mapBlock.z - 1})
+    {
+        nextBlock = glm::ivec3(glm::ivec2(mapBlock) + GetCompassVector(compass) * distance, layer);
+        const int directions = GetRoadDirections(nextBlock);
+        if ((distance == 1) ? (directions != 0) : (directions == compass))
+            return true;
+    }
+    return false;
 }
 
 // other car or pedestrian on foot is in box
@@ -248,6 +284,183 @@ void AiTrafficDriver::Start(Vehicle* car)
     mLookAhead = 0;
     mJunctionWait = eJunctionWait_None;
     mLastJunction = FindJunctionBehind(car);
+    mHasRoute = false;
+    mIsRouteEnd = false;
+    mRouteMaxSpeed = 0;
+    mRouteSteps.clear();
+}
+
+void AiTrafficDriver::SetRoute(const glm::ivec3& targetBlock, int maxSpeed)
+{
+    mHasRoute = true;
+    mIsRouteEnd = false;
+    mRouteTarget = targetBlock;
+    mRouteTarget.z = GetGroundLayer(glm::ivec2(targetBlock), targetBlock.z);
+    mRouteMaxSpeed = maxSpeed;
+    mRouteSteps.clear();
+}
+
+bool AiTrafficDriver::FindRouteStart(Vehicle* car, glm::ivec3& startBlock) const
+{
+    const glm::ivec3 carBlock (GetMapBlock(mPosition), GetGroundLayerAt(mPosition, car));
+    int bestCost = INT_MAX;
+    for (int offsetY = -RouteStartRadius; offsetY <= RouteStartRadius; ++offsetY)
+    for (int offsetX = -RouteStartRadius; offsetX <= RouteStartRadius; ++offsetX)
+    {
+        const glm::ivec3 roadBlock = carBlock + glm::ivec3(offsetX, offsetY, 0);
+        const int directions = GetRoadDirections(roadBlock);
+        // lane that goes same direction as car is better
+        const int cost = offsetX * offsetX + offsetY * offsetY + ((directions & GetCompass(mHeading)) ? 0 : RouteStartRadius);
+        if ((directions != 0) && (cost < bestCost))
+        {
+            bestCost = cost;
+            startBlock = roadBlock;
+        }
+    }
+    return bestCost != INT_MAX;
+}
+
+void AiTrafficDriver::FindRoute(Vehicle* car)
+{
+    glm::ivec3 startBlock;
+    if (!FindRouteStart(car, startBlock))
+        return;
+
+    struct RouteNode
+    {
+        RouteStep mStep;
+        int mPrevNode;
+    };
+    using NodeCost = std::pair<int, int>; // cost and node index
+    std::vector<RouteNode> nodes;
+    std::vector<int> blockCosts (MAP_LAYERS_COUNT * MAP_DIMENSIONS * MAP_DIMENSIONS, INT_MAX);
+    std::priority_queue<NodeCost, std::vector<NodeCost>, std::greater<NodeCost>> queue;
+
+    auto get_block_cost = [&](const glm::ivec3& mapBlock) -> int&
+    {
+        return blockCosts[(mapBlock.z * MAP_DIMENSIONS + mapBlock.y) * MAP_DIMENSIONS + mapBlock.x];
+    };
+    auto add_node = [&](const glm::ivec3& mapBlock, int compass, int prevNode, int cost)
+    {
+        if (cost < get_block_cost(mapBlock))
+        {
+            get_block_cost(mapBlock) = cost;
+            queue.emplace(cost, (int) nodes.size());
+            nodes.push_back({{mapBlock, compass}, prevNode});
+        }
+    };
+
+    add_node(startBlock, GetCompass(mHeading), -1, 0);
+
+    // target can be off road, so route goes to nearest block that car can reach
+    int lastNode = -1;
+    int lastDistance = INT_MAX;
+    while (!queue.empty() && (lastDistance > 0))
+    {
+        const int cost = queue.top().first;
+        const int inode = queue.top().second;
+        queue.pop();
+
+        const RouteStep step = nodes[inode].mStep;
+        const glm::ivec3 mapBlock = step.mMapBlock;
+        if (cost > get_block_cost(mapBlock))
+            continue;
+
+        const glm::ivec3 toTarget = mRouteTarget - mapBlock;
+        const int distance = toTarget.x * toTarget.x + toTarget.y * toTarget.y + toTarget.z * toTarget.z;
+        if (distance < lastDistance)
+        {
+            lastNode = inode;
+            lastDistance = distance;
+        }
+
+        const int directions = GetRoadDirections(mapBlock);
+        for (int compass: {RoadDirection_North, RoadDirection_South, RoadDirection_West, RoadDirection_East})
+        {
+            glm::ivec3 nextBlock;
+            if ((directions & compass) && GetNextRoadBlock(mapBlock, compass, nextBlock))
+            {
+                // car must turn at once on block that has no such direction
+                const bool isForcedTurn = (GetRoadDirections(nextBlock) & compass) == 0;
+                const int turnCost = isForcedTurn ? RouteForcedTurnCost : (compass != step.mCompass) ? RouteTurnCost : 0;
+                add_node(nextBlock, compass, inode, cost + 1 + turnCost);
+            }
+
+            // car goes forward while it changes lane
+            const glm::ivec3 sideBlock = mapBlock + glm::ivec3(GetCompassVector(compass) + GetCompassVector(directions), 0);
+            const bool isSideLane = (compass == GetLeftCompass(directions)) || (compass == GetRightCompass(directions));
+            if (isSideLane && (GetRoadDirections(sideBlock) == directions))
+            {
+                add_node(sideBlock, directions, inode, cost + RouteLaneChangeCost);
+            }
+        }
+    }
+
+    for (int inode = lastNode; inode != -1; inode = nodes[inode].mPrevNode)
+    {
+        mRouteSteps.push_back(nodes[inode].mStep);
+    }
+}
+
+void AiTrafficDriver::FollowRoute(Vehicle* car)
+{
+    if (mRouteSteps.empty())
+    {
+        FindRoute(car);
+    }
+
+    if (mRouteSteps.empty())
+    {
+        ChooseTurn(car);
+        return;
+    }
+
+    mSteer = 0;
+    mTurnOffset = 0;
+    mShiftMode = eShiftMode_None;
+
+    const glm::ivec2 front = mPosition + Convert::Fix16ToVector(mHeading) * (GetLengthPixels(car) / 2);
+    while (!mRouteSteps.empty())
+    {
+        const RouteStep& step = mRouteSteps.back();
+        const glm::ivec2 mapBlock (step.mMapBlock);
+        const glm::ivec2 compassVector = GetCompassVector(step.mCompass);
+        // front of car goes over each block, center of car stops in last block
+        const bool isLastStep = (mRouteSteps.size() == 1);
+        const glm::ivec2 toBlock = (mapBlock * PIXELS_PER_MAP_UNIT + LaneCenter) * FIXED_ONE - (isLastStep ? mPosition : front);
+        const int distance = Convert::FixedToPixels(toBlock.x * compassVector.x + toBlock.y * compassVector.y); // along road
+
+        if ((distance < 0) || (isLastStep && (GetMapBlock(mPosition) == mapBlock)))
+        {
+            mRouteSteps.pop_back();
+            continue;
+        }
+
+        if (isLastStep)
+        {
+            mSpeed = std::min(mSpeed, std::max(distance - LaneCenter, 0) / RouteStopTicks + 1);
+        }
+        mCompass = step.mCompass;
+        SteerTo(toBlock);
+        if (Convert::FixedToPixels(std::max(std::abs(toBlock.x), std::abs(toBlock.y))) > RouteLostDistance)
+        {
+            mRouteSteps.clear();
+        }
+        return;
+    }
+
+    mIsRouteEnd = true;
+    mSpeed = 0;
+}
+
+void AiTrafficDriver::SteerTo(const glm::ivec2& direction)
+{
+    const int turnAngle = Convert::WrapFix16(Convert::VectorToFix16(direction) - mHeading + FIX16_HALF_TURN) - FIX16_HALF_TURN;
+    mFrontDirection = Convert::WrapFix16(mHeading + glm::clamp(turnAngle, -RouteMaxTurnAngle, RouteMaxTurnAngle));
+    if (std::abs(turnAngle) > TrafficTurnStep)
+    {
+        mSpeed = std::min(mSpeed, TrafficTurnSpeed);
+    }
 }
 
 void AiTrafficDriver::SetPositionFromCar(Vehicle* car)
@@ -320,7 +533,17 @@ void AiTrafficDriver::UpdateTick(Vehicle* car)
     if (car->IsTrafficFlag() && !gCarnageGame.IsWithinPlayerView(car->mTransform.GetPosition2(), true))
         return;
 
-    ChooseTurn(car);
+    if (mIsRouteEnd)
+        return;
+
+    if (mHasRoute)
+    {
+        FollowRoute(car);
+    }
+    else
+    {
+        ChooseTurn(car);
+    }
     UpdateSpeed(car, CheckRoadAhead(car));
     MoveCar(car);
 }
@@ -528,7 +751,7 @@ void AiTrafficDriver::CheckJunctionAhead(Vehicle* car, int boxDistance)
 void AiTrafficDriver::UpdateSpeed(Vehicle* car, eRoadAhead roadAhead)
 {
     const int maxSpeed = car->mCarInfo->mMaxSpeed;
-    const int speedLimit = TrafficSpeedLimit + (maxSpeed % 8) - 4;
+    const int speedLimit = (mRouteMaxSpeed > 0) ? mRouteMaxSpeed : (TrafficSpeedLimit + (maxSpeed % 8) - 4);
 
     // speed up on empty lanes, slow down to take turns
     int acceleration = 0;
@@ -728,7 +951,7 @@ void AiTrafficDriver::MoveCar(Vehicle* car)
         mSteer = 0;
     }
 
-    if (mSteer == 0)
+    if ((mSteer == 0) && mRouteSteps.empty())
     {
         UpdateShiftMode();
     }

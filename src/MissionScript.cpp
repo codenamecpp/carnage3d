@@ -29,6 +29,7 @@ static const int AnswerRingTicks = 51;
 static const int CarWaitTicks = 65;
 static const int CarGiveWayTicks = 400; // for car that waits at give-way line
 static const int DropoffTimeTicks = 8; // number of ticks for one time unit of command
+static const int MovingTriggerCarSpeed = 5; // pixels per tick
 
 // Command goes to other line when its condition is false
 static bool HasBranch(eMissionCommand command)
@@ -115,6 +116,11 @@ static const std::string& GetBriefText(const MissionCommandLine& commandLine)
 static bool IsShop(const MissionObjectLine& objectLine)
 {
     return (objectLine.mType == eMissionObjectType_Spray) || (objectLine.mType == eMissionObjectType_BombShop);
+}
+
+static bool IsMovingTrigger(const MissionObjectLine& objectLine)
+{
+    return objectLine.mType == eMissionObjectType_MovingTrigHired;
 }
 
 static bool IsScriptTrigger(const MissionObjectLine& objectLine)
@@ -327,7 +333,7 @@ void MissionScript::CreateTriggers()
 {
     for (const MissionObjectLine& objectLine: mMissionFile.mObjectLines)
     {
-        const bool isWithoutScript = IsShop(objectLine) || (objectLine.mType == eMissionObjectType_PhoneTogg);
+        const bool isWithoutScript = IsShop(objectLine) || (objectLine.mType == eMissionObjectType_PhoneTogg) || IsMovingTrigger(objectLine);
         if (isWithoutScript || (IsScriptTrigger(objectLine) && IsScriptSupported(mMissionFile.GetCommandLine(GetScriptLineNumber(objectLine)))))
         {
             mTriggers.emplace_back();
@@ -366,6 +372,13 @@ void MissionScript::UpdateTriggers()
             }
 
             currTrigger.mIsEnabled = false;
+            if (IsMovingTrigger(*currTrigger.mObjectLine))
+            {
+                Vehicle* car = ToVehicle(mMissionObjects.GetObject(mMissionFile.GetObjectLine(currTrigger.mObjectLine->mParams[0])));
+                mMissionObjects.SendCar(car, *currTrigger.mObjectLine, MovingTriggerCarSpeed);
+                continue;
+            }
+
             currTrigger.mIsPhoneUsed = (currTrigger.mObjectLine->mType == eMissionObjectType_MPhones);
             if (MissionProcess* process = StartProcess(mMissionFile.GetCommandLine(GetScriptLineNumber(*currTrigger.mObjectLine)), currPlayer))
             {
@@ -446,6 +459,18 @@ bool MissionScript::IsTriggered(MissionTrigger& trigger, HumanPlayer* player) co
         {
             const Pedestrian* pedestrian = ToPedestrian(GetMissionObject(params[2]));
             return pedestrian && !pedestrian->IsHumanPlayerCharacter() && IsInTriggerArea(objectLine, pedestrian);
+        }
+
+        case eMissionObjectType_MovingTrigHired:
+        {
+            const Vehicle* car = ToVehicle(GetMissionObject(params[0]));
+            if (!car || car->IsWrecked())
+                return false;
+
+            const glm::ivec2 carBlock = Convert::MetersToMapUnits(car->mTransform.GetPosition2());
+            const glm::ivec2 playerBlock = Convert::MetersToMapUnits(player->mCharacter->mTransform.GetPosition2());
+            const glm::ivec2 distance = glm::abs(carBlock - playerBlock);
+            return std::max(distance.x, distance.y) <= params[1];
         }
 
         case eMissionObjectType_CarWaitTrig:
@@ -678,7 +703,7 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
             return (objectLine != nullptr);
 
         case eMissionCommand_Enable:
-            return !objectLine || objectLine->IsPermanent() || IsScriptTrigger(*objectLine) || (mMissionDoors.GetDoor(objectLine->mLineNumber) != nullptr);
+            return !objectLine || objectLine->IsPermanent() || IsScriptTrigger(*objectLine) || IsMovingTrigger(*objectLine) || (mMissionDoors.GetDoor(objectLine->mLineNumber) != nullptr);
 
         case eMissionCommand_SetKillTrig:
             return objectLine && IsScriptTrigger(*objectLine);
@@ -721,6 +746,9 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
             const MissionCommandLine* startLine = mMissionFile.GetCommandLine(commandLine.mParams[0]);
             return startLine && (startLine->mCommand == eMissionCommand_StartModel);
         }
+
+        case eMissionCommand_SendTo:
+            return objectLine && mMissionFile.GetObjectLine(commandLine.mParams[3]);
 
         case eMissionCommand_Explode:
         case eMissionCommand_ExplNoFire:
@@ -1233,6 +1261,13 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             if (car)
             {
                 mMissionObjects.ReleaseCar(car);
+            }
+        break;
+
+        case eMissionCommand_SendTo:
+            if (car) // some lines have wrong object here
+            {
+                mMissionObjects.SendCar(car, *mMissionFile.GetObjectLine(params[3]));
             }
         break;
 

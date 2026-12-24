@@ -263,6 +263,15 @@ void MissionObjects::SendPedestrian(const Pedestrian* pedestrian, const MissionO
     }
 }
 
+void MissionObjects::SendCar(Vehicle* car, const MissionObjectLine& placeLine, int maxSpeed)
+{
+    CreateDriver(car);
+    if (AiCharacterController* controller = AiManager::GetAiController(car->GetCarDriver()))
+    {
+        controller->DriveToBlock(placeLine.GetMapBlock(), maxSpeed);
+    }
+}
+
 void MissionObjects::SetPedestrianWeapon(Pedestrian* pedestrian, int weaponID)
 {
     static const eWeaponID Weapons[] = { eWeapon_Fists, eWeapon_Pistol, eWeapon_Machinegun, eWeapon_RocketLauncher, eWeapon_Flamethrower };
