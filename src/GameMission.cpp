@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "GameMission.h"
+#include "CarnageGame.h"
 #include "GameMapManager.h"
+#include "Pedestrian.h"
 
 bool GameMission::Load(const std::string& fileName, const GameMissionInfo& missionInfo, const GameCityInfo& cityInfo)
 {
@@ -61,6 +63,15 @@ void GameMission::Start()
 
 void GameMission::StartScript(HumanPlayer* player)
 {
+    int iplayer = 0;
+    for (MissionObjectLine& objectLine: mMissionFile.mObjectLines)
+    {
+        if ((objectLine.mType == eMissionObjectType_Player) && (iplayer < GAME_MAX_PLAYERS))
+        {
+            const HumanPlayer* currPlayer = gCarnageGame.mHumanPlayers[iplayer++];
+            objectLine.mObjectID = currPlayer ? currPlayer->mCharacter->mObjectID : GAMEOBJECT_ID_NULL;
+        }
+    }
     mMissionScript.Start(player);
 }
 
