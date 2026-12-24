@@ -32,6 +32,8 @@ public:
     // Set door textures after level sprites are ready
     void Start();
     void Clear();
+    // Close and disable doors that belong to one mission
+    void Reset();
     void UpdateTick();
 
     MissionDoor* GetDoor(int objectLineNumber);

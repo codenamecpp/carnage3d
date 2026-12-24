@@ -41,6 +41,18 @@ void MissionDoors::Clear()
     mDoors.clear();
 }
 
+void MissionDoors::Reset()
+{
+    for (MissionDoor& currDoor: mDoors)
+    {
+        if (!currDoor.mObjectLine->IsPermanent())
+        {
+            currDoor.SetOpen(false);
+            currDoor.mIsEnabled = false;
+        }
+    }
+}
+
 void MissionDoors::CreateDoor(const MissionObjectLine& objectLine)
 {
     const int* params = objectLine.mParams;
