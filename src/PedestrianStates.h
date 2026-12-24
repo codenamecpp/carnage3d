@@ -32,6 +32,7 @@ public:
 
     Vehicle* mTargetCar = nullptr;
     eCarSeat mTargetSeat;
+    Decoration* mTargetCarriage = nullptr; // train
 
     DamageInfo mDamageInfo; // Die, ReceiveDamage
     ePedestrianDeathReason mDeathReason; // Die
@@ -134,6 +135,14 @@ private:
     // state electrocuted, die
     void StateElectrocuted_ProcessFrame();
     void StateElectrocuted_ProcessEnter(const PedestrianStateEvent& stateEvent);
+
+    // states entering, exiting, riding train
+    void StateEnterTrain_ProcessFrame();
+    void StateExitTrain_ProcessFrame();
+    void StateTrain_ProcessEnter(const PedestrianStateEvent& stateEvent);
+    void StateTrain_ProcessExit();
+    void StateRideTrain_ProcessEnter(const PedestrianStateEvent& stateEvent);
+    void StateRideTrain_ProcessExit();
 
 private:
 

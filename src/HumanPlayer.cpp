@@ -10,6 +10,7 @@
 #include "CarnageGame.h"
 #include "GameTextsManager.h"
 #include "TimeManager.h"
+#include "Trains.h"
 #include "AudioDevice.h"
 #include "AudioManager.h"
 #include "DebugRenderer.h"
@@ -666,6 +667,15 @@ void HumanPlayer::EnterOrExitCar(bool alternative)
         mCharacter->LeaveCar();
         return;
     }
+
+    if (mCharacter->IsTrainPassenger())
+    {
+        gTrains.LeaveTrain(mCharacter);
+        return;
+    }
+
+    if (gTrains.EnterTrain(mCharacter))
+        return;
 
     PhysicsQueryResult queryResults;
 

@@ -952,6 +952,9 @@ enum ePedestrianState
     ePedestrianState_Stunned,
     ePedestrianState_Drowning,
     ePedestrianState_Electrocuted,
+    ePedestrianState_EnteringTrain,
+    ePedestrianState_ExitingTrain,
+    ePedestrianState_RidingTrain,
     ePedestrianState_COUNT
 };
 

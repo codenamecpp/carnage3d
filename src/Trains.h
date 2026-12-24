@@ -10,6 +10,15 @@ public:
     void ClearWorld();
     void UpdateFrame();
 
+    // Pedestrian gets on stopped train that is near
+    // @returns false if there is no such train
+    bool EnterTrain(Pedestrian* pedestrian);
+    // Pedestrian gets off stopped train when there is platform
+    void LeaveTrain(Pedestrian* pedestrian);
+
+    Decoration* GetFirstCarriage(const Decoration* carriage); // of same train
+    bool IsTrainStopped(const Decoration* carriage);
+
 private:
     static const int CarriagesCount = 4;
     static const int DoorsCount = 2; // right and left
@@ -91,6 +100,7 @@ private:
     void PlayDoorsSound(const Train& train);
     void PassengersExit(Train& train);
     void PlaceCarriages(const Train& train);
+    Train* FindTrain(const Decoration* carriage);
 
     // @param distance: From start of track, pixels, can be negative
     // @param direction: Output direction of track

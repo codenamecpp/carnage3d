@@ -37,6 +37,7 @@ void GameParams::SetToDefaults()
     mPedestrianStepBlockSpeed = Convert::PixelsPerTickToMetersPerSecond(3.0f);
     mPedestrianFallSpeed = Convert::PixelsPerTickToMetersPerSecond(2.0f);
     mPedestrianFallMoveSpeed = Convert::PixelsPerTickToMetersPerSecond(1.0f);
+    mPedestrianEnterTrainMaxTime = 4.0f;
     mPedestrianDrowningTime = 1.46f;
     mPedestrianBurnDuration = 4.0f;
     mPedestrianMaxArmor = 3;

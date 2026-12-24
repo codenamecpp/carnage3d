@@ -27,6 +27,7 @@ public:
 
     // in car
     Vehicle* mCurrentCar = nullptr;
+    Decoration* mTrainCarriage = nullptr; // where pedestrian gets on, rides or gets off
     eCarSeat mCurrentSeat;
     VehicleHandle mRemoteCar;
 
@@ -104,6 +105,14 @@ public:
     bool IsCarPassenger() const;
     bool IsCarDriver() const;
     bool IsEnteringOrExitingCar() const;
+
+    // Walk to train carriage and get on
+    void EnterTrain(Decoration* carriage);
+    // Appear beside train carriage and walk away from it
+    void LeaveTrain(Decoration* carriage, const glm::vec3& position);
+
+    bool IsTrainPassenger() const;
+    bool IsEnteringOrExitingTrain() const;
 
     // check if pedestrian is in specific state
     bool IsIdle() const; // standing, shooting, walking

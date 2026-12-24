@@ -9,6 +9,14 @@
 #include "BroadcastEventsManager.h"
 #include "AudioManager.h"
 #include "GameObjectHelpers.h"
+#include "Decoration.h"
+#include "Trains.h"
+
+// pixels from middle of train carriage
+static const int TrainRunDistance = 56;
+static const int TrainEnterDistance = 16;
+static const int TrainExitDistance = 60;
+static const int TrainDoorHalfWidth = 4;
 
 PedestrianStatesManager::PedestrianStatesManager(Pedestrian* pedestrian)
     : mPedestrian(pedestrian)
@@ -130,6 +138,24 @@ void PedestrianStatesManager::InitFuncsTable()
     mFuncsTable[ePedestrianState_Electrocuted] = {&PedestrianStatesManager::StateElectrocuted_ProcessEnter,
         &PedestrianStatesManager::StateDummy_ProcessExit,
         &PedestrianStatesManager::StateElectrocuted_ProcessFrame,
+        &PedestrianStatesManager::StateDummy_ProcessEvent,
+        &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
+
+    mFuncsTable[ePedestrianState_EnteringTrain] = {&PedestrianStatesManager::StateTrain_ProcessEnter,
+        &PedestrianStatesManager::StateTrain_ProcessExit,
+        &PedestrianStatesManager::StateEnterTrain_ProcessFrame,
+        &PedestrianStatesManager::StateDummy_ProcessEvent,
+        &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
+
+    mFuncsTable[ePedestrianState_ExitingTrain] = {&PedestrianStatesManager::StateTrain_ProcessEnter,
+        &PedestrianStatesManager::StateTrain_ProcessExit,
+        &PedestrianStatesManager::StateExitTrain_ProcessFrame,
+        &PedestrianStatesManager::StateDummy_ProcessEvent,
+        &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
+
+    mFuncsTable[ePedestrianState_RidingTrain] = {&PedestrianStatesManager::StateRideTrain_ProcessEnter,
+        &PedestrianStatesManager::StateRideTrain_ProcessExit,
+        &PedestrianStatesManager::StateDummy_ProcessFrame,
         &PedestrianStatesManager::StateDummy_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 }
@@ -1011,4 +1037,70 @@ void PedestrianStatesManager::StateElectrocuted_ProcessEnter(const PedestrianSta
     mPedestrian->mPhysicsBody->ClearForces();
     mPedestrian->mPhysicsBody->SetLinearVelocity(-mPedestrian->mTransform.GetDirectionVector() * impulse);
     mPedestrian->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Level, SfxLevel_DieScream4, SfxFlags_RandomPitch);
+}
+
+//////////////////////////////////////////////////////////////////////////
+
+void PedestrianStatesManager::StateTrain_ProcessEnter(const PedestrianStateEvent& stateEvent)
+{
+    mPedestrian->mTrainCarriage = stateEvent.mTargetCarriage;
+    mPedestrian->SetAnimation(ePedestrianAnim_Walk, eSpriteAnimLoop_FromStart);
+}
+
+void PedestrianStatesManager::StateTrain_ProcessExit()
+{
+    mPedestrian->mTrainCarriage = nullptr;
+}
+
+void PedestrianStatesManager::StateEnterTrain_ProcessFrame()
+{
+    PedestrianStateEvent evData { ePedestrianStateEvent_None };
+    if (!gTrains.IsTrainStopped(mPedestrian->mTrainCarriage) || (mPedestrian->mCurrentStateTime > gGameParams.mPedestrianEnterTrainMaxTime))
+    {
+        ChangeState(ePedestrianState_StandingStill, evData);
+        return;
+    }
+
+    // run along the train to its middle, then walk to the door
+    Transform& carriageTransform = mPedestrian->mTrainCarriage->mTransform;
+    const glm::vec3 position = carriageTransform.GetPoint(mPedestrian->mTransform.mPosition, eTransformSpace_Local);
+    const bool isAtDoor = std::fabs(position.x) < Convert::PixelsToMeters(TrainDoorHalfWidth);
+    const float sideDistance = Convert::PixelsToMeters(isAtDoor ? TrainEnterDistance : TrainRunDistance);
+    if (isAtDoor && (std::fabs(position.z) <= sideDistance))
+    {
+        evData.mTargetCarriage = gTrains.GetFirstCarriage(mPedestrian->mTrainCarriage);
+        ChangeState(ePedestrianState_RidingTrain, evData);
+        return;
+    }
+
+    const glm::vec3 target = carriageTransform.GetPoint(glm::vec3(0.0f, 0.0f, (position.z > 0.0f) ? sideDistance : -sideDistance), eTransformSpace_World);
+    mPedestrian->SetOrientation(glm::normalize(glm::vec2(target.x, target.z) - mPedestrian->mTransform.GetPosition2()));
+    mPedestrian->SetAnimation(isAtDoor ? ePedestrianAnim_Walk : ePedestrianAnim_Run, eSpriteAnimLoop_FromStart);
+}
+
+void PedestrianStatesManager::StateExitTrain_ProcessFrame()
+{
+    const glm::vec3 position = mPedestrian->mTrainCarriage->mTransform.GetPoint(mPedestrian->mTransform.mPosition, eTransformSpace_Local);
+    const bool isOnPlatform = std::fabs(position.z) >= Convert::PixelsToMeters(TrainExitDistance);
+    if (isOnPlatform || (mPedestrian->mCurrentStateTime > gGameParams.mPedestrianEnterTrainMaxTime))
+    {
+        PedestrianStateEvent evData { ePedestrianStateEvent_None };
+        ChangeState(ePedestrianState_StandingStill, evData);
+    }
+}
+
+void PedestrianStatesManager::StateRideTrain_ProcessEnter(const PedestrianStateEvent& stateEvent)
+{
+    mPedestrian->mTrainCarriage = stateEvent.mTargetCarriage;
+    mPedestrian->mPhysicsBody->ClearForces();
+    mPedestrian->mObjectFlags = (mPedestrian->mObjectFlags | GameObjectFlags_Invisible);
+    mPedestrian->mTrainCarriage->AttachObject(mPedestrian);
+    mPedestrian->SetTransform(glm::vec3(0.0f), cxx::angle_t());
+}
+
+void PedestrianStatesManager::StateRideTrain_ProcessExit()
+{
+    mPedestrian->mTrainCarriage->DetachObject(mPedestrian);
+    mPedestrian->mTrainCarriage = nullptr;
+    mPedestrian->mObjectFlags = (mPedestrian->mObjectFlags & ~GameObjectFlags_Invisible);
 }
