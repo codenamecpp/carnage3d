@@ -201,15 +201,6 @@ void TrafficManager::UpdateFrame()
     GenerateCars();
 }
 
-// get ai controller of character, it is null for human character
-static AiCharacterController* GetAiController(Pedestrian* pedestrian)
-{
-    if (pedestrian && pedestrian->mController && pedestrian->mController->IsControllerTypeAi())
-        return static_cast<AiCharacterController*>(pedestrian->mController);
-
-    return nullptr;
-}
-
 void TrafficManager::UpdateHareKrishnasGroup()
 {
     if (mHareKrishnasGroup.empty())
@@ -227,7 +218,7 @@ void TrafficManager::UpdateHareKrishnasGroup()
         for (size_t imember = 1; leader && leader->IsDead() && (imember < mHareKrishnasGroup.size()); ++imember)
         {
             Pedestrian* follower = mHareKrishnasGroup[imember];
-            AiCharacterController* controller = GetAiController(follower);
+            AiCharacterController* controller = AiManager::GetAiController(follower);
             if (controller && !follower->IsDead())
             {
                 // followers keep the line, but alone they react on threats
@@ -259,7 +250,7 @@ void TrafficManager::UpdateHareKrishnasGroup()
     // followers behind dead follower move up in the line
     for (size_t imember = firstChangedMember; imember < mHareKrishnasGroup.size(); ++imember)
     {
-        if (AiCharacterController* controller = GetAiController(mHareKrishnasGroup[imember]))
+        if (AiCharacterController* controller = AiManager::GetAiController(mHareKrishnasGroup[imember]))
         {
             controller->FollowPedestrian(mHareKrishnasGroup[imember - 1]);
         }
@@ -430,7 +421,7 @@ void TrafficManager::RemoveOffscreenTraffic()
         if (cxx::contains(mHareKrishnasGroup, pedestrian))
             continue;
 
-        AiCharacterController* controller = GetAiController(pedestrian);
+        AiCharacterController* controller = AiManager::GetAiController(pedestrian);
         const ePedestrianAiMode aiMode = controller ? controller->GetAiMode() : ePedestrianAiMode_None;
         if ((aiMode == ePedestrianAiMode_Panic) || (aiMode == ePedestrianAiMode_FollowTarget))
             continue;

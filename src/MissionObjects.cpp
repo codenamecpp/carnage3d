@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "MissionObjects.h"
+#include "AiCharacterController.h"
+#include "AiManager.h"
 #include "CarnageGame.h"
 #include "Decoration.h"
 #include "GameMapManager.h"
@@ -72,6 +74,99 @@ GameObject* MissionObjects::CreateObject(MissionObjectLine& objectLine, int obje
     return object;
 }
 
+Pedestrian* MissionObjects::CreatePedestrian(MissionObjectLine& objectLine, int remapID)
+{
+    glm::vec3 position = objectLine.GetPosition();
+    position.y = gGameMap.GetHeightAtPosition(position);
+
+    Pedestrian* pedestrian = gGameObjectsManager.CreatePedestrian(position, Convert::Fix16ToOrientation(objectLine.mParams[1]), ePedestrianType_Civilian);
+    pedestrian->SetRemap(GetPedestrianRemap(remapID));
+    RegisterObject(objectLine, pedestrian);
+
+    AiCharacterController* controller = gAiManager.CreateAiController(pedestrian);
+    controller->ChangeAiFlags(PedestrianAiFlags_IgnoreThreats, PedestrianAiFlags_None);
+    return pedestrian;
+}
+
+void MissionObjects::SetPedestrianTask(Pedestrian* pedestrian, int task, const MissionObjectLine* targetLine)
+{
+    AiCharacterController* controller = AiManager::GetAiController(pedestrian);
+    if ((controller == nullptr) || pedestrian->IsDead())
+        return;
+
+    GameObject* target = GetObject(targetLine);
+    switch (task)
+    {
+        case eMissionPedTask_Stand:
+        case eMissionPedTask_StandEnemy:
+        case eMissionPedTask_Stand2:
+            controller->StandStill();
+        break;
+
+        case eMissionPedTask_Follow:
+        case eMissionPedTask_Follow2:
+            controller->FollowPedestrian(ToPedestrian(target));
+        break;
+
+        case eMissionPedTask_RunAway:
+            controller->StartPanic();
+        break;
+
+        default:
+            controller->StartWandering();
+        break;
+    }
+}
+
+void MissionObjects::SendPedestrian(const Pedestrian* pedestrian, const MissionObjectLine& placeLine)
+{
+    AiCharacterController* controller = AiManager::GetAiController(pedestrian);
+    if (controller && !pedestrian->IsDead())
+    {
+        const glm::vec3 position = GetPosition(placeLine);
+        controller->RunToPoint(glm::vec2(position.x, position.z));
+    }
+}
+
+bool MissionObjects::IsPedestrianTaskSupported(int task)
+{
+    switch (task)
+    {
+        case eMissionPedTask_Stand:
+        case eMissionPedTask_Walk:
+        case eMissionPedTask_Follow:
+        case eMissionPedTask_Walk2:
+        case eMissionPedTask_RunAway:
+        case eMissionPedTask_StandEnemy:
+        case eMissionPedTask_WalkSlow:
+        case eMissionPedTask_Follow2:
+        case eMissionPedTask_Stand2:
+            return true;
+        default: // todo: other tasks
+            return false;
+    }
+}
+
+int MissionObjects::GetPedestrianRemap(int remapID)
+{
+    switch (remapID)
+    {
+        case 3: return 2;
+        case 4: return 1;
+        case 5: return 3;
+        case 14: return 4;
+        case 33: return 64;
+        case 39: return 5;
+        case 40: return 6;
+        case 41: return 7;
+        default: break;
+    }
+    if ((remapID >= 131) && (remapID <= 140))
+        return remapID - 123;
+
+    return ((remapID >= 142) && (remapID <= 187)) ? (remapID - 124) : NO_REMAP;
+}
+
 GameObject* MissionObjects::GetObject(const MissionObjectLine* objectLine) const
 {
     return objectLine ? gGameObjectsManager.GetGameObjectByID(objectLine->mObjectID) : nullptr;
@@ -137,8 +232,17 @@ void MissionObjects::RemoveTemporaryObjects()
 {
     for (GameObject* currObject: gGameObjectsManager.mAllObjects)
     {
-        if (!currObject->IsMissionFlag() || gCarnageGame.IsWithinPlayerView(currObject->mTransform.GetPosition2(), true))
+        if (!currObject->IsMissionFlag())
             continue;
+
+        if (gCarnageGame.IsWithinPlayerView(currObject->mTransform.GetPosition2(), true))
+        {
+            if (currObject->IsPedestrianClass())
+            {
+                ReleasePedestrian(static_cast<Pedestrian*>(currObject));
+            }
+            continue;
+        }
 
         if (currObject->IsVehicleClass())
         {
@@ -148,6 +252,18 @@ void MissionObjects::RemoveTemporaryObjects()
         {
             currObject->MarkForDeletion();
         }
+    }
+}
+
+void MissionObjects::ReleasePedestrian(Pedestrian* pedestrian)
+{
+    pedestrian->mObjectFlags = (pedestrian->mObjectFlags & ~GameObjectFlags_Mission) | GameObjectFlags_Traffic;
+
+    AiCharacterController* controller = AiManager::GetAiController(pedestrian);
+    if (controller && !pedestrian->IsDead() && !pedestrian->mCurrentCar)
+    {
+        controller->ChangeAiFlags(PedestrianAiFlags_None, PedestrianAiFlags_IgnoreThreats);
+        controller->StartWandering();
     }
 }
 

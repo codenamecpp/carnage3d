@@ -361,7 +361,7 @@ float Pedestrian::GetMoveSpeed() const
         return ctlState.mMoveSpeed;
 
     if (ctlState.mRun)
-        return mRunSpeed;
+        return (mMaxMoveSpeed > 0) ? std::min(mRunSpeed, Convert::PixelsPerTickToMetersPerSecond((float) mMaxMoveSpeed)) : mRunSpeed;
 
     if (ctlState.mWalkBackward)
         return -gGameParams.mPedestrianWalkSpeed;
@@ -446,6 +446,14 @@ Weapon& Pedestrian::GetWeapon(eWeaponID weapon)
 void Pedestrian::ChangeWeapon(eWeaponID weapon)
 {
     mChangeWeapon = weapon;
+}
+
+void Pedestrian::ChangeToPolice()
+{
+    mPedestrianTypeID = ePedestrianType_Police;
+    mSpriteSet = UniformSpriteSet;
+    SetRemap(NO_REMAP);
+    SetAnimationSprite();
 }
 
 void Pedestrian::EnterCar(Vehicle* targetCar, eCarSeat targetSeat)

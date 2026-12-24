@@ -21,6 +21,9 @@ public:
     // @param pedestrian: Character to control
     AiCharacterController* CreateAiController(Pedestrian* pedestrian);
 
+    // @returns null when pedestrian is null or has no ai controller
+    static AiCharacterController* GetAiController(const Pedestrian* pedestrian);
+
     // Destroy ai character controller
     void ReleaseAiControllers();
     void ReleaseAiController(AiCharacterController* controller);

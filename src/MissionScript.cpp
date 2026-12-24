@@ -48,6 +48,10 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_ScoreCheck:
         case eMissionCommand_ParkedPixelsOn:
         case eMissionCommand_Answer:
+        case eMissionCommand_PedOn:
+        case eMissionCommand_KillPed:
+        case eMissionCommand_IsPedArrested:
+        case eMissionCommand_IsPedStunned:
         case eMissionCommand_IsPowerUpDone:
         case eMissionCommand_IsPlayerOnTrain:
         case eMissionCommand_FrenzyCheck:
@@ -71,6 +75,8 @@ static bool HasReward(eMissionCommand command)
         case eMissionCommand_DoModel:
         case eMissionCommand_MPhone:
         case eMissionCommand_Answer:
+        case eMissionCommand_PedOn:
+        case eMissionCommand_ChangePedType:
         case eMissionCommand_PowerUpOn:
         case eMissionCommand_MessageBrief:
         case eMissionCommand_FrenzyBrief:
@@ -130,6 +136,19 @@ static bool IsCarLine(const MissionObjectLine& objectLine)
             return true;
         case eMissionObjectType_Target:
             return objectLine.mParams[0] != 0; // place with car model
+        default:
+            return false;
+    }
+}
+
+static bool IsPedestrianLine(const MissionObjectLine& objectLine)
+{
+    switch (objectLine.mType)
+    {
+        case eMissionObjectType_Ped:
+        case eMissionObjectType_FuturePed:
+        case eMissionObjectType_Player:
+            return true;
         default:
             return false;
     }
@@ -465,8 +484,21 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
             return !objectLine || objectLine->IsPermanent() || IsScriptTrigger(*objectLine) || (mMissionDoors.GetDoor(objectLine->mLineNumber) != nullptr);
 
         case eMissionCommand_Destroy:
-        case eMissionCommand_IsGoalDead: // todo: pedestrians
-            return !objectLine || ((objectLine->mType != eMissionObjectType_Ped) && (objectLine->mType != eMissionObjectType_FuturePed));
+        case eMissionCommand_IsGoalDead:
+            return true;
+
+        case eMissionCommand_PedOn:
+            return objectLine && (objectLine->mType == eMissionObjectType_FuturePed) && MissionObjects::IsPedestrianTaskSupported(objectLine->mParams[0]);
+
+        case eMissionCommand_ChangePedType:
+            return objectLine && IsPedestrianLine(*objectLine) && MissionObjects::IsPedestrianTaskSupported(commandLine.mParams[3]);
+
+        case eMissionCommand_PedSendTo:
+        case eMissionCommand_WaitForPed:
+        {
+            const MissionObjectLine* pedestrianLine = mMissionFile.GetObjectLine(commandLine.mParams[3]);
+            return objectLine && pedestrianLine && IsPedestrianLine(*pedestrianLine);
+        }
 
         case eMissionCommand_ParkedOn:
         case eMissionCommand_CheckCar:
@@ -497,7 +529,14 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
 
         case eMissionCommand_DeadArrested:
         case eMissionCommand_IsPedInCar:
-            return objectLine && (objectLine->mType == eMissionObjectType_Player); // todo: other pedestrians
+        case eMissionCommand_RemapPed:
+        case eMissionCommand_KillPed:
+        case eMissionCommand_ExplPed:
+        case eMissionCommand_PedPolice:
+        case eMissionCommand_IsPedArrested:
+        case eMissionCommand_IsPedStunned:
+        case eMissionCommand_SetPedSpeed:
+            return objectLine && IsPedestrianLine(*objectLine);
 
         case eMissionCommand_PowerUpOn:
         case eMissionCommand_PowerUpOff:
@@ -609,6 +648,7 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
     MissionObjectLine* objectLine = mMissionFile.GetObjectLine(params[0]);
     GameObject* object = mMissionObjects.GetObject(objectLine);
     Vehicle* car = ToVehicle(object);
+    Pedestrian* pedestrian = ToPedestrian(object);
     const bool isDrivenByPlayer = car && (car == player->mCharacter->mCurrentCar) && player->mCharacter->IsCarDriver();
 
     auto next_if = [](bool condition) { return condition ? eMissionCommandResult_Next : eMissionCommandResult_Branch; };
@@ -695,8 +735,8 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
 
         case eMissionCommand_IsPedInCar:
         {
-            const Pedestrian* pedestrian = player->mCharacter;
-            return next_if(pedestrian->IsCarPassenger() && ((params[3] < 0) || (params[3] == pedestrian->mCurrentCar->mCarInfo->mModelID)));
+            const bool isInCar = pedestrian && pedestrian->IsCarPassenger();
+            return next_if(isInCar && ((params[3] < 0) || (params[3] == pedestrian->mCurrentCar->mCarInfo->mModelID)));
         }
 
         case eMissionCommand_BankRobbery:
@@ -760,7 +800,80 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             return WaitForGoal(process, objectLine && mMissionObjects.IsDestroyed(*objectLine));
 
         case eMissionCommand_IsGoalDead:
-            return next_if(objectLine && mMissionObjects.IsDestroyed(*objectLine));
+            return next_if(objectLine && mMissionObjects.IsDestroyed(*objectLine)); // todo: killer
+
+        case eMissionCommand_PedOn:
+            pedestrian = mMissionObjects.CreatePedestrian(*objectLine, params[3]);
+            mMissionObjects.SetPedestrianTask(pedestrian, objectLine->mParams[0], mMissionFile.GetObjectLine(params[4]));
+        break;
+
+        case eMissionCommand_ChangePedType:
+            if (pedestrian)
+            {
+                mMissionObjects.SetPedestrianTask(pedestrian, params[3], mMissionFile.GetObjectLine(params[4]));
+            }
+        break;
+
+        case eMissionCommand_PedSendTo:
+            mMissionObjects.SendPedestrian(ToPedestrian(mMissionObjects.GetObject(mMissionFile.GetObjectLine(params[3]))), *objectLine);
+        break;
+
+        case eMissionCommand_WaitForPed:
+        {
+            const GameObject* waitObject = mMissionObjects.GetObject(mMissionFile.GetObjectLine(params[3]));
+            if (!waitObject)
+                return eMissionCommandResult_Wait;
+
+            const glm::vec3 place = mMissionObjects.GetPosition(*objectLine);
+            const glm::vec3& position = waitObject->mTransform.mPosition;
+            const bool isAtPlace = GameMapManager::IsSameMapCell(position, place, 1) && (std::fabs(position.y - place.y) < METERS_PER_MAP_UNIT);
+            return isAtPlace ? eMissionCommandResult_Next : eMissionCommandResult_Wait;
+        }
+
+        case eMissionCommand_RemapPed:
+            if (pedestrian)
+            {
+                pedestrian->SetRemap(MissionObjects::GetPedestrianRemap(params[3]));
+            }
+        break;
+
+        case eMissionCommand_KillPed:
+            if (!pedestrian || (objectLine->mType == eMissionObjectType_Ped) || pedestrian->IsHumanPlayerCharacter())
+                return eMissionCommandResult_Branch;
+
+            pedestrian->MarkForDeletion();
+        break;
+
+        case eMissionCommand_ExplPed:
+            if (pedestrian && pedestrian->mCurrentCar)
+            {
+                pedestrian->mCurrentCar->SetCurrentDamage(pedestrian->mCurrentCar->GetMaxDamage());
+            }
+            else if (pedestrian)
+            {
+                gGameObjectsManager.CreateExplosion(nullptr, pedestrian->mTransform.mPosition);
+            }
+        break;
+
+        case eMissionCommand_PedPolice:
+            if (pedestrian)
+            {
+                pedestrian->ChangeToPolice();
+            }
+        break;
+
+        case eMissionCommand_SetPedSpeed:
+            if (pedestrian)
+            {
+                pedestrian->mMaxMoveSpeed = params[3];
+            }
+        break;
+
+        case eMissionCommand_IsPedArrested: // todo: police does not arrest yet
+            return eMissionCommandResult_Branch;
+
+        case eMissionCommand_IsPedStunned:
+            return next_if(pedestrian && pedestrian->IsStunned());
 
         case eMissionCommand_GeneralOnscreen:
         {
