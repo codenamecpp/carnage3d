@@ -13,6 +13,7 @@ struct MissionTrigger
 public:
     const MissionObjectLine* mObjectLine = nullptr;
     bool mIsEnabled = true;
+    bool mIsPhoneUsed = false; // phones ring again after player goes away from them
 };
 
 struct MissionAlarm
@@ -65,6 +66,8 @@ private:
     void UpdateTriggers();
     bool IsPlayerAtTrigger(const MissionTrigger& trigger, HumanPlayer* player) const;
     void EnableTrigger(int objectLineNumber, bool isEnabled);
+    // Used phones can ring again
+    void ResetPhones(int objectLineNumber);
 
     // Repair car and remove wanted level, cars of mission get shop color too
     void UseResprayShop(const MissionObjectLine& shopLine, HumanPlayer* player);
@@ -94,7 +97,16 @@ private:
     // @param kickLine: First command of group, it keeps count of processes
     void Kickstart(const MissionProcess& process, MissionCommandLine& kickLine);
     void EndGroupProcess(int kickLineNumber, int kickNumber);
-    // Stop other processes, disable triggers and doors of current mission
+    // Ring group of phones until player takes one of them, script goes to line of this phone
+    eMissionCommandResult RingPhones(MissionProcess& process);
+    eMissionCommandResult WaitForAnswer(MissionProcess& process);
+    // @returns null when phone cannot ring or its script has unsupported commands
+    Obstacle* GetGroupPhone(const MissionCommandLine& commandLine, int phoneIndex);
+    // @returns first script line of phone
+    MissionCommandLine* GetPhoneCommandLine(const MissionCommandLine& commandLine, int phoneIndex);
+    bool ArePhonesRinging() const;
+
+    // Stop other processes, disable triggers and doors, remove objects of current mission
     void ResetMission(const MissionProcess& currentProcess);
 
     void StartAlarm(const MissionObjectLine& objectLine);

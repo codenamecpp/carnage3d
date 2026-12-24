@@ -40,6 +40,9 @@ void GameMission::Start()
             case eMissionObjectType_ParkedPixels:
                 mMissionObjects.CreateCar(objectLine);
             break;
+            case eMissionObjectType_Telephone:
+                mMissionObjects.CreateObject(objectLine, GameObjectType_Phone, objectLine.mParams[1]);
+            break;
             default:
             break;
         }

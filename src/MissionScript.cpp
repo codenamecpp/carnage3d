@@ -8,6 +8,7 @@
 #include "GameTextsManager.h"
 #include "MissionDoors.h"
 #include "MissionObjects.h"
+#include "Obstacle.h"
 #include "Pedestrian.h"
 #include "PhysicsManager.h"
 #include "RenderingManager.h"
@@ -16,6 +17,12 @@
 
 static const int MaxGroupProcesses = 4;
 static const int DefaultGoalDistance = 16; // pixels
+static const int PhonesMaxDistance = 15; // phones stop when player is farther, blocks
+static const int PhonesResetDistance = 3; // blocks
+static const int PhonesDelayTicks = 250;
+static const int PhonesRingTicks = 25;
+static const int PhonesCycleTicks = 34;
+static const int AnswerRingTicks = 51;
 
 // Command goes to other line when its condition is false
 static bool HasBranch(eMissionCommand command)
@@ -39,6 +46,7 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_DoModel:
         case eMissionCommand_ScoreCheck:
         case eMissionCommand_ParkedPixelsOn:
+        case eMissionCommand_Answer:
         case eMissionCommand_IsPowerUpDone:
         case eMissionCommand_FrenzyCheck:
             return true;
@@ -59,6 +67,8 @@ static bool HasReward(eMissionCommand command)
         case eMissionCommand_Locate:
         case eMissionCommand_StartModel:
         case eMissionCommand_DoModel:
+        case eMissionCommand_MPhone:
+        case eMissionCommand_Answer:
         case eMissionCommand_PowerUpOn:
         case eMissionCommand_MessageBrief:
         case eMissionCommand_FrenzyBrief:
@@ -88,7 +98,7 @@ static bool IsShop(const MissionObjectLine& objectLine)
 
 static bool IsScriptTrigger(const MissionObjectLine& objectLine)
 {
-    return (objectLine.mType == eMissionObjectType_Trigger) || (objectLine.mType == eMissionObjectType_CarTrigger);
+    return (objectLine.mType == eMissionObjectType_Trigger) || (objectLine.mType == eMissionObjectType_CarTrigger) || (objectLine.mType == eMissionObjectType_MPhones);
 }
 
 // @param maxDistance: Pixels
@@ -96,6 +106,16 @@ static bool IsOnFootAtPlace(const Pedestrian* pedestrian, const glm::vec3& place
 {
     const glm::vec3 distance = glm::abs(place - pedestrian->mTransform.mPosition);
     return !pedestrian->IsCarPassenger() && (std::max(distance.x, distance.z) < Convert::PixelsToMeters(maxDistance));
+}
+
+static void RingPhone(Obstacle* phone, int frame, bool hasSound)
+{
+    phone->SetFrame(frame);
+    // phone is silent while player is far away, start sound again when player comes back
+    if (hasSound && !phone->CheckGameObjectSoundPlaying(0))
+    {
+        phone->StartGameObjectSound(0, eSfxSampleType_Level, SfxLevel_PhoneRing, SfxFlags_Loop);
+    }
 }
 
 static bool IsCarLine(const MissionObjectLine& objectLine)
@@ -195,7 +215,8 @@ void MissionScript::CreateTriggers()
 {
     for (const MissionObjectLine& objectLine: mMissionFile.mObjectLines)
     {
-        if (IsShop(objectLine) || (IsScriptTrigger(objectLine) && IsScriptSupported(mMissionFile.GetCommandLine(objectLine.mParams[0]))))
+        const bool isWithoutScript = IsShop(objectLine) || (objectLine.mType == eMissionObjectType_PhoneTogg);
+        if (isWithoutScript || (IsScriptTrigger(objectLine) && IsScriptSupported(mMissionFile.GetCommandLine(objectLine.mParams[0]))))
         {
             mTriggers.emplace_back();
             mTriggers.back().mObjectLine = &objectLine;
@@ -225,7 +246,14 @@ void MissionScript::UpdateTriggers()
                 continue;
             }
 
+            if (currTrigger.mObjectLine->mType == eMissionObjectType_PhoneTogg)
+            {
+                ResetPhones(currTrigger.mObjectLine->mParams[0]);
+                continue;
+            }
+
             currTrigger.mIsEnabled = false;
+            currTrigger.mIsPhoneUsed = (currTrigger.mObjectLine->mType == eMissionObjectType_MPhones);
             if (MissionProcess* process = StartProcess(mMissionFile.GetCommandLine(currTrigger.mObjectLine->mParams[0]), currPlayer))
             {
                 process->mTrigger = &currTrigger;
@@ -247,7 +275,14 @@ bool MissionScript::IsPlayerAtTrigger(const MissionTrigger& trigger, HumanPlayer
     if (IsShop(objectLine) && !pedestrian->IsCarDriver())
         return false;
 
-    return objectLine.IsInRadius(player->GetMapBlock(), objectLine.mParams[1]);
+    if ((objectLine.mType == eMissionObjectType_MPhones) && (ArePhonesRinging() || (player->mPhoneDelayTicks > 0)))
+        return false;
+
+    const glm::ivec2 playerBlock = player->GetMapBlock();
+    if ((objectLine.mType == eMissionObjectType_PhoneTogg) && objectLine.IsInRadius(playerBlock, PhonesResetDistance))
+        return false;
+
+    return objectLine.IsInRadius(playerBlock, objectLine.mParams[1]);
 }
 
 void MissionScript::EnableTrigger(int objectLineNumber, bool isEnabled)
@@ -257,6 +292,19 @@ void MissionScript::EnableTrigger(int objectLineNumber, bool isEnabled)
         if (currTrigger.mObjectLine->mLineNumber == objectLineNumber)
         {
             currTrigger.mIsEnabled = isEnabled;
+            currTrigger.mIsPhoneUsed = false;
+        }
+    }
+}
+
+void MissionScript::ResetPhones(int objectLineNumber)
+{
+    for (MissionTrigger& currTrigger: mTriggers)
+    {
+        if ((currTrigger.mObjectLine->mLineNumber == objectLineNumber) && currTrigger.mIsPhoneUsed)
+        {
+            currTrigger.mIsEnabled = true;
+            currTrigger.mIsPhoneUsed = false;
         }
     }
 }
@@ -348,6 +396,9 @@ bool MissionScript::IsScriptSupported(MissionCommandLine* startLine)
         if (!IsCommandSupported(*commandLine))
             return false;
 
+        if (commandLine->mCommand == eMissionCommand_MPhone) // phone with unsupported script does not ring
+            continue;
+
         auto add_next_line = [&](int lineNumber)
         {
             MissionCommandLine* nextLine = mMissionFile.GetNextCommandLine(*commandLine, lineNumber);
@@ -369,7 +420,8 @@ bool MissionScript::IsScriptSupported(MissionCommandLine* startLine)
         {
             // next part of mission starts from this trigger
             const MissionObjectLine* triggerLine = mMissionFile.GetObjectLine(commandLine->mParams[0]);
-            if (triggerLine && IsScriptTrigger(*triggerLine) && !triggerLine->IsPermanent())
+            const bool isOtherMission = triggerLine && triggerLine->IsPermanent() && (triggerLine->mType != eMissionObjectType_Trigger);
+            if (triggerLine && IsScriptTrigger(*triggerLine) && !isOtherMission)
             {
                 add_next_line(triggerLine->mParams[0]);
             }
@@ -428,6 +480,14 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
             const MissionCommandLine* startLine = mMissionFile.GetCommandLine(commandLine.mParams[0]);
             return startLine && (startLine->mCommand == eMissionCommand_StartModel);
         }
+
+        case eMissionCommand_MPhone:
+        case eMissionCommand_Answer:
+            return objectLine && (objectLine->mType == eMissionObjectType_Telephone);
+
+        case eMissionCommand_MakeObj:
+        case eMissionCommand_KillObj:
+            return objectLine && (objectLine->mType == eMissionObjectType_Future);
 
         case eMissionCommand_Arrow:
         case eMissionCommand_RedArrow:
@@ -541,7 +601,8 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
     const int* params = commandLine.mParams;
     HumanPlayer* player = process.mPlayer;
     MissionObjectLine* objectLine = mMissionFile.GetObjectLine(params[0]);
-    Vehicle* car = ToVehicle(mMissionObjects.GetObject(objectLine));
+    GameObject* object = mMissionObjects.GetObject(objectLine);
+    Vehicle* car = ToVehicle(object);
     const bool isDrivenByPlayer = car && (car == player->mCharacter->mCurrentCar) && player->mCharacter->IsCarDriver();
 
     auto next_if = [](bool condition) { return condition ? eMissionCommandResult_Next : eMissionCommandResult_Branch; };
@@ -766,6 +827,23 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         case eMissionCommand_ReturnControl:
             mMissionFile.GetCommandLine(params[0])->mParams[3] = 0;
             player->ReturnRemoteControl();
+        break;
+
+        case eMissionCommand_MPhone:
+            return RingPhones(process);
+
+        case eMissionCommand_Answer:
+            return WaitForAnswer(process);
+
+        case eMissionCommand_MakeObj:
+            mMissionObjects.CreateObject(*objectLine, objectLine->mParams[0], params[3]);
+        break;
+
+        case eMissionCommand_KillObj:
+            if (object)
+            {
+                object->MarkForDeletion();
+            }
         break;
 
         case eMissionCommand_Arrow:
@@ -1002,7 +1080,8 @@ void MissionScript::ResetMission(const MissionProcess& currentProcess)
 {
     for (MissionProcess& currProcess: mProcesses)
     {
-        if ((&currProcess != &currentProcess) && currProcess.mCommandLine && (currProcess.mType == eMissionProcessType_Normal))
+        if ((&currProcess != &currentProcess) && currProcess.mCommandLine && (currProcess.mType == eMissionProcessType_Normal) &&
+            (currProcess.mCommandLine->mCommand != eMissionCommand_MPhone))
         {
             EndProcess(currProcess);
         }
@@ -1018,7 +1097,97 @@ void MissionScript::ResetMission(const MissionProcess& currentProcess)
     mMissionDoors.Reset();
     mMissionObjects.RemoveTemporaryObjects();
     StopAlarms();
+    mMissionObjects.StopPhones();
     currentProcess.mPlayer->mHUD.HideArrow(eHUDArrow_Mission);
+}
+
+eMissionCommandResult MissionScript::RingPhones(MissionProcess& process)
+{
+    MissionCommandLine& commandLine = *process.mCommandLine;
+    const glm::ivec2 distance = glm::abs(process.mPlayer->GetMapBlock() - glm::ivec2(mMissionFile.GetObjectLine(commandLine.mParams[0])->mPosition));
+    if (std::max(distance.x, distance.y) > PhonesMaxDistance)
+    {
+        mMissionObjects.StopPhones();
+        process.mTrigger = nullptr; // it works again after player comes back
+        EndProcess(process);
+        return eMissionCommandResult_Wait;
+    }
+
+    if (process.mIsNewCommand)
+    {
+        process.mWaitTicks = 0;
+    }
+    const int cycleTicks = process.mWaitTicks++ % PhonesCycleTicks;
+    bool hasSound = false;
+    for (int iphone = 0; iphone < commandLine.mParams[2]; ++iphone)
+    {
+        Obstacle* phone = GetGroupPhone(commandLine, iphone);
+        if (phone == nullptr)
+            continue;
+
+        if (IsOnFootAtPlace(process.mPlayer->mCharacter, phone->mTransform.mPosition, DefaultGoalDistance))
+        {
+            ResetMission(process);
+            process.mPlayer->mHUD.ClearMissionMessages();
+            mMissionFile.GetObjectLine(commandLine.mParams[0] + iphone)->mObjectID = GAMEOBJECT_ID_NULL; // each phone gives only one mission
+            process.mPlayer->mPhoneDelayTicks = PhonesDelayTicks;
+            process.mCommandLine = GetPhoneCommandLine(commandLine, iphone);
+            process.mIsNewCommand = true;
+            return eMissionCommandResult_Wait;
+        }
+
+        RingPhone(phone, (cycleTicks < PhonesRingTicks) ? 2 : 1, !hasSound);
+        hasSound = true; // one sound for whole group
+    }
+    return eMissionCommandResult_Wait;
+}
+
+eMissionCommandResult MissionScript::WaitForAnswer(MissionProcess& process)
+{
+    const int* params = process.mCommandLine->mParams;
+    Obstacle* phone = mMissionObjects.GetPhone(mMissionFile.GetObjectLine(params[0]));
+    if (phone == nullptr)
+        return eMissionCommandResult_Branch;
+
+    if (process.mIsNewCommand)
+    {
+        process.mWaitTicks = 0;
+    }
+
+    const int ringIndex = process.mWaitTicks++ / AnswerRingTicks;
+    const bool isAnswered = IsOnFootAtPlace(process.mPlayer->mCharacter, phone->mTransform.mPosition, DefaultGoalDistance);
+    if (isAnswered || (ringIndex >= params[3] - 1)) // last ring has no time
+    {
+        phone->SetFrame(0);
+        phone->StopGameObjectSounds();
+        return isAnswered ? eMissionCommandResult_Next : eMissionCommandResult_Branch;
+    }
+    RingPhone(phone, 2 - ringIndex % 2, true);
+    return eMissionCommandResult_Wait;
+}
+
+Obstacle* MissionScript::GetGroupPhone(const MissionCommandLine& commandLine, int phoneIndex)
+{
+    Obstacle* phone = mMissionObjects.GetPhone(mMissionFile.GetObjectLine(commandLine.mParams[0] + phoneIndex));
+    return (phone && IsScriptSupported(GetPhoneCommandLine(commandLine, phoneIndex))) ? phone : nullptr;
+}
+
+MissionCommandLine* MissionScript::GetPhoneCommandLine(const MissionCommandLine& commandLine, int phoneIndex)
+{
+    MissionCommandLine* phoneLine = mMissionFile.GetNextCommandLine(commandLine, commandLine.mParams[1]);
+    for (int iline = 0; phoneLine && (iline < phoneIndex); ++iline)
+    {
+        phoneLine = mMissionFile.GetNextCommandLine(*phoneLine, 0);
+    }
+    return phoneLine;
+}
+
+bool MissionScript::ArePhonesRinging() const
+{
+    return std::any_of(std::begin(mProcesses), std::end(mProcesses), [](const MissionProcess& process)
+    {
+        return process.mCommandLine && (process.mCommandLine->mCommand == eMissionCommand_MPhone);
+    });
 }
 
 glm::vec3 MissionScript::GetArrowPosition(const MissionObjectLine& objectLine) const

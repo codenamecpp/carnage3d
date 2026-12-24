@@ -613,6 +613,7 @@ void HumanPlayer::UpdateMissionTimers()
     {
         currTimer = std::max(currTimer - 1, -1);
     }
+    mPhoneDelayTicks = std::max(mPhoneDelayTicks - 1, 0);
 
     if (mHUD.HasTimedPagerMessage() && !mCharacter->CheckGameObjectSoundPlaying(ePedSfxChannelIndex_Pager))
     {
