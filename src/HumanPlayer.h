@@ -134,6 +134,10 @@ private:
 
     void Respawn();
 
+    // Find free pavement near base of service
+    // @returns false when there is no such place
+    bool FindRespawnPlace(eAccidentServise service, glm::vec3& outPosition, cxx::angle_t& outHeading) const;
+
     void StopRemoteCar();
     void UpdateRemoteCar();
 

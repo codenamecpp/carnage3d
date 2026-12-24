@@ -53,6 +53,9 @@ public:
     // @param position: Current position on map, meters
     bool IsUnderRoof(const glm::vec3& position) const;
 
+    // Get map blocks (x, y and layer) of service bases, nearest to position is first
+    std::vector<glm::ivec3> GetServiceBases(eAccidentServise service, const glm::vec3& position) const;
+
     // @param block: Block location, x, y and layer
     static bool IsInsideMap(const glm::ivec3& block);
 
