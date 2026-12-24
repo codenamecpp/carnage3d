@@ -91,6 +91,9 @@ public:
     // Call this on each game tick
     void UpdateMissionTimers();
 
+    // Player cannot get in or out of cars
+    void SetEnterExitLocked(bool isLocked) { mIsEnterExitLocked = isLocked; }
+
     // Mouse aiming control
     void SetMouseAiming(bool isEnabled);
     bool IsMouseAmingEnabled() const;
@@ -168,6 +171,7 @@ private:
     float mRespawnTime = 0.0f;
     float mRemoteCarWaitTime = 0.0f; // time since RC car is destroyed
     bool mRemoteCarActive = false;
+    bool mIsEnterExitLocked = false;
     bool mUpdateInputs = false;
     bool mMouseAimingEnabled = false;
 

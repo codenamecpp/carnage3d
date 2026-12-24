@@ -113,6 +113,7 @@ void GameParams::SetToDefaults()
     mWantedPointsForStealCar = 15;
     mWantedPointsForRunOverPedestrian = 50;
     mWantedPointsForKillPedestrian = 100;
+    mWantedPointsForRobBank = 1000;
     mResprayMinCost = 500;
     mResprayWantedCost = 1000;
     mBombShopCost = 5000;
