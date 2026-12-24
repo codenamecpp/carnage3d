@@ -532,6 +532,7 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_RemapPed:
         case eMissionCommand_KillPed:
         case eMissionCommand_ExplPed:
+        case eMissionCommand_PedWeapon:
         case eMissionCommand_PedPolice:
         case eMissionCommand_IsPedArrested:
         case eMissionCommand_IsPedStunned:
@@ -800,7 +801,11 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             return WaitForGoal(process, objectLine && mMissionObjects.IsDestroyed(*objectLine));
 
         case eMissionCommand_IsGoalDead:
-            return next_if(objectLine && mMissionObjects.IsDestroyed(*objectLine)); // todo: killer
+        {
+            const MissionObjectLine* killerLine = (params[3] > 0) ? mMissionFile.GetObjectLine(params[3]) : nullptr;
+            const bool isOtherKiller = pedestrian && killerLine && (pedestrian->mKillerID != killerLine->mObjectID);
+            return next_if(objectLine && mMissionObjects.IsDestroyed(*objectLine) && !isOtherKiller);
+        }
 
         case eMissionCommand_PedOn:
             pedestrian = mMissionObjects.CreatePedestrian(*objectLine, params[3]);
@@ -852,6 +857,13 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             else if (pedestrian)
             {
                 gGameObjectsManager.CreateExplosion(nullptr, pedestrian->mTransform.mPosition);
+            }
+        break;
+
+        case eMissionCommand_PedWeapon:
+            if (pedestrian)
+            {
+                MissionObjects::SetPedestrianWeapon(pedestrian, params[3]);
             }
         break;
 

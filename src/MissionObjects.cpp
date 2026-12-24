@@ -12,6 +12,43 @@
 #include "PhysicsManager.h"
 #include "Vehicle.h"
 
+struct MissionAttackTask
+{
+    eMissionPedTask mTask;
+    ePedestrianTeam mTeam;
+    PedestrianAttackParams mParams;
+};
+
+static const MissionAttackTask AttackTasks[] =
+{
+    { eMissionPedTask_Shoot, ePedestrianTeam_Enemies, { false, 10, 16 } },
+    { eMissionPedTask_Chase, ePedestrianTeam_Enemies, { true, 10, 16 } },
+    { eMissionPedTask_ShootCar, ePedestrianTeam_Enemies, { false, 0, 0 } },
+    { eMissionPedTask_ChaseCar, ePedestrianTeam_Enemies, { true, 0, 0 } },
+    { eMissionPedTask_EnemyShootBad, ePedestrianTeam_Enemies, { false, 10, 16 } },
+    { eMissionPedTask_EnemyShootGood, ePedestrianTeam_Enemies, { false, 5, 8 } },
+    { eMissionPedTask_EnemyShootExact, ePedestrianTeam_Enemies, { false, 0, 0 } },
+    { eMissionPedTask_EnemyChaseBad, ePedestrianTeam_Enemies, { true, 10, 16 } },
+    { eMissionPedTask_EnemyChaseGood, ePedestrianTeam_Enemies, { true, 5, 8 } },
+    { eMissionPedTask_EnemyChaseExact, ePedestrianTeam_Enemies, { true, 0, 0 } },
+    { eMissionPedTask_FriendShootBad, ePedestrianTeam_Friends, { false, 10, 16 } },
+    { eMissionPedTask_FriendShootGood, ePedestrianTeam_Friends, { false, 5, 8 } },
+    { eMissionPedTask_FriendShootExact, ePedestrianTeam_Friends, { false, 0, 0 } },
+    { eMissionPedTask_FriendChaseBad, ePedestrianTeam_Friends, { true, 10, 16 } },
+    { eMissionPedTask_FriendChaseGood, ePedestrianTeam_Friends, { true, 5, 8 } },
+    { eMissionPedTask_FriendChaseExact, ePedestrianTeam_Friends, { true, 0, 0 } },
+};
+
+static const MissionAttackTask* FindAttackTask(int task)
+{
+    for (const MissionAttackTask& currTask: AttackTasks)
+    {
+        if (currTask.mTask == task)
+            return &currTask;
+    }
+    return nullptr;
+}
+
 MissionObjects::MissionObjects(MissionFile& missionFile)
     : mMissionFile(missionFile)
 {
@@ -95,6 +132,18 @@ void MissionObjects::SetPedestrianTask(Pedestrian* pedestrian, int task, const M
         return;
 
     GameObject* target = GetObject(targetLine);
+    if (const MissionAttackTask* attackTask = FindAttackTask(task))
+    {
+        pedestrian->mTeam = attackTask->mTeam;
+        if (task != eMissionPedTask_ChaseCar) // it keeps its weapon
+        {
+            SetPedestrianWeapon(pedestrian, 1);
+        }
+        controller->AttackTarget(target, attackTask->mParams);
+        return;
+    }
+
+    pedestrian->mTeam = (task == eMissionPedTask_StandEnemy) ? ePedestrianTeam_Enemies : ePedestrianTeam_None;
     switch (task)
     {
         case eMissionPedTask_Stand:
@@ -128,6 +177,16 @@ void MissionObjects::SendPedestrian(const Pedestrian* pedestrian, const MissionO
     }
 }
 
+void MissionObjects::SetPedestrianWeapon(Pedestrian* pedestrian, int weaponID)
+{
+    static const eWeaponID Weapons[] = { eWeapon_Fists, eWeapon_Pistol, eWeapon_Machinegun, eWeapon_RocketLauncher, eWeapon_Flamethrower };
+    if ((weaponID < 0) || (weaponID >= CountOf(Weapons)))
+        return;
+
+    pedestrian->GetWeapon(Weapons[weaponID]).SetUnlimited();
+    pedestrian->ChangeWeapon(Weapons[weaponID]);
+}
+
 bool MissionObjects::IsPedestrianTaskSupported(int task)
 {
     switch (task)
@@ -142,8 +201,8 @@ bool MissionObjects::IsPedestrianTaskSupported(int task)
         case eMissionPedTask_Follow2:
         case eMissionPedTask_Stand2:
             return true;
-        default: // todo: other tasks
-            return false;
+        default: // todo: eMissionPedTask_EnterCar
+            return (FindAttackTask(task) != nullptr);
     }
 }
 
@@ -258,6 +317,7 @@ void MissionObjects::RemoveTemporaryObjects()
 void MissionObjects::ReleasePedestrian(Pedestrian* pedestrian)
 {
     pedestrian->mObjectFlags = (pedestrian->mObjectFlags & ~GameObjectFlags_Mission) | GameObjectFlags_Traffic;
+    pedestrian->mTeam = ePedestrianTeam_None;
 
     AiCharacterController* controller = AiManager::GetAiController(pedestrian);
     if (controller && !pedestrian->IsDead() && !pedestrian->mCurrentCar)

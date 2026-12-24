@@ -34,6 +34,9 @@ public:
     int mMaxMoveSpeed = 0; // pixels per tick, zero means no limit
     int mOffscreenTicks = 0; // ticks outside all player views
 
+    ePedestrianTeam mTeam = ePedestrianTeam_None;
+    GameObjectID mKillerID = GAMEOBJECT_ID_NULL;
+
     // properties
     PedestrianFearFlags mFearFlags = PedestrianFearFlags_None;
 
@@ -142,6 +145,7 @@ public:
 
     // Whether pedestrian is under human player control
     bool IsHumanPlayerCharacter() const;
+    bool IsTeammate(const Pedestrian* otherPedestrian) const;
     // @returns null when pedestrian is not under human player control
     HumanPlayer* GetHumanPlayer() const;
 

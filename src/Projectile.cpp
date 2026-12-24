@@ -241,7 +241,9 @@ void Projectile::UpdateFrame()
         return;
     }
 
-    if (mHitObject)
+    const Pedestrian* hitPedestrian = ToPedestrian(mHitObject);
+    const bool isTeammate = hitPedestrian && mShooter && hitPedestrian->IsTeammate(mShooter);
+    if (mHitObject && !isTeammate)
     {
         DamageInfo damageInfo;
         damageInfo.SetDamage(*mWeaponInfo, this);

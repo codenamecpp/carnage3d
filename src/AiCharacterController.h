@@ -16,6 +16,7 @@ enum ePedestrianAiMode
     ePedestrianAiMode_FollowTarget,
     ePedestrianAiMode_RunToPoint,
     ePedestrianAiMode_Standing,
+    ePedestrianAiMode_Attack,
 };
 
 enum ePedestrianAiState
@@ -34,6 +35,13 @@ enum PedestrianAiFlags
 };
 
 decl_enum_as_flags(PedestrianAiFlags);
+
+struct PedestrianAttackParams
+{
+    bool mIsChase; // run to target, else stand still
+    int mMissedShots; // number of bad shots for each good one
+    int mMissDistance; // distance between target and bad shot, pixels
+};
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -59,6 +67,7 @@ public:
     void SetRunPoint(const glm::vec2& point) { mWalkTarget = point; }
     void UpdateRunToPoint();
     void UpdateSlideOverCar();
+    void AttackTarget(GameObject* target, const PedestrianAttackParams& attackParams);
     void StandStill();
     void StartWandering();
     // Run away from pedestrian or its car, or straight ahead
@@ -79,6 +88,9 @@ private:
     // Speed in meters per second, zero when character is near target
     float GetFollowSpeed(const glm::vec2& toTarget) const;
     void UpdateFollowTick(const glm::vec2& toTarget, cxx::angle_t direction);
+    void UpdateAttack();
+    void UpdateAttackTick(const Pedestrian* targetPedestrian);
+    void UpdateShooting(bool isCarTarget);
 
     void StartPanic(Pedestrian* dangerPedestrian, const glm::vec2& dangerPoint);
     void StartDrivingCar();
@@ -167,6 +179,12 @@ private:
 
     PedestrianHandle mFollowPedestrian;
     bool mIsFollowBlocked = false; // character goes around obstacle
+
+    GameObjectHandle mAttackTarget;
+    PedestrianAttackParams mAttackParams = {};
+    int mShootDelayTicks = 0;
+    int mBurstShots = 0;
+    float mLastShotTime = 0.0f;
 
     bool mRunToTarget = false;
 

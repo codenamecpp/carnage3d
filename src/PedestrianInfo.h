@@ -17,6 +17,14 @@ enum ePedestrianType
 
 decl_enum_strings(ePedestrianType);
 
+// Pedestrians of one team do not hurt each other with weapons
+enum ePedestrianTeam
+{
+    ePedestrianTeam_None,
+    ePedestrianTeam_Enemies,
+    ePedestrianTeam_Friends, // they are on side of players
+};
+
 enum PedestrianFearFlags
 {
     PedestrianFearFlags_None = 0,

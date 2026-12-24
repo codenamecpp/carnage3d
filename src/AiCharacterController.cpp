@@ -68,6 +68,19 @@ static const int CarDoorOffset = 4; // pixels, in front of front door
 static const float JumpMinSideAngle = 33.75f; // degrees
 static const float JumpMaxSideAngle = 149.0f; // degrees
 static const int PointReachDistance = 8; // pixels
+static const int AttackDistance = 31; // pixels, attacker goes to this distance from target
+static const int AttackDriverDistance = 95; // pixels, same for target pedestrian in car
+static const int AttackCarDistance = 47; // pixels, same for target car
+static const int AttackRunDistance = 64; // pixels, attacker always runs when target is farther
+static const int ExactShotDistance = 32; // pixels, all shots from this distance or nearer are good
+static const int StandShootDelayTicks = 50; // between shots of attacker that stands
+static const int ChaseShootDelayTicks = 200; // between shots of attacker that chases target
+static const int StandBurstShots = 6; // of machine gun
+static const int ChaseBurstShots = 8;
+static const int FastBurstShots = 3; // first shots of burst have no delay
+static const int BurstShootDelayTicks = 20; // between last shots of burst
+static const int ShootCarBoxHalfSize = 4; // pixels, attacker does not shoot when car is in this box in front of it
+static const int BlockedShootDelayTicks = 20;
 static const int BlockedFollowTurnTicks = 5; // blocked character tries to turn to its target once in this many ticks
 static const int FollowStopDistance = 8; // pixels
 static const int FollowSlowDistance = 12; // pixels
@@ -233,6 +246,12 @@ void AiCharacterController::OnCharacterUpdateFrame()
             return;
         }
         UpdateRunToPoint();
+        return;
+    }
+
+    if (mAiMode == ePedestrianAiMode_Attack)
+    {
+        UpdateAttack();
     }
 }
 
@@ -1260,12 +1279,6 @@ void AiCharacterController::UpdateFollowTarget()
             continue;
         }
 
-        if (!mCtlState.mRotateToDesiredAngle)
-        {
-            mStuckTicks = 0;
-            GoToDirection(mCharacter->mTransform.mOrientation);
-        }
-
         mRunToTarget = followSpeed >= Convert::PixelsPerTickToMetersPerSecond((float) JogSpeed);
         mCtlState.mMoveSpeed = followSpeed;
         UpdateFollowTick(toTarget, direction);
@@ -1291,6 +1304,12 @@ float AiCharacterController::GetFollowSpeed(const glm::vec2& toTarget) const
 
 void AiCharacterController::UpdateFollowTick(const glm::vec2& toTarget, cxx::angle_t direction)
 {
+    if (!mCtlState.mRotateToDesiredAngle) // character stood still
+    {
+        mStuckTicks = 0;
+        GoToDirection(mCharacter->mTransform.mOrientation);
+    }
+
     if (!mIsFollowBlocked)
     {
         const int distance = Convert::MetersToPixels(glm::length(toTarget));
@@ -1358,6 +1377,111 @@ void AiCharacterController::UpdateRunToPoint()
     {
         UpdateFollowTick(mWalkTarget - mCharacter->mTransform.GetPosition2(), GetTargetDirection());
     }
+}
+
+void AiCharacterController::AttackTarget(GameObject* target, const PedestrianAttackParams& attackParams)
+{
+    RunToPoint(mCharacter->mTransform.GetPosition2());
+    mAiMode = ePedestrianAiMode_Attack;
+    mAttackTarget = target;
+    mAttackParams = attackParams;
+    mShootDelayTicks = 0;
+    mBurstShots = 0;
+}
+
+void AiCharacterController::UpdateAttack()
+{
+    const Pedestrian* targetPedestrian = ToPedestrian(mAttackTarget);
+    if (!mAttackTarget || (targetPedestrian && targetPedestrian->IsDead()))
+    {
+        mCtlState.Clear();
+        return;
+    }
+
+    mMoveTicks.AddTime(gTimeManager.mGameFrameDelta);
+    while (mMoveTicks.NextTick())
+    {
+        UpdateAttackTick(targetPedestrian);
+    }
+}
+
+void AiCharacterController::UpdateAttackTick(const Pedestrian* targetPedestrian)
+{
+    const bool isCarTarget = (targetPedestrian == nullptr) || targetPedestrian->mCurrentCar;
+    if (!mIsFollowBlocked)
+    {
+        UpdateShooting(isCarTarget);
+    }
+    if (mCtlState.mShoot || !mAttackParams.mIsChase)
+        return;
+
+    mWalkTarget = mAttackTarget->mTransform.GetPosition2();
+    const glm::vec2 toTarget = mWalkTarget - mCharacter->mTransform.GetPosition2();
+    const int distance = Convert::MetersToPixels(std::max(std::fabs(toTarget.x), std::fabs(toTarget.y)));
+    const int pedestrianDistance = isCarTarget ? AttackDriverDistance : AttackDistance;
+    if (distance <= (targetPedestrian ? pedestrianDistance : AttackCarDistance))
+    {
+        mCtlState.Clear();
+        mIsFollowBlocked = false;
+        return;
+    }
+
+    mRunToTarget = isCarTarget || targetPedestrian->IsRunning() || (distance > AttackRunDistance);
+    UpdateFollowTick(toTarget, GetTargetDirection());
+}
+
+void AiCharacterController::UpdateShooting(bool isCarTarget)
+{
+    const bool isChase = mAttackParams.mIsChase;
+    const Weapon& weapon = mCharacter->GetWeapon();
+    if (mCtlState.mShoot)
+    {
+        if (weapon.mLastFireTime == mLastShotTime)
+            return;
+
+        mCtlState.mShoot = false;
+        mShootDelayTicks = isChase ? ChaseShootDelayTicks : StandShootDelayTicks;
+        if (weapon.mWeaponID == eWeapon_Machinegun)
+        {
+            mBurstShots = (mBurstShots % (isChase ? ChaseBurstShots : StandBurstShots)) + 1;
+            mShootDelayTicks = (mBurstShots <= FastBurstShots) ? 0 : BurstShootDelayTicks;
+        }
+    }
+
+    const glm::vec2 position = mCharacter->mTransform.GetPosition2();
+    if (mAttackTarget->IsPedestrianClass() && !gCarnageGame.IsWithinPlayerView(position, false))
+    {
+        mShootDelayTicks = isChase ? StandShootDelayTicks : 0;
+        return;
+    }
+
+    if (mShootDelayTicks > 0)
+    {
+        --mShootDelayTicks;
+        return;
+    }
+
+    glm::vec2 toTarget = mAttackTarget->mTransform.GetPosition2() - position;
+    const int distance = Convert::MetersToPixels(glm::length(toTarget));
+    const bool isBadShot = !isCarTarget && (gCarnageGame.mGameRand.generate_int(mAttackParams.mMissedShots) > 0);
+    if (isBadShot && (distance > ExactShotDistance))
+    {
+        const int missDistance = (distance > AttackRunDistance) ? mAttackParams.mMissDistance : (mAttackParams.mMissDistance / 2);
+        const bool isOtherSide = !isChase && (gCarnageGame.mGameRand.generate_int(1) == 0);
+        toTarget += glm::normalize(glm::vec2(-toTarget.y, toTarget.x)) * Convert::PixelsToMeters(isOtherSide ? -missDistance : missDistance);
+    }
+
+    const cxx::angle_t direction = cxx::angle_t::from_radians(::atan2f(toTarget.y, toTarget.x));
+    if (isChase && IsCarInBox(GetPositionAhead(direction, CarBoxDistance), ShootCarBoxHalfSize, ShootCarBoxHalfSize))
+    {
+        mShootDelayTicks = BlockedShootDelayTicks;
+        return;
+    }
+
+    mCtlState.Clear();
+    mCtlState.mShoot = true;
+    mLastShotTime = weapon.mLastFireTime;
+    mCharacter->SetOrientation(direction);
 }
 
 void AiCharacterController::ChangeAiFlags(PedestrianAiFlags enableFlags, PedestrianAiFlags disableFlags)

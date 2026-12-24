@@ -532,6 +532,7 @@ void PedestrianStatesManager::StateDead_ProcessEnter(const PedestrianStateEvent&
     }
 
     Pedestrian* attacker = stateEvent.mDamageInfo.GetDamageCauser();
+    mPedestrian->mKillerID = attacker ? attacker->mObjectID : GAMEOBJECT_ID_NULL;
     gBroadcastEvents.RegisterEvent(eBroadcastEvent_PedestrianDead, mPedestrian, attacker, 0.0f);
 }
 

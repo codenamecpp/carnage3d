@@ -782,6 +782,7 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_ChangePedType, "CHANGE_PED_TYPE"},
     {eMissionCommand_KillPed, "KILL_PED"},
     {eMissionCommand_ExplPed, "EXPL_PED"},
+    {eMissionCommand_PedWeapon, "PED_WEAPON"},
     {eMissionCommand_PedPolice, "PED_POLICE"},
     {eMissionCommand_IsPedArrested, "IS_PED_ARRESTED"},
     {eMissionCommand_SetPedSpeed, "SET_PED_SPEED"},
