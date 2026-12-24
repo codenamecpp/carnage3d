@@ -315,6 +315,7 @@ void AiCharacterController::StartWandering()
 {
     mAiMode = ePedestrianAiMode_Wandering;
     mFollowPedestrian.reset();
+    mRunToTarget = false;
 
     mCtlState.Clear();
     if (!ChooseWalkWaypoint(false) || !ContinueWalkToWaypoint(mDefaultNearDistance))
