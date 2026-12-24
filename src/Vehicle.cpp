@@ -1929,7 +1929,8 @@ bool Vehicle::IsAtRest() const
 
 bool Vehicle::DrivesThrough(const Vehicle* otherCar) const
 {
-    return (mCarInfo->mModelID == eVehicle_Tank) && (otherCar->mCarInfo->mModelID != eVehicle_Tank) && !otherCar->IsRailCar() && !IsAtRest();
+    // car that is already under tank stays there when tank stops
+    return (mCarInfo->mModelID == eVehicle_Tank) && (otherCar->mCarInfo->mModelID != eVehicle_Tank) && !otherCar->IsRailCar() && (!IsAtRest() || otherCar->mIsHeld);
 }
 
 bool Vehicle::IsStandingBike() const
@@ -2530,7 +2531,10 @@ void Vehicle::UpdateHits()
         Vehicle* otherCar = ToVehicle(otherObject);
         if (otherCar && DrivesThrough(otherCar))
         {
-            crushedCars[crushCount++] = otherCar;
+            if (!IsAtRest())
+            {
+                crushedCars[crushCount++] = otherCar;
+            }
         }
         else if (otherCar || (obstacle && obstacle->IsSolid()))
         {
