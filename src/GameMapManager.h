@@ -53,6 +53,9 @@ public:
     // @param position: Current position on map, meters
     bool IsUnderRoof(const glm::vec3& position) const;
 
+    // @param block: Block location, x, y and layer
+    static bool IsInsideMap(const glm::ivec3& block);
+
     // Whether block is inside map and pedestrians can walk on it
     // @param coordx, coordy, layer: Block location
     bool IsWalkableBlock(int coordx, int coordy, int layer) const;

@@ -11,6 +11,7 @@
 #include "TimeManager.h"
 #include "TrafficManager.h"
 #include "TrafficLights.h"
+#include "Trains.h"
 #include "AiManager.h"
 #include "GameTextsManager.h"
 #include "BroadcastEventsManager.h"
@@ -509,6 +510,7 @@ bool CarnageGame::StartScenario(std::string_view cityId, int missionSection)
 
     gTrafficManager.StartupTraffic();
     gTrafficLights.EnterWorld();
+    gTrains.EnterWorld();
     gWeatherManager.EnterWorld();
 
     ChangeGamestate(&mGameplayGamestate);
@@ -528,6 +530,7 @@ void CarnageGame::ShutdownCurrentScenario()
     gAiManager.ReleaseAiControllers();
     gTrafficManager.CleanupTraffic();
     gTrafficLights.ClearWorld();
+    gTrains.ClearWorld();
     gWeatherManager.ClearWorld();
     mMission.Clear();
     gGameObjectsManager.ClearWorld();

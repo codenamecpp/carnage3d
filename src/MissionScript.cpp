@@ -448,8 +448,7 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
             if ((objectLine == nullptr) || (objectLine->mType != eMissionObjectType_BlockInfo))
                 return false;
 
-            const glm::ivec3& block = objectLine->mPosition;
-            const bool isInsideMap = Rect(0, 0, MAP_DIMENSIONS, MAP_DIMENSIONS).PointWithin(Point(block.x, block.y)) && (block.z >= 0) && (block.z < MAP_LAYERS_COUNT);
+            const bool isInsideMap = GameMapManager::IsInsideMap(objectLine->mPosition);
             const bool isFace = (objectLine->mParams[0] >= 0) && (objectLine->mParams[0] < eBlockFace_COUNT);
             return isInsideMap && ((commandLine.mCommand == eMissionCommand_ChangeBlock) || isFace);
         }

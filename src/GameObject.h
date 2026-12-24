@@ -99,6 +99,8 @@ public:
 
     // Get sprite height for depth test and sort
     inline float GetSortHeight() const { return mDrawSprite.mSortHeight; }
+    // Sprite is sorted at this height or higher, takes effect when object moves
+    inline void SetMinSortHeight(float sortHeight) { mMinSortHeight = sortHeight; }
 
     // Audio shortcuts
     bool StartGameObjectSound(int ichannel, SfxSample* sfxSample, SfxFlags sfxFlags);
@@ -157,6 +159,7 @@ protected:
     Sprite2D mDrawSprite;
     eSpriteOrientation mDrawSpriteOrientation = eSpriteOrientation_S;
     int mRemapClut = 0; // 0 is no remap, remap cluts start at 1
+    float mMinSortHeight = 0.0f; // meters
     cxx::aabbox2d_t mDrawBounds; // sprite bounds cache
 
 private:
