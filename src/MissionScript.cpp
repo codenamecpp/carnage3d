@@ -421,8 +421,8 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             player->IncScoreMultiplier();
         break;
 
-        case eMissionCommand_DoNowt:
-        break;
+        case eMissionCommand_DoNowt: // process stays here until other process stops it
+            return eMissionCommandResult_Wait;
 
         case eMissionCommand_Enable:
             EnableTrigger(params[0], true);
