@@ -78,6 +78,10 @@ private:
     eMissionCommandResult WaitForPowerup(MissionProcess& process);
     // Wait until player drives car into garage, then player gets out in front of door
     eMissionCommandResult WaitForParking(MissionProcess& process);
+    // Player drives bomb model cars until target is destroyed
+    eMissionCommandResult WaitForModelCars(MissionProcess& process);
+    // @param startLine: Command that gives model cars, it keeps count of remaining cars
+    bool StartModelCar(HumanPlayer* player, MissionCommandLine& startLine);
     // Start next process of group
     // @param kickLine: First command of group, it keeps count of processes
     void Kickstart(const MissionProcess& process, MissionCommandLine& kickLine);

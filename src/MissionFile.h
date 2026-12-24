@@ -178,6 +178,10 @@ enum eMissionCommand
     eMissionCommand_ExplodeCar,
     eMissionCommand_KillCar,
 
+    eMissionCommand_StartModel,
+    eMissionCommand_DoModel,
+    eMissionCommand_ReturnControl,
+
     eMissionCommand_Arrow,
     eMissionCommand_ArrowCar,
     eMissionCommand_ArrowPed,
