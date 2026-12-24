@@ -8,7 +8,6 @@ class GameMission final: public cxx::noncopyable
 public:
     // read mission section before the map loads
     bool Load(const std::string& fileName, const GameMissionInfo& missionInfo, const GameCityInfo& cityInfo);
-    // call this before map mesh is built
     void CreateDoors() { mMissionDoors.Create(); }
     // make mission objects after the map loads
     void Start();
