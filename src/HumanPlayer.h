@@ -78,6 +78,8 @@ public:
     // Show big mission text and play its voice
     void ShowMissionMessage(int textID);
     void ShowPagerMessage(const std::string& messageText);
+    // @param iconID: Arrow sprite
+    void ShowMissionBriefing(const std::string& messageText, int iconID);
     void PlayVoice(SfxSampleIndex voiceIndex);
 
     void SetMissionTimer(eMissionTimer timer, int seconds);

@@ -11,6 +11,7 @@
 #include "GameTextsManager.h"
 #include "TimeManager.h"
 #include "AudioDevice.h"
+#include "AudioManager.h"
 #include "DebugRenderer.h"
 #include "RenderingManager.h"
 
@@ -559,6 +560,16 @@ void HumanPlayer::ShowPagerMessage(const std::string& messageText)
     }
 }
 
+void HumanPlayer::ShowMissionBriefing(const std::string& messageText, int iconID)
+{
+    mHUD.PushMissionMessage(messageText, iconID);
+
+    if (SfxSample* speechSound = gAudioManager.CreateSpeechSound((int) messageText.length()))
+    {
+        mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Speech, speechSound, SfxFlags_None);
+    }
+}
+
 void HumanPlayer::PlayVoice(SfxSampleIndex voiceIndex)
 {
     mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Voice, voiceIndex, SfxFlags_None);
@@ -584,6 +595,11 @@ void HumanPlayer::UpdateMissionTimers()
     for (int& currTimer: mMissionTimers)
     {
         currTimer = std::max(currTimer - 1, -1);
+    }
+
+    if (mHUD.HasTimedPagerMessage() && !mCharacter->CheckGameObjectSoundPlaying(ePedSfxChannelIndex_Pager))
+    {
+        mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Pager, eSfxSampleType_Level, SfxLevel_Clock, SfxFlags_None);
     }
 }
 

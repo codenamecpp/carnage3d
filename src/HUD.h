@@ -162,6 +162,7 @@ class HUDMessageBox: public HUDPanel
 public:
     // @param iconID: Arrow sprite
     void SetMessageText(const std::string& messageText, int iconID);
+    int GetIconID() const { return mIconID; }
     // Break text into lines
     void FitWidth(int maxWidth);
 protected:
@@ -171,6 +172,7 @@ private:
     HUDSprite mIcon;
     HUDText mTextLines;
     std::string mMessageText;
+    int mIconID = 0;
 };
 
 //////////////////////////////////////////////////////////////////////////
@@ -264,11 +266,28 @@ public:
     // Text scrolls one time, new text goes after the current one
     // @returns false when pager already shows this text
     bool AddText(const std::string& messageText);
+    // Text with countdown stays on pager until time is over
+    void AddTimedText(const std::string& messageText, int seconds);
+    void RemoveTimedText(const std::string& messageText);
+    bool HasTimedText() const;
 protected:
     // override HUDPanel
     void Self_SetupHUD() override;
     void Self_UpdateFrame() override;
 private:
+    struct PagerText
+    {
+    public:
+        bool IsTimed() const { return mTimeLeft > 0.0f; }
+    public:
+        std::string mText;
+        float mTimeLeft = 0.0f; // seconds
+        float mScrollPosition = 0.0f; // pixels
+    };
+    // Usual text goes before texts with countdown
+    PagerText* GetCurrentText();
+    void AddText(const PagerText& pagerText);
+    void UpdateTimedTexts(float dt);
     void UpdateTextScroll(float dt);
     void UpdatePagerFlash(float dt);
 private:
@@ -277,8 +296,7 @@ private:
     HUDText mMessageText;
     HUDPanel mMessageContainer;
     float mFlashTimeDelta = 0.0; // seconds since last flash state change
-    float mScrollPosition = 0.0f; // pixels
-    std::string mScrollText;
+    std::vector<PagerText> mTexts;
 };
 
 //////////////////////////////////////////////////////////////////////////
@@ -297,7 +315,12 @@ public:
     // Only one message can wait until message box is free
     void PushHelpMessage(const std::string& textID);
     void PushKillFrenzyMessage(const std::string& textID);
-    void PushMissionMessage();
+    // Mission message replaces other messages
+    // @param iconID: Arrow sprite
+    void PushMissionMessage(const std::string& messageText, int iconID);
+    void PushTimedPagerMessage(const std::string& messageText, int seconds);
+    void CancelTimedPagerMessage(const std::string& messageText);
+    bool HasTimedPagerMessage() const { return mPagerPanel.HasTimedText(); }
     void PushBombCostMessage();
 
     void ShowBigFontMessage(eHUDBigFontMessage messageType);
@@ -320,7 +343,8 @@ private:
     // @returns false when text is gone
     bool GetScorePointsGrow(float showTime, int& grow) const;
 
-    void PushMessage(const std::string& textID, int iconID);
+    void PushMessage(const std::string& messageText, int iconID);
+    void ShowMessage(const std::string& messageText, int iconID);
     void ShowWaitingMessage();
 
     // Manager auto-hide panels

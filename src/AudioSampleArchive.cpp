@@ -128,6 +128,21 @@ bool AudioSampleArchive::GetEntryData(int entryIndex, SampleEntry& output)
     return false;
 }
 
+bool AudioSampleArchive::ReadEntriesData(int firstEntry, int endEntry, std::vector<unsigned char>& output)
+{
+    if ((firstEntry >= endEntry) || (endEntry >= GetEntriesCount()))
+    {
+        debug_assert(false);
+        return false;
+    }
+
+    const unsigned int dataOffset = mAudioEntries[firstEntry].mDataOffset;
+    output.resize(mAudioEntries[endEntry].mDataOffset - dataOffset);
+    mRawDataStream.seekg(dataOffset);
+    mRawDataStream.read((char*) output.data(), output.size());
+    return true;
+}
+
 void AudioSampleArchive::FreeEntryData(int entryIndex)
 {
     int MaxEntriesCount = GetEntriesCount();

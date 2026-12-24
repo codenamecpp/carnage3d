@@ -93,10 +93,14 @@ enum : SfxSampleIndex
     SfxLevel_CarSkid = 65,
     SfxLevel_AmbulanceSiren = 66,
     SfxLevel_PoliceSiren = 67,
+    SfxLevel_Clock = 71,
     SfxLevel_HareKrishnasChant = 73,
 
     SfxLevel_SpecialSound1 = 76, // burp
     SfxLevel_SpecialSound2 = 77, // farts
+
+    SfxLevel_SpeechStart = 79, // first of 15
+    SfxLevel_SpeechEnd = 109, // first of 15
 
     SfxLevel_COUNT
 };
@@ -148,6 +152,7 @@ enum ePedSfxChannelIndex
     ePedSfxChannelIndex_Misc,
     ePedSfxChannelIndex_Chant,
     ePedSfxChannelIndex_Pager,
+    ePedSfxChannelIndex_Speech,
 };
 enum eCarSfxChannelIndex
 {
