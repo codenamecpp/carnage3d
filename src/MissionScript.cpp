@@ -1,5 +1,7 @@
 #include "stdafx.h"
 #include "MissionScript.h"
+#include "AiCharacterController.h"
+#include "AiManager.h"
 #include "AudioManager.h"
 #include "CarnageGame.h"
 #include "GameMapManager.h"
@@ -52,6 +54,12 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_KillPed:
         case eMissionCommand_IsPedArrested:
         case eMissionCommand_IsPedStunned:
+        case eMissionCommand_CarOn:
+        case eMissionCommand_PixelCarOn:
+        case eMissionCommand_PedOutOfCar:
+        case eMissionCommand_GetDriverInfo:
+        case eMissionCommand_GetCarInfo:
+        case eMissionCommand_PedBack:
         case eMissionCommand_IsPowerUpDone:
         case eMissionCommand_IsPlayerOnTrain:
         case eMissionCommand_FrenzyCheck:
@@ -133,6 +141,7 @@ static bool IsCarLine(const MissionObjectLine& objectLine)
         case eMissionObjectType_Parked:
         case eMissionObjectType_ParkedPixels:
         case eMissionObjectType_FutureCar:
+        case eMissionObjectType_Dummy:
             return true;
         case eMissionObjectType_Target:
             return objectLine.mParams[0] != 0; // place with car model
@@ -148,9 +157,27 @@ static bool IsPedestrianLine(const MissionObjectLine& objectLine)
         case eMissionObjectType_Ped:
         case eMissionObjectType_FuturePed:
         case eMissionObjectType_Player:
+        case eMissionObjectType_Dummy:
+        case eMissionObjectType_FutureCar: // driver of car
             return true;
         default:
             return false;
+    }
+}
+
+static void SetCarDriving(Vehicle* car, bool isDriving)
+{
+    AiCharacterController* controller = AiManager::GetAiController(car->GetCarDriver());
+    if (controller == nullptr)
+        return;
+
+    if (isDriving)
+    {
+        controller->StartDrivingCar();
+    }
+    else
+    {
+        controller->WaitInCar();
     }
 }
 
@@ -506,6 +533,12 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_ExplodeCar:
         case eMissionCommand_KillCar:
         case eMissionCommand_ParkedPixelsOn:
+        case eMissionCommand_CarOn:
+        case eMissionCommand_PixelCarOn:
+        case eMissionCommand_DummyOn:
+        case eMissionCommand_DummyOff:
+        case eMissionCommand_DummyDriveOn:
+        case eMissionCommand_PedOutOfCar:
             return objectLine && IsCarLine(*objectLine);
 
         case eMissionCommand_DoModel:
@@ -514,6 +547,18 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
             const MissionCommandLine* startLine = mMissionFile.GetCommandLine(commandLine.mParams[0]);
             return startLine && (startLine->mCommand == eMissionCommand_StartModel);
         }
+
+        case eMissionCommand_PedBack:
+        {
+            const MissionObjectLine* pedestrianLine = mMissionFile.GetObjectLine(commandLine.mParams[3]);
+            return objectLine && IsCarLine(*objectLine) && pedestrianLine && IsPedestrianLine(*pedestrianLine);
+        }
+
+        case eMissionCommand_GetDriverInfo:
+            return objectLine && IsCarLine(*objectLine) && mMissionFile.GetObjectLine(commandLine.mParams[3]);
+
+        case eMissionCommand_GetCarInfo:
+            return objectLine && IsPedestrianLine(*objectLine) && mMissionFile.GetObjectLine(commandLine.mParams[3]);
 
         case eMissionCommand_MPhone:
         case eMissionCommand_Answer:
@@ -896,6 +941,68 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         case eMissionCommand_ParkedOn:
         case eMissionCommand_ParkedPixelsOn:
             return next_if(mMissionObjects.CreateCar(*objectLine) != nullptr);
+
+        case eMissionCommand_CarOn:
+        case eMissionCommand_PixelCarOn:
+            car = mMissionObjects.CreateCar(*objectLine);
+            if (car == nullptr)
+                return eMissionCommandResult_Branch;
+
+            mMissionObjects.CreateDriver(car);
+        break;
+
+        case eMissionCommand_DummyOn:
+            if (car)
+            {
+                mMissionObjects.CreateDriver(car);
+                SetCarDriving(car, true);
+            }
+        break;
+
+        case eMissionCommand_DummyOff:
+            if (car)
+            {
+                SetCarDriving(car, false);
+            }
+        break;
+
+        case eMissionCommand_DummyDriveOn:
+            if (!car || !car->GetCarDriver())
+                return eMissionCommandResult_Wait;
+
+            SetCarDriving(car, true);
+        break;
+
+        case eMissionCommand_PedOutOfCar:
+            return WaitForDriverExit(process);
+
+        case eMissionCommand_GetDriverInfo:
+        {
+            Pedestrian* driver = car ? car->GetCarDriver() : nullptr;
+            if (!driver || driver->IsDead())
+                return eMissionCommandResult_Branch;
+
+            mMissionObjects.SetObject(*mMissionFile.GetObjectLine(params[3]), driver);
+        }
+        break;
+
+        case eMissionCommand_GetCarInfo:
+            if (!pedestrian || !pedestrian->mCurrentCar)
+                return eMissionCommandResult_Branch;
+
+            mMissionObjects.SetObject(*mMissionFile.GetObjectLine(params[3]), pedestrian->mCurrentCar);
+        break;
+
+        case eMissionCommand_PedBack:
+        {
+            const MissionObjectLine* pedestrianLine = mMissionFile.GetObjectLine(params[3]);
+            pedestrian = ToPedestrian(mMissionObjects.GetObject(pedestrianLine));
+            if (!pedestrian || mMissionObjects.IsDestroyed(*pedestrianLine))
+                return eMissionCommandResult_Branch;
+
+            mMissionObjects.SendPedestrianToCar(pedestrian, car, eCarSeat_Passenger);
+        }
+        break;
 
         case eMissionCommand_CheckCar:
             return next_if(isDrivenByPlayer && ((params[3] < 0) || (params[3] == car->mRemapIndex)));
@@ -1296,6 +1403,28 @@ eMissionCommandResult MissionScript::RingPhones(MissionProcess& process)
 
         RingPhone(phone, (cycleTicks < PhonesRingTicks) ? 2 : 1, !hasSound);
         hasSound = true; // one sound for whole group
+    }
+    return eMissionCommandResult_Wait;
+}
+
+eMissionCommandResult MissionScript::WaitForDriverExit(MissionProcess& process)
+{
+    GameObject* object = mMissionObjects.GetObject(mMissionFile.GetObjectLine(process.mCommandLine->mParams[0]));
+    if (object == nullptr)
+        return eMissionCommandResult_Wait;
+
+    const Vehicle* car = ToVehicle(object);
+    Pedestrian* driver = car ? car->GetCarDriver() : ToPedestrian(object);
+    if (!driver || !driver->mCurrentCar)
+        return eMissionCommandResult_Next;
+
+    if (!driver->IsEnteringOrExitingCar())
+    {
+        if (AiCharacterController* controller = AiManager::GetAiController(driver))
+        {
+            controller->WaitInCar();
+        }
+        driver->LeaveCar();
     }
     return eMissionCommandResult_Wait;
 }

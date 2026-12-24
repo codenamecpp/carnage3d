@@ -124,6 +124,8 @@ public:
     // @param out: Position in meters
     bool GetDoorPosLocal(int doorIndex, glm::vec2& out) const;
     bool GetDoorPos(int doorIndex, glm::vec2& out) const;
+    // Get place where pedestrian gets in, passenger goes to the side opposite to driver door
+    glm::vec2 GetEnterPosition(eCarSeat carSeat) const;
 
     // get position of specific seat in local or world coords
     // local coords is relative to car center

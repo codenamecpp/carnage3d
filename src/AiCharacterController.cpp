@@ -68,6 +68,7 @@ static const int CarDoorOffset = 4; // pixels, in front of front door
 static const float JumpMinSideAngle = 33.75f; // degrees
 static const float JumpMaxSideAngle = 149.0f; // degrees
 static const int PointReachDistance = 8; // pixels
+static const int EnterCarDistance = 16; // pixels, from car door
 static const int AttackDistance = 31; // pixels, attacker goes to this distance from target
 static const int AttackDriverDistance = 95; // pixels, same for target pedestrian in car
 static const int AttackCarDistance = 47; // pixels, same for target car
@@ -193,6 +194,25 @@ void AiCharacterController::OnCharacterUpdateFrame()
     if (mAiMode == ePedestrianAiMode_DrivingCar)
     {
         UpdateDrivingCar();
+        return;
+    }
+
+    if ((mAiMode == ePedestrianAiMode_EnteringCar) && !mCharacter->IsSlidingOverCar())
+    {
+        UpdateEnteringCar();
+        return;
+    }
+
+    if (mAiMode == ePedestrianAiMode_WaitingInCar)
+    {
+        if (mCharacter->IsIdle()) // left the car
+        {
+            StartWandering();
+        }
+        else if (mCharacter->IsStunned()) // other pedestrian took the car
+        {
+            StartPanic();
+        }
         return;
     }
 
@@ -928,6 +948,12 @@ cxx::angle_t AiCharacterController::GetTargetDirection() const
     return cxx::angle_t::from_radians(::atan2f(toTarget.y, toTarget.x));
 }
 
+int AiCharacterController::GetWalkTargetDistance() const
+{
+    const glm::vec2 offset = glm::abs(mWalkTarget - mCharacter->mTransform.GetPosition2());
+    return Convert::MetersToPixels(std::max(offset.x, offset.y));
+}
+
 glm::vec2 AiCharacterController::GetPositionAhead(cxx::angle_t direction, int distance) const
 {
     const Transform transform (mCharacter->mTransform.mPosition, direction);
@@ -1340,6 +1366,51 @@ void AiCharacterController::UpdateFollowTick(const glm::vec2& toTarget, cxx::ang
     StopAtEdge();
 }
 
+void AiCharacterController::EnterCar(Vehicle* car, eCarSeat carSeat)
+{
+    RunToPoint(mCharacter->mTransform.GetPosition2());
+    mAiMode = ePedestrianAiMode_EnteringCar;
+    mEnterCar = car;
+    mEnterCarSeat = carSeat;
+}
+
+void AiCharacterController::UpdateEnteringCar()
+{
+    if (mCharacter->IsCarPassenger())
+    {
+        WaitInCar();
+        return;
+    }
+
+    if (!mCharacter->IsIdle())
+        return;
+
+    if (!mEnterCar || mEnterCar->IsWrecked())
+    {
+        StandStill();
+        return;
+    }
+
+    mWalkTarget = mEnterCar->GetEnterPosition(mEnterCarSeat);
+    if (GetWalkTargetDistance() <= EnterCarDistance)
+    {
+        mCtlState.Clear();
+        mCharacter->EnterCar(mEnterCar, mEnterCarSeat);
+        return;
+    }
+
+    UpdateRunToPoint();
+}
+
+void AiCharacterController::WaitInCar()
+{
+    mAiMode = ePedestrianAiMode_WaitingInCar;
+    mFollowPedestrian.reset();
+
+    mCtlState.Clear();
+    mCtlState.mHandBrake = true;
+}
+
 void AiCharacterController::StandStill()
 {
     mAiMode = ePedestrianAiMode_Standing;
@@ -1416,8 +1487,7 @@ void AiCharacterController::UpdateAttackTick(const Pedestrian* targetPedestrian)
         return;
 
     mWalkTarget = mAttackTarget->mTransform.GetPosition2();
-    const glm::vec2 toTarget = mWalkTarget - mCharacter->mTransform.GetPosition2();
-    const int distance = Convert::MetersToPixels(std::max(std::fabs(toTarget.x), std::fabs(toTarget.y)));
+    const int distance = GetWalkTargetDistance();
     const int pedestrianDistance = isCarTarget ? AttackDriverDistance : AttackDistance;
     if (distance <= (targetPedestrian ? pedestrianDistance : AttackCarDistance))
     {
@@ -1427,7 +1497,7 @@ void AiCharacterController::UpdateAttackTick(const Pedestrian* targetPedestrian)
     }
 
     mRunToTarget = isCarTarget || targetPedestrian->IsRunning() || (distance > AttackRunDistance);
-    UpdateFollowTick(toTarget, GetTargetDirection());
+    UpdateFollowTick(mWalkTarget - mCharacter->mTransform.GetPosition2(), GetTargetDirection());
 }
 
 void AiCharacterController::UpdateShooting(bool isCarTarget)

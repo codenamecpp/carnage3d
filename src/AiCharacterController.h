@@ -17,6 +17,8 @@ enum ePedestrianAiMode
     ePedestrianAiMode_RunToPoint,
     ePedestrianAiMode_Standing,
     ePedestrianAiMode_Attack,
+    ePedestrianAiMode_EnteringCar,
+    ePedestrianAiMode_WaitingInCar,
 };
 
 enum ePedestrianAiState
@@ -69,6 +71,9 @@ public:
     void UpdateSlideOverCar();
     void AttackTarget(GameObject* target, const PedestrianAttackParams& attackParams);
     void StandStill();
+    void EnterCar(Vehicle* car, eCarSeat carSeat);
+    void WaitInCar();
+    void StartDrivingCar();
     void StartWandering();
     // Run away from pedestrian or its car, or straight ahead
     void StartPanic(Pedestrian* dangerPedestrian = nullptr);
@@ -91,9 +96,9 @@ private:
     void UpdateAttack();
     void UpdateAttackTick(const Pedestrian* targetPedestrian);
     void UpdateShooting(bool isCarTarget);
+    void UpdateEnteringCar();
 
     void StartPanic(Pedestrian* dangerPedestrian, const glm::vec2& dangerPoint);
-    void StartDrivingCar();
     void StartFollowTarget();
 
     bool TryFollowHumanCharacterNearby();
@@ -129,6 +134,7 @@ private:
     void TurnAtPavementEdge();
     cxx::angle_t GetDirectionAwayFromDanger();
     cxx::angle_t GetTargetDirection() const;
+    int GetWalkTargetDistance() const; // pixels, larger of distances on both axes
     glm::vec2 GetPositionAhead(cxx::angle_t direction, int distance) const; // distance in pixels
 
     // Whether box ahead of character has no buildings, fences, closed slope sides and deep drops
@@ -185,6 +191,9 @@ private:
     int mShootDelayTicks = 0;
     int mBurstShots = 0;
     float mLastShotTime = 0.0f;
+
+    VehicleHandle mEnterCar; // optional
+    eCarSeat mEnterCarSeat = eCarSeat_Driver;
 
     bool mRunToTarget = false;
 

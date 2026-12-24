@@ -11,6 +11,9 @@ public:
     // @returns null when car cannot be created
     Vehicle* CreateCar(MissionObjectLine& objectLine);
 
+    // Create driver for car without driver
+    void CreateDriver(Vehicle* car);
+
     // @param objectType: Index of map object type
     // @param direction: Fix16 angle
     // @returns null when object cannot be created
@@ -22,6 +25,11 @@ public:
     // Some tasks have target object
     void SetPedestrianTask(Pedestrian* pedestrian, int task, const MissionObjectLine* targetLine);
     void SendPedestrian(const Pedestrian* pedestrian, const MissionObjectLine& placeLine);
+    void SendPedestrianToCar(const Pedestrian* pedestrian, Vehicle* car, eCarSeat carSeat);
+
+    // Mission line gets object that exists on map
+    void SetObject(MissionObjectLine& objectLine, GameObject* object);
+
     static void SetPedestrianWeapon(Pedestrian* pedestrian, int weaponID);
     static bool IsPedestrianTaskSupported(int task);
     static int GetPedestrianRemap(int remapID);

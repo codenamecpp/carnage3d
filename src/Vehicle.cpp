@@ -686,6 +686,17 @@ bool Vehicle::GetDoorPos(int doorIndex, glm::vec2& out) const
     return false;
 }
 
+glm::vec2 Vehicle::GetEnterPosition(eCarSeat carSeat) const
+{
+    glm::vec2 doorPosition;
+    GetDoorPosLocal(GetDoorIndexForSeat(eCarSeat_Driver), doorPosition);
+    if (carSeat != eCarSeat_Driver)
+    {
+        doorPosition.y = -doorPosition.y;
+    }
+    return mPhysicsBody->GetWorldPoint(doorPosition);
+}
+
 bool Vehicle::GetSeatPosLocal(eCarSeat carSeat, glm::vec2& out) const
 {
     int doorIndex = GetDoorIndexForSeat(carSeat);
@@ -1879,7 +1890,8 @@ void Vehicle::SetBikeSprite(int spriteOffset)
 bool Vehicle::IsDrivenByAi() const
 {
     Pedestrian* carDriver = GetControllingDriver();
-    return carDriver && !carDriver->IsHumanPlayerCharacter() && !mIsOutOfControl;
+    // ai driver that waits in car uses hand brake
+    return carDriver && !carDriver->IsHumanPlayerCharacter() && !mIsOutOfControl && !carDriver->GetCtlState().mHandBrake;
 }
 
 bool Vehicle::IsOutOfControl() const

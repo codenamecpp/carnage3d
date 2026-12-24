@@ -99,6 +99,7 @@ private:
     void EndGroupProcess(int kickLineNumber, int kickNumber);
     // Ring group of phones until player takes one of them, script goes to line of this phone
     eMissionCommandResult RingPhones(MissionProcess& process);
+    eMissionCommandResult WaitForDriverExit(MissionProcess& process);
     eMissionCommandResult WaitForAnswer(MissionProcess& process);
     // @returns null when phone cannot ring or its script has unsupported commands
     Obstacle* GetGroupPhone(const MissionCommandLine& commandLine, int phoneIndex);
