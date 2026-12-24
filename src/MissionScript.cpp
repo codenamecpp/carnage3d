@@ -28,6 +28,7 @@ static const int PhonesCycleTicks = 34;
 static const int AnswerRingTicks = 51;
 static const int CarWaitTicks = 65;
 static const int CarGiveWayTicks = 400; // for car that waits at give-way line
+static const int DropoffTimeTicks = 8; // number of ticks for one time unit of command
 
 // Command goes to other line when its condition is false
 static bool HasBranch(eMissionCommand command)
@@ -59,6 +60,7 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_CarOn:
         case eMissionCommand_PixelCarOn:
         case eMissionCommand_PedOutOfCar:
+        case eMissionCommand_GotoDropoff:
         case eMissionCommand_GetDriverInfo:
         case eMissionCommand_GetCarInfo:
         case eMissionCommand_PedBack:
@@ -133,6 +135,7 @@ static bool IsScriptTrigger(const MissionObjectLine& objectLine)
         case eMissionObjectType_GunTrig:
         case eMissionObjectType_GunScreenTrig:
         case eMissionObjectType_PedCarTrig:
+        case eMissionObjectType_CarBombTrig:
         case eMissionObjectType_MPhones:
             return true;
         default:
@@ -140,11 +143,17 @@ static bool IsScriptTrigger(const MissionObjectLine& objectLine)
     }
 }
 
+// @returns first command line of trigger
+static int GetScriptLineNumber(const MissionObjectLine& triggerLine)
+{
+    return triggerLine.mParams[(triggerLine.mType == eMissionObjectType_CarBombTrig) ? 1 : 0];
+}
+
 // End of script does not enable this trigger again
 static bool IsSingleTrigger(const MissionObjectLine& objectLine)
 {
     return (objectLine.mType == eMissionObjectType_DamageTrig) || (objectLine.mType == eMissionObjectType_AltDamageTrig) ||
-        (objectLine.mType == eMissionObjectType_PedCarTrig);
+        (objectLine.mType == eMissionObjectType_PedCarTrig) || (objectLine.mType == eMissionObjectType_CarBombTrig);
 }
 
 static bool IsDrivenByPlayer(const Vehicle* car)
@@ -319,7 +328,7 @@ void MissionScript::CreateTriggers()
     for (const MissionObjectLine& objectLine: mMissionFile.mObjectLines)
     {
         const bool isWithoutScript = IsShop(objectLine) || (objectLine.mType == eMissionObjectType_PhoneTogg);
-        if (isWithoutScript || (IsScriptTrigger(objectLine) && IsScriptSupported(mMissionFile.GetCommandLine(objectLine.mParams[0]))))
+        if (isWithoutScript || (IsScriptTrigger(objectLine) && IsScriptSupported(mMissionFile.GetCommandLine(GetScriptLineNumber(objectLine)))))
         {
             mTriggers.emplace_back();
             mTriggers.back().mObjectLine = &objectLine;
@@ -358,7 +367,7 @@ void MissionScript::UpdateTriggers()
 
             currTrigger.mIsEnabled = false;
             currTrigger.mIsPhoneUsed = (currTrigger.mObjectLine->mType == eMissionObjectType_MPhones);
-            if (MissionProcess* process = StartProcess(mMissionFile.GetCommandLine(currTrigger.mObjectLine->mParams[0]), currPlayer))
+            if (MissionProcess* process = StartProcess(mMissionFile.GetCommandLine(GetScriptLineNumber(*currTrigger.mObjectLine)), currPlayer))
             {
                 process->mTrigger = IsSingleTrigger(*currTrigger.mObjectLine) ? nullptr : &currTrigger;
             }
@@ -442,6 +451,9 @@ bool MissionScript::IsTriggered(MissionTrigger& trigger, HumanPlayer* player) co
         case eMissionObjectType_CarWaitTrig:
         case eMissionObjectType_CarStuckTrig:
             return IsCarWaitOver(trigger);
+
+        case eMissionObjectType_CarBombTrig:
+            return playerCar && (playerCar == GetMissionObject(params[0])) && (playerCar->mBombType != eCarBomb_None);
 
         case eMissionObjectType_DamageTrig:
         case eMissionObjectType_AltDamageTrig:
@@ -629,7 +641,7 @@ bool MissionScript::IsScriptSupported(MissionCommandLine* startLine)
             const bool isOtherMission = triggerLine && triggerLine->IsPermanent() && (triggerLine->mType != eMissionObjectType_Trigger);
             if (triggerLine && IsScriptTrigger(*triggerLine) && !isOtherMission)
             {
-                add_next_line(triggerLine->mParams[0]);
+                add_next_line(GetScriptLineNumber(*triggerLine));
             }
         }
     }
@@ -700,6 +712,7 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_DummyOff:
         case eMissionCommand_DummyDriveOn:
         case eMissionCommand_PedOutOfCar:
+        case eMissionCommand_SetBomb:
             return objectLine && IsCarLine(*objectLine);
 
         case eMissionCommand_DoModel:
@@ -708,6 +721,11 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
             const MissionCommandLine* startLine = mMissionFile.GetCommandLine(commandLine.mParams[0]);
             return startLine && (startLine->mCommand == eMissionCommand_StartModel);
         }
+
+        case eMissionCommand_Explode:
+        case eMissionCommand_ExplNoFire:
+        case eMissionCommand_PlainExplBuilding:
+            return objectLine && (commandLine.mParams[3] >= eBlockFace_W) && (commandLine.mParams[3] <= eBlockFace_S);
 
         case eMissionCommand_PedBack:
         {
@@ -727,6 +745,9 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
 
         case eMissionCommand_MakeObj:
         case eMissionCommand_KillObj:
+        case eMissionCommand_DropOn:
+        case eMissionCommand_KillDrop:
+        case eMissionCommand_GotoDropoff:
             return objectLine && (objectLine->mType == eMissionObjectType_Future);
 
         case eMissionCommand_Arrow:
@@ -1215,6 +1236,35 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             }
         break;
 
+        case eMissionCommand_SetBomb:
+            if (car)
+            {
+                car->SetBomb((eCarBomb) params[3]);
+            }
+        break;
+
+        case eMissionCommand_ArmedMess:
+        case eMissionCommand_DisarmMess:
+            player->mHUD.ShowPickupMessage((commandLine.mCommand == eMissionCommand_ArmedMess) ? "bomb_on" : "bomb_off");
+        break;
+
+        case eMissionCommand_Explode:
+        case eMissionCommand_ExplNoFire:
+        case eMissionCommand_PlainExplBuilding:
+        {
+            const bool hasFire = (commandLine.mCommand != eMissionCommand_ExplNoFire);
+            const bool hasRubble = (commandLine.mCommand == eMissionCommand_Explode);
+            mMissionObjects.ExplodeWall(player->mCharacter, objectLine->GetMapBlock(), (eBlockFace) params[3], hasFire, hasRubble);
+        }
+        break;
+
+        case eMissionCommand_ExplLast:
+            if (Vehicle* playerCar = player->mCharacter->mCurrentCar)
+            {
+                playerCar->SetCurrentDamage(playerCar->GetMaxDamage());
+            }
+        break;
+
         case eMissionCommand_ExplodeCar:
             if (car)
             {
@@ -1262,7 +1312,27 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             mMissionObjects.CreateObject(*objectLine, objectLine->mParams[0], params[3]);
         break;
 
+        case eMissionCommand_DropOn:
+            object = mMissionObjects.CreateObject(*objectLine, objectLine->mParams[0], params[3]);
+            if (object)
+            {
+                const glm::vec2 blockCenter = object->mTransform.GetPosition2() + METERS_PER_MAP_UNIT * 0.5f; // line has corner of block
+                object->SetPosition2(blockCenter);
+            }
+        break;
+
+        case eMissionCommand_GotoDropoff:
+            if (process.mIsNewCommand)
+            {
+                process.mWaitTicks = params[3] * DropoffTimeTicks;
+            }
+            if (object && IsOnFootAtPlace(player->mCharacter, object->mTransform.mPosition, DefaultGoalDistance))
+                return eMissionCommandResult_Next;
+
+            return (--process.mWaitTicks > 0) ? eMissionCommandResult_Wait : eMissionCommandResult_Branch;
+
         case eMissionCommand_KillObj:
+        case eMissionCommand_KillDrop:
             if (object)
             {
                 object->MarkForDeletion();

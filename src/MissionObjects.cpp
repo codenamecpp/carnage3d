@@ -13,6 +13,9 @@
 #include "TrafficManager.h"
 #include "Vehicle.h"
 
+static const int WallFireDistance = 8; // pixels
+static const int WallRubbleDistance = 4; // pixels
+
 struct MissionAttackTask
 {
     eMissionPedTask mTask;
@@ -120,6 +123,36 @@ GameObject* MissionObjects::CreateObject(MissionObjectLine& objectLine, int obje
     }
     RegisterObject(objectLine, object);
     return object;
+}
+
+void MissionObjects::ExplodeWall(Pedestrian* causer, const glm::ivec3& mapBlock, eBlockFace wall, bool hasFire, bool hasRubble)
+{
+    static const glm::vec2 WallDirections[] = { {-1.0f, 0.0f}, {1.0f, 0.0f}, {0.0f, -1.0f}, {0.0f, 1.0f} };
+
+    const glm::vec2 direction = WallDirections[wall];
+    const glm::vec3 blockPosition = Convert::MapBlockToMeters(mapBlock);
+    const glm::vec2 wallCenter = glm::vec2(blockPosition.x, blockPosition.z) + direction * (METERS_PER_MAP_UNIT * 0.5f);
+    const float roofHeight = blockPosition.y + METERS_PER_MAP_UNIT;
+
+    auto create_object = [&](int objectType, int distance, float height, cxx::angle_t heading = cxx::angle_t())
+    {
+        const glm::vec2 position = wallCenter + direction * Convert::PixelsToMeters(distance);
+        gGameObjectsManager.CreateDecoration(glm::vec3(position.x, height, position.y), heading, &gGameMap.mStyleData.mObjects[objectType]);
+    };
+
+    gGameObjectsManager.CreateExplosion(causer, glm::vec3(wallCenter.x, roofHeight, wallCenter.y));
+    if (hasFire)
+    {
+        create_object(GameObjectType_Fire1, WallFireDistance, roofHeight + Convert::PixelsToMeters(1), cxx::angle_t::from_radians(::atan2f(direction.y, direction.x)));
+    }
+    if (hasRubble)
+    {
+        const float rubbleHeight = blockPosition.y + METERS_PER_MAP_UNIT * 0.5f;
+        create_object(GameObjectType_RubbleBigBrick, WallRubbleDistance, rubbleHeight);
+        create_object(GameObjectType_RubbleStone, WallRubbleDistance, rubbleHeight);
+        create_object(GameObjectType_RubbleSmallBrick, WallRubbleDistance, rubbleHeight);
+        create_object(GameObjectType_LFire, WallRubbleDistance, rubbleHeight);
+    }
 }
 
 Pedestrian* MissionObjects::CreatePedestrian(MissionObjectLine& objectLine, int remapID)
