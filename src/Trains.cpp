@@ -4,10 +4,15 @@
 #include "CarnageGame.h"
 #include "Decoration.h"
 #include "GameMapManager.h"
+#include "GameObjectHelpers.h"
 #include "GameObjectsManager.h"
+#include "Obstacle.h"
 #include "Pedestrian.h"
+#include "PhysicsBody.h"
+#include "PhysicsManager.h"
 #include "TimeManager.h"
 #include "TrafficManager.h"
+#include "Vehicle.h"
 
 TrainsManager gTrains;
 
@@ -27,6 +32,8 @@ static const float DoorDistance = 17.5f; // from middle of carriage
 static const int CarriageWidth = 48;
 static const int PassengerDistance = 20; // from middle of carriage
 static const int MaxEnterDistance = 84; // from pedestrian to carriage
+static const int WheelsHitDistance = 23; // half size of box
+static const int TrainsHitDistance = 56; // from wheels to middle or wheels of other train
 static const int ShortTurnLength = 49;
 static const int LongTurnLength = 150;
 
@@ -165,7 +172,21 @@ void TrainsManager::UpdateFrame()
         for (Train& currTrain: mTrains)
         {
             UpdateTrain(currTrain);
+            PlaceCarriages(currTrain);
         }
+        for (Train& currTrain: mTrains)
+        {
+            HitObjects(currTrain);
+            HitOtherTrains(currTrain);
+        }
+        for (Train& currTrain: mTrains)
+        {
+            if (currTrain.mIsWrecked)
+            {
+                DestroyTrain(currTrain);
+            }
+        }
+        cxx::erase_elements_if(mTrains, [](const Train& train) { return train.mIsWrecked; });
     }
 
     for (const Train& currTrain: mTrains)
@@ -583,6 +604,138 @@ void TrainsManager::PlaceCarriages(const Train& train)
         currCarriage.mBody->SetOrientation(glm::vec2(frontPosition.x - rearPosition.x, frontPosition.z - rearPosition.z));
         distance -= CarriageLength;
     }
+}
+
+bool TrainsManager::IsTrainAhead(const Pedestrian* pedestrian) const
+{
+    for (const Train& currTrain: mTrains)
+    {
+        for (const TrainCarriage& currCarriage: currTrain.mCarriages)
+        {
+            Transform& transform = currCarriage.mBody->mTransform;
+            const glm::vec3 position = transform.GetPoint(pedestrian->mTransform.mPosition, eTransformSpace_Local);
+            if ((std::fabs(position.x) > Convert::PixelsToMeters(CarriageLength / 2)) ||
+                (std::fabs(position.y) > 0.5f * METERS_PER_MAP_UNIT) ||
+                (std::fabs(position.z) > Convert::PixelsToMeters(CarriageWidth / 2)))
+            {
+                continue;
+            }
+            const glm::vec2 offset = transform.GetPosition2() - pedestrian->mTransform.GetPosition2();
+            if (glm::dot(offset, pedestrian->mPhysicsBody->GetSignVector()) > 0.0f)
+                return true;
+        }
+    }
+    return false;
+}
+
+void TrainsManager::HitObjects(Train& train)
+{
+    const glm::vec2 extents { Convert::PixelsToMeters(WheelsHitDistance) };
+    for (TrainCarriage& currCarriage: train.mCarriages)
+    {
+        for (const Decoration* currPart: {currCarriage.mFrontWheels, currCarriage.mBody, currCarriage.mRearWheels})
+        {
+            const int speed = train.mSpeed / 10;
+            if ((currPart == currCarriage.mBody) && (speed > 0))
+                continue; // moving train hits with wheels only
+
+            PhysicsQueryResult queryResult;
+            gPhysics.QueryObjectsWithinBox(currPart->mTransform.mPosition, extents, queryResult, (CollisionGroup) (CollisionGroup_Car | CollisionGroup_Obstacle));
+            for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
+            {
+                GameObject* gameObject = queryResult.mElements[icurr].mPhysicsObject->mGameObject;
+                if (Vehicle* car = ToVehicle(gameObject))
+                {
+                    HitCar(train, currCarriage, car, currPart->mTransform.GetPosition2());
+                }
+
+                Obstacle* obstacle = ToObstacle(gameObject);
+                if (obstacle && (speed > 1))
+                {
+                    const int direction = Convert::OrientationToFix16(currCarriage.mBody->mTransform.mOrientation);
+                    obstacle->Kick(speed + 4, train.mIsReversed ? (direction + FIX16_HALF_TURN) : direction);
+                }
+            }
+        }
+    }
+}
+
+void TrainsManager::HitCar(Train& train, TrainCarriage& carriage, Vehicle* car, const glm::vec2& hitPoint)
+{
+    if (train.mSpeed < 10)
+    {
+        const glm::vec2 offset = car->mPhysicsBody->GetPosition2() - hitPoint;
+        if (glm::dot(car->mPhysicsBody->GetLinearVelocity(), offset) < 0.0f)
+        {
+            car->mPhysicsBody->SetLinearVelocity(glm::normalize(offset) * Convert::PixelsPerTickToMetersPerSecond(1.0f));
+        }
+        return;
+    }
+
+    car->HandleTrainHit(hitPoint);
+    const eVehicleClass carClass = car->mCarInfo->mClassID;
+    if (carClass == eVehicleClass_StandardCar)
+    {
+        train.mSpeed /= 2;
+    }
+    const bool isHeavyCar = (carClass == eVehicleClass_FrontOfJuggernaut) || (carClass == eVehicleClass_BackOfJuggernaut) || car->IsRailCar();
+    if (isHeavyCar && (--carriage.mHitsToWreck < 0))
+    {
+        train.mIsWrecked = true;
+    }
+}
+
+void TrainsManager::HitOtherTrains(Train& train)
+{
+    const float maxDistance = Convert::PixelsToMeters(TrainsHitDistance);
+    for (Train& otherTrain: mTrains)
+    {
+        if (&otherTrain == &train)
+            continue;
+
+        for (const TrainCarriage& currCarriage: train.mCarriages)
+        for (const TrainCarriage& otherCarriage: otherTrain.mCarriages)
+        for (const Decoration* otherPart: {otherCarriage.mFrontWheels, otherCarriage.mBody, otherCarriage.mRearWheels})
+        for (const Decoration* currWheels: {currCarriage.mFrontWheels, currCarriage.mRearWheels})
+        {
+            const glm::vec3 offset = glm::abs(otherPart->mTransform.mPosition - currWheels->mTransform.mPosition);
+            if ((offset.x < maxDistance) && (offset.y < 0.5f * METERS_PER_MAP_UNIT) && (offset.z < maxDistance))
+            {
+                train.mIsWrecked = true;
+                otherTrain.mIsWrecked = true;
+            }
+        }
+    }
+}
+
+void TrainsManager::DestroyTrain(Train& train)
+{
+    DamageInfo damageInfo;
+    damageInfo.SetExplosionDamage(nullptr);
+    for (const TrainCarriage& currCarriage: train.mCarriages)
+    {
+        for (Pedestrian* currPedestrian: gGameObjectsManager.mPedestriansList)
+        {
+            if (currPedestrian->mTrainCarriage == currCarriage.mBody)
+            {
+                currPedestrian->DieFromDamage(damageInfo);
+            }
+        }
+
+        const Transform& transform = currCarriage.mBody->mTransform;
+        Vehicle* wreck = gGameObjectsManager.CreateVehicle(transform.mPosition, transform.mOrientation, eVehicle_Train);
+        wreck->mPhysicsBody->SetLinearVelocity(transform.GetDirectionVector() * Convert::PixelsPerTickToMetersPerSecond((float) train.mMoveDistance));
+        wreck->ReceiveDamage(damageInfo);
+
+        for (Decoration* currPart: {currCarriage.mBody, currCarriage.mFrontWheels, currCarriage.mRearWheels, currCarriage.mDoors[0], currCarriage.mDoors[1]})
+        {
+            currPart->MarkForDeletion();
+        }
+    }
+
+    // free station last, train gets a station when its driver dies
+    cxx_assert(train.mStationIndex >= 0);
+    --mTracks[train.mTrackIndex].mStations[train.mStationIndex].mTrainsCount;
 }
 
 glm::vec3 TrainsManager::GetTrackPosition(const Track& track, float distance, glm::vec2& direction)

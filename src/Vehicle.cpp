@@ -45,6 +45,8 @@ static const float WheelieSteerScale = 0.5f;
 static const float CarBarrierHitSpeedScale = 1.0f / 1.1f; // each game tick
 static const int CarCrash2MinSpeed = 7; // pixels per tick
 static const int CarCrash3MinSpeed = 17; // pixels per tick
+static const int TrainHitDamage = 20;
+static const int TrainHitBikeDamage = 90;
 static const int TankRocketDamage = 25;
 static const int TankExplosionDamage = 4;
 static const int TankExplosionMaxDamage = 97; // tank gets explosion damage only below this
@@ -1933,7 +1935,7 @@ bool Vehicle::IsAtRest() const
 bool Vehicle::DrivesThrough(const Vehicle* otherCar) const
 {
     // car that is already under tank stays there when tank stops
-    return (mCarInfo->mModelID == eVehicle_Tank) && (otherCar->mCarInfo->mModelID != eVehicle_Tank) && !otherCar->IsRailCar() && (!IsAtRest() || otherCar->mIsHeld);
+    return (mCarInfo->mModelID == eVehicle_Tank) && (otherCar->mCarInfo->mModelID != eVehicle_Tank) && (!otherCar->IsRailCar() || otherCar->IsWrecked()) && (!IsAtRest() || otherCar->mIsHeld);
 }
 
 bool Vehicle::IsStandingBike() const
@@ -2626,6 +2628,22 @@ SfxSampleIndex Vehicle::GetCrashSound() const
     int forwardSpeed = GetHitForwardSpeedPixels();
     return (forwardSpeed < CarCrash2MinSpeed) ? SfxLevel_CarCrash1 :
         (forwardSpeed < CarCrash3MinSpeed) ? SfxLevel_CarCrash2 : SfxLevel_CarCrash3;
+}
+
+void Vehicle::HandleTrainHit(const glm::vec2& hitPoint)
+{
+    StartPositionalSound(GetCrashSound());
+    if (IsStandingBike())
+    {
+        KnockOverBike();
+        SetCurrentDamage(TrainHitBikeDamage);
+    }
+    AddDamage(TrainHitDamage);
+
+    // car moves half of the distance in one tick
+    const float ticksPerSecond = GTA_TICKS_PER_SECOND;
+    mPhysicsBody->SetLinearVelocity((mTransform.GetPosition2() - hitPoint) * 0.5f * ticksPerSecond);
+    mIsOutOfControl = true;
 }
 
 void Vehicle::HandleObstacleHit(Obstacle* obstacle)

@@ -21,6 +21,9 @@ public:
     // Train stops, then drives as usual
     void StopDriving(Pedestrian* driver);
 
+    // Whether pedestrian looks at carriage that is in its way
+    bool IsTrainAhead(const Pedestrian* pedestrian) const;
+
     Decoration* GetFirstCarriage(const Decoration* carriage); // of same train
     bool IsTrainStopped(const Decoration* carriage);
 
@@ -80,6 +83,7 @@ private:
         Decoration* mRearWheels = nullptr;
         Decoration* mDoors[DoorsCount] {};
         bool mHasPlatform[DoorsCount] {}; // at side of door
+        int mHitsToWreck = 10; // hits of juggernauts and wrecked carriages
     };
 
     struct Train
@@ -94,6 +98,7 @@ private:
         int mPassengerDelay = 0; // carriages until next passenger
         int mSpeed = 0; // pixels per 10 ticks
         bool mIsReversed = false;
+        bool mIsWrecked = false;
         int mDistance = 0; // from start of track to front wheels, pixels
         int mMoveDistance = 0; // in last tick, pixels, negative when reversed
         TrainCarriage mCarriages[CarriagesCount];
@@ -111,6 +116,12 @@ private:
     void PlayDoorsSound(const Train& train);
     void PassengersExit(Train& train);
     void PlaceCarriages(const Train& train);
+    // Hit cars and objects near wheels, stopped train only blocks cars
+    void HitObjects(Train& train);
+    void HitCar(Train& train, TrainCarriage& carriage, Vehicle* car, const glm::vec2& hitPoint);
+    void HitOtherTrains(Train& train);
+    // Carriages become cars that explode
+    void DestroyTrain(Train& train);
     Train* FindTrain(const Decoration* carriage);
     void BindToStation(Train& train, Track& track);
     // Get last station that train has passed
