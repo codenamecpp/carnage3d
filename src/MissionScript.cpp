@@ -989,7 +989,8 @@ void MissionScript::UpdateAlarms()
 {
     for (MissionAlarm& currAlarm: mAlarms)
     {
-        if (!currAlarm.mSoundEmitter->IsPlaying(0)) // sound cannot start while player is far away
+        // alarm is silent while player is far away, start it again when player comes back
+        if (!currAlarm.mSoundEmitter->IsPlaying(0))
         {
             currAlarm.mSoundEmitter->StartSound(0, gAudioManager.GetSound(eSfxSampleType_Level, SfxLevel_BankAlarm), SfxFlags_Loop);
         }
