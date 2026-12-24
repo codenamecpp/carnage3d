@@ -81,6 +81,7 @@ static const int ArrestCarSpeed = 4; // pixels per tick, driver cannot be pulled
 static const int ArrestNearDistance = 64; // pixels, police officer runs slower when target on foot is nearer
 static const int ArrestFarDistance = 200; // pixels, police officer runs faster when target on foot is further away
 static const int ArrestRunSpeed = 4; // pixels per tick
+static const int ArrestShootDistance = 32; // pixels, police officer does not shoot when target is nearer
 static const int AttackDistance = 31; // pixels, attacker goes to this distance from target
 static const int AttackDriverDistance = 95; // pixels, same for target pedestrian in car
 static const int AttackCarDistance = 47; // pixels, same for target car
@@ -94,6 +95,7 @@ static const int FastBurstShots = 3; // first shots of burst have no delay
 static const int BurstShootDelayTicks = 20; // between last shots of burst
 static const int ShootCarBoxHalfSize = 4; // pixels, attacker does not shoot when car is in this box in front of it
 static const int BlockedShootDelayTicks = 20;
+static const int ArrestShootDelayTicks = 100;
 static const int BlockedFollowTurnTicks = 5; // blocked character tries to turn to its target once in this many ticks
 static const int SlopeTurnTicks = 4; // character on slope tries to turn to its target once in this many ticks
 static const int NarrowWayTicks = 4; // character with narrow way to its target keeps its direction
@@ -1469,10 +1471,17 @@ void AiCharacterController::UpdateFollowTick(const glm::vec2& toTarget, cxx::ang
 
 void AiCharacterController::ArrestPedestrian(Pedestrian* target)
 {
-    RunToPoint(mCharacter->mTransform.GetPosition2());
+    PedestrianAttackParams attackParams {};
+    attackParams.mIsChase = true;
+    AttackTarget(target, attackParams);
     mAiMode = ePedestrianAiMode_Arrest;
     mFollowPedestrian = target;
     mCtlState.mHandBrake = true;
+}
+
+void AiCharacterController::DelayShot()
+{
+    mShootDelayTicks = ArrestShootDelayTicks;
 }
 
 void AiCharacterController::UpdateArrest()
@@ -1507,8 +1516,24 @@ void AiCharacterController::UpdateArrest()
         return;
     }
 
-    gPolice.PlayVoice(mCharacter, targetCar ? SfxVoice_PoliceNearCar : SfxVoice_PoliceChase);
-    UpdateRunToPoint();
+    if (distance < ArrestShootDistance)
+    {
+        DelayShot();
+    }
+
+    const bool canShoot = (targetCar == nullptr) && (mCharacter->GetWeapon().mWeaponID != eWeapon_Fists);
+    mMoveTicks.AddTime(gTimeManager.mGameFrameDelta);
+    while (mMoveTicks.NextTick())
+    {
+        if (canShoot && !mIsFollowBlocked)
+        {
+            UpdateShooting(false);
+        }
+        if (!mCtlState.mShoot)
+        {
+            UpdateFollowTick(mWalkTarget - mCharacter->mTransform.GetPosition2(), GetTargetDirection());
+        }
+    }
 
     int runSpeed = ArrestRunSpeed;
     if (targetCar == nullptr)
@@ -1689,7 +1714,6 @@ void AiCharacterController::AttackTarget(GameObject* target, const PedestrianAtt
     mAiMode = ePedestrianAiMode_Attack;
     mAttackTarget = target;
     mAttackParams = attackParams;
-    mShootDelayTicks = 0;
     mBurstShots = 0;
 }
 

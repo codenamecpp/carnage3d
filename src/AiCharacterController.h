@@ -64,8 +64,9 @@ public:
     void UpdateRunToPoint();
     void UpdateSlideOverCar();
     void AttackTarget(GameObject* target, const PedestrianAttackParams& attackParams);
-    // Get out of car, run to target and arrest it
+    // Get out of car, run to target and arrest it, character with weapon shoots on its way
     void ArrestPedestrian(Pedestrian* target);
+    void DelayShot();
     void StandStill();
     void EnterCar(Vehicle* car, eCarSeat carSeat);
     void WaitInCar();

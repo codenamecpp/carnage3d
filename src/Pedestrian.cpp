@@ -919,6 +919,9 @@ bool Pedestrian::IsHumanPlayerCharacter() const
 
 bool Pedestrian::IsTeammate(const Pedestrian* otherPedestrian) const
 {
+    if ((mPedestrianTypeID == ePedestrianType_Police) && (otherPedestrian->mPedestrianTypeID == ePedestrianType_Police))
+        return true;
+
     const ePedestrianTeam otherTeam = otherPedestrian->IsHumanPlayerCharacter() ? ePedestrianTeam_Friends : otherPedestrian->mTeam;
     return (mTeam != ePedestrianTeam_None) && (mTeam == otherTeam);
 }
