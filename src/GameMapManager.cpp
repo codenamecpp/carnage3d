@@ -124,6 +124,36 @@ bool GameMapManager::IsLoaded() const
     return mStyleData.IsLoaded();
 }
 
+static void SetBlockType(MapBlockInfo& blockInfo, int blockType, int blockTypeExt)
+{
+    blockInfo.mUpDirection = (blockType & 0x01) > 0;
+    blockInfo.mDownDirection = (blockType & 0x02) > 0;
+    blockInfo.mLeftDirection = (blockType & 0x04) > 0;
+    blockInfo.mRightDirection = (blockType & 0x08) > 0;
+    blockInfo.mGroundType = static_cast<eGroundType>((blockType >> 4) & 0x07);
+    blockInfo.mIsFlat = (blockType & 0x80) > 0;
+    blockInfo.mSlopeType = (blockType >> 8) & 0x3F;
+    blockInfo.mLidRotation = static_cast<eLidRotation>((blockType >> 14) & 0x03);
+
+    switch (blockTypeExt & 0x07)
+    {
+        case 0: blockInfo.mTrafficHint = eTrafficHint_None; break;
+        case 1: blockInfo.mTrafficHint = eTrafficHint_TrafficLights; break;
+        case 2:
+        case 3: 
+            debug_assert(false);
+        break;
+        case 4: blockInfo.mTrafficHint = eTrafficHint_TrainTurnEnd; break;
+        case 5: blockInfo.mTrafficHint = eTrafficHint_TrainTurnStart; break;
+        case 6: blockInfo.mTrafficHint = eTrafficHint_TrainStationEnd; break;
+        case 7: blockInfo.mTrafficHint = eTrafficHint_TrainStationStart; break;
+    };
+    blockInfo.mRemap = (blockTypeExt >> 3) & 0x03;
+    blockInfo.mFlipTopBottomFaces = (blockTypeExt & 0x20) > 0;
+    blockInfo.mFlipLeftRightFaces = (blockTypeExt & 0x40) > 0;
+    blockInfo.mIsRailway = (blockTypeExt & 0x80) > 0;
+}
+
 bool GameMapManager::ReadCompressedMapData(std::istream& file, int columnLength, int blocksLength)
 {
     // reading base data
@@ -155,35 +185,9 @@ bool GameMapManager::ReadCompressedMapData(std::istream& file, int columnLength,
             unsigned short type_map;
             READ_I16(file, type_map);
 
-            blockInfo.mUpDirection = (type_map & 0x01) > 0;
-            blockInfo.mDownDirection = (type_map & 0x02) > 0;
-            blockInfo.mLeftDirection = (type_map & 0x04) > 0;
-            blockInfo.mRightDirection = (type_map & 0x08) > 0;
-            blockInfo.mGroundType = static_cast<eGroundType>((type_map >> 4) & 0x07);
-            blockInfo.mIsFlat = (type_map & 0x80) > 0;
-            blockInfo.mSlopeType = (type_map >> 8) & 0x3F;
-            blockInfo.mLidRotation = static_cast<eLidRotation>((type_map >> 14) & 0x03);
-
             unsigned char type_map_ext;
             READ_I8(file, type_map_ext);
-
-            switch (type_map_ext & 0x07)
-            {
-                case 0: blockInfo.mTrafficHint = eTrafficHint_None; break;
-                case 1: blockInfo.mTrafficHint = eTrafficHint_TrafficLights; break;
-                case 2:
-                case 3: 
-                    debug_assert(false);
-                break;
-                case 4: blockInfo.mTrafficHint = eTrafficHint_TrainTurnEnd; break;
-                case 5: blockInfo.mTrafficHint = eTrafficHint_TrainTurnStart; break;
-                case 6: blockInfo.mTrafficHint = eTrafficHint_TrainStationEnd; break;
-                case 7: blockInfo.mTrafficHint = eTrafficHint_TrainStationStart; break;
-            };
-            blockInfo.mRemap = (type_map_ext >> 3) & 0x03;
-            blockInfo.mFlipTopBottomFaces = (type_map_ext & 0x20) > 0;
-            blockInfo.mFlipLeftRightFaces = (type_map_ext & 0x40) > 0;
-            blockInfo.mIsRailway = (type_map_ext & 0x80) > 0;
+            SetBlockType(blockInfo, type_map, type_map_ext);
 
             // read sides
             READ_I8(file, blockInfo.mFaces[eBlockFace_W]);
@@ -346,6 +350,16 @@ int GameMapManager::AddDoor(const glm::ivec3& block, eBlockFace face, int floorT
 
     mOpenDoors.push_back(false);
     return doorTile;
+}
+
+void GameMapManager::ChangeBlockType(const glm::ivec3& block, int blockType)
+{
+    SetBlockType(GetBlock(block.x, block.y, block.z), blockType & 0xFFFF, blockType >> 16);
+}
+
+void GameMapManager::ChangeBlockFace(const glm::ivec3& block, eBlockFace face, int tile)
+{
+    GetBlock(block.x, block.y, block.z).mFaces[face] = tile;
 }
 
 void GameMapManager::SetDoorOpen(int doorTile, bool isOpen)

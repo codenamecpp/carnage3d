@@ -7,6 +7,7 @@
 #include "GameTextsManager.h"
 #include "MissionDoors.h"
 #include "Pedestrian.h"
+#include "RenderingManager.h"
 #include "TimeManager.h"
 #include "Vehicle.h"
 
@@ -347,6 +348,12 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_IsPowerUpDone:
             return objectLine && (objectLine->mType == eMissionObjectType_PowerUp);
 
+        case eMissionCommand_ChangeBlock:
+            return objectLine && (objectLine->mType == eMissionObjectType_BlockInfo);
+
+        case eMissionCommand_ChangeType:
+            return objectLine && (objectLine->mType == eMissionObjectType_BlockInfo) && (objectLine->mParams[0] >= 0) && (objectLine->mParams[0] < eBlockFace_COUNT);
+
         case eMissionCommand_DoorOn:
         case eMissionCommand_DoorOff:
         case eMissionCommand_OpenDoor:
@@ -572,6 +579,22 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
 
         case eMissionCommand_IsPowerUpDone:
             return WaitForPowerup(process);
+
+        case eMissionCommand_ChangeBlock:
+        case eMissionCommand_ChangeType:
+        {
+            const glm::ivec3 block = objectLine->GetMapBlock() - glm::ivec3(0, 0, 1);
+            if (commandLine.mCommand == eMissionCommand_ChangeBlock)
+            {
+                gGameMap.ChangeBlockType(block, objectLine->mParams[0]);
+            }
+            else
+            {
+                gGameMap.ChangeBlockFace(block, (eBlockFace) objectLine->mParams[0], objectLine->mParams[1]);
+            }
+            gRenderManager.mMapRenderer.UpdateMapMesh(block.x, block.y);
+        }
+        break;
 
         case eMissionCommand_DoorOn:
         case eMissionCommand_DoorOff:

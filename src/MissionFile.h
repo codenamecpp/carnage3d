@@ -175,6 +175,9 @@ enum eMissionCommand
     eMissionCommand_PowerUpOff,
     eMissionCommand_IsPowerUpDone,
 
+    eMissionCommand_ChangeBlock,
+    eMissionCommand_ChangeType,
+
     eMissionCommand_DoorOn,
     eMissionCommand_DoorOff,
     eMissionCommand_OpenDoor,
