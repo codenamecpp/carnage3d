@@ -37,6 +37,7 @@ static bool HasReward(eMissionCommand command)
     {
         case eMissionCommand_Startup:
         case eMissionCommand_Kickstart:
+        case eMissionCommand_NextKick:
         case eMissionCommand_MissionEnd:
         case eMissionCommand_PowerUpOn:
         case eMissionCommand_MessageBrief:
@@ -461,8 +462,8 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
 
         case eMissionCommand_IsPedInCar:
         {
-            const Vehicle* car = player->mCharacter->mCurrentCar;
-            return next_if(car && ((params[3] < 0) || (params[3] == car->mCarInfo->mModelID)));
+            const Pedestrian* pedestrian = player->mCharacter;
+            return next_if(pedestrian->IsCarPassenger() && ((params[3] < 0) || (params[3] == pedestrian->mCurrentCar->mCarInfo->mModelID)));
         }
 
         case eMissionCommand_DropWantedLevel:
