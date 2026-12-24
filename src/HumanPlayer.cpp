@@ -295,7 +295,7 @@ int HumanPlayer::GetWantedLevel() const
 
 void HumanPlayer::SetWantedLevel(int wantedLevel)
 {
-    debug_assert(wantedLevel <= GAME_MAX_WANTED_LEVEL);
+    wantedLevel = std::min(wantedLevel, GAME_MAX_WANTED_LEVEL);
     mWantedPoints = 0;
     if (wantedLevel > 0)
     {

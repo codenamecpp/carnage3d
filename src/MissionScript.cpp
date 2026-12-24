@@ -649,7 +649,7 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         case eMissionCommand_IncHeads:
             if (player->GetWantedLevel() < GAME_MAX_WANTED_LEVEL)
             {
-                player->SetWantedLevel(std::min(player->GetWantedLevel() + params[0], GAME_MAX_WANTED_LEVEL));
+                player->SetWantedLevel(player->GetWantedLevel() + params[0]);
             }
         break;
 
