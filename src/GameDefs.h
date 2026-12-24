@@ -210,6 +210,13 @@ enum
     eSpriteID_TrafficLight_Yellow = 2,
     eSpriteID_TrafficLight_Off = 3,
     eSpriteID_TrafficLight_Shadow = 4,
+
+    // train
+    eSpriteID_Train_Carriage = 0,
+    eSpriteID_Train_FirstCarriage = 1,
+    eSpriteID_Train_Wheels = 2,
+    eSpriteID_Train_LastWheels = 3,
+    eSpriteID_Train_FirstWheels = 4,
 };
 
 // gameobject class identifiers

@@ -209,6 +209,7 @@ void GameObject::RefreshDrawSprite()
         {
             mDrawSprite.mSortHeight = mDrawSprite.mHeight + METERS_PER_MAP_UNIT;
         }
+        mDrawSprite.mSortHeight = std::max(mDrawSprite.mSortHeight, mMinSortHeight);
     }
 
     mDrawSprite.GetApproximateBounds(mDrawBounds);

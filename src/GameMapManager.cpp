@@ -265,9 +265,15 @@ void GameMapManager::FixShiftedBits()
     }
 }
 
+bool GameMapManager::IsInsideMap(const glm::ivec3& block)
+{
+    const Rect mapArea(0, 0, MAP_DIMENSIONS, MAP_DIMENSIONS);
+    return mapArea.PointWithin(Point(block.x, block.y)) && (block.z >= 0) && (block.z < MAP_LAYERS_COUNT);
+}
+
 bool GameMapManager::IsWalkableBlock(int coordx, int coordy, int layer) const
 {
-    if ((coordx < 0) || (coordx >= MAP_DIMENSIONS) || (coordy < 0) || (coordy >= MAP_DIMENSIONS) || (layer < 0) || (layer >= MAP_LAYERS_COUNT))
+    if (!IsInsideMap(glm::ivec3(coordx, coordy, layer)))
         return false;
 
     const eGroundType groundType = GetBlockInfo(coordx, coordy, layer)->mGroundType;

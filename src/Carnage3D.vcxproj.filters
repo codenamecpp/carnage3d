@@ -356,6 +356,9 @@
     <ClInclude Include="TrafficManager.h">
       <Filter>Game</Filter>
     </ClInclude>
+    <ClInclude Include="Trains.h">
+      <Filter>Game</Filter>
+    </ClInclude>
     <ClInclude Include="InputActionsMapping.h">
       <Filter>Application</Filter>
     </ClInclude>
@@ -698,6 +701,9 @@
       <Filter>Game</Filter>
     </ClCompile>
     <ClCompile Include="TrafficManager.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
+    <ClCompile Include="Trains.cpp">
       <Filter>Game</Filter>
     </ClCompile>
     <ClCompile Include="InputActionsMapping.cpp">

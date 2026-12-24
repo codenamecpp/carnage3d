@@ -259,6 +259,7 @@
     <ClInclude Include="TimeManager.h" />
     <ClInclude Include="TrafficLights.h" />
     <ClInclude Include="TrafficManager.h" />
+    <ClInclude Include="Trains.h" />
     <ClInclude Include="GuiDrawContext.h" />
     <ClInclude Include="GuiManager.h" />
     <ClInclude Include="handle.h" />
@@ -374,6 +375,7 @@
     <ClCompile Include="TimeManager.cpp" />
     <ClCompile Include="TrafficLights.cpp" />
     <ClCompile Include="TrafficManager.cpp" />
+    <ClCompile Include="Trains.cpp" />
     <ClCompile Include="GuiManager.cpp" />
     <ClCompile Include="imgui.cpp" />
     <ClCompile Include="ConsoleWindow.cpp" />
