@@ -73,7 +73,11 @@ void GameParams::SetToDefaults()
     mCarSkidMarksMaxCount = 0; // original game has 200
     mCarAlarmDuration = 12.9f;
     mCarBulletWreckDamage = 75;
-    mTurretRotationSpeed = 120.0f;
+    mTankTurretRotationSpeed = 262.5f;
+    mTankGunReloadTime = 16 / GTA_TICKS_PER_SECOND;
+    mTankShellMinSpeed = Convert::PixelsPerTickToMetersPerSecond(4.0f);
+    mTankShellExtraSpeed = Convert::PixelsPerTickToMetersPerSecond(2.0f);
+    mFireHoseRotationSpeed = 120.0f;
     mCarHeightSlideUnderThreshold = Convert::PixelsToMeters(20);
     mHelicopterClimbSpeed = Convert::PixelsPerTickToMetersPerSecond(2);
     mHelicopterMaxHeight = Convert::MapUnitsToMeters(MAP_LAYERS_COUNT) + Convert::PixelsToMeters(32);

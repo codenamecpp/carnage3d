@@ -852,7 +852,7 @@ void Vehicle::Explode()
     if (mTurret)
     {
         DestroyTurret();
-        CreateTurret(mTurretAngle);
+        CreateTurret(cxx::angle_t());
     }
     // helicopter wreck is only red pieces
     DestroyRotorBlades();
@@ -1386,6 +1386,7 @@ void Vehicle::CreateTurret(cxx::angle_t turretAngle)
 {
     const int FireHoseMountOffset = 30; // pixels behind the car center
     const int FireHosePivotOffset = 6; // pixels from the hose pivot to the hose sprite center
+    const int TankShellOffset = 60; // pixels from the turret center to the new shell
 
     debug_assert(mTurret == nullptr);
 
@@ -1420,7 +1421,7 @@ void Vehicle::CreateTurret(cxx::angle_t turretAngle)
 
         float barrelOffset = GetCarPartLength(barrelObjectType) * 0.5f;
         mTurretBarrel->SetTransform(glm::vec3(barrelOffset, 0.0f, 0.0f), cxx::angle_t(), eTransformSpace_Local);
-        mTurretMuzzleOffset = barrelOffset * 2.0f;
+        mTurretMuzzleOffset = Convert::PixelsToMeters(TankShellOffset);
     }
 
     SetTurretAngle(turretAngle);
@@ -1469,14 +1470,16 @@ void Vehicle::UpdateTurret()
         return;
     }
 
+    const bool isTank = (mCarInfo->mClassID == eVehicleClass_Tank);
     const PedestrianCtlState& ctlState = carDriver->GetCtlState();
-    if (ctlState.mHorn && (ctlState.mSteerDirection != 0.0f))
+    if (ctlState.mHorn && (ctlState.mSteerDirection != 0.0f) && !IsInAir())
     {
-        float rotationDegrees = ctlState.mSteerDirection * gGameParams.mTurretRotationSpeed * gTimeManager.mGameFrameDelta;
+        float rotationSpeed = isTank ? gGameParams.mTankTurretRotationSpeed : gGameParams.mFireHoseRotationSpeed;
+        float rotationDegrees = ctlState.mSteerDirection * rotationSpeed * gTimeManager.mGameFrameDelta;
         SetTurretAngle(mTurretAngle + cxx::angle_t::from_degrees(rotationDegrees));
     }
 
-    if (mCarInfo->mClassID == eVehicleClass_Tank)
+    if (isTank)
     {
         if (ctlState.mShoot)
         {
@@ -1621,16 +1624,18 @@ void Vehicle::UpdateWaterJet(bool isActive)
 
 void Vehicle::FireTankGun(Pedestrian* carDriver)
 {
-    WeaponInfo& weaponInfo = gGameMap.mStyleData.mWeaponTypes[eWeapon_RocketLauncher];
-    if (gTimeManager.mGameTime < (mTankGunLastFireTime + (1.0f / weaponInfo.mBaseFireRate)))
+    const bool isReloading = gTimeManager.mGameTime < (mTankGunLastFireTime + gGameParams.mTankGunReloadTime);
+    if (isReloading || IsCriticalDamageState())
         return;
 
     mTankGunLastFireTime = gTimeManager.mGameTime;
 
+    WeaponInfo& weaponInfo = gGameMap.mStyleData.mWeaponTypes[eWeapon_RocketLauncher];
     glm::vec2 muzzlePosition = GetTurretMuzzlePosition();
     glm::vec3 projectilePosition(muzzlePosition.x, mTransform.mPosition.y, muzzlePosition.y);
     Projectile* projectile = gGameObjectsManager.CreateProjectile(projectilePosition, mTurret->mTransform.mOrientation, &weaponInfo, carDriver);
     debug_assert(projectile);
+    projectile->mSpeed = std::max(GetCurrentSpeed() + gGameParams.mTankShellExtraSpeed, gGameParams.mTankShellMinSpeed);
 
     if (weaponInfo.mShotSound != -1)
     {

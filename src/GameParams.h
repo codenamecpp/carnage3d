@@ -78,7 +78,11 @@ public:
     float mCarAlarmDuration; // time before alarm stops when player is in car, seconds
     int mCarBulletWreckDamage; // shooting a car at this or above damage wrecks it
     // vehicles misc
-    float mTurretRotationSpeed; // tank/firetruck turret, degrees per second
+    float mTankTurretRotationSpeed; // degrees per second
+    float mTankGunReloadTime; // seconds
+    float mTankShellMinSpeed; // speed of shell when it leaves gun, meters per second
+    float mTankShellExtraSpeed; // shell leaves gun faster than tank by this speed, meters per second
+    float mFireHoseRotationSpeed; // degrees per second
     float mCarHeightSlideUnderThreshold; // peds slide under cars taller than this height, jump over lower ones, meters
     float mHelicopterClimbSpeed; // helicopter goes up or down at this speed, meters per second
     float mHelicopterMaxHeight; // helicopter cannot go higher, it is above roofs of all buildings, meters
