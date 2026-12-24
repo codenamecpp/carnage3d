@@ -714,6 +714,7 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_DoorOff, "DOOR_OFF"},
     {eMissionCommand_OpenDoor, "OPEN_DOOR"},
     {eMissionCommand_CloseDoor, "CLOSE_DOOR"},
+    {eMissionCommand_Park, "PARK"},
     {eMissionCommand_MessageBrief, "MESSAGE_BRIEF"},
     {eMissionCommand_FrenzyBrief, "FRENZY_BRIEF"},
     {eMissionCommand_PhoneBrief, "BRIEF"},

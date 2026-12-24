@@ -11,6 +11,10 @@ public:
 
     void SetFollowTarget(Pedestrian* pedestrian);
 
+    // Look at this position until target gets to edge of screen
+    void HoldPosition(const glm::vec3& position);
+    void ReleasePosition();
+
     // reset scene camera to defaults
     void Setup(GameCamera* gameCamera) override;
     void PostConfigureViewArea() override;
@@ -31,6 +35,8 @@ private:
 
 private:
     Pedestrian* mFollowPedestrian = nullptr;
+    bool mIsHeld = false;
+    glm::vec3 mHeldPosition;
 };
 
 //////////////////////////////////////////////////////////////////////////

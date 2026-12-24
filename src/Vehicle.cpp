@@ -256,6 +256,7 @@ void Vehicle::HandleSpawn()
     mIsFlying = false;
     mRotorPitch = 1.0f;
     mRotorPower = 0.0f;
+    mIsDamageProof = false;
     mBombType = eCarBomb_None;
     mCurrentDamage = 0;
     mCurrentThrust = mCarInfo->mThrust;
@@ -810,6 +811,10 @@ void Vehicle::UnregisterPassenger(Pedestrian* pedestrian)
     }
 
     cxx::erase_elements(mPassengers, pedestrian);
+    if (pedestrian->IsHumanPlayerCharacter())
+    {
+        mIsDamageProof = false;
+    }
 }
 
 Pedestrian* Vehicle::GetCarDriver() const
@@ -2015,6 +2020,9 @@ void Vehicle::ExplodeBomb()
 
 void Vehicle::SetCurrentDamage(int damage)
 {
+    if (mIsDamageProof)
+        return;
+
     mCurrentDamage = damage;
     if (mCurrentDamage > 25)
     {

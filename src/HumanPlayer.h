@@ -98,6 +98,10 @@ public:
     void SetRespawnTimer();
     void SetScreenViewArea(const Rect& screenViewArea);
 
+    // Camera stays at this position while player is near it
+    void HoldCamera(const glm::vec3& position) { mFollowCameraController.HoldPosition(position); }
+    void ReleaseCamera() { mFollowCameraController.ReleasePosition(); }
+
     // process players inputs
     // @param inputEvent: Event data
     void InputEvent(KeyInputEvent& inputEvent);
