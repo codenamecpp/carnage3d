@@ -28,7 +28,6 @@ class MissionDoors final: public cxx::noncopyable
 public:
     MissionDoors(MissionFile& missionFile);
 
-    // Doors change map blocks, so create them before map mesh is built
     void Create();
     // Set door textures after level sprites are ready
     void Start();

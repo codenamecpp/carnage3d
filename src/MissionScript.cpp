@@ -174,9 +174,7 @@ bool MissionScript::IsPlayerAtTrigger(const MissionTrigger& trigger, HumanPlayer
     if ((objectLine.mType == eMissionObjectType_Spray) && !pedestrian->IsCarDriver())
         return false;
 
-    const glm::ivec2 block = player->GetMapBlock();
-    const int radius = objectLine.mParams[1];
-    return (abs(block.x - objectLine.mPosition.x) <= radius) && (abs(block.y - objectLine.mPosition.y) <= radius);
+    return objectLine.IsInRadius(player->GetMapBlock(), objectLine.mParams[1]);
 }
 
 void MissionScript::EnableTrigger(int objectLineNumber, bool isEnabled)

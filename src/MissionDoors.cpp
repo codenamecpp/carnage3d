@@ -145,8 +145,7 @@ void MissionDoors::UpdatePlayers(MissionDoor& door)
             continue;
 
         const glm::ivec2 playerBlock = currPlayer->GetMapBlock();
-        const glm::ivec2 distance = glm::abs(playerBlock - glm::ivec2(door.mObjectLine->mPosition));
-        const bool isInRadius = (distance.x <= door.mRadius) && (distance.y <= door.mRadius);
+        const bool isInRadius = door.mObjectLine->IsInRadius(playerBlock, door.mRadius);
         if (isInRadius && !door.mIsOpen && CanPlayerOpen(door, currPlayer))
         {
             door.SetOpen(true);
