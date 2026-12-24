@@ -1,0 +1,23 @@
+#pragma once
+
+#include "MissionFile.h"
+
+// Creates and finds game objects for object lines of mission file
+class MissionObjects final: public cxx::noncopyable
+{
+public:
+    // @returns null when car cannot be created
+    Vehicle* CreateCar(MissionObjectLine& objectLine);
+
+    // @returns null when object is not on map
+    GameObject* GetObject(const MissionObjectLine* objectLine) const;
+
+    // Remove car and its passengers, but not car of player
+    void RemoveCar(Vehicle* car);
+
+    // Remove objects of one mission, objects near players stay until next call
+    void RemoveTemporaryObjects();
+
+private:
+    void RemoveCarsAtPlace(const Vehicle* car);
+};

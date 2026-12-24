@@ -24,27 +24,6 @@ static Rect GetOnScreenMapRect(const GameCamera& view)
     return Rect(minBlock.x, minBlock.y, maxBlock.x - minBlock.x, maxBlock.y - minBlock.y);
 }
 
-static bool IsWithinPlayerView(const glm::vec2& position, bool expandByHalfWidth)
-{
-    for (HumanPlayer* humanPlayer: gCarnageGame.mHumanPlayers)
-    {
-        if (humanPlayer == nullptr)
-            continue;
-
-        cxx::aabbox2d_t viewArea = humanPlayer->mViewCamera.mOnScreenMapArea;
-        if (expandByHalfWidth)
-        {
-            const float halfWidth = (viewArea.mMax.x - viewArea.mMin.x) * 0.5f;
-            viewArea.mMin -= halfWidth;
-            viewArea.mMax += halfWidth;
-        }
-
-        if (viewArea.contains(position))
-            return true;
-    }
-    return false;
-}
-
 static bool IsNearMapEdge(const glm::vec2& position)
 {
     const float minPosition = gGameParams.mTrafficMapEdgeDistance;
@@ -55,7 +34,7 @@ static bool IsNearMapEdge(const glm::vec2& position)
 static void UpdateOffscreenTicks(Pedestrian* pedestrian)
 {
     const glm::vec2 position = pedestrian->mTransform.GetPosition2();
-    const bool isOnScreen = IsWithinPlayerView(position, false) && !IsNearMapEdge(position);
+    const bool isOnScreen = gCarnageGame.IsWithinPlayerView(position, false) && !IsNearMapEdge(position);
     pedestrian->mOffscreenTicks = isOnScreen ? 0 : (pedestrian->mOffscreenTicks + 1);
 }
 
@@ -74,7 +53,7 @@ static bool IsFreeTrafficCar(const Vehicle* car)
     if ((carDriver == nullptr) || !carDriver->IsTrafficFlag())
         return false;
 
-    return !IsWithinPlayerView(car->mTransform.GetPosition2(), true) && IsPedOffscreen(carDriver);
+    return !gCarnageGame.IsWithinPlayerView(car->mTransform.GetPosition2(), true) && IsPedOffscreen(carDriver);
 }
 
 static VehicleInfo* FindVehicleInfo(eVehicleModel modelID)
@@ -164,7 +143,7 @@ void TrafficManager::CleanupTraffic()
 void TrafficManager::TryRoadRageShout(const Vehicle* car)
 {
     // cars far from view do not use up calls to skip
-    if (!IsWithinPlayerView(car->mTransform.GetPosition2(), true))
+    if (!gCarnageGame.IsWithinPlayerView(car->mTransform.GetPosition2(), true))
         return;
 
     if (mShoutEmitter && mShoutEmitter->IsPlaying(0))

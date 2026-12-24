@@ -234,7 +234,7 @@ enum GameObjectFlags: unsigned int
     GameObjectFlags_Invisible = BIT(0),
     GameObjectFlags_CarPart = BIT(1),
     GameObjectFlags_Traffic = BIT(2), // temporary lifetime
-    GameObjectFlags_Mission = BIT(3), // was spawned for mission
+    GameObjectFlags_Mission = BIT(3), // belongs to one mission, mission reset removes it
     GameObjectFlags_Startup = BIT(4), // was spawned on game start
     GameObjectFlags_Translucent = BIT(5), // sprite is half see-through
     GameObjectFlags_VehicleHit = BIT(6), // object reacts when vehicle hits it

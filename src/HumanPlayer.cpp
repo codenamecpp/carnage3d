@@ -693,7 +693,7 @@ void HumanPlayer::EnterOrExitCar(bool alternative)
         debug_assert(physicsBody->mGameObject->IsVehicleClass());
 
         Vehicle* carObject = (Vehicle*) physicsBody->mGameObject;
-        if (carObject->IsModelCar())
+        if (carObject->IsModelCar() || carObject->IsLocked())
             continue;
 
         const eCarSeat carSeat = alternative ? eCarSeat_Passenger : eCarSeat_Driver;

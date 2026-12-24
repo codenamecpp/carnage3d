@@ -1,8 +1,6 @@
 #include "stdafx.h"
 #include "GameMission.h"
 #include "GameMapManager.h"
-#include "GameObjectsManager.h"
-#include "Vehicle.h"
 
 bool GameMission::Load(const std::string& fileName, const GameMissionInfo& missionInfo, const GameCityInfo& cityInfo)
 {
@@ -38,7 +36,7 @@ void GameMission::Start()
             break;
             case eMissionObjectType_Parked:
             case eMissionObjectType_ParkedPixels:
-                CreateParkedCar(objectLine);
+                mMissionObjects.CreateCar(objectLine);
             break;
             default:
             break;
@@ -78,34 +76,4 @@ void GameMission::Clear()
     mMissionFile.Clear();
     mPlayerStarts.clear();
     mSection = 0;
-}
-
-void GameMission::CreateParkedCar(MissionObjectLine& objectLine)
-{
-    glm::vec3 position = objectLine.GetPosition();
-    const glm::vec2 mapPosition = Convert::MetersToMapUnits(glm::vec2(position.x, position.z));
-    const float layer = Convert::MetersToMapUnits(position.y);
-    const bool isInsideMap = (mapPosition.x >= 0.0f) && (mapPosition.x < MAP_DIMENSIONS) && (mapPosition.y >= 0.0f) && (mapPosition.y < MAP_DIMENSIONS) && (layer >= 0.0f) && (layer < MAP_LAYERS_COUNT);
-    if (!isInsideMap)
-    {
-        gConsole.LogMessage(eLogMessage_Warning, "Parked car at line %d of mission %d is outside the map", objectLine.mLineNumber, mSection);
-        return;
-    }
-
-    position.y = gGameMap.GetHeightAtPosition(position);
-
-    Vehicle* car = nullptr;
-    eVehicleModel carModel;
-    if (cxx::parse_enum_int(objectLine.mParams[0], carModel))
-    {
-        car = gGameObjectsManager.CreateVehicle(position, Convert::Fix16ToOrientation(objectLine.mParams[1]), carModel);
-    }
-    if (car == nullptr)
-    {
-        gConsole.LogMessage(eLogMessage_Warning, "Cannot create parked car at line %d of mission %d with model %d", objectLine.mLineNumber, mSection, objectLine.mParams[0]);
-        return;
-    }
-    car->SetRemap(NO_REMAP);
-    car->mIsMissionCar = true;
-    objectLine.mObjectID = car->mObjectID;
 }

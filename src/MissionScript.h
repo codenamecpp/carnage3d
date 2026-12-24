@@ -4,6 +4,7 @@
 
 class HumanPlayer;
 class MissionDoors;
+class MissionObjects;
 
 // Starts process or respray shop when player comes to its place or drives its car
 struct MissionTrigger
@@ -45,7 +46,7 @@ enum eMissionCommandResult
 class MissionScript final: public cxx::noncopyable
 {
 public:
-    MissionScript(MissionFile& missionFile, MissionDoors& missionDoors);
+    MissionScript(MissionFile& missionFile, MissionObjects& missionObjects, MissionDoors& missionDoors);
 
     void Start(HumanPlayer* player);
     void Clear();
@@ -82,8 +83,6 @@ private:
     // Stop other processes, disable triggers and doors of current mission
     void ResetMission(const MissionProcess& currentProcess);
 
-    // @returns null when object is not on map
-    GameObject* GetObject(const MissionObjectLine* objectLine) const;
     glm::vec3 GetArrowPosition(const MissionObjectLine& objectLine) const;
 
     void CreatePowerup(const MissionObjectLine& objectLine);
@@ -92,6 +91,7 @@ private:
 
 private:
     MissionFile& mMissionFile;
+    MissionObjects& mMissionObjects;
     MissionDoors& mMissionDoors;
     std::vector<MissionTrigger> mTriggers;
     MissionProcess mProcesses[GAME_MAX_MISSION_PROCESSES];
