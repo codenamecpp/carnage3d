@@ -138,6 +138,9 @@ private:
     void StateStunned_ProcessEnter(const PedestrianStateEvent& stateEvent);
     bool StateStunned_ProcessEvent(const PedestrianStateEvent& stateEvent);
 
+    void StateArrested_ProcessFrame();
+    void StateArrested_ProcessEnter(const PedestrianStateEvent& stateEvent);
+
     // state falling
     void StateFalling_ProcessEnter(const PedestrianStateEvent& stateEvent);
     void StateFalling_ProcessExit();

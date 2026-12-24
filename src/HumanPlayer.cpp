@@ -118,7 +118,7 @@ void HumanPlayer::OnCharacterUpdateFrame()
     UpdateRadioPreset();
     UpdateRadioNoise();
 
-    if (mCharacter->IsDead())
+    if (mCharacter->IsDeadOrArrested())
     {
         UpdateRespawnTimer();
     }
@@ -360,6 +360,13 @@ void HumanPlayer::SetWantedLevel(int wantedLevel)
     {
         mWantedPoints = gCarnageGame.GetCurrentCity()->mWantedLevelPoints[wantedLevel - 1] + 2; // level starts at +1, the extra point is an original rule
     }
+}
+
+void HumanPlayer::OnArrested()
+{
+    PlayVoice(SfxVoice_PlayerDies);
+    mHUD.ShowBigFontMessage(eHUDBigFontMessage_Busted);
+    SetRespawnTimer();
 }
 
 void HumanPlayer::AddWantedPoints(int points)
@@ -754,7 +761,7 @@ void HumanPlayer::StopMissionTimer(eMissionTimer timer)
 
 void HumanPlayer::UpdateMissionTimers()
 {
-    if (mCharacter->IsDead())
+    if (mCharacter->IsDeadOrArrested())
     {
         StopMissionTimer(eMissionTimer_KillFrenzy);
     }
@@ -957,7 +964,7 @@ void HumanPlayer::UpdateWalkToCar()
         return;
 
     const bool isStopped = mCtlState.mWalkForward || mCtlState.mRun || mCtlState.mWalkBackward;
-    if (isStopped || mCharacter->IsDead() || mCharacter->mCurrentCar)
+    if (isStopped || mCharacter->IsDeadOrArrested() || mCharacter->mCurrentCar)
     {
         mWalkCar.reset();
         return;
@@ -1076,7 +1083,7 @@ void HumanPlayer::UpdateRemoteCar()
     if (!mRemoteCarActive)
         return;
 
-    if (mCharacter->IsDead())
+    if (mCharacter->IsDeadOrArrested())
     {
         StopRemoteCar();
         return;
@@ -1105,7 +1112,22 @@ void HumanPlayer::Respawn()
 
     glm::vec3 respawnPosition = mSpawnPosition;
     cxx::angle_t respawnHeading = mCharacter->mTransform.mOrientation;
-    FindRespawnPlace(eAccidentServise_Hospital, respawnPosition, respawnHeading);
+    const bool isArrested = mCharacter->IsArrested();
+    FindRespawnPlace(isArrested ? eAccidentServise_PoliceStation : eAccidentServise_Hospital, respawnPosition, respawnHeading);
+
+    StopKillFrenzy();
+    if (isArrested && mHasJailCard)
+    {
+        mHasJailCard = false; // player keeps score multiplier and items
+    }
+    else
+    {
+        if (isArrested)
+        {
+            mScoreMultiplier = std::max(mScoreMultiplier / 2, 1);
+        }
+        mCharacter->ClearItems();
+    }
 
     mCharacter->HandleDespawn();
     mCharacter->mObjectFlags = (mCharacter->mObjectFlags & ~GameObjectFlags_Invisible); // drowned player is hidden
@@ -1310,7 +1332,7 @@ void HumanPlayer::UpdateRespawnTimer()
 
 void HumanPlayer::SetRespawnTimer()
 {
-    if (mCharacter && mCharacter->IsDead())
+    if (mCharacter && mCharacter->IsDeadOrArrested())
     {
         mRespawnTime = gGameParams.mGamePlayerRespawnTime;
     }
