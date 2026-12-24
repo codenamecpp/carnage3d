@@ -16,6 +16,7 @@
 #include "GameCheatsWindow.h"
 #include "CarnageGame.h"
 #include "TrafficManager.h"
+#include "GameTextsManager.h"
 
 // original game physics constants
 static const float CarMassScale = 60.0f; // style data mass to kilograms
@@ -255,6 +256,7 @@ void Vehicle::HandleSpawn()
     mIsFlying = false;
     mRotorPitch = 1.0f;
     mRotorPower = 0.0f;
+    mBombType = eCarBomb_None;
     mCurrentDamage = 0;
     mCurrentThrust = mCarInfo->mThrust;
     mDamageDeltaBits = 0;
@@ -320,6 +322,8 @@ void Vehicle::UpdateFrame()
     }
     if (IsWrecked())
         return;
+
+    UpdateBomb();
 
     // check if car destroyed
     if (IsCriticalDamageState())
@@ -1944,6 +1948,68 @@ void Vehicle::AddDamage(int damage)
         return;
 
     SetCurrentDamage(std::min(mCurrentDamage + damage, GetMaxDamage()));
+}
+
+void Vehicle::SetBomb(eCarBomb bombType)
+{
+    mBombType = bombType;
+    if (bombType != eCarBomb_None)
+    {
+        SetCurrentDamage(0);
+    }
+
+    if (bombType == eCarBomb_Armed)
+    {
+        StartBombTimer();
+    }
+}
+
+void Vehicle::ArmBomb()
+{
+    if (mBombType == eCarBomb_Timer)
+    {
+        mAttacker = GetCarDriver();
+        mBombType = eCarBomb_Armed;
+        StartBombTimer();
+    }
+}
+
+void Vehicle::StartBombTimer()
+{
+    mBombTimeLeft = gGameParams.mCarBombTime;
+
+    const Pedestrian* carDriver = GetCarDriver();
+    if (HumanPlayer* player = carDriver ? carDriver->GetHumanPlayer() : nullptr)
+    {
+        player->mHUD.PushTimedPagerMessage(gGameTexts.GetText("bomb_set"), (int) std::round(mBombTimeLeft * GTA_TICKS_PER_SECOND / MISSION_TICKS_PER_SECOND));
+    }
+}
+
+void Vehicle::UpdateBomb()
+{
+    if (mBombType != eCarBomb_Armed)
+        return;
+
+    mBombTimeLeft -= gTimeManager.mGameFrameDelta;
+    if (mBombTimeLeft <= 0.0f)
+    {
+        ExplodeBomb();
+    }
+}
+
+void Vehicle::ExplodeBomb()
+{
+    mBombType = eCarBomb_None;
+
+    const glm::vec3 position = mTransform.mPosition;
+    gGameObjectsManager.CreateExplosion(mAttacker, position);
+
+    glm::vec2 corners[4];
+    GetChassisCorners(corners);
+    for (const glm::vec2& currCorner: corners)
+    {
+        gGameObjectsManager.CreateExplosion(mAttacker, glm::vec3(currCorner.x, position.y, currCorner.y));
+    }
 }
 
 void Vehicle::SetCurrentDamage(int damage)

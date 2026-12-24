@@ -243,6 +243,10 @@ void HumanPlayer::ProcessInputAction(eInputAction action, bool isActivated)
                 damageInfo.SetExplosionDamage(mCharacter);
                 mCharacter->mRemoteCar->ReceiveDamage(damageInfo);
             }
+            else if (isActivated && mCharacter->IsCarDriver())
+            {
+                mCharacter->mCurrentCar->ArmBomb();
+            }
         break;
 
         case eInputAction_NextWeapon:

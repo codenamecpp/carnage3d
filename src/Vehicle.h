@@ -179,6 +179,11 @@ public:
     // Ai driver moves car, car does not steer or get tyre forces
     bool IsDrivenByAi() const;
 
+    // New bomb also repairs car
+    void SetBomb(eCarBomb bombType);
+    // Driver starts timer of bomb
+    void ArmBomb();
+
     // Car moves slower than rest speed on each axis
     bool IsAtRest() const;
 
@@ -206,6 +211,9 @@ private:
     void CreateSkidMark(const glm::vec2& localPosition, cxx::angle_t heading, int& bloodSkidMarks);
     void UpdateHorn();
     void UpdateAlarm();
+    void StartBombTimer();
+    void UpdateBomb();
+    void ExplodeBomb();
     void PlayHornSound(eCarSfxChannelIndex channel);
     void PlayLoopSound(eCarSfxChannelIndex channel, SfxSampleIndex sfxIndex, float pitch);
 
@@ -346,6 +354,8 @@ private:
 
     int mRemapIndex = NO_REMAP;
     bool mIsMissionCar = false; // mission file created this car
+    eCarBomb mBombType = eCarBomb_None;
+    float mBombTimeLeft = 0.0f; // seconds
     int mSpriteIndex = 0;
     int mCurrentDamage = 0;
     PedestrianHandle mAttacker; // who destroyed this car, optional

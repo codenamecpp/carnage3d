@@ -128,6 +128,8 @@ public:
     // respray shops
     int mResprayMinCost; // no damage and no wanted level
     int mResprayWantedCost; // first wanted level, each next level doubles it
+    int mBombShopCost;
+    float mCarBombTime; // from start of timer to explosion, seconds
 
     // mission doors, distances are in blocks
     int mDoorRadius;

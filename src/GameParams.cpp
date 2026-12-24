@@ -115,6 +115,8 @@ void GameParams::SetToDefaults()
     mWantedPointsForKillPedestrian = 100;
     mResprayMinCost = 500;
     mResprayWantedCost = 1000;
+    mBombShopCost = 5000;
+    mCarBombTime = 125.0f / GTA_TICKS_PER_SECOND;
     mDoorRadius = 2;
     mSpecificDoorRadius = 3;
     mBarrierRadius = 1;

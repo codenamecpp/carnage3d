@@ -959,6 +959,13 @@ enum eCarAlarm
     eCarAlarm_COUNT
 };
 
+enum eCarBomb
+{
+    eCarBomb_None = 0,
+    eCarBomb_Timer = 1, // driver can start it
+    eCarBomb_Armed = 2, // explodes after some time
+};
+
 // cat seat identifier
 enum eCarSeat
 {
