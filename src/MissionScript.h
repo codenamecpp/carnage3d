@@ -58,6 +58,7 @@ private:
 
     // Repair car and remove wanted level, cars of mission get shop color too
     void UseResprayShop(const MissionObjectLine& shopLine, HumanPlayer* player);
+    void UseBombShop(HumanPlayer* player);
 
     // Script that has unsupported commands does not start, mission must not stop in the middle
     bool IsScriptSupported(MissionCommandLine* startLine);

@@ -115,6 +115,8 @@ void GameParams::SetToDefaults()
     mWantedPointsForKillPedestrian = 100;
     mResprayMinCost = 500;
     mResprayWantedCost = 1000;
+    mBombShopCost = 5000;
+    mCarBombTime = 5.36f; // 125 ticks
     mDoorRadius = 2;
     mSpecificDoorRadius = 3;
     mBarrierRadius = 1;
