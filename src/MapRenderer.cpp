@@ -271,7 +271,7 @@ void MapRenderer::UpdateMapMesh(int coordx, int coordy)
     GameMapHelpers::BuildMapMesh(gGameMap, GetChunkArea(chunkIndex), chunkMesh);
     if (chunkMesh.mBlocksIndices.empty() || (chunkMesh.mBlocksIndices.size() > chunk.mMaxIndicesCount))
     {
-        gConsole.LogMessage(eLogMessage_Warning, "Cannot update map mesh at %d,%d", coordx, coordy);
+        BuildMapMesh(); // no free space for new faces
         return;
     }
 

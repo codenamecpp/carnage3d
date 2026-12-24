@@ -17,6 +17,9 @@ public:
     void ClearWorld();
     void UpdateFrame();
 
+    // Block changed, update walls near this block
+    void UpdateMapCollisionShape(int coordx, int coordy);
+
     float GetSimulationStepTime() const;
     bool IsSimulationStepInProgress() const;
 
@@ -65,8 +68,9 @@ private:
     void HandleCollision_CarVsCar(Vehicle* carA, Vehicle* carB, b2Contact* contact, const b2ContactImpulse* impulse);
     void HandleCollision_CarVsMap(Vehicle* car, b2Contact* contact, const b2ContactImpulse* impulse);
 
-    // create level map body, used internally
-    void CreateMapCollisionShape();
+    // add walls to level map body, used internally
+    // @param mapArea: Area on map, blocks
+    void CreateMapCollisionShape(const Rect& mapArea);
 
     void ProcessInterpolation();
     void ProcessSimulationStep();

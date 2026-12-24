@@ -7,6 +7,7 @@
 #include "GameTextsManager.h"
 #include "MissionDoors.h"
 #include "Pedestrian.h"
+#include "PhysicsManager.h"
 #include "RenderingManager.h"
 #include "TimeManager.h"
 #include "Vehicle.h"
@@ -593,6 +594,7 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
                 gGameMap.ChangeBlockFace(block, (eBlockFace) objectLine->mParams[0], objectLine->mParams[1]);
             }
             gRenderManager.mMapRenderer.UpdateMapMesh(block.x, block.y);
+            gPhysics.UpdateMapCollisionShape(block.x, block.y);
         }
         break;
 
