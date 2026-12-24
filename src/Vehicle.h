@@ -22,6 +22,7 @@ class Vehicle final: public GameObject, public SpriteAnimListener
     friend class GameObjectsManager;
     friend class GameCheatsWindow;
     friend class GameMission;
+    friend class MissionDoors;
     friend class MissionScript;
     friend class PhysicsManager;
 

@@ -5,6 +5,7 @@
 #include "GameMapManager.h"
 #include "GameObjectsManager.h"
 #include "GameTextsManager.h"
+#include "MissionDoors.h"
 #include "Pedestrian.h"
 #include "TimeManager.h"
 #include "Vehicle.h"
@@ -69,8 +70,9 @@ static int GetResprayCost(const Vehicle* car, const HumanPlayer* player)
     return cost * (100 + player->GetScoreMultiplier()) / 100;
 }
 
-MissionScript::MissionScript(MissionFile& missionFile)
+MissionScript::MissionScript(MissionFile& missionFile, MissionDoors& missionDoors)
     : mMissionFile(missionFile)
+    , mMissionDoors(missionDoors)
 {
 }
 
@@ -100,6 +102,7 @@ void MissionScript::UpdateFrame()
     mTicksCounter.AddTime(gTimeManager.mGameFrameDelta);
     while (mTicksCounter.NextTick())
     {
+        mMissionDoors.UpdateTick();
         UpdateTriggers();
         for (MissionProcess& currProcess: mProcesses)
         {
@@ -171,11 +174,7 @@ bool MissionScript::IsPlayerAtTrigger(const MissionTrigger& trigger, HumanPlayer
     if ((objectLine.mType == eMissionObjectType_Spray) && !pedestrian->IsCarDriver())
         return false;
 
-    const Vehicle* car = pedestrian->GetControlledCar();
-    const glm::vec3& position = car ? car->mTransform.mPosition : pedestrian->mTransform.mPosition;
-    const glm::ivec2 block = Convert::MetersToMapUnits(glm::vec2(position.x, position.z));
-    const int radius = objectLine.mParams[1];
-    return (abs(block.x - objectLine.mPosition.x) <= radius) && (abs(block.y - objectLine.mPosition.y) <= radius);
+    return objectLine.IsInRadius(player->GetMapBlock(), objectLine.mParams[1]);
 }
 
 void MissionScript::EnableTrigger(int objectLineNumber, bool isEnabled)
@@ -288,6 +287,12 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_IsPowerUpDone:
             return objectLine && (objectLine->mType == eMissionObjectType_PowerUp);
 
+        case eMissionCommand_DoorOn:
+        case eMissionCommand_DoorOff:
+        case eMissionCommand_OpenDoor:
+        case eMissionCommand_CloseDoor:
+            return (mMissionDoors.GetDoor(commandLine.mParams[0]) != nullptr);
+
         case eMissionCommand_FrenzySet:
         case eMissionCommand_CancelBriefing:
             return (mMissionFile.GetCommandLine(commandLine.mParams[0]) != nullptr);
@@ -377,6 +382,10 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
 
         case eMissionCommand_Enable:
             EnableTrigger(params[0], true);
+            if (MissionDoor* door = mMissionDoors.GetDoor(params[0]))
+            {
+                door->mIsEnabled = true;
+            }
         break;
 
         case eMissionCommand_Disable:
@@ -433,6 +442,22 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
 
         case eMissionCommand_IsPowerUpDone:
             return WaitForPowerup(process);
+
+        case eMissionCommand_DoorOn:
+        case eMissionCommand_DoorOff:
+        {
+            MissionDoor* door = mMissionDoors.GetDoor(params[0]);
+            if (door->IsMoving())
+                return eMissionCommandResult_Wait;
+
+            door->mIsEnabled = (commandLine.mCommand == eMissionCommand_DoorOn);
+        }
+        break;
+
+        case eMissionCommand_OpenDoor:
+        case eMissionCommand_CloseDoor:
+            mMissionDoors.GetDoor(params[0])->SetOpen(commandLine.mCommand == eMissionCommand_OpenDoor);
+        break;
 
         case eMissionCommand_MessageBrief:
             player->ShowMissionMessage(params[4]);

@@ -34,6 +34,9 @@ public:
 
     void UpdateBlocksAnimations(float deltaTime);
 
+    // @param doorTile: Side tile of door on map, it shows aux tile
+    void SetDoorTexture(int doorTile, int auxTile);
+
     // force drop cached sprites
     // @param objectID: Specific object identifier
     void FlushSpritesCache();

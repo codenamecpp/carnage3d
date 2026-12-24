@@ -418,6 +418,12 @@ bool CarnageGame::StartScenario(std::string_view cityId, int missionSection)
         return false;
     }
 
+    // doors change map blocks and add side tiles, so create them before map mesh, sprites and physics
+    if (isMissionLoaded)
+    {
+        mMission.CreateDoors();
+    }
+
     // refresh current city var
     gCvarCity.mValue = cityId;
     gCvarCity.ClearModified();

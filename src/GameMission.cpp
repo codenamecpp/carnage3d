@@ -30,6 +30,7 @@ bool GameMission::Load(const std::string& fileName, const GameMissionInfo& missi
 
 void GameMission::Start()
 {
+    mMissionDoors.Start();
     for (MissionObjectLine& objectLine: mMissionFile.mObjectLines)
     {
         switch (objectLine.mType)
@@ -81,6 +82,7 @@ void GameMission::UpdateFrame()
 void GameMission::Clear()
 {
     mMissionScript.Clear();
+    mMissionDoors.Clear();
     mMissionFile.Clear();
     mPlayerStarts.clear();
     mSection = 0;

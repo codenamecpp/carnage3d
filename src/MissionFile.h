@@ -120,6 +120,11 @@ struct MissionObjectLine
 {
 public:
     glm::ivec3 GetMapBlock() const { return glm::ivec3(mPosition.x, mPosition.y, MAP_LAYERS_COUNT - mPosition.z); }
+    // @param radius: Blocks in each direction, area is square
+    bool IsInRadius(const glm::ivec2& block, int radius) const
+    {
+        return (std::abs(block.x - mPosition.x) <= radius) && (std::abs(block.y - mPosition.y) <= radius);
+    }
 
 public:
     int mLineNumber = 0;
@@ -151,6 +156,11 @@ enum eMissionCommand
     eMissionCommand_PowerUpOn,
     eMissionCommand_PowerUpOff,
     eMissionCommand_IsPowerUpDone,
+
+    eMissionCommand_DoorOn,
+    eMissionCommand_DoorOff,
+    eMissionCommand_OpenDoor,
+    eMissionCommand_CloseDoor,
 
     eMissionCommand_MessageBrief,
     eMissionCommand_FrenzyBrief,

@@ -106,7 +106,10 @@ int StyleData::GetBlockTextureLinearIndex(eBlockType blockType, int blockIndex) 
     {
         case eBlockType_Side: 
         {
-            debug_assert(blockIndex < mSideBlocksCount);
+            // tiles of doors go after all textures
+            if (blockIndex >= mSideBlocksCount)
+                return blockIndex - mSideBlocksCount + GetBlockTexturesCount();
+
             return blockIndex;
         }
         case eBlockType_Lid:

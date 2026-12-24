@@ -314,10 +314,6 @@ void PhysicsManager::CreateMapCollisionShape()
     const GameCityInfo* cityInfo = gCarnageGame.GetCurrentCity();
     cxx_assert(cityInfo);
 
-    auto isFenceTile = [cityInfo](int tile)
-        {
-            return cityInfo && cxx::contains(cityInfo->mFenceTiles, tile);
-        };
     auto isPostTile = [cityInfo](int tile)
         {
             return cityInfo && cxx::contains(cityInfo->mPostTiles, tile);
@@ -345,7 +341,7 @@ void PhysicsManager::CreateMapCollisionShape()
                     fixtureData.mZ = y;
                     fixtureData.mLayer = layer;
                     fixtureData.mFace = face;
-                    if (isFenceTile(tile))
+                    if (gGameMap.IsFenceTile(tile))
                     {
                         b2EdgeShape b2shapeDef;
                         b2shapeDef.SetTwoSided(convert_vec2(Convert::PixelsToMeters(pointA)), convert_vec2(Convert::PixelsToMeters(pointB)));
@@ -908,7 +904,11 @@ bool PhysicsManager::ShouldCollide_ObjectWithMap(b2Contact* contact, b2Fixture* 
     int bottomLayer = 0;
     GetCornersMapLayers(gameObject, cornersMargin, cornersOffset, topLayer, bottomLayer);
     if (fxdata.mWall == eMapWall_Fence)
-        return topLayer == fxdata.mLayer;
+    {
+        // open door is not a fence
+        const MapBlockInfo* fenceBlock = gGameMap.GetBlockInfo(fxdata.mX, fxdata.mZ, fxdata.mLayer);
+        return (topLayer == fxdata.mLayer) && gGameMap.IsFenceTile(fenceBlock->mFaces[fxdata.mFace]);
+    }
 
     if (fxdata.mWall == eMapWall_Post)
         return carObject && (topLayer == fxdata.mLayer);

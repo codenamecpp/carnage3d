@@ -115,4 +115,9 @@ void GameParams::SetToDefaults()
     mWantedPointsForKillPedestrian = 100;
     mResprayMinCost = 500;
     mResprayWantedCost = 1000;
+    mDoorRadius = 2;
+    mSpecificDoorRadius = 3;
+    mBarrierRadius = 1;
+    mDoorInsideDistance = 3;
+    mDoorFrameTicks = 15;
 }
