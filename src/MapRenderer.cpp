@@ -269,9 +269,10 @@ void MapRenderer::UpdateMapMesh(int coordx, int coordy)
 
     CityMeshData chunkMesh;
     GameMapHelpers::BuildMapMesh(gGameMap, GetChunkArea(chunkIndex), chunkMesh);
+    // chunk is too big for its place in buffer, build all chunks again
     if (chunkMesh.mBlocksIndices.empty() || (chunkMesh.mBlocksIndices.size() > chunk.mMaxIndicesCount))
     {
-        BuildMapMesh(); // no free space for new faces
+        BuildMapMesh();
         return;
     }
 
