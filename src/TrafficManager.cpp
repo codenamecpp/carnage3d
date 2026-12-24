@@ -721,8 +721,12 @@ Pedestrian* TrafficManager::GenerateRandomTrafficPedestrian(int posx, int posy, 
     pedestrianPosition.z += positionOffset.y;
     // fix height
     pedestrianPosition.y = gGameMap.GetHeightAtPosition(pedestrianPosition);
+    return GenerateTrafficPedestrian(pedestrianPosition, pedestrianHeading);
+}
 
-    Pedestrian* pedestrian = gGameObjectsManager.CreatePedestrian(pedestrianPosition, pedestrianHeading, ePedestrianType_Civilian);
+Pedestrian* TrafficManager::GenerateTrafficPedestrian(const glm::vec3& position, cxx::angle_t heading)
+{
+    Pedestrian* pedestrian = gGameObjectsManager.CreatePedestrian(position, heading, ePedestrianType_Civilian);
     debug_assert(pedestrian);
     if (pedestrian)
     {

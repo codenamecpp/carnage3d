@@ -21,6 +21,8 @@ public:
     // Play random shout from car. Only one shout plays at a time, and after it some calls do nothing
     void TryRoadRageShout(const Vehicle* car);
 
+    Pedestrian* GenerateTrafficPedestrian(const glm::vec3& position, cxx::angle_t heading);
+
     int CountTrafficPedestrians() const;
     int CountTrafficCars() const;
 

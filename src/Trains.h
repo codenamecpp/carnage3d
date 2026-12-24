@@ -12,6 +12,7 @@ public:
 
 private:
     static const int CarriagesCount = 4;
+    static const int DoorsCount = 2; // right and left
 
     struct TrackBlock
     {
@@ -48,7 +49,10 @@ private:
 
     enum eTrainState
     {
+        eTrainState_OpenDoors,
+        eTrainState_PassengersExit,
         eTrainState_WaitAtStation,
+        eTrainState_CloseDoors,
         eTrainState_WaitForNextStation,
         eTrainState_Accelerate, // then drive at max speed
         eTrainState_Brake,
@@ -59,6 +63,8 @@ private:
         Decoration* mBody = nullptr;
         Decoration* mFrontWheels = nullptr;
         Decoration* mRearWheels = nullptr;
+        Decoration* mDoors[DoorsCount] {};
+        bool mHasPlatform[DoorsCount] {}; // at side of door
     };
 
     struct Train
@@ -67,6 +73,9 @@ private:
         int mTrackIndex = 0;
         int mStationIndex = 0; // station where train is or where it drives
         int mWaitTicks = 0;
+        int mDoorsFrame = 0;
+        int mPassengersCount = 0; // that still get off at this station
+        int mPassengerDelay = 0; // carriages until next passenger
         int mSpeed = 0; // pixels per 10 ticks
         int mDistance = 0; // from start of track to front wheels, pixels
         int mMoveDistance = 0; // in last tick, pixels
@@ -77,6 +86,10 @@ private:
     void AddTrack(std::vector<TrackBlock> blocks);
     void AddTrain(int trackIndex, int stationIndex, int distance);
     void UpdateTrain(Train& train);
+    void FindPlatforms(Train& train);
+    void MoveDoors(Train& train, int frame);
+    void PlayDoorsSound(const Train& train);
+    void PassengersExit(Train& train);
     void PlaceCarriages(const Train& train);
 
     // @param distance: From start of track, pixels, can be negative
