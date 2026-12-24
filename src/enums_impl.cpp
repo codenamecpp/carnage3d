@@ -710,6 +710,8 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_PowerUpOn, "POWERUP_ON"},
     {eMissionCommand_PowerUpOff, "POWERUP_OFF"},
     {eMissionCommand_IsPowerUpDone, "IS_POWERUP_DONE"},
+    {eMissionCommand_ChangeBlock, "CHANGE_BLOCK"},
+    {eMissionCommand_ChangeType, "CHANGE_TYPE"},
     {eMissionCommand_DoorOn, "DOOR_ON"},
     {eMissionCommand_DoorOff, "DOOR_OFF"},
     {eMissionCommand_OpenDoor, "OPEN_DOOR"},

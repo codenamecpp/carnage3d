@@ -205,34 +205,31 @@ void MapRenderer::DrawCityMesh(GameCamera* renderview)
 void MapRenderer::BuildMapMesh()
 {
     CityMeshData blocksMesh;
-    for (int batchy = 0; batchy < BlocksBatchesPerSide; ++batchy)
+    for (int ichunk = 0; ichunk < BlocksBatchCount; ++ichunk)
     {
-        for (int batchx = 0; batchx < BlocksBatchesPerSide; ++batchx)
-        {
-            Rect mapArea { 
-                batchx * BlocksBatchDims - ExtraBlocksPerSide, 
-                batchy * BlocksBatchDims - ExtraBlocksPerSide,
-                BlocksBatchDims,
-                BlocksBatchDims };
+        const Rect mapArea = GetChunkArea(ichunk);
 
-            unsigned int prevVerticesCount = blocksMesh.mBlocksVertices.size();
-            unsigned int prevIndicesCount = blocksMesh.mBlocksIndices.size();
+        unsigned int prevVerticesCount = blocksMesh.mBlocksVertices.size();
+        unsigned int prevIndicesCount = blocksMesh.mBlocksIndices.size();
 
-            MapBlocksChunk& currChunk = mMapBlocksChunks[batchy * BlocksBatchesPerSide + batchx];
-            currChunk.mBounds.mMin = glm::vec3 { mapArea.x * METERS_PER_MAP_UNIT, 0.0f, mapArea.y * METERS_PER_MAP_UNIT };
-            currChunk.mBounds.mMax = glm::vec3 { 
-                (mapArea.x + mapArea.w) * METERS_PER_MAP_UNIT, MAP_LAYERS_COUNT * METERS_PER_MAP_UNIT, 
-                (mapArea.y + mapArea.h) * METERS_PER_MAP_UNIT};
+        MapBlocksChunk& currChunk = mMapBlocksChunks[ichunk];
+        currChunk.mBounds.mMin = glm::vec3 { mapArea.x * METERS_PER_MAP_UNIT, 0.0f, mapArea.y * METERS_PER_MAP_UNIT };
+        currChunk.mBounds.mMax = glm::vec3 { 
+            (mapArea.x + mapArea.w) * METERS_PER_MAP_UNIT, MAP_LAYERS_COUNT * METERS_PER_MAP_UNIT, 
+            (mapArea.y + mapArea.h) * METERS_PER_MAP_UNIT};
 
-            currChunk.mVerticesStart = prevVerticesCount;
-            currChunk.mIndicesStart = prevIndicesCount;
-            
-            // append new geometry
-            GameMapHelpers::BuildMapMesh(gGameMap, mapArea, blocksMesh);
-            
-            currChunk.mVerticesCount = blocksMesh.mBlocksVertices.size() - prevVerticesCount;
-            currChunk.mIndicesCount = blocksMesh.mBlocksIndices.size() - prevIndicesCount;
-        }
+        currChunk.mVerticesStart = prevVerticesCount;
+        currChunk.mIndicesStart = prevIndicesCount;
+
+        // append new geometry
+        GameMapHelpers::BuildMapMesh(gGameMap, mapArea, blocksMesh);
+
+        currChunk.mVerticesCount = blocksMesh.mBlocksVertices.size() - prevVerticesCount;
+        currChunk.mIndicesCount = blocksMesh.mBlocksIndices.size() - prevIndicesCount;
+        currChunk.mMaxIndicesCount = currChunk.mIndicesCount + ExtraFacesPerBatch * 6;
+
+        blocksMesh.mBlocksVertices.resize(blocksMesh.mBlocksVertices.size() + ExtraFacesPerBatch * 4);
+        blocksMesh.mBlocksIndices.resize(blocksMesh.mBlocksIndices.size() + ExtraFacesPerBatch * 6);
     }
 
     // upload map geometry to video memory
@@ -254,4 +251,37 @@ void MapRenderer::BuildMapMesh()
         memcpy(pdata, blocksMesh.mBlocksIndices.data(), totalIndexDataBytes);
         mCityMeshBufferI->Unlock();
     }
+}
+
+Rect MapRenderer::GetChunkArea(int chunkIndex)
+{
+    return Rect {
+        (chunkIndex % BlocksBatchesPerSide) * BlocksBatchDims - ExtraBlocksPerSide,
+        (chunkIndex / BlocksBatchesPerSide) * BlocksBatchDims - ExtraBlocksPerSide,
+        BlocksBatchDims,
+        BlocksBatchDims };
+}
+
+void MapRenderer::UpdateMapMesh(int coordx, int coordy)
+{
+    const int chunkIndex = ((coordy + ExtraBlocksPerSide) / BlocksBatchDims) * BlocksBatchesPerSide + ((coordx + ExtraBlocksPerSide) / BlocksBatchDims);
+    MapBlocksChunk& chunk = mMapBlocksChunks[chunkIndex];
+
+    CityMeshData chunkMesh;
+    GameMapHelpers::BuildMapMesh(gGameMap, GetChunkArea(chunkIndex), chunkMesh);
+    // chunk is too big for its place in buffer, build all chunks again
+    if (chunkMesh.mBlocksIndices.empty() || (chunkMesh.mBlocksIndices.size() > chunk.mMaxIndicesCount))
+    {
+        BuildMapMesh();
+        return;
+    }
+
+    for (DrawIndex& currIndex: chunkMesh.mBlocksIndices)
+    {
+        currIndex += chunk.mVerticesStart;
+    }
+    chunk.mVerticesCount = chunkMesh.mBlocksVertices.size();
+    chunk.mIndicesCount = chunkMesh.mBlocksIndices.size();
+    mCityMeshBufferV->SubData(chunk.mVerticesStart * Sizeof_CityVertex3D, chunk.mVerticesCount * Sizeof_CityVertex3D, chunkMesh.mBlocksVertices.data());
+    mCityMeshBufferI->SubData(chunk.mIndicesStart * Sizeof_DrawIndex, chunk.mIndicesCount * Sizeof_DrawIndex, chunkMesh.mBlocksIndices.data());
 }

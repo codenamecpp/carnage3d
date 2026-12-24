@@ -61,6 +61,11 @@ public:
     // @param position: Current position on map, meters
     bool IsWaterAtPosition(const glm::vec3& position) const;
 
+    // Change block while game runs, map mesh and collision shape need update after this
+    // @param blockType: Type bits as in map file
+    void ChangeBlockType(const glm::ivec3& block, int blockType);
+    void ChangeBlockFace(const glm::ivec3& block, eBlockFace face, int tile);
+
     // Put closed door to block, it gets its own side tile
     // @param floorTile: Lid tile for floor at door, 0 to not change floor
     // @returns side tile of door or 0 on error

@@ -90,7 +90,14 @@ void PhysicsManager::EnterWorld()
     mSimulationStepTime = 1.0f / std::max(gCvarPhysicsFramerate.mValue, 1.0f);
     mGravity = Convert::MapUnitsToMeters(0.5f);
 
-    CreateMapCollisionShape();
+    b2BodyDef bodyDef;
+    bodyDef.type = b2_staticBody;
+    bodyDef.userData.pointer = reinterpret_cast<uintptr_t>(nullptr); // make sure userdata is nullptr
+
+    mBox2MapBody = mBox2World->CreateBody(&bodyDef);
+    debug_assert(mBox2MapBody);
+
+    CreateMapCollisionShape(Rect(0, 0, MAP_DIMENSIONS, MAP_DIMENSIONS));
 }
 
 void PhysicsManager::ClearWorld()
@@ -193,20 +200,31 @@ PhysicsBody* PhysicsManager::CreateBody(GameObject* gameObject, const CollisionS
     return body;
 }
 
-void PhysicsManager::CreateMapCollisionShape()
+void PhysicsManager::UpdateMapCollisionShape(int coordx, int coordy)
 {
-    b2BodyDef bodyDef;
-    bodyDef.type = b2_staticBody;
-    bodyDef.userData.pointer = reinterpret_cast<uintptr_t>(nullptr); // make sure userdata is nullptr
+    // walls of next blocks can also change
+    const Rect mapArea = Rect(coordx - 1, coordy - 1, 3, 3).GetIntersection(Rect(0, 0, MAP_DIMENSIONS, MAP_DIMENSIONS));
 
-    mBox2MapBody = mBox2World->CreateBody(&bodyDef);
-    debug_assert(mBox2MapBody);
+    for (b2Fixture* currFixture = mBox2MapBody->GetFixtureList(); currFixture; )
+    {
+        b2Fixture* nextFixture = currFixture->GetNext();
+        const b2FixtureData_map fixtureData((void*) currFixture->GetUserData().pointer);
+        if (mapArea.PointWithin(Point(fixtureData.mX, fixtureData.mZ)))
+        {
+            mBox2MapBody->DestroyFixture(currFixture);
+        }
+        currFixture = nextFixture;
+    }
+    CreateMapCollisionShape(mapArea);
+}
 
+void PhysicsManager::CreateMapCollisionShape(const Rect& mapArea)
+{
     int numFixtures = 0;
     // for each block create fixture
-    for (int x = 0; x < MAP_DIMENSIONS; ++x)
+    for (int x = mapArea.x; x < mapArea.x + mapArea.w; ++x)
     {
-        for (int y = 0; y < MAP_DIMENSIONS; ++y)
+        for (int y = mapArea.y; y < mapArea.y + mapArea.h; ++y)
         {
             for (int layer = 0; layer < MAP_LAYERS_COUNT; ++layer)
             {
@@ -267,9 +285,9 @@ void PhysicsManager::CreateMapCollisionShape()
     // walls on slope sides so slopes can be entered only from their ends
     for (int layer = 0; layer < MAP_LAYERS_COUNT; ++layer)
     {
-        for (int x = 0; x < MAP_DIMENSIONS; ++x)
+        for (int x = mapArea.x; x < mapArea.x + mapArea.w; ++x)
         {
-            for (int y = 0; y < MAP_DIMENSIONS; ++y)
+            for (int y = mapArea.y; y < mapArea.y + mapArea.h; ++y)
             {
                 const MapBlockInfo* blockData = gGameMap.GetBlockInfo(x, y, layer);
                 if (blockData->mSlopeType == 0 || blockData->mGroundType == eGroundType_Air)
@@ -322,9 +340,9 @@ void PhysicsManager::CreateMapCollisionShape()
     // fence / post
     for (int layer = 0; layer < MAP_LAYERS_COUNT; ++layer)
     {
-        for (int x = 0; x < MAP_DIMENSIONS; ++x)
+        for (int x = mapArea.x; x < mapArea.x + mapArea.w; ++x)
         {
-            for (int y = 0; y < MAP_DIMENSIONS; ++y)
+            for (int y = mapArea.y; y < mapArea.y + mapArea.h; ++y)
             {
                 const MapBlockInfo* blockData = gGameMap.GetBlockInfo(x, y, layer);
                 if (!blockData->mIsFlat)
