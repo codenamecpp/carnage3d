@@ -4,12 +4,6 @@
 #include "GameObjectsManager.h"
 #include "Vehicle.h"
 
-static glm::vec3 GetPixelPosition(const MissionObjectLine& objectLine)
-{
-    const int layer = MAP_LAYERS_COUNT - (objectLine.mPosition.z / PIXELS_PER_MAP_UNIT);
-    return glm::vec3(Convert::PixelsToMeters(objectLine.mPosition.x), Convert::MapUnitsToMeters(layer * 1.0f), Convert::PixelsToMeters(objectLine.mPosition.y));
-}
-
 bool GameMission::Load(const std::string& fileName, const GameMissionInfo& missionInfo, const GameCityInfo& cityInfo)
 {
     Clear();
@@ -43,10 +37,8 @@ void GameMission::Start()
             }
             break;
             case eMissionObjectType_Parked:
-                CreateParkedCar(objectLine, Convert::MapBlockToMeters(objectLine.GetMapBlock()));
-            break;
             case eMissionObjectType_ParkedPixels:
-                CreateParkedCar(objectLine, GetPixelPosition(objectLine));
+                CreateParkedCar(objectLine);
             break;
             default:
             break;
@@ -88,8 +80,9 @@ void GameMission::Clear()
     mSection = 0;
 }
 
-void GameMission::CreateParkedCar(MissionObjectLine& objectLine, glm::vec3 position)
+void GameMission::CreateParkedCar(MissionObjectLine& objectLine)
 {
+    glm::vec3 position = objectLine.GetPosition();
     const glm::vec2 mapPosition = Convert::MetersToMapUnits(glm::vec2(position.x, position.z));
     const float layer = Convert::MetersToMapUnits(position.y);
     const bool isInsideMap = (mapPosition.x >= 0.0f) && (mapPosition.x < MAP_DIMENSIONS) && (mapPosition.y >= 0.0f) && (mapPosition.y < MAP_DIMENSIONS) && (layer >= 0.0f) && (layer < MAP_LAYERS_COUNT);

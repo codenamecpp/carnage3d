@@ -11,6 +11,8 @@
 #include "TimeManager.h"
 #include "HumanPlayer.h"
 #include "CarnageGame.h"
+#include "GameObjectsManager.h"
+#include "Vehicle.h"
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -1160,6 +1162,15 @@ void HUD::UpdateScreen()
     TickAutoHidePanels();
     ShowWaitingMessage();
 
+    mArrowTicks.AddTime(gTimeManager.mGameFrameDelta);
+    while (mArrowTicks.NextTick())
+    {
+        for (HUDArrow& currArrow: mArrows)
+        {
+            UpdateArrow(currArrow);
+        }
+    }
+
     int scorePointsGrow = 0;
     while (!mScorePointsTexts.empty() && !GetScorePointsGrow(mScorePointsTexts.front().mShowTime, scorePointsGrow))
     {
@@ -1186,6 +1197,9 @@ void HUD::DrawScreen(GuiDrawContext& context)
 
     DrawScorePoints(context);
 
+    DrawArrow(context, mArrows[eHUDArrow_Mission], GetPlayerFontRemap());
+    DrawArrow(context, mArrows[eHUDArrow_Red], FontRemap_Red2);
+
     if (CheckCharacterObscure())
     {
         DrawArrowAboveCharacter(context);
@@ -1206,15 +1220,124 @@ void HUD::ShowScorePoints(int points, const glm::vec3& position)
     scorePointsText.mShowTime = gTimeManager.mGameTime;
 }
 
+int HUD::GetPlayerFontRemap() const
+{
+    static const int PlayerFontRemaps[GAME_MAX_PLAYERS] = { FontRemap_Yellow, FontRemap_Green, FontRemap_Red2, FontRemap_Blue };
+
+    const int playerIndex = std::max(gCarnageGame.GetHumanPlayerIndex(mHumanPlayer->mCharacter), 0);
+    return PlayerFontRemaps[playerIndex];
+}
+
+void HUD::ShowArrow(eHUDArrow arrowType, const glm::vec3& targetPosition)
+{
+    mArrows[arrowType] = HUDArrow();
+    mArrows[arrowType].mIsVisible = true;
+    mArrows[arrowType].mTargetPosition = targetPosition;
+    if (arrowType == eHUDArrow_Red)
+    {
+        mArrows[arrowType].mTargetDistance = 38; // does not cover mission arrow
+    }
+}
+
+void HUD::ShowArrow(eHUDArrow arrowType, const GameObject* targetObject)
+{
+    ShowArrow(arrowType, targetObject->mTransform.mPosition);
+    mArrows[arrowType].mTargetObjectID = targetObject->mObjectID;
+}
+
+void HUD::HideArrow(eHUDArrow arrowType)
+{
+    mArrows[arrowType].mIsVisible = false;
+}
+
+bool HUD::GetArrowTarget(const HUDArrow& arrow, glm::vec3& targetPosition) const
+{
+    if (!arrow.mIsVisible)
+        return false;
+
+    targetPosition = arrow.mTargetPosition;
+    if (arrow.mTargetObjectID == GAMEOBJECT_ID_NULL)
+        return true;
+
+    const GameObject* targetObject = gGameObjectsManager.GetGameObjectByID(arrow.mTargetObjectID);
+    if ((targetObject == nullptr) || (targetObject == mHumanPlayer->mCharacter->mCurrentCar))
+        return false;
+
+    targetPosition = targetObject->mTransformSmooth.mPosition;
+    return true;
+}
+
+glm::vec3 HUD::GetPlayerPosition() const
+{
+    const Pedestrian* character = mHumanPlayer->mCharacter;
+    return character->mCurrentCar ? character->mCurrentCar->mTransformSmooth.mPosition : character->mTransformSmooth.mPosition;
+}
+
+int HUD::GetArrowBaseDistance(const HUDArrow& arrow) const
+{
+    // height of camera above the top of the map
+    const float cameraHeight = Convert::MetersToMapUnits(mHumanPlayer->mViewCamera.mPosition.y) - MAP_LAYERS_COUNT;
+    return arrow.mTargetDistance + std::max((int) (cameraHeight * PIXELS_PER_MAP_UNIT), 0) / 4;
+}
+
+void HUD::UpdateArrow(HUDArrow& arrow)
+{
+    static const int MoveStep = 8; // pixels
+
+    glm::vec3 targetPosition;
+    if (!GetArrowTarget(arrow, targetPosition))
+        return;
+
+    if (!mHumanPlayer->mViewCamera.mOnScreenMapArea.contains(glm::vec2(targetPosition.x, targetPosition.z)))
+    {
+        arrow.mMoveDistance = std::max(arrow.mMoveDistance - MoveStep, 0);
+        return;
+    }
+
+    const glm::vec3 offset = glm::abs(targetPosition - GetPlayerPosition());
+    const int targetDistance = std::max(Convert::MetersToPixels(std::max(offset.x, offset.z)) - arrow.mTargetDistance, 0);
+    const int baseDistance = GetArrowBaseDistance(arrow);
+    if (arrow.mMoveDistance + baseDistance < targetDistance - arrow.mTargetDistance)
+    {
+        arrow.mMoveDistance += MoveStep;
+    }
+    else
+    {
+        arrow.mMoveDistance = targetDistance - baseDistance;
+    }
+}
+
+void HUD::DrawArrow(GuiDrawContext& guiContext, const HUDArrow& arrow, int fontRemap)
+{
+    glm::vec3 targetPosition;
+    if (!GetArrowTarget(arrow, targetPosition))
+        return;
+
+    const glm::vec3 playerPosition = GetPlayerPosition();
+    const cxx::angle_t arrowAngle = cxx::angle_t::from_radians(std::atan2(targetPosition.z - playerPosition.z, targetPosition.x - playerPosition.x));
+    const float distance = Convert::PixelsToMeters(GetArrowBaseDistance(arrow) + arrow.mMoveDistance);
+    const glm::vec3 arrowPosition = playerPosition + glm::vec3(std::cos(arrowAngle.to_radians()), 0.0f, std::sin(arrowAngle.to_radians())) * distance;
+
+    glm::vec2 screenPosition;
+    if (!mHumanPlayer->mViewCamera.ProjectPointToScreen(arrowPosition, screenPosition))
+        return;
+
+    Sprite2D arrowSprite;
+    gSpriteManager.GetSpriteTexture(GAMEOBJECT_ID_NULL, eSpriteID_Arrow_Pointer, 0, arrowSprite);
+    arrowSprite.mPaletteIndex = gGameMap.mStyleData.GetFontPaletteIndex(fontRemap);
+    arrowSprite.mScale = HUD_SPRITE_SCALE;
+    arrowSprite.mDrawOrder = eSpriteDrawOrder_HUD_Arrow;
+    arrowSprite.mRotateAngle = arrowAngle + cxx::angle_t::from_degrees(SPRITE_ZERO_ANGLE);
+    arrowSprite.mPosition = guiContext.ScreenToVirtualPoint(screenPosition);
+    guiContext.DrawSprite(arrowSprite);
+}
+
 void HUD::DrawScorePoints(GuiDrawContext& guiContext)
 {
     if (mScorePointsFont == nullptr)
         return;
 
-    static const int PlayerFontRemaps[GAME_MAX_PLAYERS] = { FontRemap_Yellow, FontRemap_Green, FontRemap_Red2, FontRemap_Blue };
-
-    const int playerIndex = std::max(gCarnageGame.GetHumanPlayerIndex(mHumanPlayer->mCharacter), 0);
-    const int paletteIndex = gGameMap.mStyleData.GetFontPaletteIndex(PlayerFontRemaps[playerIndex]);
+    const int paletteIndex = gGameMap.mStyleData.GetFontPaletteIndex(GetPlayerFontRemap());
 
     for (const ScorePointsText& scorePointsText: mScorePointsTexts)
     {

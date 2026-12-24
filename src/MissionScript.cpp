@@ -334,6 +334,10 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_Compare:
             return (objectLine != nullptr);
 
+        case eMissionCommand_Arrow:
+        case eMissionCommand_RedArrow:
+            return objectLine || (commandLine.mParams[0] < 0);
+
         case eMissionCommand_DeadArrested:
         case eMissionCommand_IsPedInCar:
             return objectLine && (objectLine->mType == eMissionObjectType_Player); // todo: other pedestrians
@@ -526,6 +530,35 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             player->AddLife();
         break;
 
+        case eMissionCommand_Arrow:
+        case eMissionCommand_RedArrow:
+            if (objectLine)
+            {
+                const eHUDArrow arrowType = (commandLine.mCommand == eMissionCommand_Arrow) ? eHUDArrow_Mission : eHUDArrow_Red;
+                player->mHUD.ShowArrow(arrowType, GetArrowPosition(*objectLine));
+            }
+            else
+            {
+                player->mHUD.HideArrow(eHUDArrow_Mission); // only RED_ARROW_OFF hides red arrow
+            }
+        break;
+
+        case eMissionCommand_ArrowCar:
+        case eMissionCommand_ArrowPed:
+            if (GameObject* targetObject = GetObject(objectLine))
+            {
+                player->mHUD.ShowArrow(eHUDArrow_Mission, targetObject);
+            }
+        break;
+
+        case eMissionCommand_ArrowOff:
+            player->mHUD.HideArrow(eHUDArrow_Mission);
+        break;
+
+        case eMissionCommand_RedArrowOff:
+            player->mHUD.HideArrow(eHUDArrow_Red);
+        break;
+
         case eMissionCommand_PowerUpOn:
             CreatePowerup(*objectLine);
         break;
@@ -678,6 +711,27 @@ void MissionScript::ResetMission(const MissionProcess& currentProcess)
         }
     }
     mMissionDoors.Reset();
+    currentProcess.mPlayer->mHUD.HideArrow(eHUDArrow_Mission);
+}
+
+GameObject* MissionScript::GetObject(const MissionObjectLine* objectLine) const
+{
+    return objectLine ? gGameObjectsManager.GetGameObjectByID(objectLine->mObjectID) : nullptr;
+}
+
+glm::vec3 MissionScript::GetArrowPosition(const MissionObjectLine& objectLine) const
+{
+    if (const GameObject* targetObject = GetObject(&objectLine))
+        return targetObject->mTransform.mPosition;
+
+    glm::vec3 position = objectLine.GetPosition();
+    const bool isBlockCorner = (Convert::MetersToPixels(position.x) % PIXELS_PER_MAP_UNIT == 0) && (Convert::MetersToPixels(position.z) % PIXELS_PER_MAP_UNIT == 0);
+    if (isBlockCorner)
+    {
+        const float halfBlock = Convert::MapUnitsToMeters(0.5f);
+        position += glm::vec3(halfBlock, 0.0f, halfBlock);
+    }
+    return position;
 }
 
 eMissionCommandResult MissionScript::WaitForPowerup(MissionProcess& process)
@@ -708,7 +762,7 @@ void MissionScript::CreatePowerup(const MissionObjectLine& objectLine)
     if (!cxx::parse_enum_int(objectLine.mParams[0], powerupType))
         return;
 
-    glm::vec3 position = Convert::MapBlockToMeters(objectLine.GetMapBlock());
+    glm::vec3 position = objectLine.GetPosition();
     position.y = gGameMap.GetHeightAtPosition(position);
     if (powerupType == ePowerupType_InfoSign)
     {

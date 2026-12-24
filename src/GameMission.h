@@ -23,7 +23,7 @@ public:
     std::vector<GameMissionPlayerStart> mPlayerStarts;
 
 private:
-    void CreateParkedCar(MissionObjectLine& objectLine, glm::vec3 position);
+    void CreateParkedCar(MissionObjectLine& objectLine);
 
 private:
     MissionFile mMissionFile;
