@@ -320,10 +320,9 @@ void Vehicle::UpdateFrame()
     {
         mRotorBlades->SetAnimationPaused(GetControllingDriver() == nullptr);
     }
+    UpdateBomb(); // also explodes on wrecked car
     if (IsWrecked())
         return;
-
-    UpdateBomb();
 
     // check if car destroyed
     if (IsCriticalDamageState())
@@ -2004,11 +2003,13 @@ void Vehicle::ExplodeBomb()
     const glm::vec3 position = mTransform.mPosition;
     gGameObjectsManager.CreateExplosion(mAttacker, position);
 
+    // explosions at corners are 8 pixels higher
+    const float cornerHeight = position.y + Convert::PixelsToMeters(8);
     glm::vec2 corners[4];
     GetChassisCorners(corners);
     for (const glm::vec2& currCorner: corners)
     {
-        gGameObjectsManager.CreateExplosion(mAttacker, glm::vec3(currCorner.x, position.y, currCorner.y));
+        gGameObjectsManager.CreateExplosion(mAttacker, glm::vec3(currCorner.x, cornerHeight, currCorner.y));
     }
 }
 
