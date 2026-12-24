@@ -551,6 +551,27 @@ int CarnageGame::GetHumanPlayersCount() const
     return playersCounter;
 }
 
+bool CarnageGame::IsWithinPlayerView(const glm::vec2& position, bool expandByHalfWidth) const
+{
+    for (HumanPlayer* humanPlayer: mHumanPlayers)
+    {
+        if (humanPlayer == nullptr)
+            continue;
+
+        cxx::aabbox2d_t viewArea = humanPlayer->mViewCamera.mOnScreenMapArea;
+        if (expandByHalfWidth)
+        {
+            const float halfWidth = (viewArea.mMax.x - viewArea.mMin.x) * 0.5f;
+            viewArea.mMin -= halfWidth;
+            viewArea.mMax += halfWidth;
+        }
+
+        if (viewArea.contains(position))
+            return true;
+    }
+    return false;
+}
+
 bool CarnageGame::DetectGameVersion()
 {
     bool useAutoDetection = (gCvarGameVersion.mValue == eGtaGameVersion_Unknown);

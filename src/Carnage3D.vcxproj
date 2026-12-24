@@ -212,6 +212,7 @@
     <ClInclude Include="GameMission.h" />
     <ClInclude Include="MissionFile.h" />
     <ClInclude Include="MissionDoors.h" />
+    <ClInclude Include="MissionObjects.h" />
     <ClInclude Include="MissionScript.h" />
     <ClInclude Include="mem_allocators.h" />
     <ClInclude Include="noncopyable.h" />
@@ -342,6 +343,7 @@
     <ClCompile Include="GameMission.cpp" />
     <ClCompile Include="MissionFile.cpp" />
     <ClCompile Include="MissionDoors.cpp" />
+    <ClCompile Include="MissionObjects.cpp" />
     <ClCompile Include="MissionScript.cpp" />
     <ClCompile Include="mem_allocators.cpp" />
     <ClCompile Include="Obstacle.cpp" />

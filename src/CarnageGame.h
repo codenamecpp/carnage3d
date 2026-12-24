@@ -59,6 +59,11 @@ public:
     int GetHumanPlayerIndex(Pedestrian* pedestrian) const;
     int GetHumanPlayersCount() const;
 
+    // Whether position is on screen of any player
+    // @param position: Position on map, meters
+    // @param expandByHalfWidth: Make screen area larger by half of its width on each side
+    bool IsWithinPlayerView(const glm::vec2& position, bool expandByHalfWidth) const;
+
     // cities and mission
     const auto& GetAllCities() const { return mCities; }
 

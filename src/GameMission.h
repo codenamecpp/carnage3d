@@ -1,6 +1,7 @@
 #pragma once
 
 #include "MissionDoors.h"
+#include "MissionObjects.h"
 #include "MissionScript.h"
 
 class GameMission final: public cxx::noncopyable
@@ -23,11 +24,9 @@ public:
     std::vector<GameMissionPlayerStart> mPlayerStarts;
 
 private:
-    void CreateParkedCar(MissionObjectLine& objectLine);
-
-private:
     MissionFile mMissionFile;
     MissionDoors mMissionDoors { mMissionFile };
-    MissionScript mMissionScript { mMissionFile, mMissionDoors };
+    MissionObjects mMissionObjects;
+    MissionScript mMissionScript { mMissionFile, mMissionObjects, mMissionDoors };
     int mSection = 0;
 };

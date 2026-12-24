@@ -3,9 +3,11 @@
 #include "AudioManager.h"
 #include "CarnageGame.h"
 #include "GameMapManager.h"
+#include "GameObjectHelpers.h"
 #include "GameObjectsManager.h"
 #include "GameTextsManager.h"
 #include "MissionDoors.h"
+#include "MissionObjects.h"
 #include "Pedestrian.h"
 #include "PhysicsManager.h"
 #include "RenderingManager.h"
@@ -24,6 +26,7 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_Compare:
         case eMissionCommand_DeadArrested:
         case eMissionCommand_IsPedInCar:
+        case eMissionCommand_ParkedOn:
         case eMissionCommand_IsPowerUpDone:
         case eMissionCommand_FrenzyCheck:
             return true;
@@ -68,6 +71,24 @@ static bool IsShop(const MissionObjectLine& objectLine)
     return (objectLine.mType == eMissionObjectType_Spray) || (objectLine.mType == eMissionObjectType_BombShop);
 }
 
+static bool IsScriptTrigger(const MissionObjectLine& objectLine)
+{
+    return (objectLine.mType == eMissionObjectType_Trigger) || (objectLine.mType == eMissionObjectType_CarTrigger);
+}
+
+static bool IsCarLine(const MissionObjectLine& objectLine)
+{
+    switch (objectLine.mType)
+    {
+        case eMissionObjectType_Parked:
+        case eMissionObjectType_ParkedPixels:
+        case eMissionObjectType_FutureCar:
+            return true;
+        default:
+            return false;
+    }
+}
+
 static int GetResprayCost(const Vehicle* car, const HumanPlayer* player)
 {
     const int wantedLevel = player->GetWantedLevel();
@@ -91,8 +112,9 @@ static void ShowCostMessage(HumanPlayer* player, int cost)
     player->ShowPagerMessage(costMessage);
 }
 
-MissionScript::MissionScript(MissionFile& missionFile, MissionDoors& missionDoors)
+MissionScript::MissionScript(MissionFile& missionFile, MissionObjects& missionObjects, MissionDoors& missionDoors)
     : mMissionFile(missionFile)
+    , mMissionObjects(missionObjects)
     , mMissionDoors(missionDoors)
 {
 }
@@ -147,8 +169,7 @@ void MissionScript::CreateTriggers()
 {
     for (const MissionObjectLine& objectLine: mMissionFile.mObjectLines)
     {
-        const bool isScriptTrigger = (objectLine.mType == eMissionObjectType_Trigger) || (objectLine.mType == eMissionObjectType_CarTrigger);
-        if (IsShop(objectLine) || (isScriptTrigger && IsScriptSupported(mMissionFile.GetCommandLine(objectLine.mParams[0]))))
+        if (IsShop(objectLine) || (IsScriptTrigger(objectLine) && IsScriptSupported(mMissionFile.GetCommandLine(objectLine.mParams[0]))))
         {
             mTriggers.emplace_back();
             mTriggers.back().mObjectLine = &objectLine;
@@ -318,6 +339,15 @@ bool MissionScript::IsScriptSupported(MissionCommandLine* startLine)
         {
             add_next_line(commandLine->mParams[0]);
         }
+        if (commandLine->mCommand == eMissionCommand_Enable)
+        {
+            // next part of mission starts from this trigger
+            const MissionObjectLine* triggerLine = mMissionFile.GetObjectLine(commandLine->mParams[0]);
+            if (triggerLine && IsScriptTrigger(*triggerLine) && !triggerLine->IsPermanent())
+            {
+                add_next_line(triggerLine->mParams[0]);
+            }
+        }
     }
     return true;
 }
@@ -335,6 +365,18 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_DecCount:
         case eMissionCommand_Compare:
             return (objectLine != nullptr);
+
+        case eMissionCommand_LockDoor:
+        case eMissionCommand_UnlockDoor:
+            return (objectLine != nullptr);
+
+        case eMissionCommand_Enable:
+            return !objectLine || objectLine->IsPermanent() || IsScriptTrigger(*objectLine) || (mMissionDoors.GetDoor(objectLine->mLineNumber) != nullptr);
+
+        case eMissionCommand_ParkedOn:
+        case eMissionCommand_ExplodeCar:
+        case eMissionCommand_KillCar:
+            return objectLine && IsCarLine(*objectLine);
 
         case eMissionCommand_Arrow:
         case eMissionCommand_RedArrow:
@@ -450,6 +492,7 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
     const int* params = commandLine.mParams;
     HumanPlayer* player = process.mPlayer;
     MissionObjectLine* objectLine = mMissionFile.GetObjectLine(params[0]);
+    Vehicle* car = ToVehicle(mMissionObjects.GetObject(objectLine));
 
     auto next_if = [](bool condition) { return condition ? eMissionCommandResult_Next : eMissionCommandResult_Branch; };
 
@@ -547,6 +590,31 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             player->AddLife();
         break;
 
+        case eMissionCommand_ParkedOn:
+            return next_if(mMissionObjects.CreateCar(*objectLine) != nullptr);
+
+        case eMissionCommand_LockDoor:
+        case eMissionCommand_UnlockDoor:
+            if (car)
+            {
+                car->mIsLocked = (commandLine.mCommand == eMissionCommand_LockDoor);
+            }
+        break;
+
+        case eMissionCommand_ExplodeCar:
+            if (car)
+            {
+                car->SetCurrentDamage(car->GetMaxDamage());
+            }
+        break;
+
+        case eMissionCommand_KillCar:
+            if (car)
+            {
+                mMissionObjects.RemoveCar(car);
+            }
+        break;
+
         case eMissionCommand_Arrow:
         case eMissionCommand_RedArrow:
             if (objectLine)
@@ -562,7 +630,7 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
 
         case eMissionCommand_ArrowCar:
         case eMissionCommand_ArrowPed:
-            if (GameObject* targetObject = GetObject(objectLine))
+            if (GameObject* targetObject = mMissionObjects.GetObject(objectLine))
             {
                 player->mHUD.ShowArrow(eHUDArrow_Mission, targetObject);
             }
@@ -748,17 +816,13 @@ void MissionScript::ResetMission(const MissionProcess& currentProcess)
         }
     }
     mMissionDoors.Reset();
+    mMissionObjects.RemoveTemporaryObjects();
     currentProcess.mPlayer->mHUD.HideArrow(eHUDArrow_Mission);
-}
-
-GameObject* MissionScript::GetObject(const MissionObjectLine* objectLine) const
-{
-    return objectLine ? gGameObjectsManager.GetGameObjectByID(objectLine->mObjectID) : nullptr;
 }
 
 glm::vec3 MissionScript::GetArrowPosition(const MissionObjectLine& objectLine) const
 {
-    if (const GameObject* targetObject = GetObject(&objectLine))
+    if (const GameObject* targetObject = mMissionObjects.GetObject(&objectLine))
         return targetObject->mTransform.mPosition;
 
     glm::vec3 position = objectLine.GetPosition();

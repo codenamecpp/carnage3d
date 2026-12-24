@@ -21,8 +21,8 @@ class Vehicle final: public GameObject, public SpriteAnimListener
 {
     friend class GameObjectsManager;
     friend class GameCheatsWindow;
-    friend class GameMission;
     friend class MissionDoors;
+    friend class MissionObjects;
     friend class MissionScript;
     friend class PhysicsManager;
 
@@ -102,6 +102,8 @@ public:
 
     // Bus type (bus, coach, fire truck, tanker), juggernaut cab, train or tram
     bool IsLongVehicle() const;
+
+    bool IsLocked() const { return mIsLocked; }
 
     // Static car does not move and gets no damage from hits
     void SetStatic(bool isStatic);
@@ -354,6 +356,7 @@ private:
 
     int mRemapIndex = NO_REMAP;
     bool mIsMissionCar = false; // mission file created this car
+    bool mIsLocked = false; // player cannot get in
     eCarBomb mBombType = eCarBomb_None;
     float mBombTimeLeft = 0.0f; // seconds
     int mSpriteIndex = 0;
