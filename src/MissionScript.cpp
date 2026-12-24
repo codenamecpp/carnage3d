@@ -35,6 +35,8 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_ParkedOn:
         case eMissionCommand_CheckCar:
         case eMissionCommand_Steal:
+        case eMissionCommand_StartModel:
+        case eMissionCommand_DoModel:
         case eMissionCommand_IsPowerUpDone:
         case eMissionCommand_FrenzyCheck:
             return true;
@@ -53,6 +55,8 @@ static bool HasReward(eMissionCommand command)
         case eMissionCommand_NextKick:
         case eMissionCommand_MissionEnd:
         case eMissionCommand_Locate:
+        case eMissionCommand_StartModel:
+        case eMissionCommand_DoModel:
         case eMissionCommand_PowerUpOn:
         case eMissionCommand_MessageBrief:
         case eMissionCommand_FrenzyBrief:
@@ -387,6 +391,7 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_GeneralOnscreen:
         case eMissionCommand_LockDoor:
         case eMissionCommand_UnlockDoor:
+        case eMissionCommand_StartModel:
             return (objectLine != nullptr);
 
         case eMissionCommand_Enable:
@@ -402,6 +407,13 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_ExplodeCar:
         case eMissionCommand_KillCar:
             return objectLine && IsCarLine(*objectLine);
+
+        case eMissionCommand_DoModel:
+        case eMissionCommand_ReturnControl:
+        {
+            const MissionCommandLine* startLine = mMissionFile.GetCommandLine(commandLine.mParams[0]);
+            return startLine && (startLine->mCommand == eMissionCommand_StartModel);
+        }
 
         case eMissionCommand_Arrow:
         case eMissionCommand_RedArrow:
@@ -671,6 +683,21 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             {
                 mMissionObjects.RemoveCar(car);
             }
+        break;
+
+        case eMissionCommand_StartModel:
+            if (params[4] <= 0)
+                return eMissionCommandResult_Branch;
+
+            process.mCommandLine->mParams[3] = params[4]; // number of remaining cars
+            return StartModelCar(player, *process.mCommandLine) ? eMissionCommandResult_Next : eMissionCommandResult_Wait;
+
+        case eMissionCommand_DoModel:
+            return WaitForModelCars(process);
+
+        case eMissionCommand_ReturnControl:
+            mMissionFile.GetCommandLine(params[0])->mParams[3] = 0;
+            player->ReturnRemoteControl();
         break;
 
         case eMissionCommand_Arrow:
@@ -979,6 +1006,42 @@ eMissionCommandResult MissionScript::WaitForParking(MissionProcess& process)
     door->SetOpen(false);
     process.mParkingCarID = GAMEOBJECT_ID_NULL;
     return eMissionCommandResult_Next;
+}
+
+eMissionCommandResult MissionScript::WaitForModelCars(MissionProcess& process)
+{
+    static const int TargetWaitTicks = 100;
+
+    const int* params = process.mCommandLine->mParams;
+    HumanPlayer* player = process.mPlayer;
+    if (player->mCharacter->IsDead())
+    {
+        EndProcess(process);
+        return eMissionCommandResult_Wait;
+    }
+
+    if (process.mIsNewCommand)
+    {
+        process.mWaitTicks = TargetWaitTicks;
+    }
+
+    const MissionObjectLine* targetLine = mMissionFile.GetObjectLine(params[3]);
+    if (targetLine && mMissionObjects.IsDestroyed(*targetLine))
+        return (--process.mWaitTicks > 0) ? eMissionCommandResult_Wait : eMissionCommandResult_Next;
+
+    const bool hasModelCar = player->IsRemoteCarActive() || StartModelCar(player, *mMissionFile.GetCommandLine(params[0]));
+    return hasModelCar ? eMissionCommandResult_Wait : eMissionCommandResult_Branch;
+}
+
+bool MissionScript::StartModelCar(HumanPlayer* player, MissionCommandLine& startLine)
+{
+    int& carsCount = startLine.mParams[3];
+    if ((carsCount <= 0) || !player->StartRemoteCar())
+        return false;
+
+    --carsCount;
+    mMissionFile.GetObjectLine(startLine.mParams[0])->mObjectID = player->mCharacter->mRemoteCar->mObjectID;
+    return true;
 }
 
 void MissionScript::CreatePowerup(const MissionObjectLine& objectLine)

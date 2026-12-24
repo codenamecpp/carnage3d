@@ -747,6 +747,23 @@ void HumanPlayer::StopRemoteCar()
     mRemoteCarActive = false;
 }
 
+void HumanPlayer::ReturnRemoteControl()
+{
+    if (!mRemoteCarActive)
+        return;
+
+    Vehicle* remoteCar = mCharacter->mRemoteCar;
+    StopRemoteCar();
+    if (!mCharacter->IsCarPassenger())
+        return;
+
+    mCharacter->mCurrentCar->SetStatic(false);
+    if (remoteCar && !remoteCar->IsMarkedForDeletion() && !remoteCar->IsBurn())
+    {
+        remoteCar->MarkForDeletion();
+    }
+}
+
 void HumanPlayer::UpdateRemoteCar()
 {
     if (!mRemoteCarActive)
@@ -767,15 +784,7 @@ void HumanPlayer::UpdateRemoteCar()
     if (mRemoteCarWaitTime < (100.0f / GTA_TICKS_PER_SECOND))
         return;
 
-    StopRemoteCar();
-    if (!mCharacter->IsCarPassenger())
-        return;
-
-    mCharacter->mCurrentCar->SetStatic(false);
-    if (remoteCar && !remoteCar->IsMarkedForDeletion() && !remoteCar->IsBurn())
-    {
-        remoteCar->MarkForDeletion();
-    }
+    ReturnRemoteControl();
 }
 
 void HumanPlayer::Respawn()

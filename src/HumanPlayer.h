@@ -120,6 +120,9 @@ public:
 
     // Deploy remote car from your current one
     bool StartRemoteCar();
+    // Player controls own car again
+    void ReturnRemoteControl();
+    bool IsRemoteCarActive() const { return mRemoteCarActive; }
 
 private:
     void SwitchNextWeapon();
