@@ -295,7 +295,7 @@ void HumanPlayer::SetWantedLevel(int wantedLevel)
     mWantedPoints = 0;
     if (wantedLevel > 0)
     {
-        mWantedPoints = gCarnageGame.GetCurrentCity()->mWantedLevelPoints[wantedLevel - 1] + 1;
+        mWantedPoints = gCarnageGame.GetCurrentCity()->mWantedLevelPoints[wantedLevel - 1] + 2; // level starts at +1, the extra point is an original rule
     }
 }
 
