@@ -149,17 +149,46 @@ private:
 
 static const int HeaderNumbersCount = 6;
 
-static int GetExtraParamsCount(eMissionObjectType objectType)
+// All tasks have color, some tasks also have line of target object
+static int GetPedExtraParamsCount(int pedTask)
 {
-    switch (objectType)
+    switch (pedTask)
     {
+        case eMissionPedTask_Shoot:
+        case eMissionPedTask_EnterCar:
+        case eMissionPedTask_Follow:
+        case eMissionPedTask_RunAway:
+        case eMissionPedTask_ShootCar:
+        case eMissionPedTask_ChaseCar:
+            return 2;
+
+        case eMissionPedTask_Chase:
+        case eMissionPedTask_Follow2:
+            return 3; // first one is not used
+
+        default:
+            return ((pedTask >= eMissionPedTask_EnemyShootBad) && (pedTask <= eMissionPedTask_FriendChaseExact)) ? 2 : 1;
+    }
+}
+
+static int GetExtraParamsCount(const MissionObjectLine& objectLine)
+{
+    switch (objectLine.mType)
+    {
+        case eMissionObjectType_Ped:
+            return GetPedExtraParamsCount(objectLine.mParams[0]);
+
         case eMissionObjectType_Door:
         case eMissionObjectType_Barrier:
+        case eMissionObjectType_CarBomb:
         case eMissionObjectType_OneTrigger:
+        case eMissionObjectType_MovingTrig:
         case eMissionObjectType_DumMissionTrig:
         case eMissionObjectType_CorrectModTrig:
         case eMissionObjectType_CorrectCarTrig:
         case eMissionObjectType_CarDestroyTrig:
+        case eMissionObjectType_PedCarTrig:
+        case eMissionObjectType_DumPedBlockTrig:
         case eMissionObjectType_BasicBarrier:
             return 1;
 
@@ -168,6 +197,9 @@ static int GetExtraParamsCount(eMissionObjectType objectType)
             return 2;
 
         case eMissionObjectType_ModelDoor:
+        case eMissionObjectType_SpecificBarr:
+        case eMissionObjectType_SpecificDoor:
+        case eMissionObjectType_SpecificDoorBomb:
             return 3;
 
         default:
@@ -284,8 +316,7 @@ bool MissionFile::ReadObjectLine(MissionTextReader& reader, int lineNumber)
     if (!cxx::parse_enum(reader.ReadWord().c_str(), objectLine.mType))
         return false;
 
-    const int paramsCount = 2 + GetExtraParamsCount(objectLine.mType);
-    for (int iparam = 0; iparam < paramsCount; ++iparam)
+    for (int iparam = 0; iparam < 2 + GetExtraParamsCount(objectLine); ++iparam)
     {
         if (!reader.ReadNumber(objectLine.mParams[iparam]))
             return false;

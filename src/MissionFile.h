@@ -83,6 +83,39 @@ decl_enum_strings(eMissionObjectType);
 
 #define MISSION_OBJECT_MAX_PARAMS 5
 
+// First param of mission pedestrian
+enum eMissionPedTask
+{
+    eMissionPedTask_Stand = 0,
+    eMissionPedTask_Shoot = 1,
+    eMissionPedTask_EnterCar = 2,
+    eMissionPedTask_Walk = 4,
+    eMissionPedTask_Follow = 5,
+    eMissionPedTask_Walk2 = 6,
+    eMissionPedTask_RunAway = 7,
+    eMissionPedTask_Chase = 8, // runs to target and shoots
+    eMissionPedTask_StandEnemy = 9,
+    eMissionPedTask_WalkSlow = 10,
+    eMissionPedTask_Follow2 = 11,
+    eMissionPedTask_ShootCar = 12,
+    eMissionPedTask_ChaseCar = 13,
+    eMissionPedTask_Stand2 = 14,
+
+    // enemies and friends of player, with three aim levels
+    eMissionPedTask_EnemyShootBad = 21,
+    eMissionPedTask_EnemyShootGood = 22,
+    eMissionPedTask_EnemyShootExact = 23,
+    eMissionPedTask_EnemyChaseBad = 24,
+    eMissionPedTask_EnemyChaseGood = 25,
+    eMissionPedTask_EnemyChaseExact = 26,
+    eMissionPedTask_FriendShootBad = 41,
+    eMissionPedTask_FriendShootGood = 42,
+    eMissionPedTask_FriendShootExact = 43,
+    eMissionPedTask_FriendChaseBad = 44,
+    eMissionPedTask_FriendChaseGood = 45,
+    eMissionPedTask_FriendChaseExact = 46,
+};
+
 struct MissionObjectLine
 {
 public:
