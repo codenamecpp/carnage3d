@@ -1,14 +1,18 @@
 #pragma once
 
 #include "GameDefs.h"
+#include "SfxDefs.h"
 
-// Police cars that patrol city and chase wanted players
+// Police cars that patrol city, chase and arrest wanted players
 class PoliceManager final: public cxx::noncopyable
 {
 public:
     void EnterWorld();
     void ClearWorld();
     void UpdateFrame();
+
+    // @param voiceIndex: First of variants
+    void PlayVoice(Pedestrian* officer, SfxSampleIndex voiceIndex);
 
 private:
     // Police car with its driver, each patrol route has one
@@ -21,6 +25,7 @@ private:
         PedestrianHandle mTarget; // chased player character
         int mWantedLevel = 0; // of target
         bool mIsChasing = false; // unit is selected in current frame
+        float mLastMoveTime = 0.0f; // of car
     };
 
     void CreateCar(PoliceUnit& unit);
@@ -32,8 +37,12 @@ private:
     PoliceUnit* FindNearestFreeUnit(const glm::vec2& position);
     void Chase(PoliceUnit& unit, Pedestrian* target, int wantedLevel);
     void StopChase(PoliceUnit& unit);
+    void ReturnToCar(PoliceUnit& unit);
+    static bool IsTargetInReach(const PoliceUnit& unit);
+    static bool IsTargetGone(const PoliceUnit& unit); // officer on foot goes back to car
+    static int GetTargetDistance(const PoliceUnit& unit); // blocks
 
-    // Unit that lost its car or driver starts again when players do not see it
+    // Unit that lost its car or officer starts again when players do not see it
     void ReplaceLostUnit(PoliceUnit& unit);
     // @returns false when other pedestrian is in car, then car stays
     bool RemoveUnit(PoliceUnit& unit);
@@ -41,6 +50,7 @@ private:
 
 private:
     std::vector<PoliceUnit> mUnits;
+    float mNextVoiceTime = 0.0f;
 };
 
 extern PoliceManager gPolice;
