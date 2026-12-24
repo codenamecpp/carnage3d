@@ -412,7 +412,7 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
 
         case eMissionCommand_Destroy:
         case eMissionCommand_IsGoalDead: // todo: pedestrians
-            return objectLine && (objectLine->mType != eMissionObjectType_Ped) && (objectLine->mType != eMissionObjectType_FuturePed);
+            return !objectLine || ((objectLine->mType != eMissionObjectType_Ped) && (objectLine->mType != eMissionObjectType_FuturePed));
 
         case eMissionCommand_ParkedOn:
         case eMissionCommand_CheckCar:
@@ -467,7 +467,6 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
             return (mMissionFile.GetCommandLine(commandLine.mParams[3]) != nullptr);
 
         case eMissionCommand_FrenzySet:
-        case eMissionCommand_CancelBriefing:
             return (mMissionFile.GetCommandLine(commandLine.mParams[0]) != nullptr);
 
         default:
@@ -688,10 +687,10 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             return WaitForGoal(process, IsOnFootAtPlace(player->mCharacter, mMissionObjects.GetPosition(*objectLine), (params[4] > 0) ? params[4] : DefaultGoalDistance));
 
         case eMissionCommand_Destroy:
-            return WaitForGoal(process, mMissionObjects.IsDestroyed(*objectLine));
+            return WaitForGoal(process, objectLine && mMissionObjects.IsDestroyed(*objectLine));
 
         case eMissionCommand_IsGoalDead:
-            return next_if(mMissionObjects.IsDestroyed(*objectLine));
+            return next_if(objectLine && mMissionObjects.IsDestroyed(*objectLine));
 
         case eMissionCommand_GeneralOnscreen:
         {
@@ -878,7 +877,10 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         break;
 
         case eMissionCommand_CancelBriefing:
-            player->mHUD.CancelTimedPagerMessage(GetBriefText(*mMissionFile.GetCommandLine(params[0])));
+            if (const MissionCommandLine* briefLine = mMissionFile.GetCommandLine(params[0]))
+            {
+                player->mHUD.CancelTimedPagerMessage(GetBriefText(*briefLine));
+            }
         break;
 
         case eMissionCommand_KfProcess:
