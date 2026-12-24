@@ -80,6 +80,7 @@ enum : SfxSampleIndex
     SfxLevel_DoorStop = 38,
     SfxLevel_HugeExplosion = 39,
     SfxLevel_Pager = 40,
+    SfxLevel_TrainDoors = 41,
     SfxLevel_Respray = 42,
     SfxLevel_BulletRicochet = 43,
     SfxLevel_Special1 = 76,

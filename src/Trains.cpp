@@ -1,19 +1,28 @@
 #include "stdafx.h"
 #include "Trains.h"
+#include "AudioManager.h"
+#include "CarnageGame.h"
 #include "Decoration.h"
 #include "GameMapManager.h"
 #include "GameObjectsManager.h"
 #include "TimeManager.h"
+#include "TrafficManager.h"
 
 TrainsManager gTrains;
 
 static const int TrainMaxSpeed = 60; // pixels per 10 ticks
 static const int StationWaitTicks = 100;
+static const int DoorsClosedFrame = 7;
+static const int DoorsOpenFrame = 6;
+static const int MaxPassengers = 15; // get off at one station
+static const int PassengersExitTicks = 100;
 // pixels
 static const int TrainStartDistance = 232; // from station to front wheels
 static const int CarriageLength = 126;
 static const int WheelsDistance = 86; // between front and rear wheels of carriage
 static const int WheelsHeight = 4;
+static const float DoorDistance = 17.5f; // from middle of carriage
+static const int PassengerDistance = 20; // from middle of carriage
 static const int ShortTurnLength = 49;
 static const int LongTurnLength = 150;
 
@@ -29,6 +38,50 @@ static const MapBlockInfo* GetBlockInfo(const glm::ivec3& block)
 static bool IsRailway(const glm::ivec3& block)
 {
     return gGameMap.IsInsideMap(block) && GetBlockInfo(block)->mIsRailway;
+}
+
+// @returns 1 for right side of carriage, -1 for left side
+static float GetDoorSide(int doorIndex)
+{
+    return (doorIndex == 0) ? 1.0f : -1.0f;
+}
+
+static glm::vec3 GetPointBesideCarriage(Decoration* carriage, int doorIndex, int distancePixels)
+{
+    return carriage->mTransform.GetPoint(glm::vec3(0.0f, 0.0f, Convert::PixelsToMeters(distancePixels) * GetDoorSide(doorIndex)), eTransformSpace_World);
+}
+
+static bool HasPlatform(Decoration* carriage, int doorIndex)
+{
+    // platform is one block away from track
+    const glm::ivec3 block = Convert::MetersToMapUnits(GetPointBesideCarriage(carriage, doorIndex, PIXELS_PER_MAP_UNIT));
+    return gGameMap.GetBlockInfo(block.x, block.z, block.y)->mGroundType == eGroundType_Pawement;
+}
+
+// Pedestrian cannot walk through a fence at platform edge
+static bool IsFenceBesideCarriage(Decoration* carriage, int doorIndex)
+{
+    const int edgeDistance = PIXELS_PER_MAP_UNIT / 2;
+    const glm::vec3 edge = GetPointBesideCarriage(carriage, doorIndex, edgeDistance);
+    const glm::vec2 edgeExtents { Convert::PixelsToMeters(edgeDistance - PassengerDistance) };
+    return gGameMap.IsFenceInBox(glm::vec2(edge.x, edge.z), edgeExtents, (int) Convert::MetersToMapUnits(edge).y);
+}
+
+static bool CanLeaveCarriage(Decoration* carriage, int doorIndex)
+{
+    return HasPlatform(carriage, doorIndex) && !IsFenceBesideCarriage(carriage, doorIndex);
+}
+
+static glm::vec3 GetExitPosition(Decoration* carriage, int doorIndex)
+{
+    glm::vec3 position = GetPointBesideCarriage(carriage, doorIndex, PassengerDistance);
+    position.y = gGameMap.GetHeightAtPosition(position);
+    return position;
+}
+
+static cxx::angle_t GetExitDirection(Decoration* carriage, int doorIndex)
+{
+    return carriage->mTransform.mOrientation + cxx::angle_t::from_degrees(90.0f * GetDoorSide(doorIndex));
 }
 
 static bool IsStation(eTrafficHint hint)
@@ -187,6 +240,7 @@ void TrainsManager::AddTrain(int trackIndex, int stationIndex, int distance)
     train.mTrackIndex = trackIndex;
     train.mStationIndex = stationIndex;
     train.mDistance = distance;
+    train.mDoorsFrame = DoorsClosedFrame;
     for (int icarriage = 0; icarriage < CarriagesCount; ++icarriage)
     {
         const bool isFirst = (icarriage == 0);
@@ -195,6 +249,15 @@ void TrainsManager::AddTrain(int trackIndex, int stationIndex, int distance)
         carriage.mBody = create_sprite(isFirst ? eSpriteID_Train_FirstCarriage : eSpriteID_Train_Carriage, eSpriteDrawOrder_Car);
         carriage.mFrontWheels = create_sprite(isFirst ? eSpriteID_Train_FirstWheels : eSpriteID_Train_Wheels, eSpriteDrawOrder_MapObject);
         carriage.mRearWheels = create_sprite(isLast ? eSpriteID_Train_LastWheels : eSpriteID_Train_Wheels, eSpriteDrawOrder_MapObject);
+        for (int idoor = 0; idoor < DoorsCount; ++idoor)
+        {
+            Decoration* door = gGameObjectsManager.CreateDecoration(glm::vec3(0.0f), cxx::angle_t(), &gGameMap.mStyleData.mObjects[GameObjectType_TrainDoors]);
+            door->SetDrawOrder(eSpriteDrawOrder_CarRoof);
+            door->ShowFrame(DoorsClosedFrame);
+            carriage.mBody->AttachObject(door);
+            door->SetTransform(glm::vec3(0.0f, 0.0f, Convert::PixelsToMeters(DoorDistance) * GetDoorSide(idoor)), cxx::angle_t());
+            carriage.mDoors[idoor] = door;
+        }
     }
     mTrains.push_back(train);
 }
@@ -204,9 +267,46 @@ void TrainsManager::UpdateTrain(Train& train)
     Track& track = mTracks[train.mTrackIndex];
     switch (train.mState)
     {
+        case eTrainState_OpenDoors:
+            if (train.mDoorsFrame < DoorsOpenFrame)
+            {
+                MoveDoors(train, train.mDoorsFrame + 1);
+            }
+            else
+            {
+                train.mState = eTrainState_PassengersExit;
+                train.mPassengersCount = gCarnageGame.mGameRand.generate_int(MaxPassengers);
+                train.mPassengerDelay = 0;
+                train.mWaitTicks = PassengersExitTicks;
+            }
+        break;
+        case eTrainState_PassengersExit:
+            if ((train.mPassengersCount > 0) && (train.mWaitTicks > 0))
+            {
+                --train.mWaitTicks;
+                PassengersExit(train);
+            }
+            else
+            {
+                train.mState = eTrainState_WaitAtStation;
+                train.mWaitTicks = StationWaitTicks;
+            }
+        break;
         case eTrainState_WaitAtStation:
             if (--train.mWaitTicks <= 0)
             {
+                train.mState = eTrainState_CloseDoors;
+                PlayDoorsSound(train);
+            }
+        break;
+        case eTrainState_CloseDoors:
+            if (train.mDoorsFrame > 0)
+            {
+                MoveDoors(train, train.mDoorsFrame - 1);
+            }
+            else
+            {
+                MoveDoors(train, DoorsClosedFrame);
                 train.mState = eTrainState_WaitForNextStation;
             }
         break;
@@ -232,8 +332,10 @@ void TrainsManager::UpdateTrain(Train& train)
             }
             else
             {
-                train.mState = eTrainState_WaitAtStation;
-                train.mWaitTicks = StationWaitTicks;
+                train.mState = eTrainState_OpenDoors;
+                FindPlatforms(train);
+                MoveDoors(train, 0);
+                PlayDoorsSound(train);
             }
         break;
     }
@@ -246,6 +348,55 @@ void TrainsManager::UpdateTrain(Train& train)
         if (passedDistance <= train.mMoveDistance)
         {
             train.mState = eTrainState_Brake;
+        }
+    }
+}
+
+void TrainsManager::FindPlatforms(Train& train)
+{
+    for (TrainCarriage& currCarriage: train.mCarriages)
+    {
+        for (int idoor = 0; idoor < DoorsCount; ++idoor)
+        {
+            currCarriage.mHasPlatform[idoor] = HasPlatform(currCarriage.mBody, idoor);
+        }
+    }
+}
+
+void TrainsManager::MoveDoors(Train& train, int frame)
+{
+    train.mDoorsFrame = frame;
+    for (TrainCarriage& currCarriage: train.mCarriages)
+    {
+        for (int idoor = 0; idoor < DoorsCount; ++idoor)
+        {
+            if (currCarriage.mHasPlatform[idoor])
+            {
+                currCarriage.mDoors[idoor]->ShowFrame(frame);
+            }
+        }
+    }
+}
+
+void TrainsManager::PlayDoorsSound(const Train& train)
+{
+    gAudioManager.StartPositionalSound(eSfxSampleType_Level, SfxLevel_TrainDoors, SfxFlags_None, train.mCarriages[0].mBody->mTransform.mPosition);
+}
+
+void TrainsManager::PassengersExit(Train& train)
+{
+    cxx::randomizer& random = gCarnageGame.mGameRand;
+    for (const TrainCarriage& currCarriage: train.mCarriages)
+    {
+        if (--train.mPassengerDelay > 0)
+            continue;
+
+        train.mPassengerDelay = random.generate_int(4, 6);
+        const int doorIndex = random.generate_int(DoorsCount - 1);
+        if ((train.mPassengersCount > 0) && (random.generate_int(5) > 0) && CanLeaveCarriage(currCarriage.mBody, doorIndex))
+        {
+            gTrafficManager.GenerateTrafficPedestrian(GetExitPosition(currCarriage.mBody, doorIndex), GetExitDirection(currCarriage.mBody, doorIndex));
+            --train.mPassengersCount;
         }
     }
 }
