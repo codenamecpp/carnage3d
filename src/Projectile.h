@@ -12,7 +12,8 @@ public:
     // readonly
     WeaponInfo* mWeaponInfo = nullptr;
     PedestrianHandle mShooter;
-    
+    float mSpeed = 0.0f; // meters per second
+
 public:
     Projectile(WeaponInfo* weaponInfo, Pedestrian* shooter);
 
