@@ -5,6 +5,7 @@
 #include "Decoration.h"
 #include "GameMapManager.h"
 #include "GameObjectsManager.h"
+#include "Pedestrian.h"
 #include "TimeManager.h"
 #include "TrafficManager.h"
 
@@ -22,7 +23,9 @@ static const int CarriageLength = 126;
 static const int WheelsDistance = 86; // between front and rear wheels of carriage
 static const int WheelsHeight = 4;
 static const float DoorDistance = 17.5f; // from middle of carriage
+static const int CarriageWidth = 48;
 static const int PassengerDistance = 20; // from middle of carriage
+static const int MaxEnterDistance = 84; // from pedestrian to carriage
 static const int ShortTurnLength = 49;
 static const int LongTurnLength = 150;
 
@@ -168,6 +171,80 @@ void TrainsManager::UpdateFrame()
     {
         PlaceCarriages(currTrain);
     }
+}
+
+bool TrainsManager::EnterTrain(Pedestrian* pedestrian)
+{
+    Decoration* nearestCarriage = nullptr;
+    float nearestDistance = Convert::PixelsToMeters(MaxEnterDistance);
+    for (const Train& currTrain: mTrains)
+    {
+        if (currTrain.mSpeed > 0)
+            continue;
+
+        for (const TrainCarriage& currCarriage: currTrain.mCarriages)
+        {
+            glm::vec3 position = currCarriage.mBody->mTransform.GetPoint(pedestrian->mTransform.mPosition, eTransformSpace_Local);
+            if (IsFenceBesideCarriage(currCarriage.mBody, (position.z > 0.0f) ? 0 : 1))
+                continue;
+
+            position = glm::abs(position);
+            const glm::vec2 halfSize = Convert::PixelsToMeters(glm::ivec2(CarriageLength / 2, CarriageWidth / 2));
+            const float distance = glm::length(glm::max(glm::vec2(position.x, position.z) - halfSize, 0.0f));
+            if ((distance < nearestDistance) && (position.y < 0.5f * METERS_PER_MAP_UNIT))
+            {
+                nearestCarriage = currCarriage.mBody;
+                nearestDistance = distance;
+            }
+        }
+    }
+    if (nearestCarriage)
+    {
+        pedestrian->EnterTrain(nearestCarriage);
+    }
+    return nearestCarriage != nullptr;
+}
+
+void TrainsManager::LeaveTrain(Pedestrian* pedestrian)
+{
+    const Train* train = FindTrain(pedestrian->mTrainCarriage);
+    if (train->mSpeed > 0)
+        return;
+
+    Decoration* carriage = train->mCarriages[1].mBody; // all passengers get off here
+    for (int idoor = 0; idoor < DoorsCount; ++idoor)
+    {
+        if (CanLeaveCarriage(carriage, idoor))
+        {
+            pedestrian->LeaveTrain(carriage, GetExitPosition(carriage, idoor));
+            pedestrian->SetOrientation(GetExitDirection(carriage, idoor));
+            break;
+        }
+    }
+}
+
+Decoration* TrainsManager::GetFirstCarriage(const Decoration* carriage)
+{
+    return FindTrain(carriage)->mCarriages[0].mBody;
+}
+
+bool TrainsManager::IsTrainStopped(const Decoration* carriage)
+{
+    return FindTrain(carriage)->mSpeed == 0;
+}
+
+TrainsManager::Train* TrainsManager::FindTrain(const Decoration* carriage)
+{
+    for (Train& currTrain: mTrains)
+    {
+        for (const TrainCarriage& currCarriage: currTrain.mCarriages)
+        {
+            if (currCarriage.mBody == carriage)
+                return &currTrain;
+        }
+    }
+    debug_assert(false);
+    return nullptr;
 }
 
 void TrainsManager::AddTrack(std::vector<TrackBlock> blocks)

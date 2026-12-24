@@ -323,6 +323,10 @@ void Pedestrian::UpdateLocomotion()
     {
         walkingSpeed = GetMoveSpeed();
     }
+    else if (IsEnteringOrExitingTrain())
+    {
+        walkingSpeed = (mCurrentAnimID == ePedestrianAnim_Run) ? gGameParams.mPedestrianRunSpeed : gGameParams.mPedestrianWalkSpeed;
+    }
 
     glm::vec2 desiredVelocity (0.0f, 0.0f);
     if (walkingSpeed)
@@ -571,6 +575,42 @@ bool Pedestrian::IsEnteringOrExitingCar() const
         return true;
     }
     return false;
+}
+
+void Pedestrian::EnterTrain(Decoration* carriage)
+{
+    debug_assert(carriage);
+
+    if (IsIdle() && !IsBurn())
+    {
+        PedestrianStateEvent evData { ePedestrianStateEvent_None };
+        evData.mTargetCarriage = carriage;
+        mStatesManager.ChangeState(ePedestrianState_EnteringTrain, evData);
+    }
+}
+
+void Pedestrian::LeaveTrain(Decoration* carriage, const glm::vec3& position)
+{
+    debug_assert(carriage);
+
+    if (IsTrainPassenger())
+    {
+        PedestrianStateEvent evData { ePedestrianStateEvent_None };
+        evData.mTargetCarriage = carriage;
+        mStatesManager.ChangeState(ePedestrianState_ExitingTrain, evData);
+        SetPosition(position);
+    }
+}
+
+bool Pedestrian::IsTrainPassenger() const
+{
+    return GetCurrentStateID() == ePedestrianState_RidingTrain;
+}
+
+bool Pedestrian::IsEnteringOrExitingTrain() const
+{
+    const ePedestrianState currState = GetCurrentStateID();
+    return (currState == ePedestrianState_EnteringTrain) || (currState == ePedestrianState_ExitingTrain);
 }
 
 bool Pedestrian::IsIdle() const
@@ -844,7 +884,7 @@ void Pedestrian::UpdateDamageFromRailways()
     if (IsDead() || IsDies())
         return;
 
-    if (!IsOnTheGround())
+    if (!IsOnTheGround() || mTrainCarriage)
     {
         mStandingOnRailwaysTimer = 0.0f;
         return;

@@ -37,6 +37,7 @@ public:
     float mPedestrianStepBlockSpeed; // pedestrian at this speed or slower cannot go into higher ground, meters per second
     float mPedestrianFallSpeed; // constant, meters per second
     float mPedestrianFallMoveSpeed; // forward speed while falling, meters per second
+    float mPedestrianEnterTrainMaxTime; // walk to or from train stops after this time, seconds
     float mPedestrianDrowningTime; // player only, other pedestrians drown at once, seconds
     float mPedestrianBurnDuration; // time while pedestrian can live while burning, seconds
     int mPedestrianMaxArmor; // max armor points
