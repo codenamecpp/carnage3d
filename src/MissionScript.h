@@ -73,6 +73,8 @@ private:
     void EndKillFrenzyProcesses(const MissionProcess& currentProcess);
 
     eMissionCommandResult RunCommand(MissionProcess& process, const MissionCommandLine& commandLine);
+    // Wait until condition is true, branch when command has time limit and it ends
+    eMissionCommandResult WaitForGoal(MissionProcess& process, bool isDone);
     eMissionCommandResult WaitForPowerup(MissionProcess& process);
     // Wait until player drives car into garage, then player gets out in front of door
     eMissionCommandResult WaitForParking(MissionProcess& process);

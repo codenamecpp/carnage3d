@@ -50,6 +50,27 @@ GameObject* MissionObjects::GetObject(const MissionObjectLine* objectLine) const
     return objectLine ? gGameObjectsManager.GetGameObjectByID(objectLine->mObjectID) : nullptr;
 }
 
+glm::vec3 MissionObjects::GetPosition(const MissionObjectLine& objectLine) const
+{
+    const GameObject* object = GetObject(&objectLine);
+    return object ? object->mTransform.mPosition : objectLine.GetPosition();
+}
+
+bool MissionObjects::IsDestroyed(const MissionObjectLine& objectLine) const
+{
+    if (objectLine.mObjectID == GAMEOBJECT_ID_NULL)
+        return false;
+
+    GameObject* object = GetObject(&objectLine);
+    if (const Vehicle* car = ToVehicle(object))
+        return car->IsCriticalDamageState();
+
+    if (const Pedestrian* pedestrian = ToPedestrian(object))
+        return pedestrian->IsDead() || pedestrian->IsBurn();
+
+    return (object == nullptr);
+}
+
 void MissionObjects::RemoveCar(Vehicle* car)
 {
     if (cxx::contains_if(car->mPassengers, [](Pedestrian* pedestrian) { return pedestrian->IsHumanPlayerCharacter(); }))

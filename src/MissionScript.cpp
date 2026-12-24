@@ -15,6 +15,7 @@
 #include "Vehicle.h"
 
 static const int MaxGroupProcesses = 4;
+static const int DefaultGoalDistance = 16; // pixels
 
 // Command goes to other line when its condition is false
 static bool HasBranch(eMissionCommand command)
@@ -26,7 +27,14 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_Compare:
         case eMissionCommand_DeadArrested:
         case eMissionCommand_IsPedInCar:
+        case eMissionCommand_Goto:
+        case eMissionCommand_Locate:
+        case eMissionCommand_Destroy:
+        case eMissionCommand_IsGoalDead:
+        case eMissionCommand_GeneralOnscreen:
         case eMissionCommand_ParkedOn:
+        case eMissionCommand_CheckCar:
+        case eMissionCommand_Steal:
         case eMissionCommand_IsPowerUpDone:
         case eMissionCommand_FrenzyCheck:
             return true;
@@ -44,6 +52,7 @@ static bool HasReward(eMissionCommand command)
         case eMissionCommand_Kickstart:
         case eMissionCommand_NextKick:
         case eMissionCommand_MissionEnd:
+        case eMissionCommand_Locate:
         case eMissionCommand_PowerUpOn:
         case eMissionCommand_MessageBrief:
         case eMissionCommand_FrenzyBrief:
@@ -74,6 +83,13 @@ static bool IsShop(const MissionObjectLine& objectLine)
 static bool IsScriptTrigger(const MissionObjectLine& objectLine)
 {
     return (objectLine.mType == eMissionObjectType_Trigger) || (objectLine.mType == eMissionObjectType_CarTrigger);
+}
+
+// @param maxDistance: Pixels
+static bool IsOnFootAtPlace(const Pedestrian* pedestrian, const glm::vec3& place, int maxDistance)
+{
+    const glm::vec3 distance = glm::abs(place - pedestrian->mTransform.mPosition);
+    return !pedestrian->IsCarPassenger() && (std::max(distance.x, distance.z) < Convert::PixelsToMeters(maxDistance));
 }
 
 static bool IsCarLine(const MissionObjectLine& objectLine)
@@ -366,6 +382,9 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_Compare:
             return (objectLine != nullptr);
 
+        case eMissionCommand_Goto:
+        case eMissionCommand_Locate:
+        case eMissionCommand_GeneralOnscreen:
         case eMissionCommand_LockDoor:
         case eMissionCommand_UnlockDoor:
             return (objectLine != nullptr);
@@ -373,7 +392,13 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_Enable:
             return !objectLine || objectLine->IsPermanent() || IsScriptTrigger(*objectLine) || (mMissionDoors.GetDoor(objectLine->mLineNumber) != nullptr);
 
+        case eMissionCommand_Destroy:
+        case eMissionCommand_IsGoalDead: // todo: pedestrians
+            return objectLine && (objectLine->mType != eMissionObjectType_Ped) && (objectLine->mType != eMissionObjectType_FuturePed);
+
         case eMissionCommand_ParkedOn:
+        case eMissionCommand_CheckCar:
+        case eMissionCommand_Steal:
         case eMissionCommand_ExplodeCar:
         case eMissionCommand_KillCar:
             return objectLine && IsCarLine(*objectLine);
@@ -493,6 +518,7 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
     HumanPlayer* player = process.mPlayer;
     MissionObjectLine* objectLine = mMissionFile.GetObjectLine(params[0]);
     Vehicle* car = ToVehicle(mMissionObjects.GetObject(objectLine));
+    const bool isDrivenByPlayer = car && (car == player->mCharacter->mCurrentCar) && player->mCharacter->IsCarDriver();
 
     auto next_if = [](bool condition) { return condition ? eMissionCommandResult_Next : eMissionCommandResult_Branch; };
 
@@ -574,7 +600,7 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             return next_if(objectLine->mParams[0] == params[3]);
 
         case eMissionCommand_DeadArrested:
-            return next_if(player->mCharacter->IsDead());
+            return next_if(mMissionObjects.IsDestroyed(*objectLine));
 
         case eMissionCommand_IsPedInCar:
         {
@@ -590,8 +616,40 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             player->AddLife();
         break;
 
+        case eMissionCommand_Goto:
+        {
+            const glm::vec3 position = mMissionObjects.GetPosition(*objectLine);
+            const glm::ivec2 block = Convert::MetersToMapUnits(glm::vec2(position.x, position.z));
+            return WaitForGoal(process, block == player->GetMapBlock());
+        }
+
+        case eMissionCommand_Locate:
+            return WaitForGoal(process, IsOnFootAtPlace(player->mCharacter, mMissionObjects.GetPosition(*objectLine), (params[4] > 0) ? params[4] : DefaultGoalDistance));
+
+        case eMissionCommand_Destroy:
+            return WaitForGoal(process, mMissionObjects.IsDestroyed(*objectLine));
+
+        case eMissionCommand_IsGoalDead:
+            return next_if(mMissionObjects.IsDestroyed(*objectLine));
+
+        case eMissionCommand_GeneralOnscreen:
+        {
+            const glm::vec3 position = mMissionObjects.GetPosition(*objectLine);
+            return next_if(player->mViewCamera.mOnScreenMapArea.contains(glm::vec2(position.x, position.z)));
+        }
+
         case eMissionCommand_ParkedOn:
             return next_if(mMissionObjects.CreateCar(*objectLine) != nullptr);
+
+        case eMissionCommand_CheckCar:
+            return next_if(isDrivenByPlayer && ((params[3] < 0) || (params[3] == car->mRemapIndex)));
+
+        case eMissionCommand_Steal:
+            if (isDrivenByPlayer)
+            {
+                player->PlayVoice(SfxVoice_CarStolen);
+            }
+            return WaitForGoal(process, isDrivenByPlayer);
 
         case eMissionCommand_LockDoor:
         case eMissionCommand_UnlockDoor:
@@ -833,6 +891,20 @@ glm::vec3 MissionScript::GetArrowPosition(const MissionObjectLine& objectLine) c
         position += glm::vec3(halfBlock, 0.0f, halfBlock);
     }
     return position;
+}
+
+eMissionCommandResult MissionScript::WaitForGoal(MissionProcess& process, bool isDone)
+{
+    if (process.mIsNewCommand)
+    {
+        process.mWaitTicks = process.mCommandLine->mParams[3];
+    }
+
+    if (isDone)
+        return eMissionCommandResult_Next;
+
+    const bool isTimeOver = (process.mWaitTicks > 0) && (--process.mWaitTicks == 0);
+    return isTimeOver ? eMissionCommandResult_Branch : eMissionCommandResult_Wait;
 }
 
 eMissionCommandResult MissionScript::WaitForPowerup(MissionProcess& process)

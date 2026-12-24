@@ -164,7 +164,15 @@ enum eMissionCommand
     eMissionCommand_DropWantedLevel,
     eMissionCommand_AddALife,
 
+    eMissionCommand_Goto,
+    eMissionCommand_Locate,
+    eMissionCommand_Destroy,
+    eMissionCommand_IsGoalDead,
+    eMissionCommand_GeneralOnscreen,
+
     eMissionCommand_ParkedOn,
+    eMissionCommand_CheckCar,
+    eMissionCommand_Steal,
     eMissionCommand_LockDoor,
     eMissionCommand_UnlockDoor,
     eMissionCommand_ExplodeCar,

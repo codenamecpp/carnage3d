@@ -12,6 +12,12 @@ public:
     // @returns null when object is not on map
     GameObject* GetObject(const MissionObjectLine* objectLine) const;
 
+    // @returns position of object, or position of its line when object is not on map
+    glm::vec3 GetPosition(const MissionObjectLine& objectLine) const;
+
+    // Object that is not created yet is not destroyed
+    bool IsDestroyed(const MissionObjectLine& objectLine) const;
+
     // Remove car and its passengers, but not car of player
     void RemoveCar(Vehicle* car);
 
