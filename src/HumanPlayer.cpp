@@ -208,6 +208,11 @@ void HumanPlayer::InputEventLost()
 
 void HumanPlayer::ProcessInputAction(eInputAction action, bool isActivated)
 {
+    if (isActivated && mCharacter->IsTrainPassenger())
+    {
+        gTrains.ControlTrain(mCharacter, action);
+    }
+
     switch (action)
     {
         case eInputAction_SteerLeft:

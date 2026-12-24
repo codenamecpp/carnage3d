@@ -16,6 +16,11 @@ public:
     // Pedestrian gets off stopped train when there is platform
     void LeaveTrain(Pedestrian* pedestrian);
 
+    // Shoot key starts or stops driving, run and walk keys change speed
+    void ControlTrain(Pedestrian* passenger, eInputAction action);
+    // Train stops, then drives as usual
+    void StopDriving(Pedestrian* driver);
+
     Decoration* GetFirstCarriage(const Decoration* carriage); // of same train
     bool IsTrainStopped(const Decoration* carriage);
 
@@ -63,6 +68,7 @@ private:
         eTrainState_WaitAtStation,
         eTrainState_CloseDoors,
         eTrainState_WaitForNextStation,
+        eTrainState_WaitForDriver,
         eTrainState_Accelerate, // then drive at max speed
         eTrainState_Brake,
     };
@@ -79,15 +85,17 @@ private:
     struct Train
     {
         eTrainState mState = eTrainState_WaitForNextStation;
+        Pedestrian* mDriver = nullptr; // null when train drives itself
         int mTrackIndex = 0;
-        int mStationIndex = 0; // station where train is or where it drives
+        int mStationIndex = 0; // station where train is or where it drives, negative after player drives it
         int mWaitTicks = 0;
         int mDoorsFrame = 0;
         int mPassengersCount = 0; // that still get off at this station
         int mPassengerDelay = 0; // carriages until next passenger
         int mSpeed = 0; // pixels per 10 ticks
+        bool mIsReversed = false;
         int mDistance = 0; // from start of track to front wheels, pixels
-        int mMoveDistance = 0; // in last tick, pixels
+        int mMoveDistance = 0; // in last tick, pixels, negative when reversed
         TrainCarriage mCarriages[CarriagesCount];
     };
 
@@ -97,10 +105,15 @@ private:
     void UpdateTrain(Train& train);
     void FindPlatforms(Train& train);
     void MoveDoors(Train& train, int frame);
+    // Move doors one frame
+    // @returns true when doors are closed
+    bool CloseDoors(Train& train);
     void PlayDoorsSound(const Train& train);
     void PassengersExit(Train& train);
     void PlaceCarriages(const Train& train);
     Train* FindTrain(const Decoration* carriage);
+    // Get last station that train has passed
+    static int FindLastStation(const Track& track, int distance);
 
     // @param distance: From start of track, pixels, can be negative
     // @param direction: Output direction of track
