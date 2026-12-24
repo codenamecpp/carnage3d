@@ -22,6 +22,7 @@ class Vehicle final: public GameObject
     friend class AiTrafficDriver;
     friend class GameObjectsManager;
     friend class GameCheatsWindow;
+    friend class MissionCrane;
     friend class MissionDoors;
     friend class MissionObjects;
     friend class MissionScript;

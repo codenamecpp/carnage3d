@@ -18,6 +18,7 @@
 #include "Trains.h"
 #include "Vehicle.h"
 
+static const int MaxCranes = 4; // car has a price for each crane
 static const int MaxGroupProcesses = 4;
 static const int DefaultGoalDistance = 16; // pixels
 static const int PhonesMaxDistance = 15; // phones stop when player is farther, blocks
@@ -59,6 +60,7 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_ScoreCheck:
         case eMissionCommand_ParkedPixelsOn:
         case eMissionCommand_Answer:
+        case eMissionCommand_Crane:
         case eMissionCommand_PedOn:
         case eMissionCommand_KillPed:
         case eMissionCommand_IsPedArrested:
@@ -255,8 +257,7 @@ static int GetResprayCost(const Vehicle* car, const HumanPlayer* player)
 {
     const int wantedLevel = player->GetWantedLevel();
     const int wantedCost = (wantedLevel > 0) ? (gGameParams.mResprayWantedCost << (wantedLevel - 1)) : 0;
-    const int carPrice = car->mCarInfo->mValue[0] * 1000; // game data has price in thousands
-    const int damageCost = carPrice * car->GetCurrentDamage() / 100;
+    const int damageCost = car->mCarInfo->GetPrice(0) * car->GetCurrentDamage() / 100;
     const int cost = wantedCost + damageCost;
     if (cost == 0)
         return gGameParams.mResprayMinCost;
@@ -284,6 +285,7 @@ MissionScript::MissionScript(MissionFile& missionFile, MissionObjects& missionOb
 void MissionScript::Start(HumanPlayer* player)
 {
     Clear();
+    CreateCranes();
     CreateTriggers();
     mMissionRace.Start();
 
@@ -313,6 +315,7 @@ void MissionScript::RunStartCommands(MissionProcess& process)
 void MissionScript::Clear()
 {
     mTriggers.clear();
+    mCranes.clear();
     StopAlarms();
     for (MissionProcess& currProcess: mProcesses)
     {
@@ -331,6 +334,10 @@ void MissionScript::UpdateFrame()
     {
         mMissionDoors.UpdateTick();
         UpdateAlarms();
+        for (MissionCrane& currCrane: mCranes)
+        {
+            currCrane.UpdateTick();
+        }
         UpdateTriggers();
         mMissionRace.UpdateTick();
         mMissionObjects.UpdateBikers();
@@ -364,6 +371,28 @@ void MissionScript::UpdateFrame()
             gCarnageGame.RequestMissionQuit(mLevelResult);
         }
     }
+}
+
+void MissionScript::CreateCranes()
+{
+    for (const MissionObjectLine& objectLine: mMissionFile.mObjectLines)
+    {
+        const int priceIndex = (int) mCranes.size();
+        if ((objectLine.mType == eMissionObjectType_Crane) && (priceIndex < MaxCranes))
+        {
+            mCranes.emplace_back(objectLine, priceIndex);
+        }
+    }
+}
+
+MissionCrane* MissionScript::GetCrane(int objectLineNumber)
+{
+    for (MissionCrane& currCrane: mCranes)
+    {
+        if (currCrane.mObjectLine->mLineNumber == objectLineNumber)
+            return &currCrane;
+    }
+    return nullptr;
 }
 
 void MissionScript::CreateTriggers()
@@ -853,6 +882,9 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_KillDrop:
         case eMissionCommand_GotoDropoff:
             return objectLine && (objectLine->mType == eMissionObjectType_Future);
+
+        case eMissionCommand_Crane:
+            return GetCrane(commandLine.mParams[0]) && mMissionFile.GetObjectLine(commandLine.mParams[3]);
 
         case eMissionCommand_Arrow:
         case eMissionCommand_RedArrow:
@@ -1446,6 +1478,9 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             }
         break;
 
+        case eMissionCommand_Crane:
+            return WaitForCrane(process);
+
         case eMissionCommand_ExplodeCar:
             if (car)
             {
@@ -1925,6 +1960,28 @@ bool MissionScript::ArePhonesRinging() const
     {
         return process.mCommandLine && (process.mCommandLine->mCommand == eMissionCommand_MPhone);
     });
+}
+
+eMissionCommandResult MissionScript::WaitForCrane(const MissionProcess& process)
+{
+    const int* params = process.mCommandLine->mParams;
+    MissionCrane* crane = GetCrane(params[0]);
+    if (process.mIsNewCommand)
+    {
+        HumanPlayer* player = process.mPlayer;
+        Vehicle* car = player->mCharacter->GetControlledCar();
+        const bool isAtPlace = car && mMissionFile.GetObjectLine(params[3])->IsInRadius(player->GetMapBlock(), 0);
+        return (isAtPlace && crane->TakeCar(player, car)) ? eMissionCommandResult_Wait : eMissionCommandResult_Branch;
+    }
+
+    if ((crane->mState == eMissionCraneState_MoveToCar) || (crane->mState == eMissionCraneState_LiftCar))
+        return eMissionCommandResult_Wait;
+
+    if (crane->mState != eMissionCraneState_CarryCar)
+        return eMissionCommandResult_Branch;
+
+    crane->PayForCar();
+    return eMissionCommandResult_Next;
 }
 
 glm::vec3 MissionScript::GetArrowPosition(const MissionObjectLine& objectLine) const

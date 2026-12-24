@@ -397,6 +397,8 @@ public:
     // @param iconID: Arrow sprite
     void PushMissionMessage(const std::string& messageText, int iconID);
     void RepeatMissionMessage();
+    // @returns text of last mission message
+    const std::string& GetMissionMessage() const { return mMissionMessageText; }
     void RepeatPagerMessage();
     void PushTimedPagerMessage(const std::string& messageText, int seconds);
     void CancelTimedPagerMessage(const std::string& messageText);
