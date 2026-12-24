@@ -963,12 +963,9 @@ bool PhysicsManager::ShouldCollide_Objects(b2Contact* box2contact, b2Fixture* fi
     if (gameObjectB->mPhysicsBody->CheckFlags(PhysicsBodyFlags_Disabled))
         return false;
 
-    // todo: check y positions!
     float objectA_posY = gameObjectA->mPhysicsBody->mPositionY;
     float objectB_posY = gameObjectB->mPhysicsBody->mPositionY;
-
-    // todo: this is temporary implementation!
-    if (fabs(objectA_posY - objectB_posY) > 2.0f)
+    if (fabs(objectA_posY - objectB_posY) >= gGameParams.mObjectsCollisionHeight)
         return false;
 
     if (gameObjectA->IsAttachedToObject() || gameObjectB->IsAttachedToObject())

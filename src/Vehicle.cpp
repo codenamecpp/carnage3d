@@ -2518,9 +2518,8 @@ void Vehicle::UpdateHits()
     for (int icurr = 0; icurr < touchingObjects.mElementsCount; ++icurr)
     {
         GameObject* otherObject = touchingObjects.mElements[icurr].mPhysicsObject->mGameObject;
-        // object is less than one block above or below
         float heightDifference = std::fabs(otherObject->mPhysicsBody->mPositionY - mPhysicsBody->mPositionY);
-        if (otherObject->IsMarkedForDeletion() || (heightDifference >= METERS_PER_MAP_UNIT))
+        if (otherObject->IsMarkedForDeletion() || (heightDifference >= gGameParams.mObjectsCollisionHeight))
             continue;
 
         Obstacle* obstacle = ToObstacle(otherObject);
