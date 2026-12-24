@@ -46,6 +46,7 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_Destroy:
         case eMissionCommand_IsGoalDead:
         case eMissionCommand_GeneralOnscreen:
+        case eMissionCommand_PlayerAreBothOnscreen:
         case eMissionCommand_ParkedOn:
         case eMissionCommand_CheckCar:
         case eMissionCommand_Steal:
@@ -60,6 +61,7 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_IsPedStunned:
         case eMissionCommand_CarOn:
         case eMissionCommand_PixelCarOn:
+        case eMissionCommand_HellOn:
         case eMissionCommand_PedOutOfCar:
         case eMissionCommand_GotoDropoff:
         case eMissionCommand_GetDriverInfo:
@@ -210,6 +212,7 @@ static bool IsCarLine(const MissionObjectLine& objectLine)
     {
         case eMissionObjectType_Parked:
         case eMissionObjectType_ParkedPixels:
+        case eMissionObjectType_Hells:
         case eMissionObjectType_FutureCar:
         case eMissionObjectType_Dummy:
             return true;
@@ -733,6 +736,8 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_ParkedPixelsOn:
         case eMissionCommand_CarOn:
         case eMissionCommand_PixelCarOn:
+        case eMissionCommand_HellOn:
+        case eMissionCommand_PlayerAreBothOnscreen:
         case eMissionCommand_DummyOn:
         case eMissionCommand_DummyOff:
         case eMissionCommand_DummyDriveOn:
@@ -1160,9 +1165,15 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             return next_if(player->mViewCamera.mOnScreenMapArea.contains(glm::vec2(position.x, position.z)));
         }
 
+        case eMissionCommand_PlayerAreBothOnscreen:
+            return next_if(car && !player->mCharacter->IsTrainPassenger() && gCarnageGame.IsWithinPlayerView(car->mTransform.GetPosition2(), true));
+
         case eMissionCommand_ParkedOn:
         case eMissionCommand_ParkedPixelsOn:
             return next_if(mMissionObjects.CreateCar(*objectLine) != nullptr);
+
+        case eMissionCommand_HellOn: // model of object line is not used
+            return next_if(mMissionObjects.CreateBiker(*objectLine, eVehicle_Bike) != nullptr);
 
         case eMissionCommand_CarOn:
         case eMissionCommand_PixelCarOn:

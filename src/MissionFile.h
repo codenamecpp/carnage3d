@@ -170,6 +170,7 @@ enum eMissionCommand
     eMissionCommand_Destroy,
     eMissionCommand_IsGoalDead,
     eMissionCommand_GeneralOnscreen,
+    eMissionCommand_PlayerAreBothOnscreen,
 
     eMissionCommand_ParkedOn,
     eMissionCommand_CheckCar,
@@ -215,6 +216,7 @@ enum eMissionCommand
     eMissionCommand_IsPedStunned,
     eMissionCommand_CarOn,
     eMissionCommand_PixelCarOn,
+    eMissionCommand_HellOn,
     eMissionCommand_DummyOn,
     eMissionCommand_DummyOff,
     eMissionCommand_DummyDriveOn,
