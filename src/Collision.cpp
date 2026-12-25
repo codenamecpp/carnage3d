@@ -4,6 +4,14 @@
 #include "Collider.h"
 #include "PhysicsBody.h"
 
+// Get normal that points to object with fixture
+static glm::vec2 GetNormalToObject(const b2WorldManifold& wmanifold, b2Contact* box2Contact, const b2Fixture* objectFixture)
+{
+    // box2d normal points from fixture A to fixture B
+    const glm::vec2 normal = convert_vec2(wmanifold.normal);
+    return (objectFixture == box2Contact->GetFixtureA()) ? -normal : normal;
+}
+
 bool Contact::GetRelativeVelocity(int contactPointIndex, glm::vec2& outputVelocity) const
 {
     if ((mContactPointsCount == 0) || (contactPointIndex < 0) || (contactPointIndex >= mContactPointsCount))
@@ -17,8 +25,7 @@ bool Contact::GetRelativeVelocity(int contactPointIndex, glm::vec2& outputVeloci
     debug_assert(thisBody);
     debug_assert(thatBody);
 
-    glm::vec2 relativeVelocity;
-    if (thisBody && thisBody)
+    if (thisBody && thatBody)
     {
         glm::vec2 velocityA = thisBody->GetLinearVelocityFromWorldPoint(mContactPoints[contactPointIndex].mPosition);
         glm::vec2 velocityB = thatBody->GetLinearVelocityFromWorldPoint(mContactPoints[contactPointIndex].mPosition);
@@ -72,7 +79,7 @@ void Contact::SetupWithBox2Data(b2Contact* box2Contact, b2Fixture* thisFixture, 
         for (int icurrPoint = 0; icurrPoint < mContactPointsCount; ++ icurrPoint)
         {
             mContactPoints[icurrPoint].mPosition = convert_vec2(wmanifold.points[icurrPoint]);
-            mContactPoints[icurrPoint].mNormal = convert_vec2(wmanifold.normal);
+            mContactPoints[icurrPoint].mNormal = GetNormalToObject(wmanifold, box2Contact, thisFixture);
             mContactPoints[icurrPoint].mPositionY = mThisCollider->mPhysicsBody->mPositionY;
             mContactPoints[icurrPoint].mSeparation = wmanifold.separations[icurrPoint];
         }
@@ -121,7 +128,7 @@ void MapCollision::SetupWithBox2Data(b2Contact* box2Contact, b2Fixture* objectFi
         for (int icurrPoint = 0; icurrPoint < mContactPointsCount; ++ icurrPoint)
         {
             mContactPoints[icurrPoint].mPosition = convert_vec2(wmanifold.points[icurrPoint]);
-            mContactPoints[icurrPoint].mNormal = convert_vec2(wmanifold.normal);
+            mContactPoints[icurrPoint].mNormal = GetNormalToObject(wmanifold, box2Contact, objectFixture);
             mContactPoints[icurrPoint].mPositionY = mThisCollider->mPhysicsBody->mPositionY;
             mContactPoints[icurrPoint].mSeparation = wmanifold.separations[icurrPoint];
         }
