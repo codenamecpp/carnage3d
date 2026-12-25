@@ -32,6 +32,7 @@ static const int CarBoxHalfSize = 6; // pixels
 static const float CarTurnAngle = -22.5f; // degrees
 static const int MaxStuckTicks = 8;
 static const float StuckTurnAngle = -112.5f; // degrees
+static const int BlockedFollowTurnTicks = 5; // blocked character tries to turn to its target once in this many ticks
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -291,7 +292,7 @@ bool AiCharacterController::TurnAtObstacle()
     {
         GoToDirection(direction + cxx::angle_t::from_degrees(BlockedTurnAngle));
     }
-    else if (IsCarAhead(direction))
+    else if (GetCarAhead(direction))
     {
         GoToDirection(direction + cxx::angle_t::from_degrees(CarTurnAngle));
     }
@@ -394,7 +395,7 @@ cxx::angle_t AiCharacterController::GetDirectionAwayFromDanger()
 void AiCharacterController::TurnAwayFromDanger()
 {
     const cxx::angle_t direction = GetDirectionAwayFromDanger();
-    if (CanTurnTo(direction) && !IsCarAhead(direction))
+    if (CanTurnTo(direction) && !GetCarAhead(direction))
     {
         GoToDirection(direction);
     }
@@ -420,10 +421,10 @@ glm::vec2 AiCharacterController::GetPositionAhead(cxx::angle_t direction, int di
     return transform.GetPosition2() + transform.GetDirectionVector() * Convert::PixelsToMeters(distance);
 }
 
-bool AiCharacterController::IsCarAhead(cxx::angle_t direction) const
+Vehicle* AiCharacterController::GetCarAhead(cxx::angle_t direction) const
 {
     const glm::vec2 boxExtents (Convert::PixelsToMeters(CarBoxHalfSize));
-    return mCharacter->GetCarInBox(GetPositionAhead(direction, CarBoxDistance), boxExtents) != nullptr;
+    return mCharacter->GetCarInBox(GetPositionAhead(direction, CarBoxDistance), boxExtents);
 }
 
 bool AiCharacterController::IsWayFree(cxx::angle_t direction, int distance, int boxHalfSize, int maxDrop) const
@@ -590,6 +591,7 @@ void AiCharacterController::StartFollowTarget()
 
     mCtlState.Clear();
     mAiMode = ePedestrianAiMode_FollowTarget;
+    mIsFollowBlocked = false;
 
     mDestinationPoint = mFollowPedestrian->mTransform.GetPosition2();
 }
@@ -607,22 +609,57 @@ void AiCharacterController::UpdateFollowTarget()
         return;
     }
 
-    if (ContinueWalkToWaypoint(mFollowNearDistance))
-        return;
-
-    glm::vec2 characterPosition2 = mCharacter->mTransform.GetPosition2();
-    glm::vec2 targetPosition2 = mFollowPedestrian->mTransform.GetPosition2();
-
-    float distanceToTarget2 = glm::distance2(characterPosition2, targetPosition2);
-    if (distanceToTarget2 < glm::pow(mFollowNearDistance, 2.0f))
+    const glm::vec2 toTarget = mFollowPedestrian->mTransform.GetPosition2() - mCharacter->mTransform.GetPosition2();
+    const cxx::angle_t direction = cxx::angle_t::from_radians(::atan2f(toTarget.y, toTarget.x));
+    const float distance = glm::length(toTarget);
+    if ((distance < mFollowNearDistance) || (mFollowPedestrian->mCurrentCar && (GetCarAhead(direction) == mFollowPedestrian->mCurrentCar)))
     {
         mCtlState.Clear();
+        mIsFollowBlocked = false;
         return;
     }
 
-    mRunToTarget = mFollowPedestrian->IsRunning() || (distanceToTarget2 > glm::pow(mFollowFarDistance, 2.0f));
-    mDestinationPoint = targetPosition2 + glm::normalize(targetPosition2 - characterPosition2) * mFollowNearDistance;
-    ContinueWalkToWaypoint(mFollowNearDistance);
+    mRunToTarget = mFollowPedestrian->IsRunning() || (distance > mFollowFarDistance);
+    if (!mCtlState.mWalkForward)
+    {
+        mStuckTicks = 0;
+        GoToDirection(mCharacter->mTransform.mOrientation);
+    }
+
+    mMoveTicks.AddTime(gTimeManager.mGameFrameDelta);
+    while (mMoveTicks.NextTick())
+    {
+        UpdateFollowTick(toTarget, direction);
+    }
+}
+
+void AiCharacterController::UpdateFollowTick(const glm::vec2& toTarget, cxx::angle_t direction)
+{
+    if (!mIsFollowBlocked)
+    {
+        GoToDirection(CanTurnTo(direction) ? direction : mCtlState.mDesiredRotationAngle);
+    }
+    else if (++mTurnTicks == BlockedFollowTurnTicks)
+    {
+        mTurnTicks = 0;
+
+        // turn along wall to the side of target
+        const glm::vec2 heading = mCharacter->mTransform.GetDirectionVector();
+        const bool isHeadingAlongX = std::fabs(heading.x) > std::fabs(heading.y);
+        const glm::vec2 side = isHeadingAlongX ? glm::vec2(0.0f, toTarget.y) : glm::vec2(toTarget.x, 0.0f);
+        const cxx::angle_t sideDirection = cxx::angle_t::from_radians(::atan2f(side.y, side.x));
+        if (CanTurnTo(sideDirection))
+        {
+            mIsFollowBlocked = false;
+            GoToDirection(sideDirection);
+        }
+    }
+
+    if (TurnAtObstacle())
+    {
+        mIsFollowBlocked = true;
+        mTurnTicks = 0;
+    }
 }
 
 void AiCharacterController::ChangeAiFlags(PedestrianAiFlags enableFlags, PedestrianAiFlags disableFlags)

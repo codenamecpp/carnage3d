@@ -64,6 +64,7 @@ private:
     void UpdateWandering();
     void UpdateDrivingCar();
     void UpdateFollowTarget();
+    void UpdateFollowTick(const glm::vec2& toTarget, cxx::angle_t direction);
 
     void StartPanic(Pedestrian* dangerPedestrian, const glm::vec2& dangerPoint);
     void StartWandering();
@@ -89,7 +90,7 @@ private:
     // @param maxDrop: Blocks
     bool IsWayFree(cxx::angle_t direction, int distance, int boxHalfSize, int maxDrop) const;
     bool CanTurnTo(cxx::angle_t direction) const;
-    bool IsCarAhead(cxx::angle_t direction) const;
+    Vehicle* GetCarAhead(cxx::angle_t direction) const;
 
     bool CanBeScared() const;
 
@@ -111,6 +112,7 @@ private:
     PedestrianHandle mFollowPedestrian;
     float mFollowNearDistance;
     float mFollowFarDistance;
+    bool mIsFollowBlocked = false; // character goes around obstacle
 
     bool mRunToTarget = false;
 
