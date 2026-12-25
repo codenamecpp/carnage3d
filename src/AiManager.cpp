@@ -36,6 +36,14 @@ void AiManager::DebugDraw(DebugRenderer& debugRender)
     }
 }
 
+void AiManager::ScarePedestrians(const glm::vec3& point, Pedestrian* dangerPedestrian)
+{
+    for (AiCharacterController* currController: mCharacterControllers)
+    {
+        currController->ScareFromPoint(point, dangerPedestrian);
+    }
+}
+
 void AiManager::ReleaseAiControllers()
 {
     for (AiCharacterController* currController: mCharacterControllers)

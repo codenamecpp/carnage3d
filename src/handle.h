@@ -47,6 +47,7 @@ namespace cxx
         inline void reset()
         {
             _detach_reference(false);
+            mHandleExpired = false;
         }
 
         // whether handle is not pointing at object

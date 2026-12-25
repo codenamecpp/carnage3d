@@ -27,9 +27,8 @@ enum PedestrianAiFlags
 {
     PedestrianAiFlags_None = 0,
 
-    PedestrianAiFlags_LemmingBehavior = BIT(0), // can suicide
-    PedestrianAiFlags_FollowHumanCharacter = BIT(1),
-    PedestrianAiFlags_IgnoreThreats = BIT(2),
+    PedestrianAiFlags_FollowHumanCharacter = BIT(0),
+    PedestrianAiFlags_IgnoreThreats = BIT(1),
 };
 
 decl_enum_as_flags(PedestrianAiFlags);
@@ -51,16 +50,22 @@ public:
 
     // objectives
     void FollowPedestrian(Pedestrian* pedestrian);
-    void StartPanic();
+    // Run away from pedestrian or its car, or straight ahead
+    void StartPanic(Pedestrian* dangerPedestrian = nullptr);
+    // Walking character near point screams and runs away
+    // @param dangerPedestrian: Optional, character runs away from this pedestrian or its car, not from point
+    void ScareFromPoint(const glm::vec3& point, Pedestrian* dangerPedestrian);
 
     inline ePedestrianAiMode GetAiMode() const { return mAiMode; }
 
 private:
     void UpdatePanic();
+    void UpdatePanicTick();
     void UpdateWandering();
     void UpdateDrivingCar();
     void UpdateFollowTarget();
 
+    void StartPanic(Pedestrian* dangerPedestrian, const glm::vec2& dangerPoint);
     void StartWandering();
     void StartDrivingCar();
     void StartFollowTarget();
@@ -69,15 +74,30 @@ private:
     bool IsTouchedByHumanCharacter(Pedestrian* humanCharacter) const;
 
     // walk/run
-    bool ChooseWalkWaypoint(bool isPanic);
+    bool ChooseWalkWaypoint();
     bool ContinueWalkToWaypoint(float distance);
+    void GoToDirection(cxx::angle_t direction);
+    // Character turns at wall, at car and when it is stuck
+    // @returns true when character was stuck
+    bool TurnAtObstacle();
+    void TurnAwayFromDanger();
+    cxx::angle_t GetDirectionAwayFromDanger();
+    glm::vec2 GetPositionAhead(cxx::angle_t direction, int distance) const; // distance in pixels
 
-    // utility
+    // Whether box ahead of character has no buildings, fences, closed slope sides and deep drops
+    // @param distance, boxHalfSize: Box for buildings and drops, pixels
+    // @param maxDrop: Blocks
+    bool IsWayFree(cxx::angle_t direction, int distance, int boxHalfSize, int maxDrop) const;
+    bool CanTurnTo(cxx::angle_t direction) const;
+    bool IsCarAhead(cxx::angle_t direction) const;
+
+    bool CanBeScared() const;
+
+    // utility, character that finds threat starts to panic
     bool ScanForThreats();
-    bool ScanForGunshots();
     bool ScanForExplosions();
     bool ScanForCarsOnPavement();
-    void StartScaredPanic();
+    void StartScaredPanic(Pedestrian* dangerPedestrian, const glm::vec2& dangerPoint);
 
 private:
     ePedestrianAiMode mAiMode = ePedestrianAiMode_None;
@@ -93,6 +113,13 @@ private:
     float mFollowFarDistance;
 
     bool mRunToTarget = false;
+
+    PedestrianHandle mDangerPedestrian; // optional
+    glm::vec2 mDangerPoint;
+    glm::vec2 mLastPosition; // on previous tick
+    GameTicksCounter mMoveTicks;
+    int mTurnTicks = 0;
+    int mStuckTicks = 0;
 
     AiTrafficDriver mTrafficDriver;
 };

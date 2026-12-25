@@ -218,7 +218,9 @@ void TrafficManager::UpdateHareKrishnasGroup()
             AiCharacterController* controller = GetAiController(follower);
             if (controller && !follower->IsDead())
             {
-                controller->StartPanic();
+                // followers keep the line, but alone they react on threats
+                controller->ChangeAiFlags(PedestrianAiFlags_None, PedestrianAiFlags_IgnoreThreats);
+                controller->StartPanic(gCarnageGame.mHumanPlayers[0]->mCharacter);
             }
         }
         mHareKrishnasGroup.clear();

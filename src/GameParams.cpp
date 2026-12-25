@@ -82,12 +82,10 @@ void GameParams::SetToDefaults()
     mHelicopterClimbSpeed = Convert::PixelsPerTickToMetersPerSecond(2);
     mHelicopterMaxHeight = Convert::MapUnitsToMeters(MAP_LAYERS_COUNT) + Convert::PixelsToMeters(32);
     // broadcast events
-    mBroadcastGunShotEventDuration = 1.0f;
     mBroadcastExplosionEventDuration = 1.5f;
     // ai
-    mAiReactOnGunshotsDistance = Convert::MapUnitsToMeters(4.0f);
     mAiReactOnExplosionsDistance = Convert::MapUnitsToMeters(5.0f);
-    mAiReactOnCarOnPavementDistance = Convert::PixelsToMeters(64);
+    mAiScareDistance = Convert::PixelsToMeters(64);
     // hud
     mHudCarNameShowDuration = 3.0f;
     mHudDistrictNameShowDuration = 3.0f;
