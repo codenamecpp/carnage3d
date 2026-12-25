@@ -2,6 +2,7 @@
 
 #include "GameDefs.h"
 #include "CharacterController.h"
+#include "AiCharacterController.h"
 #include "InputActionsMapping.h"
 #include "AudioListener.h"
 #include "FollowCameraController.h"
@@ -136,6 +137,18 @@ private:
     void SwitchPrevWeapon();
     void EnterOrExitCar(bool alternative);
 
+    // Find nearest car, character looks around from its own direction
+    Vehicle* FindCarNearby() const;
+    bool CanEnterCar(Vehicle* car, eCarSeat carSeat) const;
+    static glm::vec2 GetCarDoorPosition(const Vehicle* car, eCarSeat carSeat);
+    // Get next point on way to door, it is corner of car when door is on other side
+    glm::vec2 GetWayToCarDoor(const Vehicle* car, const glm::vec2& doorPosition) const;
+    bool IsWayBesideCarFree(const Vehicle* car, const glm::vec2& start, const glm::vec2& end) const;
+    // Get in when character is at door, else run to it
+    void EnterOrWalkToCar(Vehicle* car, eCarSeat carSeat);
+    void UpdateWalkToCar();
+    bool IsNearPoint(const glm::vec2& point, int distance) const;
+
     void Respawn();
 
     // Find free pavement near base of service
@@ -191,6 +204,11 @@ private:
     bool mIsTrainStolen = false; // in current ride
     bool mUpdateInputs = false;
     bool mMouseAimingEnabled = false;
+
+    AiCharacterController mWalkController; // moves character of player to car
+    VehicleHandle mWalkCar; // optional, character goes to this car
+    eCarSeat mWalkCarSeat = eCarSeat_Driver;
+    glm::vec2 mWalkCarDoor; // position of door when car was seen last time
 
     FollowCameraController mFollowCameraController;
     FreeLookCameraController mFreeLookCameraController;

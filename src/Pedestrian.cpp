@@ -18,6 +18,8 @@ static const int UniformSpriteSet = 1;
 static const int UniformElectrocutedShift = 73; // frames, uniform set has electrocuted frames earlier
 static const int UniformMachinegunShift = 48; // frames, uniform set has standing machine gun frames earlier
 static const float RunSpeedGainPerTick = 1.0f; // pixels per tick
+static const int CarDoorBoxHalfSize = 4; // pixels
+static const int CarDoorFenceBoxHalfSize = 8; // pixels
 
 Pedestrian::Pedestrian(GameObjectID id, ePedestrianType typeIdentifier)
     : GameObject(eGameObjectClass_Pedestrian, id)
@@ -474,8 +476,8 @@ void Pedestrian::LeaveCar()
 {
     if (IsCarPassenger())
     {
-        float currentSpeed = mCurrentCar->GetCurrentSpeed();
-        if ((currentSpeed >= gGameParams.mCarSpeedPassengerCanEnter) || mCurrentCar->IsFlying())
+        const float maxSpeed = IsHumanPlayerCharacter() ? gGameParams.mCarSpeedPlayerCanExit : gGameParams.mCarSpeedPassengerCanEnter;
+        if ((std::fabs(mCurrentCar->GetCurrentSpeed()) >= maxSpeed) || mCurrentCar->IsFlying())
             return;
 
         PedestrianStateEvent evData { ePedestrianStateEvent_ExitCar };
@@ -981,4 +983,20 @@ Vehicle* Pedestrian::GetCarInBox(const glm::vec2& boxCenter, const glm::vec2& bo
             return carObject;
     }
     return nullptr;
+}
+
+bool Pedestrian::IsCarDoorFree(const Vehicle* car, const glm::vec2& doorPosition) const
+{
+    const glm::vec2 boxExtents (Convert::PixelsToMeters(CarDoorBoxHalfSize));
+    if (GetCarInBox(doorPosition, boxExtents, car))
+        return false;
+
+    const int layer = (int) Convert::MetersToMapUnits(car->mTransform.mPosition).y;
+    for (const glm::vec2& corner: {glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1)})
+    {
+        const glm::ivec2 mapBlock = Convert::MetersToMapUnits(doorPosition + corner * boxExtents);
+        if (gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, layer)->mGroundType == eGroundType_Building)
+            return false;
+    }
+    return !gGameMap.IsFenceInBox(doorPosition, glm::vec2(Convert::PixelsToMeters(CarDoorFenceBoxHalfSize)), layer);
 }

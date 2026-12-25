@@ -31,7 +31,6 @@ public:
     float mPedestrianBumpRunSpeed; // speed of human character after bump into pedestrian, meters per second
     float mPedestrianSpeedUpTime; // seconds
     float mPedestrianKnockedDownTime; // knocked down duration after the punch in face, seconds
-    float mPedestrianSpotTheCarDistance; // max distance to detect the car, meters
     float mPedestrianFallDeathHeight; // pedestrian dies when drop height is more than this, meters
     float mPedestrianFallMaxDistance; // pedestrian dies in air after this falling distance, meters
     float mPedestrianFallStartHeight; // pedestrian falls only when ground is lower than this, meters
@@ -70,6 +69,7 @@ public:
     // vehicles
     float mCarBurnDuration; // time before flame will go out by itself, seconds
     float mCarSpeedPassengerCanEnter; // passenger can enter or exit vehicle only if speed is low
+    float mCarSpeedPlayerCanExit;
     float mCarExplosionChainDelayTime; // delay before car explode, seconds
     float mCarFallSpeed; // constant, meters per second
     float mCarFallStartHeight; // vehicle falls only when ground is lower than this, meters
