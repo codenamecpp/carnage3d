@@ -18,6 +18,8 @@
 
 static const int PanicTurnTicks = 4; // character turns away from danger once in this many ticks
 static const int PanicTargetDistance = 63; // pixels
+static const int PanicBlockedTicks = 5; // character runs along wall at least this many ticks
+static const float PanicKeepAxisAngle = 16.6f; // degrees, character on axis does not make smaller turns away from danger
 static const int FreeWayDistance = 16; // pixels, character turns to direction when this way is free
 static const int FreeWayBoxHalfSize = 8; // pixels
 static const int RailwayDistance = 6; // pixels
@@ -220,7 +222,14 @@ bool AiCharacterController::TurnAtObstacle()
     const cxx::angle_t direction = mCtlState.mDesiredRotationAngle;
     if (!GetSlopeType() && (!IsWayFree(direction, BlockedDistance, BlockedBoxHalfSize, BlockedMaxDrop) || !IsWalkGroundAhead(direction)))
     {
-        GoToDirection(direction + cxx::angle_t::from_degrees(BlockedTurnAngle));
+        if (mAiMode == ePedestrianAiMode_Wandering)
+        {
+            GoToDirection(direction + cxx::angle_t::from_degrees(BlockedTurnAngle));
+        }
+        else
+        {
+            TurnAlongWall();
+        }
     }
     else if (Vehicle* carAhead = GetCarAhead(direction))
     {
@@ -532,9 +541,32 @@ cxx::angle_t AiCharacterController::GetDirectionAwayFromDanger()
     return cxx::angle_t::from_radians(::atan2f(awayFromDanger.y, awayFromDanger.x));
 }
 
+void AiCharacterController::TurnAlongWall()
+{
+    const bool isPanic = (mAiMode == ePedestrianAiMode_Panic);
+    mTurnTicks = isPanic ? -PanicBlockedTicks : 0;
+
+    const cxx::angle_t wallAxis = GetNearestAxis(mCtlState.mDesiredRotationAngle);
+    if (CanTurnTo(wallAxis))
+    {
+        GoToDirection(wallAxis);
+        return;
+    }
+
+    const cxx::angle_t rightAngle = cxx::angle_t::from_degrees(90.0f);
+    const cxx::angle_t wantedDirection = isPanic ? GetDirectionAwayFromDanger() : GetFollowDirection();
+    const bool isRightWanted = (wantedDirection - wallAxis).to_degrees_normalize_180() > 0.0f;
+    const bool isRight = CanTurnTo(wallAxis + rightAngle) && (isRightWanted || !CanTurnTo(wallAxis - rightAngle));
+    GoToDirection(isRight ? (wallAxis + rightAngle) : (wallAxis - rightAngle));
+}
+
 void AiCharacterController::TurnAwayFromDanger()
 {
     const cxx::angle_t direction = GetDirectionAwayFromDanger();
+    const float turnAngle = (direction - mCtlState.mDesiredRotationAngle).to_degrees_normalize_180();
+    if (Convert::IsFix16OnAxis(Convert::OrientationToFix16(mCtlState.mDesiredRotationAngle)) && (std::fabs(turnAngle) < PanicKeepAxisAngle))
+        return;
+
     if (CanTurnTo(direction) && !GetCarAhead(direction))
     {
         GoToDirection(direction);
@@ -553,6 +585,12 @@ void AiCharacterController::GoToDirection(cxx::angle_t direction)
     mCtlState.mRotateToDesiredAngle = true;
     mCtlState.mWalkForward = true;
     mCtlState.mRun = mRunToTarget;
+}
+
+cxx::angle_t AiCharacterController::GetFollowDirection() const
+{
+    const glm::vec2 toTarget = mFollowPedestrian->mTransform.GetPosition2() - mCharacter->mTransform.GetPosition2();
+    return cxx::angle_t::from_radians(::atan2f(toTarget.y, toTarget.x));
 }
 
 glm::vec2 AiCharacterController::GetPositionAhead(cxx::angle_t direction, int distance) const
@@ -768,7 +806,7 @@ void AiCharacterController::UpdateFollowTarget()
     }
 
     const glm::vec2 toTarget = mFollowPedestrian->mTransform.GetPosition2() - mCharacter->mTransform.GetPosition2();
-    const cxx::angle_t direction = cxx::angle_t::from_radians(::atan2f(toTarget.y, toTarget.x));
+    const cxx::angle_t direction = GetFollowDirection();
     const float distance = glm::length(toTarget);
     if ((distance < mFollowNearDistance) || (mFollowPedestrian->mCurrentCar && (GetCarAhead(direction) == mFollowPedestrian->mCurrentCar)))
     {
