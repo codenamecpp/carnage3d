@@ -25,6 +25,7 @@ static const int BlockedBoxHalfSize = 4; // pixels
 static const int FenceBoxHalfSize = 6; // pixels
 static const int SlopeSideBoxHalfSize = 8; // pixels
 static const int BlockedMaxDrop = 2; // blocks
+static const float BlockedSlideTurnAngle = -45.0f; // degrees
 static const float BlockedTurnAngle = 135.0f; // degrees
 static const int CarBoxDistance = 8; // pixels
 static const int CarBoxHalfSize = 6; // pixels
@@ -200,6 +201,12 @@ void AiCharacterController::OnCharacterUpdateFrame()
     if (mCharacter->IsCarDriver())
     {
         StartDrivingCar();
+        return;
+    }
+
+    if (mCharacter->IsSlidingOverCar())
+    {
+        UpdateSlideOverCar();
         return;
     }
 
@@ -535,6 +542,19 @@ void AiCharacterController::StartDrivingCar()
 
     mCtlState.Clear();
     mTrafficDriver.Start(mCharacter->mCurrentCar);
+}
+
+void AiCharacterController::UpdateSlideOverCar()
+{
+    mMoveTicks.AddTime(gTimeManager.mGameFrameDelta);
+    while (mMoveTicks.NextTick())
+    {
+        const cxx::angle_t direction = mCharacter->mTransform.mOrientation;
+        if (!IsWayFree(direction, BlockedDistance, BlockedBoxHalfSize, BlockedMaxDrop))
+        {
+            GoToDirection(direction + cxx::angle_t::from_degrees(BlockedSlideTurnAngle));
+        }
+    }
 }
 
 void AiCharacterController::UpdateDrivingCar()
