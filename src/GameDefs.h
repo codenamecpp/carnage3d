@@ -1130,6 +1130,7 @@ public:
     bool mWalkForward = false;
     bool mWalkBackward = false;
     bool mRun = false;
+    float mMoveSpeed = 0.0f; // meters per second, 0 means normal speed of walk or run
     bool mShoot = false;
     bool mJump = false;
     bool mSpecial = false;

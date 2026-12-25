@@ -61,6 +61,19 @@ static const int CornerReachDistance = 18; // pixels
 static const int PavementEdgeDistance = 12; // pixels
 static const float PavementEdgeTurnAngle = 45.0f; // degrees
 static const int PavementTurnTicks = 4; // character does not look for pavement edges this many ticks after turn
+static const int NormalWalkSpeed = 1; // pixels per tick
+static const int FastWalkSpeed = 2; // pixels per tick
+static const int JogSpeed = 3; // pixels per tick
+static const int FastWalkChance = 36; // percent, each time character chooses its speed
+static const int JogChance = 6; // percent
+static const int StandChance = 6; // percent
+static const int NormalWalkChance = 12; // percent
+static const int MaxKeepSpeedTicks = 400;
+static const int MaxNewSpeedTicks = 200;
+static const int BlockedWalkTicks = 3;
+static const int TurnBackWalkTicks = 100; // character keeps its speed this many ticks after it turns back
+static const int LookAroundChance = 26; // percent, each tick
+static const float LookAroundAngle = 11.25f; // degrees
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -240,7 +253,7 @@ bool AiCharacterController::TurnAtObstacle()
     }
 
     const glm::vec2 position = mCharacter->mTransform.GetPosition2();
-    const bool isMoving = glm::distance(position, mLastPosition) >= Convert::PixelsToMeters(1);
+    const bool isMoving = glm::distance(position, mLastPosition) >= Convert::PixelsToMeters(NormalWalkSpeed) * 0.5f;
     mStuckTicks = isMoving ? 0 : (mStuckTicks + 1);
     mLastPosition = position;
     if (mStuckTicks <= MaxStuckTicks)
@@ -278,9 +291,22 @@ void AiCharacterController::TurnAtHumanCharacters()
             const glm::vec2 toHuman = humanTransform.GetPosition2() - position;
             const cxx::angle_t humanDirection = cxx::angle_t::from_radians(atan2f(toHuman.y, toHuman.x));
             const bool isLeftTurn = (Convert::OrientationToFix16(humanDirection) / FIX16_EIGHTH_TURN) % 2 != 0;
-            mEdgeTurnAngle = isLeftTurn ? -BumpTurnAngle : BumpTurnAngle;
+            const float turnAngle = isLeftTurn ? -BumpTurnAngle : BumpTurnAngle;
+            GoToDirection(mCtlState.mDesiredRotationAngle + cxx::angle_t::from_degrees(turnAngle));
+            if (mWalkSpeed == 0)
+            {
+                // standing character chooses its speed again
+                KeepWalkSpeed(0);
+                continue;
+            }
+
+            mEdgeTurnAngle = turnAngle;
             mTurnTicks = isLeftTurn ? BumpLeftTurnTicks : BumpRightTurnTicks;
-            GoToDirection(mCtlState.mDesiredRotationAngle + cxx::angle_t::from_degrees(mEdgeTurnAngle));
+            if (mWalkSpeed > NormalWalkSpeed)
+            {
+                mTurnTicks = BumpRightTurnTicks / mWalkSpeed;
+            }
+            KeepWalkSpeed(mTurnTicks + TurnBackWalkTicks);
         }
     }
 }
@@ -334,6 +360,19 @@ void AiCharacterController::UpdateWanderingTick()
         --mTurnTicks;
     }
 
+    const int slopeType = GetSlopeType();
+    if (!slopeType)
+    {
+        UpdateWalkSpeed();
+    }
+
+    if (mWalkSpeed == 0)
+    {
+        TurnAtHumanCharacters();
+        LookAround();
+        return;
+    }
+
     const cxx::angle_t oldDirection = mCtlState.mDesiredRotationAngle;
     TurnAtObstacle();
 
@@ -343,9 +382,10 @@ void AiCharacterController::UpdateWanderingTick()
         mTurnTicks = PavementTurnTicks;
         mEdgeTurnAngle = 0.0f;
         mHasWalkTarget = false;
+        KeepWalkSpeed(BlockedWalkTicks);
     }
 
-    if (const int slopeType = GetSlopeType())
+    if (slopeType)
     {
         mEdgeTurnAngle = 0.0f;
         mHasWalkTarget = false;
@@ -382,14 +422,67 @@ void AiCharacterController::UpdateWanderingTick()
     }
 
     TurnAtHumanCharacters();
+    mCtlState.mMoveSpeed = Convert::PixelsPerTickToMetersPerSecond((float) mWalkSpeed);
     StopAtEdge();
+}
+
+void AiCharacterController::UpdateWalkSpeed()
+{
+    if (--mWalkTicks > 0)
+        return;
+
+    mWalkSpeed = mNextWalkSpeed;
+
+    cxx::randomizer& gameRand = gCarnageGame.mGameRand;
+    const int chance = gameRand.generate_int(1, 100);
+    const bool isGroupLeader = (mCharacter->mPedestrianTypeID == ePedestrianType_HareKrishnasGang) &&
+        HasAiFlags(PedestrianAiFlags_FollowHumanCharacter);
+    const int newSpeedChance = FastWalkChance + JogChance + StandChance;
+    if (isGroupLeader || (chance > newSpeedChance))
+    {
+        if (chance <= newSpeedChance + NormalWalkChance)
+        {
+            mWalkSpeed = NormalWalkSpeed;
+        }
+        KeepWalkSpeed(gameRand.generate_int(1, MaxKeepSpeedTicks));
+        return;
+    }
+
+    mWalkTicks = gameRand.generate_int(1, MaxNewSpeedTicks);
+    mNextWalkSpeed = NormalWalkSpeed;
+    if (chance <= FastWalkChance)
+    {
+        mWalkSpeed = FastWalkSpeed;
+    }
+    else
+    {
+        mWalkSpeed = (chance <= FastWalkChance + JogChance) ? JogSpeed : 0;
+    }
+}
+
+void AiCharacterController::KeepWalkSpeed(int walkTicks)
+{
+    mWalkTicks = walkTicks;
+    mNextWalkSpeed = mWalkSpeed;
+}
+
+void AiCharacterController::LookAround()
+{
+    cxx::randomizer& gameRand = gCarnageGame.mGameRand;
+    if (gameRand.random_chance(LookAroundChance))
+    {
+        const float lookAngle = gameRand.random_chance(50) ? LookAroundAngle : -LookAroundAngle;
+        GoToDirection(mCtlState.mDesiredRotationAngle + cxx::angle_t::from_degrees(lookAngle));
+    }
+    mCtlState.mWalkForward = false;
+    mCtlState.mRun = false;
 }
 
 void AiCharacterController::StopAtEdge()
 {
     const bool canMove = GetSlopeType() || IsWalkGroundAhead(mCharacter->mTransform.mOrientation);
     mCtlState.mWalkForward = canMove;
-    mCtlState.mRun = canMove && mRunToTarget;
+    mCtlState.mRun = canMove && (mRunToTarget || (mWalkSpeed >= JogSpeed));
 }
 
 void AiCharacterController::GoToNearPavement()
@@ -438,6 +531,7 @@ void AiCharacterController::TurnAtPavementEdge()
             mEdgeTurnAngle = isLeftEdge ? PavementEdgeTurnAngle : -PavementEdgeTurnAngle;
             mTurnTicks = PavementTurnTicks;
             mHasWalkTarget = false;
+            KeepWalkSpeed(PavementTurnTicks + TurnBackWalkTicks);
             GoToDirection(direction + cxx::angle_t::from_degrees(mEdgeTurnAngle));
             return;
         }
@@ -486,7 +580,7 @@ void AiCharacterController::ScareFromPoint(const glm::vec3& point, Pedestrian* d
 
 bool AiCharacterController::CanBeScared() const
 {
-    if (HasAiFlags(PedestrianAiFlags_IgnoreThreats) || mCharacter->IsRunning())
+    if (HasAiFlags(PedestrianAiFlags_IgnoreThreats) || (mRunToTarget && mCharacter->IsRunning()))
         return false;
 
     return (mAiMode == ePedestrianAiMode_Wandering) || (mAiMode == ePedestrianAiMode_FollowTarget);
@@ -657,7 +751,8 @@ Vehicle* AiCharacterController::GetCarAhead(cxx::angle_t direction) const
 
 bool AiCharacterController::TryJumpOverCar(Vehicle* carObject)
 {
-    if (!mRunToTarget || (carObject->mCarInfo->mDimensions.y >= gGameParams.mCarHeightSlideUnderThreshold))
+    const bool isRunning = mRunToTarget || (mHasWalkTarget && (mWalkSpeed >= JogSpeed));
+    if (!isRunning || (carObject->mCarInfo->mDimensions.y >= gGameParams.mCarHeightSlideUnderThreshold))
         return false;
 
     // character jumps from right side of car only
@@ -726,6 +821,9 @@ void AiCharacterController::StartWandering()
     mTurnTicks = 0;
     mEdgeTurnAngle = 0.0f;
     mHasWalkTarget = false;
+    mWalkTicks = 0;
+    mWalkSpeed = NormalWalkSpeed;
+    mNextWalkSpeed = NormalWalkSpeed;
 
     mCtlState.Clear();
     GoToDirection(mCharacter->mTransform.mOrientation);

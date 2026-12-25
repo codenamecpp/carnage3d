@@ -79,6 +79,10 @@ private:
     // walk/run
     void GoToDirection(cxx::angle_t direction);
     void GoToNearPavement();
+    // Walking character changes its speed from time to time, or stands
+    void UpdateWalkSpeed();
+    void KeepWalkSpeed(int walkTicks);
+    void LookAround();
     // Character turns at wall, at car and when it is stuck
     // @returns true when character was stuck
     bool TurnAtObstacle();
@@ -151,6 +155,9 @@ private:
     float mEdgeTurnAngle = 0.0f; // degrees, not 0 while character turns away from side edge or human character
     glm::vec2 mWalkTarget; // optional, on pavement
     bool mHasWalkTarget = false;
+    int mWalkTicks = 0; // until character chooses its speed again
+    int mWalkSpeed = 0; // pixels per tick, 0 when character stands
+    int mNextWalkSpeed = 0; // pixels per tick, when mWalkTicks end
 
     AiTrafficDriver mTrafficDriver;
 };

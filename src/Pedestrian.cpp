@@ -356,6 +356,9 @@ void Pedestrian::UpdateLocomotion()
 float Pedestrian::GetMoveSpeed() const
 {
     const PedestrianCtlState& ctlState = GetCtlState();
+    if ((ctlState.mMoveSpeed > 0.0f) && (ctlState.mWalkForward || ctlState.mRun))
+        return ctlState.mMoveSpeed;
+
     if (ctlState.mRun && CanRun())
         return IsSpeedUp() ? gGameParams.mPedestrianSpeedUpRunSpeed : gGameParams.mPedestrianRunSpeed;
 
