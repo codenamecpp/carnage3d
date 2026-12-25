@@ -39,4 +39,6 @@ public:
     virtual void DebugDraw(DebugRenderer& debugRender);
     // Events
     virtual void OnCharacterUpdateFrame();
+    // Shot makes character get out of its car
+    virtual void OnCarShot(Pedestrian* shooter);
 };

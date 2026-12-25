@@ -1062,6 +1062,10 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
                 gCarnageGame.mGameRand.random_chance(ShotDriverExitChance);
             const bool shouldLeaveBurningCar = (damageInfo.mDamageCause == eDamageCause_Flame) && damageInfo.mSourceObject && (mCarInfo->mModelID != eVehicle_Police) &&
                 (GetSpeedPixels() <= DriverExitMaxSpeed);
+            if (shouldLeaveShotCar && carDriver->mController)
+            {
+                carDriver->mController->OnCarShot(attacker);
+            }
             if (shouldLeaveShotCar || shouldLeaveBurningCar)
             {
                 carDriver->LeaveCar();
