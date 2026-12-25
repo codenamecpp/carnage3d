@@ -477,6 +477,13 @@ void AiCharacterController::UpdateWanderingTick()
 
 void AiCharacterController::UpdateWalkSpeed()
 {
+    // passenger that gets off train goes off rails first
+    if (GetBlockAhead(mCharacter->mTransform.mOrientation, 0)->mIsRailway)
+    {
+        mWalkSpeed = FastWalkSpeed;
+        return;
+    }
+
     if (--mWalkTicks > 0)
         return;
 
