@@ -107,6 +107,7 @@ private:
     // Get direction up or down slope
     static cxx::angle_t GetSlopeDirection(int slopeType, cxx::angle_t direction);
     Vehicle* GetCarAhead(cxx::angle_t direction) const;
+    bool TryJumpOverCar(Vehicle* carObject);
 
     bool CanBeScared() const;
 

@@ -961,7 +961,7 @@ const PedestrianCtlState& Pedestrian::GetCtlState() const
     return dummyCtlState;
 }
 
-Vehicle* Pedestrian::GetCarInBox(const glm::vec2& boxCenter, const glm::vec2& boxExtents) const
+Vehicle* Pedestrian::GetCarInBox(const glm::vec2& boxCenter, const glm::vec2& boxExtents, const Vehicle* ignoreCar) const
 {
     PhysicsQueryResult queryResult;
     gPhysics.QueryObjectsWithinBox(glm::vec3(boxCenter.x, mPhysicsBody->mPositionY, boxCenter.y), boxExtents, queryResult, CollisionGroup_Car);
@@ -969,7 +969,7 @@ Vehicle* Pedestrian::GetCarInBox(const glm::vec2& boxCenter, const glm::vec2& bo
     for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
     {
         Vehicle* carObject = ToVehicle(queryResult.mElements[icurr].mPhysicsObject->mGameObject);
-        if (carObject && !carObject->IsModelCar())
+        if (carObject && (carObject != ignoreCar) && !carObject->IsModelCar())
             return carObject;
     }
     return nullptr;
