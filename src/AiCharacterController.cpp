@@ -29,6 +29,14 @@ static const int BlockedMaxDrop = 2; // blocks
 static const int LedgeDistance = 8; // pixels, more than running character moves in one tick
 static const float BlockedSlideTurnAngle = -45.0f; // degrees
 static const float BlockedTurnAngle = 135.0f; // degrees
+static const int BumpBoxDistance = 8; // pixels, from human character
+static const int BumpBoxHalfSize = 6; // pixels
+static const int BumpPushDistance = 4; // pixels
+static const int BumpBlockNearEdge = 8; // pixels, character outside edges goes to center of block
+static const int BumpBlockFarEdge = 52; // pixels
+static const float BumpTurnAngle = 45.0f; // degrees
+static const int BumpLeftTurnTicks = 16;
+static const int BumpRightTurnTicks = 24;
 static const int CarBoxDistance = 8; // pixels
 static const int CarBoxHalfSize = 6; // pixels
 static const float CarTurnAngle = -22.5f; // degrees
@@ -234,6 +242,63 @@ bool AiCharacterController::TurnAtObstacle()
     return true;
 }
 
+void AiCharacterController::TurnAtHumanCharacters()
+{
+    for (HumanPlayer* currentPlayer: gCarnageGame.mHumanPlayers)
+    {
+        Pedestrian* humanCharacter = currentPlayer ? currentPlayer->mCharacter : nullptr;
+        if (!IsTouchedByHumanCharacter(humanCharacter) || !humanCharacter->IsIdle())
+            continue;
+
+        const Transform& humanTransform = humanCharacter->mTransform;
+        const glm::vec2 position = mCharacter->mTransform.GetPosition2();
+        const glm::vec2 boxCenter = humanTransform.GetPosition2() + humanTransform.GetDirectionVector() * Convert::PixelsToMeters(BumpBoxDistance);
+        const glm::vec2 offset = glm::abs(position - boxCenter);
+        const float touchDistance = Convert::PixelsToMeters(BumpBoxHalfSize) + gGameParams.mPedestrianBoundsSphereRadius;
+        if ((offset.x > touchDistance) || (offset.y > touchDistance))
+            continue;
+
+        if (humanCharacter->GetCtlState().mRun)
+        {
+            const cxx::angle_t pushDirection = GetPushDirection(humanTransform);
+            GoToDirection(pushDirection);
+            mCharacter->SetPosition2(GetPositionAhead(pushDirection, BumpPushDistance));
+        }
+        else if (!mHasWalkTarget && (mEdgeTurnAngle == 0.0f))
+        {
+            const glm::vec2 toHuman = humanTransform.GetPosition2() - position;
+            const cxx::angle_t humanDirection = cxx::angle_t::from_radians(atan2f(toHuman.y, toHuman.x));
+            const bool isLeftTurn = (Convert::OrientationToFix16(humanDirection) / FIX16_EIGHTH_TURN) % 2 != 0;
+            mEdgeTurnAngle = isLeftTurn ? -BumpTurnAngle : BumpTurnAngle;
+            mTurnTicks = isLeftTurn ? BumpLeftTurnTicks : BumpRightTurnTicks;
+            GoToDirection(mCtlState.mDesiredRotationAngle + cxx::angle_t::from_degrees(mEdgeTurnAngle));
+        }
+    }
+}
+
+cxx::angle_t AiCharacterController::GetPushDirection(const Transform& humanTransform) const
+{
+    const glm::vec2 position = mCharacter->mTransform.GetPosition2();
+    const glm::ivec2 blockPixel = glm::ivec2(Convert::MetersToPixels(position)) % PIXELS_PER_MAP_UNIT;
+    if (blockPixel.y < BumpBlockNearEdge)
+        return cxx::angle_t::from_degrees(90.0f);
+
+    if (blockPixel.y > BumpBlockFarEdge)
+        return cxx::angle_t::from_degrees(270.0f);
+
+    if (blockPixel.x < BumpBlockNearEdge)
+        return cxx::angle_t::from_degrees(0.0f);
+
+    if (blockPixel.x > BumpBlockFarEdge)
+        return cxx::angle_t::from_degrees(180.0f);
+
+    const cxx::angle_t humanDirection = GetNearestAxis(humanTransform.mOrientation);
+    const glm::vec2 heading = Transform(glm::vec3(0.0f), humanDirection).GetDirectionVector();
+    const glm::vec2 toCharacter = position - humanTransform.GetPosition2();
+    const bool isRightSide = (heading.x * toCharacter.y - heading.y * toCharacter.x) > 0.0f;
+    return humanDirection + cxx::angle_t::from_degrees(isRightSide ? BumpTurnAngle : -BumpTurnAngle);
+}
+
 void AiCharacterController::UpdateWandering()
 {
     if (ScanForThreats())
@@ -281,7 +346,7 @@ void AiCharacterController::UpdateWanderingTick()
     {
         if (mTurnTicks == 0)
         {
-            // turns back and goes along edge
+            // turns back and goes along axis
             GoToDirection(GetNearestAxis(direction - cxx::angle_t::from_degrees(mEdgeTurnAngle)));
             mEdgeTurnAngle = 0.0f;
         }
@@ -307,6 +372,7 @@ void AiCharacterController::UpdateWanderingTick()
         TurnAtPavementEdge();
     }
 
+    TurnAtHumanCharacters();
     StopAtEdge();
 }
 

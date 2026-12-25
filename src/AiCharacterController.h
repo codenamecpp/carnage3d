@@ -84,6 +84,9 @@ private:
     bool TurnAtObstacle();
     // Character does not move over edge of its ground while it turns
     void StopAtEdge();
+    // Human character on foot pushes character aside
+    void TurnAtHumanCharacters();
+    cxx::angle_t GetPushDirection(const Transform& humanTransform) const;
     void TurnAwayFromDanger();
     void GoToWalkTarget();
     // Character goes around corner where pavement ends, and turns away from side edges
@@ -142,7 +145,7 @@ private:
     int mTurnTicks = 0;
     int mStuckTicks = 0;
     bool mIsRandomTurnLeft = false;
-    float mEdgeTurnAngle = 0.0f; // degrees, not 0 while character turns away from side edge
+    float mEdgeTurnAngle = 0.0f; // degrees, not 0 while character turns away from side edge or human character
     glm::vec2 mWalkTarget; // optional, on pavement
     bool mHasWalkTarget = false;
 
