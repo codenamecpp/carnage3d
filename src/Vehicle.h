@@ -100,6 +100,9 @@ public:
     // Train or tram
     bool IsRailCar() const;
 
+    // Moving train pushes car away from hit point
+    void HandleTrainHit(const glm::vec2& hitPoint);
+
     // Bus type (bus, coach, fire truck, tanker), juggernaut cab, train or tram
     bool IsLongVehicle() const;
 
@@ -189,7 +192,7 @@ public:
     // Car moves slower than rest speed on each axis
     bool IsAtRest() const;
 
-    // Moving tank drives through other cars, but not through tanks and trains
+    // Moving tank drives through other cars and train wrecks, but not through tanks and trains
     bool DrivesThrough(const Vehicle* otherCar) const;
 
     // Process one game tick of hits with map objects

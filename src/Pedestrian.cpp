@@ -12,6 +12,7 @@
 #include "CarnageGame.h"
 #include "Collision.h"
 #include "GameObjectHelpers.h"
+#include "Trains.h"
 
 static const int UniformSpriteSet = 1;
 static const int UniformElectrocutedShift = 73; // frames, uniform set has electrocuted frames earlier
@@ -346,6 +347,11 @@ void Pedestrian::UpdateLocomotion()
                 {
                     desiredVelocity = glm::vec2(0.0f, 0.0f);
                 }
+            }
+
+            if (gTrains.IsTrainAhead(this))
+            {
+                desiredVelocity = glm::vec2(0.0f, 0.0f);
             }
         }
     }
