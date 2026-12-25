@@ -2195,9 +2195,9 @@ bool Vehicle::IsScaringPedestrianAt(const glm::vec3& position) const
         return false;
 
     // ai car scares at any forward speed
-    // player car or car without driver scares while it moves, at speed above 2 or with horn or siren
+    // player car, car without driver and car out of control scares while it moves, at speed above 2 or with horn or siren
     Pedestrian* carDriver = GetControllingDriver();
-    const bool isAiCar = carDriver && !carDriver->IsHumanPlayerCharacter();
+    const bool isAiCar = carDriver && !carDriver->IsHumanPlayerCharacter() && !IsOutOfControl();
     int pointsOffset = 0;
     if (isAiCar)
     {
