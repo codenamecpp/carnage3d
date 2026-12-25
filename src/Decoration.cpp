@@ -2,6 +2,14 @@
 #include "Decoration.h"
 #include "TimeManager.h"
 #include "SpriteManager.h"
+#include "AiManager.h"
+#include "GameObjectHelpers.h"
+#include "Pedestrian.h"
+#include "PhysicsManager.h"
+#include "Vehicle.h"
+
+static const int FireHalfSize = 4; // pixels
+static const int FireCarDamage = 5; // each tick
 
 Decoration::Decoration(GameObjectID id, GameObjectInfo* gameObjectDesc) 
     : GameObject(eGameObjectClass_Decoration, id)
@@ -36,6 +44,39 @@ void Decoration::UpdateFrame()
     {
         MarkForDeletion();
     }
+
+    if (IsFire())
+    {
+        UpdateFire();
+    }
+}
+
+void Decoration::UpdateFire()
+{
+    mFireTicks.AddTime(gTimeManager.mGameFrameDelta);
+    while (mFireTicks.NextTick())
+    {
+        gAiManager.ScarePedestrians(mTransform.mPosition, nullptr);
+        if (IsAttachedToObject())
+            continue;
+
+        DamageInfo damageInfo;
+        damageInfo.SetFireDamage(nullptr);
+        damageInfo.mVehicleDamage = FireCarDamage;
+        damageInfo.mVehicleDamageDurable = FireCarDamage;
+
+        PhysicsQueryResult queryResult;
+        gPhysics.QueryObjectsWithinBox(mTransform.mPosition, glm::vec2(Convert::PixelsToMeters(FireHalfSize)), queryResult, CollisionGroup_Pedestrian | CollisionGroup_Car);
+        for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
+        {
+            queryResult.mElements[icurr].mPhysicsObject->mGameObject->ReceiveDamage(damageInfo);
+        }
+    }
+}
+
+bool Decoration::IsFire() const
+{
+    return (mObjectType == GameObjectType_Fire1) || (mObjectType == GameObjectType_Fire2) || (mObjectType == GameObjectType_LFire);
 }
 
 void Decoration::DebugDraw(DebugRenderer& debugRender)

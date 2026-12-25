@@ -5,7 +5,6 @@
 #include "DebugRenderer.h"
 #include "Pedestrian.h"
 #include "Vehicle.h"
-#include "BroadcastEventsManager.h"
 #include "GameObjectsManager.h"
 #include "CarnageGame.h"
 #include "Obstacle.h"
@@ -98,9 +97,6 @@ void Explosion::HandleSpawn()
 
     gSpriteManager.GetExplosionTexture(0, mDrawSprite);
     RefreshDrawSprite();
-
-    // broadcast event
-    gBroadcastEvents.RegisterEvent(eBroadcastEvent_Explosion, mTransform.GetPosition2(), gGameParams.mBroadcastExplosionEventDuration);
 
     StartGameObjectSound(0, eSfxSampleType_Level, SfxLevel_HugeExplosion, SfxFlags_RandomPitch);
 }

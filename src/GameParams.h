@@ -87,11 +87,7 @@ public:
     float mHelicopterClimbSpeed; // helicopter goes up or down at this speed, meters per second
     float mHelicopterMaxHeight; // helicopter cannot go higher, it is above roofs of all buildings, meters
 
-    // broadcast events
-    float mBroadcastExplosionEventDuration; // how long event affects, seconds
-
     // ai
-    float mAiReactOnExplosionsDistance; // how far pedestrians can hear explosions
     float mAiScareDistance; // half size of box around danger where pedestrians are scared, meters
 
     // hud

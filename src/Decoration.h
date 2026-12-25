@@ -43,8 +43,14 @@ public:
     bool IsSkidMark() const;
 
 private:
+    // Fire scares pedestrians near it, fire that is not on other object burns what touches it
+    void UpdateFire();
+    bool IsFire() const;
+
+private:
     SpriteAnimation mAnimationState;
     glm::vec3 mMoveVelocity;
     int mLifeDuration = 0; // number of animation cycles before decoration will be deleted, or 0 for endless lifetime
     int mObjectType = GameObjectType_Null;
+    GameTicksCounter mFireTicks;
 };

@@ -96,7 +96,6 @@ private:
 
     // utility, character that finds threat starts to panic
     bool ScanForThreats();
-    bool ScanForExplosions();
     bool ScanForCarsOnPavement();
     void StartScaredPanic(Pedestrian* dangerPedestrian, const glm::vec2& dangerPoint);
 
