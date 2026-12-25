@@ -73,6 +73,7 @@ enum : SfxSampleIndex
     SfxLevel_DieScream3 = 26,
     SfxLevel_DieScream4 = 27, // electrocuted
     SfxLevel_PhoneRing = 28,
+    SfxLevel_RadioTuning = 29, // first of 4
     SfxLevel_PistolShot = 33,
     SfxLevel_MachineGunShot = 34,
     SfxLevel_FlamethrowerShot = 35,
