@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Projectile.h"
+#include "AiManager.h"
 #include "PhysicsManager.h"
 #include "SpriteManager.h"
 #include "GameMapManager.h"
@@ -214,6 +215,9 @@ void Projectile::UpdateFrame()
         MarkForDeletion();
         return;
     }
+
+    // flying bullet scares pedestrians on its way
+    gAiManager.ScarePedestrians(mTransform.mPosition, mShooter);
 
     float deltaTime = gTimeManager.mGameFrameDelta;
     if (mAnimationState.UpdateFrame(deltaTime))

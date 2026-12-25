@@ -12,7 +12,6 @@
 #include "AudioManager.h"
 #include "Collider.h"
 #include "GameObjectHelpers.h"
-#include "BroadcastEventsManager.h"
 #include "GameCheatsWindow.h"
 #include "CarnageGame.h"
 #include "TrafficManager.h"
@@ -1641,7 +1640,6 @@ void Vehicle::FireTankGun(Pedestrian* carDriver)
     {
         StartGameObjectSound(eCarSfxChannelIndex_Weapon, eSfxSampleType_Level, weaponInfo.mShotSound, SfxFlags_RandomPitch);
     }
-    gBroadcastEvents.RegisterEvent(eBroadcastEvent_GunShot, this, carDriver, gGameParams.mBroadcastGunShotEventDuration);
 }
 
 bool Vehicle::HasHorn() const
@@ -2229,7 +2227,7 @@ bool Vehicle::IsScaringPedestrianAt(const glm::vec3& position) const
     for (int ipoint = 0; ipoint < pointsCount; ++ipoint)
     {
         const glm::vec2 distance = glm::abs(position2 - points[ipoint]);
-        if ((distance.x < gGameParams.mAiReactOnCarOnPavementDistance) && (distance.y < gGameParams.mAiReactOnCarOnPavementDistance))
+        if ((distance.x < gGameParams.mAiScareDistance) && (distance.y < gGameParams.mAiScareDistance))
             return true;
     }
     return false;

@@ -88,13 +88,11 @@ public:
     float mHelicopterMaxHeight; // helicopter cannot go higher, it is above roofs of all buildings, meters
 
     // broadcast events
-    float mBroadcastGunShotEventDuration; // how long event affects, seconds
-    float mBroadcastExplosionEventDuration;
+    float mBroadcastExplosionEventDuration; // how long event affects, seconds
 
     // ai
-    float mAiReactOnGunshotsDistance; // how far pedestrians can hear gunshots
     float mAiReactOnExplosionsDistance; // how far pedestrians can hear explosions
-    float mAiReactOnCarOnPavementDistance; // half size of box around car point where car on pavement scares pedestrians, meters
+    float mAiScareDistance; // half size of box around danger where pedestrians are scared, meters
 
     // hud
     float mHudCarNameShowDuration; // how long show car name on screen, seconds
