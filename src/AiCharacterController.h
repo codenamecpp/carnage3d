@@ -86,7 +86,7 @@ private:
     // Character turns at wall, at car and when it is stuck
     // @returns true when character was stuck
     bool TurnAtObstacle();
-    // Character does not move over edge of its ground while it turns
+    // Character does not move over edge of its ground while it turns, running character does not move into car
     void StopAtEdge();
     // Character goes along wall, to the side away from danger or to followed pedestrian
     void TurnAlongWall();
@@ -122,6 +122,13 @@ private:
     static cxx::angle_t GetNearestAxis(cxx::angle_t direction);
     Vehicle* GetCarAhead(cxx::angle_t direction) const;
     bool TryJumpOverCar(Vehicle* carObject);
+    // Character goes along car or across its end, always around the same side
+    void TurnAlongCar(Vehicle* carObject);
+    // Character near car turns at its corners until way to target is free, returns false when it can turn to target
+    bool TryGoAroundCar(cxx::angle_t targetDirection, int targetDistance);
+    bool IsCarInBox(const glm::vec2& boxCenter, int halfSizeX, int halfSizeY) const; // sizes in pixels
+    // 0 when character is behind car, 90 at its right side
+    float GetCarSideAngle(Vehicle* carObject) const; // degrees
 
     bool CanBeScared() const;
 
@@ -151,6 +158,9 @@ private:
     GameTicksCounter mMoveTicks;
     int mTurnTicks = 0;
     int mStuckTicks = 0;
+    int mCarSide = 0; // 1 or -1 while character goes around car
+    int mCarCornerTicks = 0; // until character looks for corner of car
+    int mCarCorners = 0; // since character touched car
     bool mIsRandomTurnLeft = false;
     float mEdgeTurnAngle = 0.0f; // degrees, not 0 while character turns away from side edge or human character
     glm::vec2 mWalkTarget; // optional, on pavement
