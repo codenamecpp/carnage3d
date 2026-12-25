@@ -14,6 +14,7 @@
 #include "AiManager.h"
 #include "PoliceManager.h"
 #include "AmbulanceManager.h"
+#include "FireTruckManager.h"
 
 void GameplayGamestate::OnGamestateEnter()
 {
@@ -43,6 +44,7 @@ void GameplayGamestate::OnGamestateFrame()
     gTrains.UpdateFrame();
     gPolice.UpdateFrame();
     gAmbulances.UpdateFrame();
+    gFireTrucks.UpdateFrame();
     gTrafficLights.UpdateFrame();
     gAiManager.UpdateFrame();
 }

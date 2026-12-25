@@ -19,8 +19,8 @@ public:
     // Car is removed on base when player does not see it, @returns false when car is removed
     bool UpdateDriveHome();
 
-    // Car stopped near object or cannot drive further
-    bool IsArrived(const GameObject* object) const;
+    // Car stopped near its destination or cannot drive further
+    bool IsArrived() const;
 
     // Car is wrecked or driver is not in it
     bool IsLost() const;
@@ -35,5 +35,6 @@ public:
     PedestrianHandle mDriver;
 
 private:
+    glm::vec3 mDestination;
     eAccidentServise mService = eAccidentServise_Hospital;
 };

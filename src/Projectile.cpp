@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Projectile.h"
 #include "AiManager.h"
+#include "FireTruckManager.h"
 #include "PhysicsManager.h"
 #include "SpriteManager.h"
 #include "GameMapManager.h"
@@ -238,6 +239,7 @@ bool Projectile::ExplodeAtBlockFaces()
         if (fire)
         {
             fire->SetAnimationFrame(gCarnageGame.mGameRand.generate_int(WallFireStartFrames - 1));
+            gFireTrucks.CallFireTruck(fire);
         }
     }
     return hasWall;

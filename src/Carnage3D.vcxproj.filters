@@ -344,6 +344,9 @@
     <ClInclude Include="ServiceCar.h">
       <Filter>Game</Filter>
     </ClInclude>
+    <ClInclude Include="FireTruckManager.h">
+      <Filter>Game</Filter>
+    </ClInclude>
     <ClInclude Include="PoliceManager.h">
       <Filter>Game</Filter>
     </ClInclude>
@@ -698,6 +701,9 @@
       <Filter>Game</Filter>
     </ClCompile>
     <ClCompile Include="ServiceCar.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
+    <ClCompile Include="FireTruckManager.cpp">
       <Filter>Game</Filter>
     </ClCompile>
     <ClCompile Include="PoliceManager.cpp">

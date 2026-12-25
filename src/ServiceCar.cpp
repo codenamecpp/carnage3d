@@ -44,6 +44,7 @@ bool ServiceCar::Create(eAccidentServise service, eVehicleModel carModel, ePedes
 
 void ServiceCar::DriveTo(const glm::vec3& position)
 {
+    mDestination = position;
     const glm::ivec3 mapBlock = Convert::MetersToMapUnits(position);
     mCar->EnableEmergencyLights(true);
     GetDriverController()->DriveToBlock(glm::ivec3(mapBlock.x, mapBlock.z, mapBlock.y), mCar->mCarInfo->mMaxSpeed);
@@ -71,10 +72,10 @@ bool ServiceCar::UpdateDriveHome()
     return false;
 }
 
-bool ServiceCar::IsArrived(const GameObject* object) const
+bool ServiceCar::IsArrived() const
 {
-    const glm::ivec3 distance = glm::abs(Convert::MetersToMapUnits(mCar->mTransform.mPosition) - Convert::MetersToMapUnits(object->mTransform.mPosition));
-    const bool isStopped = (std::max(distance.x, distance.z) < StopDistance) && (mCar->GetSpeedPixels() == 0);
+    const glm::ivec2 distance = GameMapManager::GetBlockDistance(mCar->mTransform.mPosition, mDestination);
+    const bool isStopped = (std::max(distance.x, distance.y) < StopDistance) && (mCar->GetSpeedPixels() == 0);
     return isStopped || !GetDriverController()->IsOnRoute();
 }
 
