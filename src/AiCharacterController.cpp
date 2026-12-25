@@ -44,6 +44,13 @@ static const int BlockedFollowTurnTicks = 5; // blocked character tries to turn 
 static const int RandomTurnChance = 39; // percent, each tick
 static const float MaxRandomTurnAngle = 11.25f; // degrees
 static const int FindPavementDistance = 16; // pixels
+static const int PavementEndDistance = 48; // pixels
+static const int PavementSideDistance = 64; // pixels, from character to pavement around corner
+static const int CornerOffsets[] = {0, 10, 26, 40}; // pixels, characters do not all go to same point around corner
+static const int CornerReachDistance = 18; // pixels
+static const int PavementEdgeDistance = 12; // pixels
+static const float PavementEdgeTurnAngle = 45.0f; // degrees
+static const int PavementTurnTicks = 4; // character does not look for pavement edges this many ticks after turn
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -248,12 +255,40 @@ void AiCharacterController::UpdateWandering()
 
 void AiCharacterController::UpdateWanderingTick()
 {
+    if (mTurnTicks > 0)
+    {
+        --mTurnTicks;
+    }
+
+    const cxx::angle_t oldDirection = mCtlState.mDesiredRotationAngle;
     TurnAtObstacle();
 
     const cxx::angle_t direction = mCtlState.mDesiredRotationAngle;
+    if (direction != oldDirection)
+    {
+        mTurnTicks = PavementTurnTicks;
+        mEdgeTurnAngle = 0.0f;
+        mHasWalkTarget = false;
+    }
+
     if (const int slopeType = GetSlopeType())
     {
+        mEdgeTurnAngle = 0.0f;
+        mHasWalkTarget = false;
         GoToDirection(GetSlopeDirection(slopeType, direction));
+    }
+    else if (mEdgeTurnAngle != 0.0f)
+    {
+        if (mTurnTicks == 0)
+        {
+            // turns back and goes along edge
+            GoToDirection(GetNearestAxis(direction - cxx::angle_t::from_degrees(mEdgeTurnAngle)));
+            mEdgeTurnAngle = 0.0f;
+        }
+    }
+    else if (mHasWalkTarget)
+    {
+        GoToWalkTarget();
     }
     else if (IsOnRoad() && !GetCarAhead(direction))
     {
@@ -265,6 +300,11 @@ void AiCharacterController::UpdateWanderingTick()
         const float turnAngle = gCarnageGame.mGameRand.generate_float(0.0f, MaxRandomTurnAngle);
         mIsRandomTurnLeft = !mIsRandomTurnLeft;
         GoToDirection(direction + cxx::angle_t::from_degrees(mIsRandomTurnLeft ? -turnAngle : turnAngle));
+    }
+
+    if (mTurnTicks == 0)
+    {
+        TurnAtPavementEdge();
     }
 
     StopAtEdge();
@@ -288,6 +328,72 @@ void AiCharacterController::GoToNearPavement()
             return;
         }
     }
+}
+
+void AiCharacterController::GoToWalkTarget()
+{
+    const glm::vec2 toTarget = mWalkTarget - mCharacter->mTransform.GetPosition2();
+    const float reachDistance = Convert::PixelsToMeters(CornerReachDistance);
+    if ((std::fabs(toTarget.x) <= reachDistance) && (std::fabs(toTarget.y) <= reachDistance))
+    {
+        mHasWalkTarget = false;
+        GoToDirection(GetNearestAxis(mCtlState.mDesiredRotationAngle));
+        return;
+    }
+
+    const cxx::angle_t direction = cxx::angle_t::from_radians(::atan2f(toTarget.y, toTarget.x));
+    if (CanTurnTo(direction))
+    {
+        GoToDirection(direction);
+    }
+}
+
+void AiCharacterController::TurnAtPavementEdge()
+{
+    const cxx::angle_t direction = mCtlState.mDesiredRotationAngle;
+    if (GetGroundAhead(direction, 0) != eGroundType_Pawement)
+        return;
+
+    const cxx::angle_t rightAngle = cxx::angle_t::from_degrees(90.0f);
+    if (!Convert::IsFix16OnAxis(Convert::OrientationToFix16(direction)))
+    {
+        const bool isLeftEdge = (GetGroundAhead(direction - rightAngle, PavementEdgeDistance) != eGroundType_Pawement);
+        if (isLeftEdge || (GetGroundAhead(direction + rightAngle, PavementEdgeDistance) != eGroundType_Pawement))
+        {
+            mEdgeTurnAngle = isLeftEdge ? PavementEdgeTurnAngle : -PavementEdgeTurnAngle;
+            mTurnTicks = PavementTurnTicks;
+            mHasWalkTarget = false;
+            GoToDirection(direction + cxx::angle_t::from_degrees(mEdgeTurnAngle));
+            return;
+        }
+    }
+
+    const eGroundType endGround = GetGroundAhead(direction, PavementEndDistance);
+    const bool isSlopeUp = GetSlopeType() && (endGround == eGroundType_Building);
+    if (mHasWalkTarget || isSlopeUp || (endGround == eGroundType_Pawement))
+        return;
+
+    const cxx::angle_t walkAxis = GetNearestAxis(direction);
+    GoToDirection(walkAxis);
+
+    const cxx::angle_t leftDirection = walkAxis - rightAngle;
+    const cxx::angle_t rightDirection = walkAxis + rightAngle;
+    const bool canGoLeft = (GetGroundAhead(leftDirection, PavementSideDistance) == eGroundType_Pawement);
+    const bool canGoRight = (GetGroundAhead(rightDirection, PavementSideDistance) == eGroundType_Pawement);
+    if (!canGoLeft && !canGoRight)
+        return;
+
+    cxx::randomizer& gameRand = gCarnageGame.mGameRand;
+    const bool isLeft = canGoLeft && (!canGoRight || gameRand.random_chance(50));
+    const int cornerOffset = CornerOffsets[gameRand.generate_int(0, CountOf(CornerOffsets) - 1)];
+    const glm::vec2 aheadOffset = GetPositionAhead(walkAxis, cornerOffset) - mCharacter->mTransform.GetPosition2();
+    mWalkTarget = GetPositionAhead(isLeft ? leftDirection : rightDirection, PavementSideDistance) + aheadOffset;
+    mHasWalkTarget = true;
+}
+
+cxx::angle_t AiCharacterController::GetNearestAxis(cxx::angle_t direction)
+{
+    return Convert::Fix16ToOrientation(Convert::SnapFix16ToAxis(Convert::OrientationToFix16(direction)));
 }
 
 void AiCharacterController::ScareFromPoint(const glm::vec3& point, Pedestrian* dangerPedestrian)
@@ -513,6 +619,9 @@ void AiCharacterController::StartWandering()
     mLastPosition = mCharacter->mTransform.GetPosition2();
     mMoveTicks.Reset();
     mStuckTicks = 0;
+    mTurnTicks = 0;
+    mEdgeTurnAngle = 0.0f;
+    mHasWalkTarget = false;
 
     mCtlState.Clear();
     GoToDirection(mCharacter->mTransform.mOrientation);
