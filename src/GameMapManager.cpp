@@ -265,6 +265,24 @@ void GameMapManager::FixShiftedBits()
     }
 }
 
+std::vector<glm::ivec3> GameMapManager::GetServiceBases(eAccidentServise service, const glm::vec3& position) const
+{
+    std::vector<glm::ivec3> bases;
+    for (const glm::ivec3& currBase: mAccidentServicesBases[service])
+    {
+        bases.emplace_back(currBase.x, currBase.z, currBase.y);
+    }
+
+    const glm::ivec2 mapBlock = Convert::MetersToMapUnits(glm::vec2(position.x, position.z));
+    std::stable_sort(bases.begin(), bases.end(), [&mapBlock](const glm::ivec3& left, const glm::ivec3& right)
+    {
+        const glm::ivec2 leftDistance = glm::abs(glm::ivec2(left) - mapBlock);
+        const glm::ivec2 rightDistance = glm::abs(glm::ivec2(right) - mapBlock);
+        return std::max(leftDistance.x, leftDistance.y) < std::max(rightDistance.x, rightDistance.y);
+    });
+    return bases;
+}
+
 bool GameMapManager::IsInsideMap(const glm::ivec3& block)
 {
     const Rect mapArea(0, 0, MAP_DIMENSIONS, MAP_DIMENSIONS);

@@ -811,12 +811,50 @@ void HumanPlayer::Respawn()
 
     // todo : exit from car
 
+    glm::vec3 respawnPosition = mSpawnPosition;
+    cxx::angle_t respawnHeading = mCharacter->mTransform.mOrientation;
+    FindRespawnPlace(eAccidentServise_Hospital, respawnPosition, respawnHeading);
+
     mCharacter->HandleDespawn();
     mCharacter->mObjectFlags = (mCharacter->mObjectFlags & ~GameObjectFlags_Invisible); // drowned player is hidden
-    mCharacter->SetPosition(mSpawnPosition);
+    mCharacter->SetTransform(respawnPosition, respawnHeading);
     mCharacter->HandleSpawn();
 
     Cheat_GiveAllAmmunitions();
+}
+
+bool HumanPlayer::FindRespawnPlace(eAccidentServise service, glm::vec3& outPosition, cxx::angle_t& outHeading) const
+{
+    const int MaxDistance = 15; // blocks
+
+    // nearest base is last choice
+    const std::vector<glm::ivec3> bases = gGameMap.GetServiceBases(service, mCharacter->mTransform.mPosition);
+    for (size_t ibase = 1; ibase <= bases.size(); ++ibase)
+    {
+        // base is in building, its direction shows way out
+        glm::ivec3 mapBlock = bases[ibase % bases.size()];
+        const MapBlockInfo* baseInfo = gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, mapBlock.z);
+        const glm::ivec3 step (baseInfo->mRightDirection - baseInfo->mLeftDirection, baseInfo->mDownDirection - baseInfo->mUpDirection, 0);
+        for (int idistance = 0; idistance < MaxDistance; ++idistance)
+        {
+            mapBlock += step;
+            if (gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, mapBlock.z)->mGroundType != eGroundType_Pawement)
+                continue;
+
+            glm::vec3 position = Convert::MapBlockToMeters(mapBlock);
+            position.y = gGameMap.GetHeightAtPosition(position);
+
+            PhysicsQueryResult carsQuery;
+            gPhysics.QueryObjectsWithinBox(position, glm::vec2(0.5f * METERS_PER_MAP_UNIT), carsQuery, CollisionGroup_Car);
+            if (carsQuery.mElementsCount == 0)
+            {
+                outPosition = position;
+                outHeading = cxx::angle_t::from_radians(::atan2f((float) step.y, (float) step.x));
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 void HumanPlayer::ProcessRepetitiveActions()
