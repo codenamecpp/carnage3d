@@ -143,7 +143,7 @@ void MissionDoors::UpdateAnimation(MissionDoor& door)
     gSpriteManager.SetDoorTexture(door.mMapTile, door.mFirstTile + door.mFrame);
     if (!door.IsMoving())
     {
-        gAudioManager.StartPositionalSound(eSfxSampleType_Level, SfxLevel_DoorStop, SfxFlags_None,
+        gAudioManager.StartPositionalSound(eSfxSampleType_Level, SfxLevel_DoorStop, SfxFlags_RandomPitch,
             Convert::MapBlockToMeters(door.mObjectLine->GetMapBlock()));
     }
 }

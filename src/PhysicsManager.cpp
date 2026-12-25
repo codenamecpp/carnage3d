@@ -1187,7 +1187,7 @@ void PhysicsManager::HandleFallsOnWater(PhysicsBody* physicsBody)
         Decoration* splashEffect = gGameObjectsManager.CreateWaterSplash(physicsBody->GetPosition());
         if (splashEffect)
         {
-            splashEffect->StartGameObjectSound(0, eSfxSampleType_Level, SfxLevel_WaterSplash, SfxFlags_None);
+            splashEffect->StartGameObjectSound(0, eSfxSampleType_Level, SfxLevel_WaterSplash, SfxFlags_RandomPitch);
         }
 
         if (carObject)
