@@ -12,9 +12,20 @@
 
 TrafficManager gTrafficManager;
 
-static const int ShoutsCount = 21;
-static const int MinShoutsToSkip = 5;
-static const int MaxShoutsToSkip = 10;
+struct ShoutInfo
+{
+    SfxSampleIndex mFirstVoice;
+    int mVoicesCount;
+    int mMinShoutsToSkip;
+    int mMaxShoutsToSkip;
+};
+
+static const ShoutInfo gShouts[eShoutType_COUNT] =
+{
+    {SfxVoice_Shout, 21, 5, 10},
+    {SfxVoice_FleeCar, 9, 3, 3},
+    {SfxVoice_FleePedestrian, 8, 4, 4},
+};
 
 // get rect of map blocks on screen, in map units
 static Rect GetOnScreenMapRect(const GameCamera& view)
@@ -140,7 +151,7 @@ void TrafficManager::CleanupTraffic()
     }
 }
 
-void TrafficManager::TryShout(const glm::vec3& position)
+void TrafficManager::TryShout(eShoutType shoutType, const glm::vec3& position)
 {
     // places far from view do not use up calls to skip
     if (!gCarnageGame.IsWithinPlayerView(glm::vec2(position.x, position.z), true))
@@ -149,14 +160,15 @@ void TrafficManager::TryShout(const glm::vec3& position)
     if (mShoutEmitter && mShoutEmitter->IsPlaying(0))
         return;
 
-    if (mShoutsToSkip > 0)
+    if (mShoutsToSkip[shoutType] > 0)
     {
-        --mShoutsToSkip;
+        --mShoutsToSkip[shoutType];
         return;
     }
 
+    const ShoutInfo& shout = gShouts[shoutType];
     cxx::randomizer& random = gCarnageGame.mGameRand;
-    SfxSample* sfxSample = gAudioManager.GetSound(eSfxSampleType_Voice, SfxVoice_Shout + random.generate_int(ShoutsCount - 1));
+    SfxSample* sfxSample = gAudioManager.GetSound(eSfxSampleType_Voice, shout.mFirstVoice + random.generate_int(shout.mVoicesCount - 1));
     if (sfxSample == nullptr)
         return;
 
@@ -171,7 +183,7 @@ void TrafficManager::TryShout(const glm::vec3& position)
     if (mShoutEmitter->StartSound(0, sfxSample, SfxFlags_RandomPitch))
     {
         mShoutEmitter->SetIgnoreDistance(0, true);
-        mShoutsToSkip = random.generate_int(MinShoutsToSkip, MaxShoutsToSkip);
+        mShoutsToSkip[shoutType] = random.generate_int(shout.mMinShoutsToSkip, shout.mMaxShoutsToSkip);
     }
 }
 

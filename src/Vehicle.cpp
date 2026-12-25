@@ -1232,7 +1232,7 @@ void Vehicle::HandleCollision(const Collision& collision)
             const bool isFirstHit = !mCarCollision && !mObstacleCollision;
             if (isFirstHit && (std::abs(forwardSpeed) > CarHitShoutMinSpeed) && gCarnageGame.mGameRand.random_chance(CarHitShoutChance))
             {
-                gTrafficManager.TryShout(mTransform.mPosition);
+                gTrafficManager.TryShout(eShoutType_Angry, mTransform.mPosition);
             }
             if (isCrash && isFirstHit && !IsWrecked() && !IsModelCar() && !otherCar->IsRailCar())
             {

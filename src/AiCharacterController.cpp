@@ -320,7 +320,7 @@ void AiCharacterController::TurnAtHumanCharacters()
         if ((offset.x > touchDistance) || (offset.y > touchDistance))
             continue;
 
-        gTrafficManager.TryShout(mCharacter->mTransform.mPosition);
+        gTrafficManager.TryShout(eShoutType_Angry, mCharacter->mTransform.mPosition);
         if (humanCharacter->GetCtlState().mRun)
         {
             const cxx::angle_t pushDirection = GetPushDirection(humanTransform);
@@ -756,6 +756,11 @@ void AiCharacterController::StartScaredPanic(Pedestrian* dangerPedestrian, const
     mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Level, screamSounds[screamCounter], SfxFlags_RandomPitch);
     screamCounter = (screamCounter + 1) % (int) std::size(screamSounds);
 
+    if (dangerPedestrian)
+    {
+        gTrafficManager.TryShout(dangerPedestrian->IsCarPassenger() ? eShoutType_FleeCar : eShoutType_FleePedestrian,
+            mCharacter->mTransform.mPosition);
+    }
     StartPanic(dangerPedestrian, dangerPoint);
 }
 

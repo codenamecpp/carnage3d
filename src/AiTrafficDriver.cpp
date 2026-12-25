@@ -462,7 +462,7 @@ void AiTrafficDriver::ReactToBlockedRoad(Vehicle* car)
     }
     else if (roll < BlockedRoadHonkChance + BlockedRoadShoutChance)
     {
-        gTrafficManager.TryShout(car->mTransform.mPosition);
+        gTrafficManager.TryShout(eShoutType_Angry, car->mTransform.mPosition);
     }
 }
 
