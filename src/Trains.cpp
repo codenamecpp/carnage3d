@@ -474,7 +474,7 @@ void TrainsManager::UpdateTrain(Train& train)
             else
             {
                 train.mIsReversed = false;
-                BindToStation(train, track);
+                BindToStation(train, track); // train can pass station while it brakes
                 train.mState = eTrainState_OpenDoors;
                 FindPlatforms(train);
                 MoveDoors(train, 0);
@@ -613,10 +613,11 @@ glm::vec3 TrainsManager::GetTrackPosition(const Track& track, float distance, gl
 
 void TrainsManager::BindToStation(Train& train, Track& track)
 {
-    if (train.mStationIndex < 0)
+    if (train.mStationIndex >= 0)
     {
-        train.mStationIndex = FindLastStation(track, train.mDistance);
-        cxx_assert(train.mStationIndex >= 0);
-        ++track.mStations[train.mStationIndex].mTrainsCount;
+        --track.mStations[train.mStationIndex].mTrainsCount;
     }
+    train.mStationIndex = FindLastStation(track, train.mDistance);
+    cxx_assert(train.mStationIndex >= 0);
+    ++track.mStations[train.mStationIndex].mTrainsCount;
 }
