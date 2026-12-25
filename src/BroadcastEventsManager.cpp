@@ -143,9 +143,10 @@ bool BroadcastEventsManager::PeekClosestEvent(eBroadcastEvent eventType, const g
             ++counter;
 
             float currDistance2 = glm::distance2(position, currEvent.mPosition);
-            if (i == 0) // very first element if closest by default
+            if (counter == 1) // very first element is closest by default
             {
                 closestDistance2 = currDistance2;
+                bestIndex = i;
                 continue;
             }
 
@@ -195,9 +196,10 @@ bool BroadcastEventsManager::GetClosestEvent(eBroadcastEvent eventType, const gl
             ++counter;
 
             float currDistance2 = glm::distance2(position, currEvent.mPosition);
-            if (i == 0) // very first element if closest by default
+            if (counter == 1) // very first element is closest by default
             {
                 closestDistance2 = currDistance2;
+                bestIndex = i;
                 continue;
             }
 
