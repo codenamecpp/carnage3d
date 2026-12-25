@@ -8,6 +8,7 @@
 #include "Vehicle.h"
 #include "GameObjectHelpers.h"
 #include "TimeManager.h"
+#include "GameMapHelpers.h"
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -25,6 +26,7 @@ static const int BlockedBoxHalfSize = 4; // pixels
 static const int FenceBoxHalfSize = 6; // pixels
 static const int SlopeSideBoxHalfSize = 8; // pixels
 static const int BlockedMaxDrop = 2; // blocks
+static const int LedgeDistance = 8; // pixels, more than running character moves in one tick
 static const float BlockedSlideTurnAngle = -45.0f; // degrees
 static const float BlockedTurnAngle = 135.0f; // degrees
 static const int CarBoxDistance = 8; // pixels
@@ -33,90 +35,9 @@ static const float CarTurnAngle = -22.5f; // degrees
 static const int MaxStuckTicks = 8;
 static const float StuckTurnAngle = -112.5f; // degrees
 static const int BlockedFollowTurnTicks = 5; // blocked character tries to turn to its target once in this many ticks
-
-//////////////////////////////////////////////////////////////////////////
-
-enum eMapDirection
-{
-    eMapDirection_N,
-    eMapDirection_E,
-    eMapDirection_S,
-    eMapDirection_W
-};
-
-inline eMapDirection GetMapDirectionFromHeading(float angleDegrees)
-{
-    static const std::pair<float, eMapDirection> Directions[] =
-    {
-        {360.0f, eMapDirection_E},
-        {  0.0f, eMapDirection_E},
-        { 90.0f, eMapDirection_S},
-        {180.0f, eMapDirection_W},
-        {270.0f, eMapDirection_N},
-    };
-
-    angleDegrees = cxx::wrap_angle_360(angleDegrees);
-
-    for (const auto& curr: Directions)
-    {
-        if (fabs(curr.first - angleDegrees) <= 45.0f)
-            return curr.second;
-    }
-    debug_assert(false);
-    return eMapDirection_E;
-}
-
-inline eMapDirection GetMapDirectionCW(eMapDirection dir)
-{
-    switch (dir)
-    {
-        case eMapDirection_N: return eMapDirection_E;
-        case eMapDirection_E: return eMapDirection_S;
-        case eMapDirection_S: return eMapDirection_W;
-        case eMapDirection_W: return eMapDirection_N;
-    }
-    debug_assert(false);
-    return eMapDirection_E;
-}
-
-inline eMapDirection GetMapDirectionCCW(eMapDirection dir)
-{
-    switch (dir)
-    {
-        case eMapDirection_N: return eMapDirection_W;
-        case eMapDirection_E: return eMapDirection_N;
-        case eMapDirection_S: return eMapDirection_E;
-        case eMapDirection_W: return eMapDirection_S;
-    }
-    debug_assert(false);
-    return eMapDirection_E;
-}
-
-inline eMapDirection GetMapDirectionOpposite(eMapDirection dir)
-{
-    switch (dir)
-    {
-        case eMapDirection_N: return eMapDirection_S;
-        case eMapDirection_E: return eMapDirection_W;
-        case eMapDirection_S: return eMapDirection_N;
-        case eMapDirection_W: return eMapDirection_E;
-    }
-    debug_assert(false);
-    return eMapDirection_E;
-}
-
-// Get straight point vector for direction
-inline const glm::ivec3& GetVectorFromMapDirection(eMapDirection direction)
-{
-    static const glm::ivec3 Vecs[] =
-    {
-        { 0, 0, -1}, // n
-        { 1, 0,  0}, // e
-        { 0, 0,  1}, // s
-        {-1, 0,  0}, // w
-    };
-    return Vecs[direction];
-}
+static const int RandomTurnChance = 39; // percent, each tick
+static const float MaxRandomTurnAngle = 11.25f; // degrees
+static const int FindPavementDistance = 16; // pixels
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -125,7 +46,6 @@ AiCharacterController::AiCharacterController(Pedestrian* character)
 {
     mFollowNearDistance = gGameParams.mPedestrianBoundsSphereRadius * 2.0f;
     mFollowFarDistance = Convert::MapUnitsToMeters(0.5f);
-    mDefaultNearDistance = gGameParams.mPedestrianBoundsSphereRadius;
 }
 
 void AiCharacterController::DebugDraw(DebugRenderer& debugRender)
@@ -269,12 +189,13 @@ void AiCharacterController::UpdatePanicTick()
     {
         mTurnTicks = 0;
     }
+    StopAtEdge();
 }
 
 bool AiCharacterController::TurnAtObstacle()
 {
     const cxx::angle_t direction = mCtlState.mDesiredRotationAngle;
-    if (!IsWayFree(direction, BlockedDistance, BlockedBoxHalfSize, BlockedMaxDrop))
+    if (!GetSlopeType() && (!IsWayFree(direction, BlockedDistance, BlockedBoxHalfSize, BlockedMaxDrop) || !IsWalkGroundAhead(direction)))
     {
         GoToDirection(direction + cxx::angle_t::from_degrees(BlockedTurnAngle));
     }
@@ -300,12 +221,61 @@ void AiCharacterController::UpdateWandering()
     if (ScanForThreats())
         return;
 
-    if (ContinueWalkToWaypoint(mDefaultNearDistance))
-        return;
-
-    if (!ChooseWalkWaypoint() || !ContinueWalkToWaypoint(mDefaultNearDistance))
+    const bool hasFear = (mCharacter->mFearFlags != PedestrianFearFlags_None);
+    if (hasFear && CanBeScared() && IsOnRoad())
     {
         StartPanic();
+        return;
+    }
+
+    mMoveTicks.AddTime(gTimeManager.mGameFrameDelta);
+    while (mMoveTicks.NextTick())
+    {
+        UpdateWanderingTick();
+    }
+}
+
+void AiCharacterController::UpdateWanderingTick()
+{
+    TurnAtObstacle();
+
+    const cxx::angle_t direction = mCtlState.mDesiredRotationAngle;
+    if (const int slopeType = GetSlopeType())
+    {
+        GoToDirection(GetSlopeDirection(slopeType, direction));
+    }
+    else if (IsOnRoad() && !GetCarAhead(direction))
+    {
+        GoToNearPavement();
+    }
+    else if (gCarnageGame.mGameRand.random_chance(RandomTurnChance))
+    {
+        // turns left and right alternately
+        const float turnAngle = gCarnageGame.mGameRand.generate_float(0.0f, MaxRandomTurnAngle);
+        mIsRandomTurnLeft = !mIsRandomTurnLeft;
+        GoToDirection(direction + cxx::angle_t::from_degrees(mIsRandomTurnLeft ? -turnAngle : turnAngle));
+    }
+
+    StopAtEdge();
+}
+
+void AiCharacterController::StopAtEdge()
+{
+    const bool canMove = GetSlopeType() || IsWalkGroundAhead(mCharacter->mTransform.mOrientation);
+    mCtlState.mWalkForward = canMove;
+    mCtlState.mRun = canMove && mRunToTarget;
+}
+
+void AiCharacterController::GoToNearPavement()
+{
+    for (float angle: {270.0f, 0.0f, 90.0f, 180.0f})
+    {
+        const cxx::angle_t direction = cxx::angle_t::from_degrees(angle);
+        if (GetGroundAhead(direction, FindPavementDistance) == eGroundType_Pawement)
+        {
+            GoToDirection(direction);
+            return;
+        }
     }
 }
 
@@ -390,22 +360,72 @@ void AiCharacterController::TurnAwayFromDanger()
 
 bool AiCharacterController::CanTurnTo(cxx::angle_t direction) const
 {
-    const glm::ivec2 nextBlock = Convert::MetersToMapUnits(GetPositionAhead(direction, RailwayDistance));
-    const int layer = (int) Convert::MetersToMapUnits(mCharacter->mTransform.mPosition).y;
-    const bool isRailwayAhead = gGameMap.GetBlockInfo(nextBlock.x, nextBlock.y, layer)->mIsRailway;
-    return !isRailwayAhead && IsWayFree(direction, FreeWayDistance, FreeWayBoxHalfSize, 0);
+    return !GetBlockAhead(direction, RailwayDistance)->mIsRailway && IsWayFree(direction, FreeWayDistance, FreeWayBoxHalfSize, 0);
 }
 
 void AiCharacterController::GoToDirection(cxx::angle_t direction)
 {
     mDestinationPoint = GetPositionAhead(direction, PanicTargetDistance);
-    ContinueWalkToWaypoint(mDefaultNearDistance);
+    mCtlState.mDesiredRotationAngle = direction;
+    mCtlState.mRotateToDesiredAngle = true;
+    mCtlState.mWalkForward = true;
+    mCtlState.mRun = mRunToTarget;
 }
 
 glm::vec2 AiCharacterController::GetPositionAhead(cxx::angle_t direction, int distance) const
 {
     const Transform transform (mCharacter->mTransform.mPosition, direction);
     return transform.GetPosition2() + transform.GetDirectionVector() * Convert::PixelsToMeters(distance);
+}
+
+const MapBlockInfo* AiCharacterController::GetBlockAhead(cxx::angle_t direction, int distance, int drop) const
+{
+    const glm::ivec2 mapBlock = Convert::MetersToMapUnits(GetPositionAhead(direction, distance));
+    const int layer = (int) Convert::MetersToMapUnits(mCharacter->mTransform.mPosition).y;
+    return gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, layer - drop);
+}
+
+eGroundType AiCharacterController::GetGroundAhead(cxx::angle_t direction, int distance) const
+{
+    const MapBlockInfo* mapBlock = GetBlockAhead(direction, distance);
+    if (mapBlock->mGroundType != eGroundType_Air)
+        return mapBlock->mGroundType;
+
+    for (int idrop = 1; (idrop <= BlockedMaxDrop) && (mapBlock->mGroundType == eGroundType_Air); ++idrop)
+    {
+        mapBlock = GetBlockAhead(direction, distance, idrop);
+    }
+    return mapBlock->mSlopeType ? eGroundType_Pawement : eGroundType_Air;
+}
+
+int AiCharacterController::GetSlopeType() const
+{
+    return GetBlockAhead(mCharacter->mTransform.mOrientation, 0)->mSlopeType;
+}
+
+bool AiCharacterController::IsOnRoad() const
+{
+    return GetBlockAhead(mCharacter->mTransform.mOrientation, 0)->mGroundType == eGroundType_Road;
+}
+
+bool AiCharacterController::IsWalkGroundAhead(cxx::angle_t direction) const
+{
+    if (mAiMode != ePedestrianAiMode_Wandering)
+        return GetGroundAhead(direction, LedgeDistance) != eGroundType_Air;
+
+    const eGroundType nextGround = GetGroundAhead(direction, BlockedDistance);
+    return (nextGround == eGroundType_Pawement) || (nextGround == GetGroundAhead(direction, 0));
+}
+
+cxx::angle_t AiCharacterController::GetSlopeDirection(int slopeType, cxx::angle_t direction)
+{
+    const float slopeX = GameMapHelpers::GetSlopeHeight(slopeType, 1.0f, 0.5f) - GameMapHelpers::GetSlopeHeight(slopeType, 0.0f, 0.5f);
+    const float slopeY = GameMapHelpers::GetSlopeHeight(slopeType, 0.5f, 1.0f) - GameMapHelpers::GetSlopeHeight(slopeType, 0.5f, 0.0f);
+    const float slopeAngle = (std::fabs(slopeX) > std::fabs(slopeY)) ? 0.0f : 90.0f;
+
+    const glm::vec2 heading = Transform(glm::vec3(0.0f), direction).GetDirectionVector();
+    const bool isBackward = (heading.x + heading.y) < 0.0f;
+    return cxx::angle_t::from_degrees(isBackward ? (slopeAngle + 180.0f) : slopeAngle);
 }
 
 Vehicle* AiCharacterController::GetCarAhead(cxx::angle_t direction) const
@@ -447,92 +467,12 @@ void AiCharacterController::StartWandering()
     mFollowPedestrian.reset();
     mRunToTarget = false;
 
+    mLastPosition = mCharacter->mTransform.GetPosition2();
+    mMoveTicks.Reset();
+    mStuckTicks = 0;
+
     mCtlState.Clear();
-    if (!ChooseWalkWaypoint() || !ContinueWalkToWaypoint(mDefaultNearDistance))
-    {
-        StartPanic();
-    }
-}
-
-bool AiCharacterController::ChooseWalkWaypoint()
-{
-    cxx::angle_t currHeading = mCharacter->mTransform.mOrientation;
-
-    // choose new block ir next order: forward, left, right, backward
-    eMapDirection currentMapDirection = GetMapDirectionFromHeading(currHeading.mDegrees);
-    eMapDirection moveDirs[] =
-    {
-        currentMapDirection,
-        GetMapDirectionCCW(currentMapDirection),
-        GetMapDirectionCW(currentMapDirection),
-        GetMapDirectionOpposite(currentMapDirection)
-    };
-
-    glm::ivec3 currentLogPos = Convert::MetersToMapUnits(mCharacter->mTransform.mPosition);
-    glm::ivec3 newWayPoint (0, 0, 0);
-    for (eMapDirection curr: moveDirs)
-    {
-        glm::ivec3 moveBlockPos = currentLogPos + GetVectorFromMapDirection(curr);
-
-        const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(moveBlockPos.x, moveBlockPos.z, moveBlockPos.y);
-
-        eGroundType groundType = blockInfo->mGroundType;
-        if (groundType == eGroundType_Pawement)
-        {
-            newWayPoint = moveBlockPos;
-            break;
-        }
-    }
-
-    // pedestrian off the pavement walks across road or field to get back on it
-    const MapBlockInfo* currentBlockInfo = gGameMap.GetBlockInfo(currentLogPos.x, currentLogPos.z, currentLogPos.y);
-    if ((newWayPoint == glm::ivec3(0, 0, 0)) && (currentBlockInfo->mGroundType != eGroundType_Pawement))
-    {
-        for (eMapDirection curr: moveDirs)
-        {
-            glm::ivec3 moveBlockPos = currentLogPos + GetVectorFromMapDirection(curr);
-
-            eGroundType groundType = gGameMap.GetBlockInfo(moveBlockPos.x, moveBlockPos.z, moveBlockPos.y)->mGroundType;
-            if ((groundType == eGroundType_Field) || (groundType == eGroundType_Road))
-            {
-                newWayPoint = moveBlockPos;
-                break;
-            }
-        }
-    }
-
-    // nothing found
-    if (newWayPoint == glm::ivec3(0, 0, 0))
-    {
-        return false;
-    }
-
-    // choose random point within block
-    float randomSubPosx = gCarnageGame.mGameRand.generate_float(0.1f, 0.9f);
-    float randomSubPosy = gCarnageGame.mGameRand.generate_float(0.1f, 0.9f);
-    mDestinationPoint.x = Convert::MapUnitsToMeters(newWayPoint.x * 1.0f) + Convert::MapUnitsToMeters(randomSubPosx);
-    mDestinationPoint.y = Convert::MapUnitsToMeters(newWayPoint.z * 1.0f) + Convert::MapUnitsToMeters(randomSubPosy);
-    return true;
-}
-
-bool AiCharacterController::ContinueWalkToWaypoint(float distance)
-{
-    float tolerance2 = pow(gGameParams.mPedestrianBoundsSphereRadius, 2.0f);
-
-    glm::vec2 currentPos2 = mCharacter->mTransform.GetPosition2();
-    if (glm::distance2(currentPos2, mDestinationPoint) <= tolerance2)
-    {
-        mCtlState.Clear();
-        return false;
-    }
-
-    // setup sign direction
-    glm::vec2 toTarget = mDestinationPoint - currentPos2;
-    mCtlState.mDesiredRotationAngle = cxx::angle_t::from_radians(::atan2f(toTarget.y, toTarget.x));
-    mCtlState.mRotateToDesiredAngle = true;
-    mCtlState.mWalkForward = true;
-    mCtlState.mRun = mRunToTarget;
-    return true;
+    GoToDirection(mCharacter->mTransform.mOrientation);
 }
 
 void AiCharacterController::StartDrivingCar()
