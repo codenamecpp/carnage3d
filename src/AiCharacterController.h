@@ -63,6 +63,7 @@ private:
     void UpdatePanicTick();
     void UpdateWandering();
     void UpdateDrivingCar();
+    void UpdateSlideOverCar();
     void UpdateFollowTarget();
     void UpdateFollowTick(const glm::vec2& toTarget, cxx::angle_t direction);
 
