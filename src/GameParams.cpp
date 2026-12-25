@@ -61,7 +61,7 @@ void GameParams::SetToDefaults()
     mTrafficGenCarsClearance = 4;
     mTrafficCarsPoolSize = 100;
     // vehicles
-    mCarBurnDuration = 20.0f;
+    mCarBurnDuration = 17.5f;
     mCarSpeedPassengerCanEnter = 8.0f;
     mCarExplosionChainDelayTime = 0.43f; // 10 ticks
     mCarFallSpeed = Convert::PixelsPerTickToMetersPerSecond(8.0f);
@@ -81,10 +81,7 @@ void GameParams::SetToDefaults()
     mCarHeightSlideUnderThreshold = Convert::PixelsToMeters(20);
     mHelicopterClimbSpeed = Convert::PixelsPerTickToMetersPerSecond(2);
     mHelicopterMaxHeight = Convert::MapUnitsToMeters(MAP_LAYERS_COUNT) + Convert::PixelsToMeters(32);
-    // broadcast events
-    mBroadcastExplosionEventDuration = 1.5f;
     // ai
-    mAiReactOnExplosionsDistance = Convert::MapUnitsToMeters(5.0f);
     mAiScareDistance = Convert::PixelsToMeters(64);
     // hud
     mHudCarNameShowDuration = 3.0f;

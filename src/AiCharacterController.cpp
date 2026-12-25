@@ -4,7 +4,6 @@
 #include "PhysicsBody.h"
 #include "CarnageGame.h"
 #include "DebugRenderer.h"
-#include "BroadcastEventsManager.h"
 #include "PhysicsManager.h"
 #include "Vehicle.h"
 #include "GameObjectHelpers.h"
@@ -144,29 +143,9 @@ bool AiCharacterController::ScanForThreats()
     if (!CanBeScared())
         return false;
 
-    if (mCharacter->HasFear_Explosions() && ScanForExplosions())
-        return true;
-
     if (mCharacter->HasFear_CarsOnPavement() && ScanForCarsOnPavement())
         return true;
 
-    return false;
-}
-
-bool AiCharacterController::ScanForExplosions()
-{
-    float reactionDistance2 = glm::pow(gGameParams.mAiReactOnExplosionsDistance, 2.0f);
-
-    BroadcastEvent eventData;
-    glm::vec2 position2 = mCharacter->mTransform.GetPosition2();
-    if (gBroadcastEvents.PeekClosestEvent(eBroadcastEvent_Explosion, position2, eventData))
-    {
-        if (glm::distance2(eventData.mPosition, position2) > reactionDistance2) // too far away
-            return false;
-
-        StartScaredPanic(nullptr, eventData.mPosition);
-        return true;
-    }
     return false;
 }
 
@@ -325,7 +304,8 @@ void AiCharacterController::UpdateWandering()
 
 void AiCharacterController::ScareFromPoint(const glm::vec3& point, Pedestrian* dangerPedestrian)
 {
-    if ((dangerPedestrian == mCharacter) || !mCharacter->IsIdle() || !mCharacter->HasFear_GunShots() || !CanBeScared())
+    const bool hasFear = dangerPedestrian ? mCharacter->HasFear_GunShots() : mCharacter->HasFear_Explosions();
+    if ((dangerPedestrian == mCharacter) || !mCharacter->IsIdle() || !hasFear || !CanBeScared())
         return;
 
     const glm::vec3 distance = glm::abs(mCharacter->mTransform.mPosition - point);
