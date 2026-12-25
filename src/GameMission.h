@@ -26,7 +26,7 @@ public:
 private:
     MissionFile mMissionFile;
     MissionDoors mMissionDoors { mMissionFile };
-    MissionObjects mMissionObjects;
+    MissionObjects mMissionObjects { mMissionFile };
     MissionScript mMissionScript { mMissionFile, mMissionObjects, mMissionDoors };
     int mSection = 0;
 };

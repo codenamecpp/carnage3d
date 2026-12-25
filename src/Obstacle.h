@@ -28,6 +28,7 @@ public:
     bool IsMoving() const;
     bool IsStanding() const;
     void LieDown();
+    void SetFrame(int frame);
 
 private:
     void UpdateSprite();

@@ -380,7 +380,7 @@ MissionCommandLine* MissionFile::GetCommandLine(int lineNumber)
     return nullptr;
 }
 
-MissionCommandLine* MissionFile::GetNextCommandLine(MissionCommandLine& commandLine, int lineNumber)
+MissionCommandLine* MissionFile::GetNextCommandLine(const MissionCommandLine& commandLine, int lineNumber)
 {
     if (lineNumber < 0)
         return nullptr;
@@ -388,8 +388,8 @@ MissionCommandLine* MissionFile::GetNextCommandLine(MissionCommandLine& commandL
     if (lineNumber > 0)
         return GetCommandLine(lineNumber);
 
-    MissionCommandLine* lineBelow = &commandLine + 1;
-    return (lineBelow <= &mCommandLines.back()) ? lineBelow : nullptr;
+    const size_t lineBelow = (&commandLine - mCommandLines.data()) + 1;
+    return (lineBelow < mCommandLines.size()) ? &mCommandLines[lineBelow] : nullptr;
 }
 
 void MissionFile::Clear()

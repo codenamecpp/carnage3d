@@ -6,14 +6,25 @@
 class MissionObjects final: public cxx::noncopyable
 {
 public:
+    MissionObjects(MissionFile& missionFile);
+
     // @returns null when car cannot be created
     Vehicle* CreateCar(MissionObjectLine& objectLine);
+
+    // @param objectType: Index of map object type
+    // @param direction: Fix16 angle
+    // @returns null when object cannot be created
+    GameObject* CreateObject(MissionObjectLine& objectLine, int objectType, int direction);
 
     // @returns null when object is not on map
     GameObject* GetObject(const MissionObjectLine* objectLine) const;
 
     // @returns position of object, or position of its line when object is not on map
     glm::vec3 GetPosition(const MissionObjectLine& objectLine) const;
+
+    // @returns null when phone cannot ring any more
+    Obstacle* GetPhone(const MissionObjectLine* objectLine) const;
+    void StopPhones();
 
     // Object that is not created yet is not destroyed
     bool IsDestroyed(const MissionObjectLine& objectLine) const;
@@ -28,5 +39,9 @@ public:
     void RemoveTemporaryObjects();
 
 private:
+    void RegisterObject(MissionObjectLine& objectLine, GameObject* object);
     void RemoveCarsAtPlace(const Vehicle* car);
+
+private:
+    MissionFile& mMissionFile;
 };

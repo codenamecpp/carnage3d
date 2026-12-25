@@ -463,8 +463,13 @@ void Obstacle::UpdateSprite()
 
     if (frame >= 0)
     {
-        SetSprite(mGameObjectDesc->mBaseSprite + frame, 0);
+        SetFrame(frame);
     }
+}
+
+void Obstacle::SetFrame(int frame)
+{
+    SetSprite(mGameObjectDesc->mBaseSprite + frame, 0);
 }
 
 void Obstacle::StartSinking()

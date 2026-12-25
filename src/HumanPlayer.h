@@ -30,6 +30,7 @@ public:
     AudioListener* mAudioListener = nullptr;
     GameCamera mViewCamera;
     HUD mHUD;
+    int mPhoneDelayTicks = 0; // mission phones do not ring for some time after player takes one
 
 public:
     HumanPlayer(Pedestrian* character);

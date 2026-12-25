@@ -196,6 +196,11 @@ enum eMissionCommand
     eMissionCommand_ParkedPixelsOn,
     eMissionCommand_End,
 
+    eMissionCommand_MPhone,
+    eMissionCommand_Answer,
+    eMissionCommand_MakeObj,
+    eMissionCommand_KillObj,
+
     eMissionCommand_Arrow,
     eMissionCommand_ArrowCar,
     eMissionCommand_ArrowPed,
@@ -268,7 +273,7 @@ public:
     // Get line where script goes from this one
     // @param lineNumber: 0 is the line below, negative value ends the script
     // @returns null when script ends or line does not exist
-    MissionCommandLine* GetNextCommandLine(MissionCommandLine& commandLine, int lineNumber);
+    MissionCommandLine* GetNextCommandLine(const MissionCommandLine& commandLine, int lineNumber);
 
 public:
     std::string mMapName;

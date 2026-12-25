@@ -1,12 +1,19 @@
 #include "stdafx.h"
 #include "MissionObjects.h"
 #include "CarnageGame.h"
+#include "Decoration.h"
 #include "GameMapManager.h"
 #include "GameObjectHelpers.h"
 #include "GameObjectsManager.h"
+#include "Obstacle.h"
 #include "Pedestrian.h"
 #include "PhysicsManager.h"
 #include "Vehicle.h"
+
+MissionObjects::MissionObjects(MissionFile& missionFile)
+    : mMissionFile(missionFile)
+{
+}
 
 Vehicle* MissionObjects::CreateCar(MissionObjectLine& objectLine)
 {
@@ -37,12 +44,32 @@ Vehicle* MissionObjects::CreateCar(MissionObjectLine& objectLine)
     RemoveCarsAtPlace(car);
     car->SetRemap(NO_REMAP);
     car->mIsMissionCar = true;
-    if (!objectLine.IsPermanent())
-    {
-        car->mObjectFlags = (car->mObjectFlags | GameObjectFlags_Mission);
-    }
-    objectLine.mObjectID = car->mObjectID;
+    RegisterObject(objectLine, car);
     return car;
+}
+
+GameObject* MissionObjects::CreateObject(MissionObjectLine& objectLine, int objectType, int direction)
+{
+    if ((objectType < 0) || (objectType >= GameObjectType_MAX))
+        return nullptr;
+
+    GameObject* object = nullptr;
+    GameObjectInfo& objectInfo = gGameMap.mStyleData.mObjects[objectType];
+    if (objectInfo.mClassID == eGameObjectClass_Obstacle)
+    {
+        object = gGameObjectsManager.CreateObstacle(objectLine.GetPosition(), Convert::Fix16ToOrientation(direction), &objectInfo);
+    }
+    else if (objectInfo.mClassID == eGameObjectClass_Decoration)
+    {
+        object = gGameObjectsManager.CreateDecoration(objectLine.GetPosition(), Convert::Fix16ToOrientation(direction), &objectInfo);
+    }
+    if (object == nullptr)
+    {
+        gConsole.LogMessage(eLogMessage_Warning, "Cannot create mission object at line %d with type %d", objectLine.mLineNumber, objectType);
+        return nullptr;
+    }
+    RegisterObject(objectLine, object);
+    return object;
 }
 
 GameObject* MissionObjects::GetObject(const MissionObjectLine* objectLine) const
@@ -54,6 +81,23 @@ glm::vec3 MissionObjects::GetPosition(const MissionObjectLine& objectLine) const
 {
     const GameObject* object = GetObject(&objectLine);
     return object ? object->mTransform.mPosition : objectLine.GetPosition();
+}
+
+Obstacle* MissionObjects::GetPhone(const MissionObjectLine* objectLine) const
+{
+    return (objectLine && (objectLine->mType == eMissionObjectType_Telephone)) ? gGameObjectsManager.GetObstacleByID(objectLine->mObjectID) : nullptr;
+}
+
+void MissionObjects::StopPhones()
+{
+    for (const MissionObjectLine& objectLine: mMissionFile.mObjectLines)
+    {
+        if (Obstacle* phone = GetPhone(&objectLine))
+        {
+            phone->SetFrame(0);
+            phone->StopGameObjectSounds();
+        }
+    }
 }
 
 bool MissionObjects::IsDestroyed(const MissionObjectLine& objectLine) const
@@ -91,12 +135,28 @@ void MissionObjects::RemoveCar(Vehicle* car)
 
 void MissionObjects::RemoveTemporaryObjects()
 {
-    for (Vehicle* currCar: gGameObjectsManager.mVehiclesList)
+    for (GameObject* currObject: gGameObjectsManager.mAllObjects)
     {
-        if (currCar->IsMissionFlag() && !gCarnageGame.IsWithinPlayerView(currCar->mTransform.GetPosition2(), true))
+        if (!currObject->IsMissionFlag() || gCarnageGame.IsWithinPlayerView(currObject->mTransform.GetPosition2(), true))
+            continue;
+
+        if (currObject->IsVehicleClass())
         {
-            RemoveCar(currCar);
+            RemoveCar(static_cast<Vehicle*>(currObject));
         }
+        else
+        {
+            currObject->MarkForDeletion();
+        }
+    }
+}
+
+void MissionObjects::RegisterObject(MissionObjectLine& objectLine, GameObject* object)
+{
+    objectLine.mObjectID = object->mObjectID;
+    if (!objectLine.IsPermanent())
+    {
+        object->mObjectFlags = (object->mObjectFlags | GameObjectFlags_Mission);
     }
 }
 
