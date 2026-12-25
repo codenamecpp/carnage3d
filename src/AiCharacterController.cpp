@@ -8,10 +8,30 @@
 #include "PhysicsManager.h"
 #include "Vehicle.h"
 #include "GameObjectHelpers.h"
+#include "TimeManager.h"
 
 //////////////////////////////////////////////////////////////////////////
 
 // todo: temporary implementation
+
+//////////////////////////////////////////////////////////////////////////
+
+static const int PanicTurnTicks = 4; // character turns away from danger once in this many ticks
+static const int PanicTargetDistance = 63; // pixels
+static const int FreeWayDistance = 16; // pixels, character turns to direction when this way is free
+static const int FreeWayBoxHalfSize = 8; // pixels
+static const int RailwayDistance = 6; // pixels
+static const int BlockedDistance = 4; // pixels
+static const int BlockedBoxHalfSize = 4; // pixels
+static const int FenceBoxHalfSize = 6; // pixels
+static const int SlopeSideBoxHalfSize = 8; // pixels
+static const int BlockedMaxDrop = 2; // blocks
+static const float BlockedTurnAngle = 135.0f; // degrees
+static const int CarBoxDistance = 8; // pixels
+static const int CarBoxHalfSize = 6; // pixels
+static const float CarTurnAngle = -22.5f; // degrees
+static const int MaxStuckTicks = 8;
+static const float StuckTurnAngle = -112.5f; // degrees
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -120,11 +140,8 @@ void AiCharacterController::DebugDraw(DebugRenderer& debugRender)
 
 bool AiCharacterController::ScanForThreats()
 {
-    if (HasAiFlags(PedestrianAiFlags_IgnoreThreats))
+    if (!CanBeScared())
         return false;
-
-    if (mCharacter->HasFear_GunShots() && ScanForGunshots())
-        return true;
 
     if (mCharacter->HasFear_Explosions() && ScanForExplosions())
         return true;
@@ -146,25 +163,7 @@ bool AiCharacterController::ScanForExplosions()
         if (glm::distance2(eventData.mPosition, position2) > reactionDistance2) // too far away
             return false;
 
-        return true;
-    }
-    return false;
-}
-
-bool AiCharacterController::ScanForGunshots()
-{
-    float reactionDistance2 = glm::pow(gGameParams.mAiReactOnGunshotsDistance, 2.0f);
-
-    BroadcastEvent eventData;
-    glm::vec2 position2 = mCharacter->mTransform.GetPosition2();
-    if (gBroadcastEvents.PeekClosestEvent(eBroadcastEvent_GunShot, position2, eventData))
-    {
-        if (eventData.mCharacter == mCharacter) // hear own gunshots
-            return false;
-
-        if (glm::distance2(eventData.mPosition, position2) > reactionDistance2) // too far away
-            return false;
-
+        StartScaredPanic(nullptr, eventData.mPosition);
         return true;
     }
     return false;
@@ -173,7 +172,7 @@ bool AiCharacterController::ScanForGunshots()
 bool AiCharacterController::ScanForCarsOnPavement()
 {
     // car points move ahead by speed, so search wider than scare box
-    const glm::vec2 queryExtents (gGameParams.mAiReactOnCarOnPavementDistance * 2);
+    const glm::vec2 queryExtents (gGameParams.mAiScareDistance * 2);
 
     PhysicsQueryResult queryResult;
     gPhysics.QueryObjectsWithinBox(mCharacter->mTransform.GetPosition2(), queryExtents, queryResult, CollisionGroup_Car);
@@ -181,7 +180,10 @@ bool AiCharacterController::ScanForCarsOnPavement()
     {
         Vehicle* carObject = ToVehicle(queryResult.mElements[icurr].mPhysicsObject->mGameObject);
         if (carObject && carObject->IsScaringPedestrianAt(mCharacter->mTransform.mPosition))
+        {
+            StartScaredPanic(carObject->GetCarDriver(), carObject->mTransform.GetPosition2());
             return true;
+        }
     }
     return false;
 }
@@ -254,53 +256,116 @@ void AiCharacterController::OnCharacterUpdateFrame()
 
 void AiCharacterController::UpdatePanic()
 {
-    if (mCharacter->mOffscreenTicks >= gGameParams.mTrafficPedsPanicOffscreenTicks)
+    // danger is over when its car or pedestrian is removed from map
+    if ((mCharacter->mOffscreenTicks >= gGameParams.mTrafficPedsPanicOffscreenTicks) || mDangerPedestrian.is_expired())
     {
         StartWandering();
         return;
     }
 
-    if (ContinueWalkToWaypoint(mDefaultNearDistance))
-        return;
-
-    if (!ChooseWalkWaypoint(true) || !ContinueWalkToWaypoint(mDefaultNearDistance))
+    mMoveTicks.AddTime(gTimeManager.mGameFrameDelta);
+    while (mMoveTicks.NextTick())
     {
-        mAiMode = ePedestrianAiMode_Disabled; // disable ai
+        UpdatePanicTick();
     }
+}
+
+void AiCharacterController::UpdatePanicTick()
+{
+    if (++mTurnTicks == PanicTurnTicks)
+    {
+        mTurnTicks = 0;
+        TurnAwayFromDanger();
+    }
+
+    if (TurnAtObstacle())
+    {
+        mTurnTicks = 0;
+    }
+}
+
+bool AiCharacterController::TurnAtObstacle()
+{
+    const cxx::angle_t direction = mCtlState.mDesiredRotationAngle;
+    if (!IsWayFree(direction, BlockedDistance, BlockedBoxHalfSize, BlockedMaxDrop))
+    {
+        GoToDirection(direction + cxx::angle_t::from_degrees(BlockedTurnAngle));
+    }
+    else if (IsCarAhead(direction))
+    {
+        GoToDirection(direction + cxx::angle_t::from_degrees(CarTurnAngle));
+    }
+
+    const glm::vec2 position = mCharacter->mTransform.GetPosition2();
+    const bool isMoving = glm::distance(position, mLastPosition) >= Convert::PixelsToMeters(1);
+    mStuckTicks = isMoving ? 0 : (mStuckTicks + 1);
+    mLastPosition = position;
+    if (mStuckTicks <= MaxStuckTicks)
+        return false;
+
+    mStuckTicks = 0;
+    GoToDirection(mCtlState.mDesiredRotationAngle + cxx::angle_t::from_degrees(StuckTurnAngle));
+    return true;
 }
 
 void AiCharacterController::UpdateWandering()
 {
     if (ScanForThreats())
-    {
-        StartScaredPanic();
         return;
-    }
 
     if (ContinueWalkToWaypoint(mDefaultNearDistance))
         return;
 
-    if (!ChooseWalkWaypoint(false) || !ContinueWalkToWaypoint(mDefaultNearDistance))
+    if (!ChooseWalkWaypoint() || !ContinueWalkToWaypoint(mDefaultNearDistance))
     {
         StartPanic();
     }
 }
 
-void AiCharacterController::StartPanic()
+void AiCharacterController::ScareFromPoint(const glm::vec3& point, Pedestrian* dangerPedestrian)
+{
+    if ((dangerPedestrian == mCharacter) || !mCharacter->IsIdle() || !mCharacter->HasFear_GunShots() || !CanBeScared())
+        return;
+
+    const glm::vec3 distance = glm::abs(mCharacter->mTransform.mPosition - point);
+    if ((distance.y <= Convert::MapUnitsToMeters(0.5f)) && (std::max(distance.x, distance.z) < gGameParams.mAiScareDistance))
+    {
+        StartScaredPanic(dangerPedestrian, glm::vec2(point.x, point.z));
+    }
+}
+
+bool AiCharacterController::CanBeScared() const
+{
+    if (HasAiFlags(PedestrianAiFlags_IgnoreThreats) || mCharacter->IsRunning())
+        return false;
+
+    return (mAiMode == ePedestrianAiMode_Wandering) || (mAiMode == ePedestrianAiMode_FollowTarget);
+}
+
+void AiCharacterController::StartPanic(Pedestrian* dangerPedestrian)
+{
+    StartPanic(dangerPedestrian, mCharacter->mTransform.GetPosition2());
+}
+
+void AiCharacterController::StartPanic(Pedestrian* dangerPedestrian, const glm::vec2& dangerPoint)
 {
     mAiMode = ePedestrianAiMode_Panic;
     mFollowPedestrian.reset();
 
+    mDangerPedestrian.reset();
+    mDangerPedestrian = dangerPedestrian;
+    mDangerPoint = dangerPoint;
+    mLastPosition = mCharacter->mTransform.GetPosition2();
+    mMoveTicks.Reset();
+    mTurnTicks = 0;
+    mStuckTicks = 0;
     mRunToTarget = true;
 
     mCtlState.Clear();
-    if (!ChooseWalkWaypoint(true) || !ContinueWalkToWaypoint(mDefaultNearDistance))
-    {
-        mAiMode = ePedestrianAiMode_Disabled; // disable ai
-    }
+    GoToDirection(dangerPedestrian ? GetDirectionAwayFromDanger() : mCharacter->mTransform.mOrientation);
 }
 
-void AiCharacterController::StartScaredPanic()
+void AiCharacterController::StartScaredPanic(Pedestrian* dangerPedestrian, const glm::vec2& dangerPoint)
 {
     // scared pedestrians scream with 3 sounds in turn
     static int screamCounter = 0;
@@ -308,7 +373,84 @@ void AiCharacterController::StartScaredPanic()
     mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Level, screamSounds[screamCounter], SfxFlags_RandomPitch);
     screamCounter = (screamCounter + 1) % (int) std::size(screamSounds);
 
-    StartPanic();
+    StartPanic(dangerPedestrian, dangerPoint);
+}
+
+cxx::angle_t AiCharacterController::GetDirectionAwayFromDanger()
+{
+    if (mDangerPedestrian)
+    {
+        const Vehicle* dangerCar = mDangerPedestrian->mCurrentCar;
+        mDangerPoint = dangerCar ? dangerCar->mTransform.GetPosition2() : mDangerPedestrian->mTransform.GetPosition2();
+    }
+
+    const glm::vec2 awayFromDanger = mCharacter->mTransform.GetPosition2() - mDangerPoint;
+    if (awayFromDanger == glm::vec2(0.0f))
+        return mCtlState.mDesiredRotationAngle;
+
+    return cxx::angle_t::from_radians(::atan2f(awayFromDanger.y, awayFromDanger.x));
+}
+
+void AiCharacterController::TurnAwayFromDanger()
+{
+    const cxx::angle_t direction = GetDirectionAwayFromDanger();
+    if (CanTurnTo(direction) && !IsCarAhead(direction))
+    {
+        GoToDirection(direction);
+    }
+}
+
+bool AiCharacterController::CanTurnTo(cxx::angle_t direction) const
+{
+    const glm::ivec2 nextBlock = Convert::MetersToMapUnits(GetPositionAhead(direction, RailwayDistance));
+    const int layer = (int) Convert::MetersToMapUnits(mCharacter->mTransform.mPosition).y;
+    const bool isRailwayAhead = gGameMap.GetBlockInfo(nextBlock.x, nextBlock.y, layer)->mIsRailway;
+    return !isRailwayAhead && IsWayFree(direction, FreeWayDistance, FreeWayBoxHalfSize, 0);
+}
+
+void AiCharacterController::GoToDirection(cxx::angle_t direction)
+{
+    mDestinationPoint = GetPositionAhead(direction, PanicTargetDistance);
+    ContinueWalkToWaypoint(mDefaultNearDistance);
+}
+
+glm::vec2 AiCharacterController::GetPositionAhead(cxx::angle_t direction, int distance) const
+{
+    const Transform transform (mCharacter->mTransform.mPosition, direction);
+    return transform.GetPosition2() + transform.GetDirectionVector() * Convert::PixelsToMeters(distance);
+}
+
+bool AiCharacterController::IsCarAhead(cxx::angle_t direction) const
+{
+    const glm::vec2 boxExtents (Convert::PixelsToMeters(CarBoxHalfSize));
+    return mCharacter->GetCarInBox(GetPositionAhead(direction, CarBoxDistance), boxExtents) != nullptr;
+}
+
+bool AiCharacterController::IsWayFree(cxx::angle_t direction, int distance, int boxHalfSize, int maxDrop) const
+{
+    const int layer = (int) Convert::MetersToMapUnits(mCharacter->mTransform.mPosition).y;
+    const glm::vec2 fenceExtents (Convert::PixelsToMeters(FenceBoxHalfSize));
+    const glm::vec2 slopeSideExtents (Convert::PixelsToMeters(SlopeSideBoxHalfSize));
+    if (gGameMap.IsFenceInBox(GetPositionAhead(direction, FenceBoxHalfSize), fenceExtents, layer) ||
+        gGameMap.IsSlopeSideInBox(GetPositionAhead(direction, SlopeSideBoxHalfSize), slopeSideExtents, layer, true))
+    {
+        return false;
+    }
+
+    const glm::vec2 boxCenter = GetPositionAhead(direction, distance);
+    const float boxExtent = Convert::PixelsToMeters(boxHalfSize);
+    for (const glm::vec2& corner: {glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1)})
+    {
+        const glm::ivec2 mapBlock = Convert::MetersToMapUnits(boxCenter + corner * boxExtent);
+        eGroundType groundType = eGroundType_Air;
+        for (int idrop = 0; (idrop <= maxDrop) && (groundType == eGroundType_Air); ++idrop)
+        {
+            groundType = gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, layer - idrop)->mGroundType;
+        }
+        if ((groundType == eGroundType_Building) || (groundType == eGroundType_Air))
+            return false;
+    }
+    return true;
 }
 
 void AiCharacterController::StartWandering()
@@ -318,13 +460,13 @@ void AiCharacterController::StartWandering()
     mRunToTarget = false;
 
     mCtlState.Clear();
-    if (!ChooseWalkWaypoint(false) || !ContinueWalkToWaypoint(mDefaultNearDistance))
+    if (!ChooseWalkWaypoint() || !ContinueWalkToWaypoint(mDefaultNearDistance))
     {
         StartPanic();
     }
 }
 
-bool AiCharacterController::ChooseWalkWaypoint(bool isPanic)
+bool AiCharacterController::ChooseWalkWaypoint()
 {
     cxx::angle_t currHeading = mCharacter->mTransform.mOrientation;
 
@@ -352,27 +494,11 @@ bool AiCharacterController::ChooseWalkWaypoint(bool isPanic)
             newWayPoint = moveBlockPos;
             break;
         }
-
-        if (isPanic)
-        {
-            if ((groundType == eGroundType_Field) || (groundType == eGroundType_Road))
-            {
-                newWayPoint = moveBlockPos;
-                break;
-            }
-
-            bool canSuicide = HasAiFlags(PedestrianAiFlags_LemmingBehavior);
-            if (canSuicide && (groundType == eGroundType_Air))
-            {
-                newWayPoint = moveBlockPos;
-                break;
-            }
-        }
     }
 
     // pedestrian off the pavement walks across road or field to get back on it
     const MapBlockInfo* currentBlockInfo = gGameMap.GetBlockInfo(currentLogPos.x, currentLogPos.z, currentLogPos.y);
-    if (!isPanic && (newWayPoint == glm::ivec3(0, 0, 0)) && (currentBlockInfo->mGroundType != eGroundType_Pawement))
+    if ((newWayPoint == glm::ivec3(0, 0, 0)) && (currentBlockInfo->mGroundType != eGroundType_Pawement))
     {
         for (eMapDirection curr: moveDirs)
         {
@@ -473,10 +599,7 @@ void AiCharacterController::UpdateFollowTarget()
     // human character that touches the character wins over threats
     bool isTouchedByTarget = HasAiFlags(PedestrianAiFlags_FollowHumanCharacter) && IsTouchedByHumanCharacter(mFollowPedestrian);
     if (!isTouchedByTarget && ScanForThreats())
-    {
-        StartScaredPanic();
         return;
-    }
 
     if (!mFollowPedestrian || mFollowPedestrian->IsDead())
     {

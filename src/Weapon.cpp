@@ -2,7 +2,7 @@
 #include "Weapon.h"
 #include "GameMapManager.h"
 #include "TimeManager.h"
-#include "BroadcastEventsManager.h"
+#include "AiManager.h"
 #include "GameObjectsManager.h"
 #include "PhysicsManager.h"
 #include "AudioManager.h"
@@ -102,8 +102,7 @@ bool Weapon::Fire(Pedestrian* shooter)
             shooter->StartGameObjectSound(ePedSfxChannelIndex_Weapon, eSfxSampleType_Level, weaponInfo->mShotSound, SfxFlags_RandomPitch);
         }
 
-        // broardcast event
-        gBroadcastEvents.RegisterEvent(eBroadcastEvent_GunShot, shooter, shooter, gGameParams.mBroadcastGunShotEventDuration);
+        gAiManager.ScarePedestrians(currPosition, shooter);
     }
     else
     {

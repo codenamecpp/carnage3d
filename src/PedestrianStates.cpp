@@ -174,6 +174,15 @@ ePedestrianState PedestrianStatesManager::GetNextIdleState()
     return ePedestrianState_StandingStill;
 }
 
+bool PedestrianStatesManager::IsShooting() const
+{
+    // cannot walk and use fists simultaneously
+    if ((mCurrentStateID == ePedestrianState_Walks) && (mPedestrian->mCurrentWeapon == eWeapon_Fists))
+        return false;
+
+    return mPedestrian->GetCtlState().mShoot && !mPedestrian->GetWeapon().IsOutOfAmmunition();
+}
+
 ePedestrianAnimID PedestrianStatesManager::DetectIdleAnimation(bool isShooting) const
 {
     if (mCurrentStateID == ePedestrianState_StandingStill)
@@ -844,12 +853,7 @@ void PedestrianStatesManager::StateIdle_ProcessFrame()
 {
     const PedestrianCtlState& ctlState = mPedestrian->GetCtlState();
 
-    bool isShooting = false;
-    if (ctlState.mShoot && !mPedestrian->GetWeapon().IsOutOfAmmunition())
-    {
-        // cannot walk and use fists simultaneously
-        isShooting = !((mCurrentStateID == ePedestrianState_Walks) && (mPedestrian->mCurrentWeapon == eWeapon_Fists));
-    }
+    const bool isShooting = IsShooting();
 
     // do special sounds :)
     if (ctlState.mSpecial)
@@ -906,10 +910,7 @@ void PedestrianStatesManager::StateIdle_ProcessFrame()
 
 void PedestrianStatesManager::StateIdle_ProcessEnter(const PedestrianStateEvent& stateEvent)
 {
-    const PedestrianCtlState& ctlState = mPedestrian->GetCtlState();
-    bool isShooting = ctlState.mShoot && !mPedestrian->GetWeapon().IsOutOfAmmunition();
-
-    ePedestrianAnimID animID = DetectIdleAnimation(isShooting);
+    ePedestrianAnimID animID = DetectIdleAnimation(IsShooting());
     mPedestrian->SetAnimation(animID, eSpriteAnimLoop_FromStart);
 }
 
@@ -917,10 +918,7 @@ bool PedestrianStatesManager::StateIdle_ProcessEvent(const PedestrianStateEvent&
 {
     if (stateEvent.mID == ePedestrianStateEvent_WeaponChange)
     {
-        const PedestrianCtlState& ctlState = mPedestrian->GetCtlState();
-        bool isShooting = ctlState.mShoot && !mPedestrian->GetWeapon().IsOutOfAmmunition();
-
-        ePedestrianAnimID animID = DetectIdleAnimation(isShooting);
+        ePedestrianAnimID animID = DetectIdleAnimation(IsShooting());
         mPedestrian->SetAnimation(animID, eSpriteAnimLoop_FromStart);
         return true;
     }

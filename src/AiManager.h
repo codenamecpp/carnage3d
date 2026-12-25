@@ -13,6 +13,10 @@ public:
     void UpdateFrame();
     void DebugDraw(DebugRenderer& debugRender);
 
+    // Characters near point run away
+    // @param dangerPedestrian: Optional, characters run away from this pedestrian or its car, not from point
+    void ScarePedestrians(const glm::vec3& point, Pedestrian* dangerPedestrian);
+
     // Create ai controller for character
     // @param pedestrian: Character to control
     AiCharacterController* CreateAiController(Pedestrian* pedestrian);
