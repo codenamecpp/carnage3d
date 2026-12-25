@@ -63,6 +63,7 @@ public:
     float mTrafficGenCarsCooldownTime; // seconds between traffic generation
     int mTrafficGenCarsClearance; // free space around a new car, pixels
     int mTrafficCarsPoolSize; // max number of traffic cars on the map, then a new car replaces a free car
+    int mTrafficCarsOffscreenTicks; // a car far from all player views stops, and goes away after these ticks to free the road
 
     // vehicles
     float mCarBurnDuration; // time before flame will go out by itself, seconds

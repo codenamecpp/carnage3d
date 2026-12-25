@@ -60,6 +60,7 @@ void GameParams::SetToDefaults()
     mTrafficGenCarsCooldownTime = 3.0f;
     mTrafficGenCarsClearance = 4;
     mTrafficCarsPoolSize = 100;
+    mTrafficCarsOffscreenTicks = 116;
     // vehicles
     mCarBurnDuration = 17.5f;
     mCarSpeedPassengerCanEnter = 8.0f;

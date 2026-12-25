@@ -182,7 +182,7 @@ void TrafficManager::UpdateFrame()
     mTicks.AddTime(gTimeManager.mGameFrameDelta);
     while (mTicks.NextTick())
     {
-        RemoveOffscreenPeds();
+        RemoveOffscreenTraffic();
     }
 
     GeneratePeds();
@@ -382,7 +382,7 @@ void TrafficManager::GeneratePeds()
     }
 }
 
-void TrafficManager::RemoveOffscreenPeds()
+void TrafficManager::RemoveOffscreenTraffic()
 {
     for (Pedestrian* pedestrian: gGameObjectsManager.mPedestriansList)
     {
@@ -393,7 +393,13 @@ void TrafficManager::RemoveOffscreenPeds()
 
         // a passenger goes away with its car
         if (pedestrian->IsCarPassenger())
+        {
+            if ((pedestrian->mOffscreenTicks >= gGameParams.mTrafficCarsOffscreenTicks) && IsFreeTrafficCar(pedestrian->mCurrentCar))
+            {
+                TryRemoveTrafficCar(pedestrian->mCurrentCar);
+            }
             continue;
+        }
 
         if (pedestrian->IsDead())
         {
