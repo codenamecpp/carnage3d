@@ -84,6 +84,8 @@ private:
     bool TurnAtObstacle();
     // Character does not move over edge of its ground while it turns
     void StopAtEdge();
+    // Character goes along wall, to the side away from danger or to followed pedestrian
+    void TurnAlongWall();
     // Human character on foot pushes character aside
     void TurnAtHumanCharacters();
     cxx::angle_t GetPushDirection(const Transform& humanTransform) const;
@@ -92,6 +94,7 @@ private:
     // Character goes around corner where pavement ends, and turns away from side edges
     void TurnAtPavementEdge();
     cxx::angle_t GetDirectionAwayFromDanger();
+    cxx::angle_t GetFollowDirection() const;
     glm::vec2 GetPositionAhead(cxx::angle_t direction, int distance) const; // distance in pixels
 
     // Whether box ahead of character has no buildings, fences, closed slope sides and deep drops
