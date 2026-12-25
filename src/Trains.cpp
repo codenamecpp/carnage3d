@@ -237,6 +237,7 @@ void TrainsManager::ControlTrain(Pedestrian* passenger, eInputAction action)
         {
             train->mDriver = passenger;
             train->mState = eTrainState_Brake;
+            cxx_assert(train->mStationIndex >= 0);
             --mTracks[train->mTrackIndex].mStations[train->mStationIndex].mTrainsCount;
             train->mStationIndex = -1;
         }
@@ -262,6 +263,13 @@ void TrainsManager::StopDriving(Pedestrian* driver)
         {
             currTrain.mDriver = nullptr;
             currTrain.mState = eTrainState_Brake;
+
+            if (currTrain.mStationIndex < 0)
+            {
+                // force bind to station
+                Track& track = mTracks[currTrain.mTrackIndex];
+                BindToStation(currTrain, track);
+            }
         }
     }
 }
@@ -443,6 +451,7 @@ void TrainsManager::UpdateTrain(Train& train)
             const int nextStationIndex = (train.mStationIndex + 1) % (int) track.mStations.size();
             if (track.mStations[nextStationIndex].mTrainsCount == 0)
             {
+                cxx_assert(train.mStationIndex >= 0);
                 --track.mStations[train.mStationIndex].mTrainsCount;
                 ++track.mStations[nextStationIndex].mTrainsCount;
                 train.mStationIndex = nextStationIndex;
@@ -465,11 +474,7 @@ void TrainsManager::UpdateTrain(Train& train)
             else
             {
                 train.mIsReversed = false;
-                if (train.mStationIndex < 0)
-                {
-                    train.mStationIndex = FindLastStation(track, train.mDistance);
-                    ++track.mStations[train.mStationIndex].mTrainsCount;
-                }
+                BindToStation(train, track);
                 train.mState = eTrainState_OpenDoors;
                 FindPlatforms(train);
                 MoveDoors(train, 0);
@@ -489,6 +494,7 @@ void TrainsManager::UpdateTrain(Train& train)
     train.mDistance = (train.mDistance + train.mMoveDistance + track.mLength) % track.mLength;
     if (!train.mDriver && (train.mState == eTrainState_Accelerate))
     {
+        cxx_assert(train.mStationIndex >= 0);
         const int passedDistance = (train.mDistance - track.mStations[train.mStationIndex].mDistance + track.mLength) % track.mLength;
         if (passedDistance <= train.mMoveDistance)
         {
@@ -603,4 +609,14 @@ glm::vec3 TrainsManager::GetTrackPosition(const Track& track, float distance, gl
     }
     const float height = glm::mix(part.mStartHeight, part.mEndHeight, partProgress) + Convert::PixelsToMapUnits(WheelsHeight);
     return Convert::MapUnitsToMeters(glm::vec3(position.x, height, position.y));
+}
+
+void TrainsManager::BindToStation(Train& train, Track& track)
+{
+    if (train.mStationIndex < 0)
+    {
+        train.mStationIndex = FindLastStation(track, train.mDistance);
+        cxx_assert(train.mStationIndex >= 0);
+        ++track.mStations[train.mStationIndex].mTrainsCount;
+    }
 }

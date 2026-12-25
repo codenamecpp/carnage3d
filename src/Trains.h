@@ -112,6 +112,7 @@ private:
     void PassengersExit(Train& train);
     void PlaceCarriages(const Train& train);
     Train* FindTrain(const Decoration* carriage);
+    void BindToStation(Train& train, Track& track);
     // Get last station that train has passed
     static int FindLastStation(const Track& track, int distance);
 
