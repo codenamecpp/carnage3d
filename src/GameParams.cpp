@@ -88,6 +88,7 @@ void GameParams::SetToDefaults()
     mHudCarNameShowDuration = 3.0f;
     mHudDistrictNameShowDuration = 3.0f;
     // collision
+    mObjectsCollisionHeight = Convert::PixelsToMeters(32);
     mSparksOnCarsContactThreshold = 60.0f;
     // scores
     mBonusScoreForGouranga = 12300;
