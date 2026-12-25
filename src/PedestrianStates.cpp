@@ -660,6 +660,18 @@ void PedestrianStatesManager::StateSlideCar_ProcessEnter(const PedestrianStateEv
 {
     mPedestrian->mSlideOverCarSortHeight = 0.0f;
     mPedestrian->SetAnimation(ePedestrianAnim_JumpOntoCar, eSpriteAnimLoop_None);
+
+    if (stateEvent.mID == ePedestrianStateEvent_ExitCar)
+    {
+        if (mPedestrian->mCurrentSeat == eCarSeat_Driver)
+        {
+            mPedestrian->mCurrentCar->StopAlarm();
+        }
+        // half way from car center to its front
+        mPedestrian->SetPosition2(glm::vec2(mPedestrian->mCurrentCar->mCarInfo->mDimensions.z * 0.25f, 0.0f));
+        mPedestrian->SetOrientation(cxx::angle_t());
+        mPedestrian->SetCarExited();
+    }
 }
 
 bool PedestrianStatesManager::StateSlideCar_ProcessEvent(const PedestrianStateEvent& stateEvent)
