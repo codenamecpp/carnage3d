@@ -62,6 +62,7 @@ private:
     void UpdatePanic();
     void UpdatePanicTick();
     void UpdateWandering();
+    void UpdateWanderingTick();
     void UpdateDrivingCar();
     void UpdateSlideOverCar();
     void UpdateFollowTarget();
@@ -76,12 +77,13 @@ private:
     bool IsTouchedByHumanCharacter(Pedestrian* humanCharacter) const;
 
     // walk/run
-    bool ChooseWalkWaypoint();
-    bool ContinueWalkToWaypoint(float distance);
     void GoToDirection(cxx::angle_t direction);
+    void GoToNearPavement();
     // Character turns at wall, at car and when it is stuck
     // @returns true when character was stuck
     bool TurnAtObstacle();
+    // Character does not move over edge of its ground while it turns
+    void StopAtEdge();
     void TurnAwayFromDanger();
     cxx::angle_t GetDirectionAwayFromDanger();
     glm::vec2 GetPositionAhead(cxx::angle_t direction, int distance) const; // distance in pixels
@@ -91,6 +93,19 @@ private:
     // @param maxDrop: Blocks
     bool IsWayFree(cxx::angle_t direction, int distance, int boxHalfSize, int maxDrop) const;
     bool CanTurnTo(cxx::angle_t direction) const;
+
+    // @param drop: Blocks below character
+    const MapBlockInfo* GetBlockAhead(cxx::angle_t direction, int distance, int drop = 0) const;
+    // Get ground type, slope that goes down is same as pavement
+    eGroundType GetGroundAhead(cxx::angle_t direction, int distance) const;
+    int GetSlopeType() const;
+    bool IsOnRoad() const;
+
+    // Character does not go off ledges, walking character also stays on pavement or on ground of its type
+    bool IsWalkGroundAhead(cxx::angle_t direction) const;
+
+    // Get direction up or down slope
+    static cxx::angle_t GetSlopeDirection(int slopeType, cxx::angle_t direction);
     Vehicle* GetCarAhead(cxx::angle_t direction) const;
 
     bool CanBeScared() const;
@@ -105,8 +120,7 @@ private:
     ePedestrianAiState mAiState = ePedestrianAiState_Idle;
 
     glm::vec2 mDestinationPoint;
-    float mDefaultNearDistance;
-    
+
     PedestrianAiFlags mAiFlags = PedestrianAiFlags_None;
 
     PedestrianHandle mFollowPedestrian;
@@ -122,6 +136,7 @@ private:
     GameTicksCounter mMoveTicks;
     int mTurnTicks = 0;
     int mStuckTicks = 0;
+    bool mIsRandomTurnLeft = false;
 
     AiTrafficDriver mTrafficDriver;
 };
