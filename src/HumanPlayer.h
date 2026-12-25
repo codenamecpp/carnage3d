@@ -147,6 +147,7 @@ private:
     // Get in when character is at door, else run to it
     void EnterOrWalkToCar(Vehicle* car, eCarSeat carSeat);
     void UpdateWalkToCar();
+    void UpdateSlideOverCar();
     bool IsNearPoint(const glm::vec2& point, int distance) const;
 
     void Respawn();
