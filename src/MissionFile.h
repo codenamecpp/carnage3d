@@ -207,6 +207,9 @@ enum eMissionCommand
     eMissionCommand_PowerUpOff,
     eMissionCommand_IsPowerUpDone,
 
+    eMissionCommand_IsPlayerOnTrain,
+    eMissionCommand_WreckTrain,
+
     eMissionCommand_ChangeBlock,
     eMissionCommand_ChangeType,
 

@@ -12,6 +12,7 @@
 #include "PhysicsManager.h"
 #include "RenderingManager.h"
 #include "TimeManager.h"
+#include "Trains.h"
 #include "Vehicle.h"
 
 static const int MaxGroupProcesses = 4;
@@ -40,6 +41,7 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_ScoreCheck:
         case eMissionCommand_ParkedPixelsOn:
         case eMissionCommand_IsPowerUpDone:
+        case eMissionCommand_IsPlayerOnTrain:
         case eMissionCommand_FrenzyCheck:
             return true;
         default:
@@ -442,6 +444,10 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_IsPowerUpDone:
             return objectLine && (objectLine->mType == eMissionObjectType_PowerUp);
 
+        case eMissionCommand_IsPlayerOnTrain:
+        case eMissionCommand_WreckTrain:
+            return objectLine != nullptr;
+
         case eMissionCommand_ChangeBlock:
         case eMissionCommand_ChangeType:
         {
@@ -810,6 +816,21 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
 
         case eMissionCommand_IsPowerUpDone:
             return WaitForPowerup(process);
+
+        case eMissionCommand_IsPlayerOnTrain:
+        {
+            // object line keeps train for next commands
+            const int trainID = gTrains.GetTrainID(player->mCharacter);
+            if (trainID >= 0)
+            {
+                objectLine->mParams[0] = trainID;
+            }
+            return next_if(trainID >= 0);
+        }
+
+        case eMissionCommand_WreckTrain:
+            gTrains.WreckTrain(objectLine->mParams[0]);
+        break;
 
         case eMissionCommand_ChangeBlock:
         case eMissionCommand_ChangeType:

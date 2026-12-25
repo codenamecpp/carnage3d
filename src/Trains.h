@@ -21,6 +21,10 @@ public:
     // Train stops, then drives as usual
     void StopDriving(Pedestrian* driver);
 
+    // @returns -1 when pedestrian is not on train
+    int GetTrainID(const Pedestrian* passenger);
+    void WreckTrain(int trainID);
+
     // Whether pedestrian looks at carriage that is in its way
     bool IsTrainAhead(const Pedestrian* pedestrian) const;
 
@@ -88,6 +92,7 @@ private:
 
     struct Train
     {
+        int mTrainID = 0;
         eTrainState mState = eTrainState_WaitForNextStation;
         Pedestrian* mDriver = nullptr; // null when train drives itself
         int mTrackIndex = 0;

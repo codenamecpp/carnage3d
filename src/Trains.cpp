@@ -399,6 +399,7 @@ void TrainsManager::AddTrain(int trackIndex, int stationIndex, int distance)
     };
 
     Train train;
+    train.mTrainID = (int) mTrains.size();
     train.mTrackIndex = trackIndex;
     train.mStationIndex = stationIndex;
     train.mDistance = distance;
@@ -603,6 +604,22 @@ void TrainsManager::PlaceCarriages(const Train& train)
         currCarriage.mBody->SetPosition((frontPosition + rearPosition) * 0.5f + glm::vec3(0.0f, onePixel, 0.0f));
         currCarriage.mBody->SetOrientation(glm::vec2(frontPosition.x - rearPosition.x, frontPosition.z - rearPosition.z));
         distance -= CarriageLength;
+    }
+}
+
+int TrainsManager::GetTrainID(const Pedestrian* passenger)
+{
+    return passenger->IsTrainPassenger() ? FindTrain(passenger->mTrainCarriage)->mTrainID : -1;
+}
+
+void TrainsManager::WreckTrain(int trainID)
+{
+    for (Train& currTrain: mTrains)
+    {
+        if (currTrain.mTrainID == trainID)
+        {
+            currTrain.mIsWrecked = true;
+        }
     }
 }
 
