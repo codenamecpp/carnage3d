@@ -42,12 +42,22 @@ static const int BumpRightTurnTicks = 24;
 static const int CarBoxDistance = 8; // pixels
 static const int CarBoxHalfSize = 6; // pixels
 static const float CarTurnAngle = -22.5f; // degrees
+static const int CarCornerDistance = 20; // pixels, character forgets car that is not in this box
+static const int CarTouchDistance = 10; // pixels, character keeps its direction along car in this box
+static const int CarWayDistance = 32; // pixels
+static const int CarWayBoxHalfSize = 2; // pixels
+static const int CarCornerFreeDistance = 12; // pixels
+static const int CarCornerFreeBoxHalfSize = 4; // pixels
+static const int CarCornerTicks = 6; // character looks for corner of car again after this many ticks
+static const int CarNextCornerTicks = 11;
+static const int MaxCarCorners = 3; // character goes away from car after this many corners
+static const float CarEndAngle = 33.75f; // degrees, character is in front of car or behind it
 static const int MaxStuckTicks = 8;
 static const float StuckTurnAngle = -112.5f; // degrees
 static const int JumpFreeCarDistance = 48; // pixels, no other car behind car that character jumps over
 static const int JumpFreeCarBoxHalfSize = 16; // pixels
 static const int JumpFreeGroundDistance = 96; // pixels
-static const int CarNoseOffset = 4; // pixels
+static const int CarDoorOffset = 4; // pixels, in front of front door
 static const float JumpMinSideAngle = 33.75f; // degrees
 static const float JumpMaxSideAngle = 149.0f; // degrees
 static const int BlockedFollowTurnTicks = 5; // blocked character tries to turn to its target once in this many ticks
@@ -231,6 +241,7 @@ void AiCharacterController::UpdatePanicTick()
 bool AiCharacterController::TurnAtObstacle()
 {
     mCtlState.mJump = false;
+    --mCarCornerTicks;
 
     const cxx::angle_t direction = mCtlState.mDesiredRotationAngle;
     if (!GetSlopeType() && (!IsWayFree(direction, BlockedDistance, BlockedBoxHalfSize, BlockedMaxDrop) || !IsWalkGroundAhead(direction)))
@@ -246,9 +257,14 @@ bool AiCharacterController::TurnAtObstacle()
     }
     else if (Vehicle* carAhead = GetCarAhead(direction))
     {
-        if (!TryJumpOverCar(carAhead))
+        const bool isJump = TryJumpOverCar(carAhead);
+        if (!isJump && (mAiMode == ePedestrianAiMode_Wandering))
         {
             GoToDirection(direction + cxx::angle_t::from_degrees(CarTurnAngle));
+        }
+        else if (!isJump)
+        {
+            TurnAlongCar(carAhead);
         }
     }
 
@@ -260,6 +276,7 @@ bool AiCharacterController::TurnAtObstacle()
         return false;
 
     mStuckTicks = 0;
+    mCarSide = 1;
     GoToDirection(mCtlState.mDesiredRotationAngle + cxx::angle_t::from_degrees(StuckTurnAngle));
     return true;
 }
@@ -480,7 +497,9 @@ void AiCharacterController::LookAround()
 
 void AiCharacterController::StopAtEdge()
 {
-    const bool canMove = GetSlopeType() || IsWalkGroundAhead(mCharacter->mTransform.mOrientation);
+    const bool canStopAtCar = (mAiMode != ePedestrianAiMode_Wandering) && !mCtlState.mJump;
+    const bool isCarAhead = canStopAtCar && GetCarAhead(mCtlState.mDesiredRotationAngle);
+    const bool canMove = !isCarAhead && (GetSlopeType() || IsWalkGroundAhead(mCharacter->mTransform.mOrientation));
     mCtlState.mWalkForward = canMove;
     mCtlState.mRun = canMove && (mRunToTarget || (mWalkSpeed >= JogSpeed));
 }
@@ -639,6 +658,7 @@ void AiCharacterController::TurnAlongWall()
 {
     const bool isPanic = (mAiMode == ePedestrianAiMode_Panic);
     mTurnTicks = isPanic ? -PanicBlockedTicks : 0;
+    mCarSide = 0;
 
     const cxx::angle_t wallAxis = GetNearestAxis(mCtlState.mDesiredRotationAngle);
     if (CanTurnTo(wallAxis))
@@ -661,7 +681,7 @@ void AiCharacterController::TurnAwayFromDanger()
     if (Convert::IsFix16OnAxis(Convert::OrientationToFix16(mCtlState.mDesiredRotationAngle)) && (std::fabs(turnAngle) < PanicKeepAxisAngle))
         return;
 
-    if (CanTurnTo(direction) && !GetCarAhead(direction))
+    if (!TryGoAroundCar(direction, PanicTargetDistance) && CanTurnTo(direction))
     {
         GoToDirection(direction);
     }
@@ -749,6 +769,104 @@ Vehicle* AiCharacterController::GetCarAhead(cxx::angle_t direction) const
     return mCharacter->GetCarInBox(GetPositionAhead(direction, CarBoxDistance), boxExtents);
 }
 
+float AiCharacterController::GetCarSideAngle(Vehicle* carObject) const
+{
+    const Transform& carTransform = carObject->mTransform;
+    const VehicleInfo* carInfo = carObject->mCarInfo;
+    const int doorPosition = (carInfo->mDoorsCount > 0) ? carInfo->mDoors[0].mRpy : 0;
+    const glm::vec2 doorOffset = carTransform.GetDirectionVector() * Convert::PixelsToMeters(doorPosition + CarDoorOffset);
+    const glm::vec2 toDoor = carTransform.GetPosition2() + doorOffset - mCharacter->mTransform.GetPosition2();
+    const cxx::angle_t doorDirection = cxx::angle_t::from_radians(atan2f(toDoor.y, toDoor.x));
+    return (carTransform.mOrientation - doorDirection).to_degrees_normalize_180();
+}
+
+void AiCharacterController::TurnAlongCar(Vehicle* carObject)
+{
+    const float sideAngle = GetCarSideAngle(carObject);
+    float turnAngle = (sideAngle > 0.0f) ? 180.0f : 0.0f;
+    if (std::fabs(sideAngle) < CarEndAngle)
+    {
+        turnAngle = -90.0f;
+    }
+    else if (std::fabs(sideAngle) > 180.0f - CarEndAngle)
+    {
+        turnAngle = 90.0f;
+    }
+
+    const cxx::angle_t oldDirection = mCtlState.mDesiredRotationAngle;
+    const bool isNewCar = (mCarSide == 0);
+    if (isNewCar)
+    {
+        mCarSide = (std::fabs(sideAngle) <= 90.0f) ? 1 : -1;
+    }
+
+    const cxx::angle_t halfTurn = cxx::angle_t::from_degrees(180.0f);
+    cxx::angle_t direction = carObject->mTransform.mOrientation + cxx::angle_t::from_degrees(turnAngle);
+    if (mCarSide < 0)
+    {
+        direction += halfTurn;
+    }
+
+    const cxx::angle_t wantedDirection = (mAiMode == ePedestrianAiMode_FollowTarget) ? GetFollowDirection() : oldDirection;
+    if (isNewCar && (std::fabs((wantedDirection - direction).to_degrees_normalize_180()) > 90.0f))
+    {
+        direction += halfTurn;
+        mCarSide = -mCarSide;
+    }
+    else if (!isNewCar && (std::fabs((oldDirection - direction).to_degrees_normalize_180()) < 1.0f))
+    {
+        direction += cxx::angle_t::from_degrees(CarTurnAngle);
+    }
+
+    mCarCornerTicks = 0;
+    mCarCorners = 0;
+    GoToDirection(direction);
+}
+
+bool AiCharacterController::TryGoAroundCar(cxx::angle_t targetDirection, int targetDistance)
+{
+    const glm::vec2 position = mCharacter->mTransform.GetPosition2();
+    if (IsCarInBox(position, CarTouchDistance, CarTouchDistance))
+        return true;
+
+    if (!IsCarInBox(position, CarCornerDistance, CarCornerDistance))
+    {
+        mCarSide = 0;
+        return false;
+    }
+
+    const int wayDistance = std::min(targetDistance / 2, CarWayDistance);
+    if (!IsCarInBox(GetPositionAhead(targetDirection, wayDistance), CarWayBoxHalfSize, std::max(wayDistance - 2, 0)))
+        return false;
+
+    if ((mCarSide == 0) || (mCarCornerTicks > 0))
+        return true;
+
+    float turnAngle = 90.0f * mCarSide;
+    if (++mCarCorners > MaxCarCorners)
+    {
+        mCarCorners = 0;
+        turnAngle = -turnAngle;
+    }
+
+    const cxx::angle_t cornerDirection = mCtlState.mDesiredRotationAngle + cxx::angle_t::from_degrees(turnAngle);
+    if (IsCarInBox(GetPositionAhead(cornerDirection, CarCornerFreeDistance), CarCornerFreeBoxHalfSize, CarCornerFreeBoxHalfSize))
+    {
+        mCarCornerTicks = CarCornerTicks;
+        return true;
+    }
+
+    mCarCornerTicks = CarNextCornerTicks;
+    GoToDirection(cornerDirection);
+    return true;
+}
+
+bool AiCharacterController::IsCarInBox(const glm::vec2& boxCenter, int halfSizeX, int halfSizeY) const
+{
+    const glm::vec2 boxExtents (Convert::PixelsToMeters(halfSizeX), Convert::PixelsToMeters(halfSizeY));
+    return mCharacter->GetCarInBox(boxCenter, boxExtents) != nullptr;
+}
+
 bool AiCharacterController::TryJumpOverCar(Vehicle* carObject)
 {
     const bool isRunning = mRunToTarget || (mHasWalkTarget && (mWalkSpeed >= JogSpeed));
@@ -756,15 +874,11 @@ bool AiCharacterController::TryJumpOverCar(Vehicle* carObject)
         return false;
 
     // character jumps from right side of car only
-    const Transform& carTransform = carObject->mTransform;
-    const float noseDistance = carObject->mCarInfo->mDimensions.z * 0.5f + Convert::PixelsToMeters(CarNoseOffset);
-    const glm::vec2 toNose = carTransform.GetPosition2() + carTransform.GetDirectionVector() * noseDistance - mCharacter->mTransform.GetPosition2();
-    const cxx::angle_t noseDirection = cxx::angle_t::from_radians(atan2f(toNose.y, toNose.x));
-    const float sideAngle = (carTransform.mOrientation - noseDirection).to_degrees_normalize_180();
+    const float sideAngle = GetCarSideAngle(carObject);
     if ((sideAngle < JumpMinSideAngle) || (sideAngle > JumpMaxSideAngle))
         return false;
 
-    const cxx::angle_t jumpDirection = carTransform.mOrientation - cxx::angle_t::from_degrees(90.0f);
+    const cxx::angle_t jumpDirection = carObject->mTransform.mOrientation - cxx::angle_t::from_degrees(90.0f);
     if (GetCarAhead(jumpDirection) != carObject)
         return false;
 
@@ -886,6 +1000,7 @@ void AiCharacterController::StartFollowTarget()
     mCtlState.Clear();
     mAiMode = ePedestrianAiMode_FollowTarget;
     mIsFollowBlocked = false;
+    mWalkSpeed = NormalWalkSpeed;
 
     mDestinationPoint = mFollowPedestrian->mTransform.GetPosition2();
 }
@@ -914,7 +1029,7 @@ void AiCharacterController::UpdateFollowTarget()
     }
 
     mRunToTarget = mFollowPedestrian->IsRunning() || (distance > mFollowFarDistance);
-    if (!mCtlState.mWalkForward)
+    if (!mCtlState.mRotateToDesiredAngle)
     {
         mStuckTicks = 0;
         GoToDirection(mCharacter->mTransform.mOrientation);
@@ -931,7 +1046,9 @@ void AiCharacterController::UpdateFollowTick(const glm::vec2& toTarget, cxx::ang
 {
     if (!mIsFollowBlocked)
     {
-        GoToDirection(CanTurnTo(direction) ? direction : mCtlState.mDesiredRotationAngle);
+        const int distance = Convert::MetersToPixels(glm::length(toTarget));
+        const bool canTurn = !TryGoAroundCar(direction, distance) && CanTurnTo(direction);
+        GoToDirection(canTurn ? direction : mCtlState.mDesiredRotationAngle);
     }
     else if (++mTurnTicks == BlockedFollowTurnTicks)
     {
@@ -954,6 +1071,7 @@ void AiCharacterController::UpdateFollowTick(const glm::vec2& toTarget, cxx::ang
         mIsFollowBlocked = true;
         mTurnTicks = 0;
     }
+    StopAtEdge();
 }
 
 void AiCharacterController::ChangeAiFlags(PedestrianAiFlags enableFlags, PedestrianAiFlags disableFlags)
