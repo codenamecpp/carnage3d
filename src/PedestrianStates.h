@@ -83,6 +83,10 @@ private:
 
     void SetInCarPositionToDoor();
     void SetCarDoorStep(const CarDoorStep& step);
+    glm::vec2 GetPositionFromDoor(const Vehicle* car, int forwardPixels, int sidePixels) const;
+    void PullOutPrevPassenger();
+    void SetPulledOutStep();
+    bool IsPulledOut() const;
     bool IsOnBike() const;
     void SetInCarPositionToSeat();
 
@@ -200,7 +204,8 @@ private:
     float mStandUpTime = 0.0f; // stunned state time when ped stands up
     int mFallFrame = 0; // last frame of fall that is done
     PedestrianHandle mShooter; // optional
-    bool mFallOffBike = false;
+    bool mIsTurnAtStandUp = false;
+    VehicleHandle mPulledOutCar;
     ePedestrianState mCurrentStateID = ePedestrianState_Unspecified;
     StateFuncs mFuncsTable[ePedestrianState_COUNT];
 };
