@@ -12,6 +12,7 @@
 #include "TrafficLights.h"
 #include "Trains.h"
 #include "PoliceManager.h"
+#include "AmbulanceManager.h"
 #include "AiManager.h"
 #include "GameTextsManager.h"
 #include "AudioManager.h"
@@ -577,6 +578,7 @@ void CarnageGame::ShutdownCurrentScenario()
     gTrafficLights.ClearWorld();
     gTrains.ClearWorld();
     gPolice.ClearWorld();
+    gAmbulances.ClearWorld();
     gWeatherManager.ClearWorld();
     mMission.Clear();
     gGameObjectsManager.ClearWorld();
