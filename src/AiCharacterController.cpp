@@ -71,6 +71,9 @@ static const int CornerOffsets[] = {0, 10, 26, 40}; // pixels, characters do not
 static const int CornerReachDistance = 18; // pixels
 static const int PavementEdgeDistance = 12; // pixels
 static const float PavementEdgeTurnAngle = 45.0f; // degrees
+static const int PavementGapDistance = 96; // pixels, walking character steps over road when pavement is there
+static const int KerbFloorTile = 62; // one half is pavement, other half is road
+static const float KerbAlongAngle = 45.0f; // degrees, character walks along road half
 static const int MaxRoadWidth = 16 * PIXELS_PER_MAP_UNIT; // pixels
 static const int CrossRoadTestTicks = 11; // character at traffic lights looks for road to cross once in this many ticks
 static const int CrossRoadReachDistance = 8; // pixels
@@ -457,7 +460,7 @@ void AiCharacterController::UpdateWanderingTick()
     {
         GoToNearPavement();
     }
-    else if (gCarnageGame.mGameRand.random_chance(RandomTurnChance))
+    else if (!IsOnKerb() && gCarnageGame.mGameRand.random_chance(RandomTurnChance))
     {
         // turns left and right alternately
         const float turnAngle = gCarnageGame.mGameRand.generate_float(0.0f, MaxRandomTurnAngle);
@@ -494,7 +497,7 @@ void AiCharacterController::UpdateWalkSpeed()
     const bool isGroupLeader = (mCharacter->mPedestrianTypeID == ePedestrianType_HareKrishnasGang) &&
         HasAiFlags(PedestrianAiFlags_FollowHumanCharacter);
     const int newSpeedChance = FastWalkChance + JogChance + StandChance;
-    if (isGroupLeader || (chance > newSpeedChance))
+    if (isGroupLeader || IsOnKerb() || (chance > newSpeedChance))
     {
         if (chance <= newSpeedChance + NormalWalkChance)
         {
@@ -640,18 +643,27 @@ void AiCharacterController::TurnAtPavementEdge()
         return;
 
     const cxx::angle_t rightAngle = cxx::angle_t::from_degrees(90.0f);
-    if (!Convert::IsFix16OnAxis(Convert::OrientationToFix16(direction)))
+    const bool isDiagonal = !Convert::IsFix16OnAxis(Convert::OrientationToFix16(direction));
+    bool isLeftEdge = isDiagonal && (GetGroundAhead(direction - rightAngle, PavementEdgeDistance) != eGroundType_Pawement);
+    bool isRightEdge = isDiagonal && (GetGroundAhead(direction + rightAngle, PavementEdgeDistance) != eGroundType_Pawement);
+    if (!isLeftEdge && !isRightEdge && !mHasWalkTarget && IsOnKerb())
     {
-        const bool isLeftEdge = (GetGroundAhead(direction - rightAngle, PavementEdgeDistance) != eGroundType_Pawement);
-        if (isLeftEdge || (GetGroundAhead(direction + rightAngle, PavementEdgeDistance) != eGroundType_Pawement))
-        {
-            mEdgeTurnAngle = isLeftEdge ? PavementEdgeTurnAngle : -PavementEdgeTurnAngle;
-            mTurnTicks = PavementTurnTicks;
-            mHasWalkTarget = false;
-            KeepWalkSpeed(PavementTurnTicks + TurnBackWalkTicks);
-            GoToDirection(direction + cxx::angle_t::from_degrees(mEdgeTurnAngle));
-            return;
-        }
+        const cxx::angle_t roadDirection = cxx::angle_t::from_degrees(90.0f * GetBlockAhead(direction, 0, 1)->mLidRotation);
+        const bool isOnRoadHalf = (GetBlockAhead(roadDirection, PIXELS_PER_MAP_UNIT / 2) != GetBlockAhead(direction, 0));
+        const float roadAngle = (roadDirection - direction).to_degrees_normalize_180();
+        const bool isAlongRoad = isOnRoadHalf && (fabsf(fabsf(roadAngle) - 90.0f) <= KerbAlongAngle);
+        isLeftEdge = isAlongRoad && (roadAngle < 0.0f);
+        isRightEdge = isAlongRoad && (roadAngle > 0.0f);
+    }
+
+    if (isLeftEdge || isRightEdge)
+    {
+        mEdgeTurnAngle = isLeftEdge ? PavementEdgeTurnAngle : -PavementEdgeTurnAngle;
+        mTurnTicks = PavementTurnTicks;
+        mHasWalkTarget = false;
+        KeepWalkSpeed(PavementTurnTicks + TurnBackWalkTicks);
+        GoToDirection(direction + cxx::angle_t::from_degrees(mEdgeTurnAngle));
+        return;
     }
 
     const eGroundType endGround = GetGroundAhead(direction, PavementEndDistance);
@@ -853,7 +865,17 @@ bool AiCharacterController::IsWalkGroundAhead(cxx::angle_t direction) const
         return GetGroundAhead(direction, LedgeDistance) != eGroundType_Air;
 
     const eGroundType nextGround = GetGroundAhead(direction, BlockedDistance);
+    if ((nextGround == eGroundType_Road) && !mHasWalkTarget && (mEdgeTurnAngle == 0.0f) &&
+        (GetGroundAhead(direction, PavementGapDistance) == eGroundType_Pawement))
+    {
+        return true;
+    }
     return (nextGround == eGroundType_Pawement) || (nextGround == GetGroundAhead(direction, 0));
+}
+
+bool AiCharacterController::IsOnKerb() const
+{
+    return GetBlockAhead(mCharacter->mTransform.mOrientation, 0, 1)->mFaces[eBlockFace_Lid] == KerbFloorTile;
 }
 
 cxx::angle_t AiCharacterController::GetSlopeDirection(int slopeType, cxx::angle_t direction)

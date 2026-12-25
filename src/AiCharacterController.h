@@ -97,7 +97,7 @@ private:
     void GoToWalkTarget();
     // Character at traffic lights waits until cars stop, then goes across road
     void TryCrossRoad();
-    // Character goes around corner where pavement ends, and turns away from side edges
+    // Character goes around corner where pavement ends, and turns away from side edges and from road half of kerb
     void TurnAtPavementEdge();
     cxx::angle_t GetDirectionAwayFromDanger();
     cxx::angle_t GetTargetDirection() const;
@@ -117,7 +117,9 @@ private:
     bool IsOnRoad() const;
 
     // Character does not go off ledges, walking character also stays on pavement or on ground of its type
+    // It steps over narrow road between pavements
     bool IsWalkGroundAhead(cxx::angle_t direction) const;
+    bool IsOnKerb() const;
 
     // Get direction up or down slope
     static cxx::angle_t GetSlopeDirection(int slopeType, cxx::angle_t direction);
