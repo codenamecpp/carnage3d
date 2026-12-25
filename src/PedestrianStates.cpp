@@ -1100,6 +1100,7 @@ void PedestrianStatesManager::StateRideTrain_ProcessEnter(const PedestrianStateE
 
 void PedestrianStatesManager::StateRideTrain_ProcessExit()
 {
+    gTrains.StopDriving(mPedestrian);
     mPedestrian->mTrainCarriage->DetachObject(mPedestrian);
     mPedestrian->mTrainCarriage = nullptr;
     mPedestrian->mObjectFlags = (mPedestrian->mObjectFlags & ~GameObjectFlags_Invisible);

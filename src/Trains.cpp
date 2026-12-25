@@ -12,6 +12,7 @@
 TrainsManager gTrains;
 
 static const int TrainMaxSpeed = 60; // pixels per 10 ticks
+static const int DriverMaxSpeed = 80; // player drives
 static const int StationWaitTicks = 100;
 static const int DoorsClosedFrame = 7;
 static const int DoorsOpenFrame = 6;
@@ -223,6 +224,48 @@ void TrainsManager::LeaveTrain(Pedestrian* pedestrian)
     }
 }
 
+void TrainsManager::ControlTrain(Pedestrian* passenger, eInputAction action)
+{
+    Train* train = FindTrain(passenger->mTrainCarriage);
+    if (action == eInputAction_Shoot)
+    {
+        if (train->mDriver)
+        {
+            StopDriving(passenger);
+        }
+        else
+        {
+            train->mDriver = passenger;
+            train->mState = eTrainState_Brake;
+            --mTracks[train->mTrackIndex].mStations[train->mStationIndex].mTrainsCount;
+            train->mStationIndex = -1;
+        }
+    }
+
+    const bool isForward = (action == eInputAction_Run) || (action == eInputAction_WalkForward);
+    const bool isBackward = (action == eInputAction_WalkBackward);
+    if ((train->mDriver == passenger) && (isForward || isBackward))
+    {
+        if (train->mState == eTrainState_WaitForDriver)
+        {
+            train->mIsReversed = isBackward;
+        }
+        train->mState = (train->mIsReversed == isBackward) ? eTrainState_Accelerate : eTrainState_Brake;
+    }
+}
+
+void TrainsManager::StopDriving(Pedestrian* driver)
+{
+    for (Train& currTrain: mTrains)
+    {
+        if (currTrain.mDriver == driver)
+        {
+            currTrain.mDriver = nullptr;
+            currTrain.mState = eTrainState_Brake;
+        }
+    }
+}
+
 Decoration* TrainsManager::GetFirstCarriage(const Decoration* carriage)
 {
     return FindTrain(carriage)->mCarriages[0].mBody;
@@ -245,6 +288,19 @@ TrainsManager::Train* TrainsManager::FindTrain(const Decoration* carriage)
     }
     debug_assert(false);
     return nullptr;
+}
+
+int TrainsManager::FindLastStation(const Track& track, int distance)
+{
+    int lastStation = (int) track.mStations.size() - 1; // passed at end of previous circle
+    for (int istation = 0; istation < (int) track.mStations.size(); ++istation)
+    {
+        if (track.mStations[istation].mDistance <= distance)
+        {
+            lastStation = istation;
+        }
+    }
+    return lastStation;
 }
 
 void TrainsManager::AddTrack(std::vector<TrackBlock> blocks)
@@ -377,13 +433,8 @@ void TrainsManager::UpdateTrain(Train& train)
             }
         break;
         case eTrainState_CloseDoors:
-            if (train.mDoorsFrame > 0)
+            if (CloseDoors(train))
             {
-                MoveDoors(train, train.mDoorsFrame - 1);
-            }
-            else
-            {
-                MoveDoors(train, DoorsClosedFrame);
                 train.mState = eTrainState_WaitForNextStation;
             }
         break;
@@ -400,26 +451,43 @@ void TrainsManager::UpdateTrain(Train& train)
         }
         break;
         case eTrainState_Accelerate:
-            train.mSpeed = std::min(train.mSpeed + 1, TrainMaxSpeed);
+            train.mSpeed = std::min(train.mSpeed + 1, train.mDriver ? DriverMaxSpeed : TrainMaxSpeed);
         break;
         case eTrainState_Brake:
             if (train.mSpeed > 0)
             {
                 --train.mSpeed;
             }
+            else if (train.mDriver)
+            {
+                train.mState = eTrainState_WaitForDriver;
+            }
             else
             {
+                train.mIsReversed = false;
+                if (train.mStationIndex < 0)
+                {
+                    train.mStationIndex = FindLastStation(track, train.mDistance);
+                    ++track.mStations[train.mStationIndex].mTrainsCount;
+                }
                 train.mState = eTrainState_OpenDoors;
                 FindPlatforms(train);
                 MoveDoors(train, 0);
                 PlayDoorsSound(train);
             }
         break;
+        case eTrainState_WaitForDriver:
+        break;
     }
 
-    train.mMoveDistance = train.mSpeed / 10;
-    train.mDistance = (train.mDistance + train.mMoveDistance) % track.mLength;
-    if (train.mState == eTrainState_Accelerate)
+    if (train.mDriver)
+    {
+        CloseDoors(train); // driver does not wait for doors
+    }
+
+    train.mMoveDistance = (train.mIsReversed ? -train.mSpeed : train.mSpeed) / 10;
+    train.mDistance = (train.mDistance + train.mMoveDistance + track.mLength) % track.mLength;
+    if (!train.mDriver && (train.mState == eTrainState_Accelerate))
     {
         const int passedDistance = (train.mDistance - track.mStations[train.mStationIndex].mDistance + track.mLength) % track.mLength;
         if (passedDistance <= train.mMoveDistance)
@@ -453,6 +521,15 @@ void TrainsManager::MoveDoors(Train& train, int frame)
             }
         }
     }
+}
+
+bool TrainsManager::CloseDoors(Train& train)
+{
+    if (train.mDoorsFrame != DoorsClosedFrame)
+    {
+        MoveDoors(train, (train.mDoorsFrame > 0) ? (train.mDoorsFrame - 1) : DoorsClosedFrame);
+    }
+    return train.mDoorsFrame == DoorsClosedFrame;
 }
 
 void TrainsManager::PlayDoorsSound(const Train& train)
