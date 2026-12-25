@@ -101,6 +101,9 @@ public:
     // Bus type (bus, coach, fire truck, tanker), juggernaut cab, train or tram
     bool IsLongVehicle() const;
 
+    // Long car that AI drives to some place
+    bool IsLongCarOnRoute() const;
+
     bool IsLocked() const { return mIsLocked; }
     void SetLocked(bool isLocked) { mIsLocked = isLocked; }
 

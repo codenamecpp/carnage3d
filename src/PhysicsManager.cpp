@@ -888,6 +888,10 @@ bool PhysicsManager::ShouldCollide_ObjectWithMap(b2Contact* contact, b2Fixture* 
             return false;
     }
 
+    // narrow streets have no space for turn of long car
+    if (carObject && carObject->IsLongCarOnRoute())
+        return false;
+
     if (!isWall)
     {
         // helicopter can fly above top map layer

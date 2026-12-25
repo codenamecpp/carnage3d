@@ -18,6 +18,8 @@
 #include "GameTextsManager.h"
 #include "Trains.h"
 #include "cvars.h"
+#include "AiCharacterController.h"
+#include "AiManager.h"
 
 // original game physics constants
 static const float CarMassScale = 60.0f; // style data mass to kilograms
@@ -871,6 +873,15 @@ bool Vehicle::IsLongVehicle() const
 {
     const eVehicleClass carClass = mCarInfo->mClassID;
     return (carClass == eVehicleClass_Bus) || (carClass == eVehicleClass_FrontOfJuggernaut) || IsRailCar();
+}
+
+bool Vehicle::IsLongCarOnRoute() const
+{
+    if (!IsLongVehicle() || IsOutOfControl())
+        return false;
+
+    const AiCharacterController* controller = AiManager::GetAiController(GetCarDriver());
+    return controller && controller->IsOnRoute();
 }
 
 void Vehicle::SetStatic(bool isStatic)
