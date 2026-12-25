@@ -85,6 +85,9 @@ private:
     // Character does not move over edge of its ground while it turns
     void StopAtEdge();
     void TurnAwayFromDanger();
+    void GoToWalkTarget();
+    // Character goes around corner where pavement ends, and turns away from side edges
+    void TurnAtPavementEdge();
     cxx::angle_t GetDirectionAwayFromDanger();
     glm::vec2 GetPositionAhead(cxx::angle_t direction, int distance) const; // distance in pixels
 
@@ -106,6 +109,7 @@ private:
 
     // Get direction up or down slope
     static cxx::angle_t GetSlopeDirection(int slopeType, cxx::angle_t direction);
+    static cxx::angle_t GetNearestAxis(cxx::angle_t direction);
     Vehicle* GetCarAhead(cxx::angle_t direction) const;
     bool TryJumpOverCar(Vehicle* carObject);
 
@@ -138,6 +142,9 @@ private:
     int mTurnTicks = 0;
     int mStuckTicks = 0;
     bool mIsRandomTurnLeft = false;
+    float mEdgeTurnAngle = 0.0f; // degrees, not 0 while character turns away from side edge
+    glm::vec2 mWalkTarget; // optional, on pavement
+    bool mHasWalkTarget = false;
 
     AiTrafficDriver mTrafficDriver;
 };
