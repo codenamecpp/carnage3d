@@ -58,6 +58,8 @@ void Projectile::HandleSpawn()
 
     if (mWeaponInfo)
     {
+        mSpeed = mWeaponInfo->mProjectileStartSpeed;
+
         StyleData& cityStyle = gGameMap.mStyleData;
 
         int objectindex = mWeaponInfo->mProjectileObject;
@@ -99,15 +101,8 @@ void Projectile::SimulationStep()
 
     // setup physics
     glm::vec2 velocity = mTransform.GetDirectionVector();
-    mPhysicsBody->SetLinearVelocity(velocity * mWeaponInfo->mProjectileSpeed);
-
-    glm::vec2 currPosition = mTransform.GetPosition2();
-    glm::vec2 startPosition(mStartPosition.x, mStartPosition.z);
-
-    if (glm::distance(startPosition, currPosition) >= mWeaponInfo->mBaseHitRange)
-    {
-        MarkForDeletion();
-    }
+    mPhysicsBody->SetLinearVelocity(velocity * mSpeed);
+    mSpeed = std::min(mSpeed + mWeaponInfo->mProjectileAcceleration * gPhysics.GetSimulationStepTime(), mWeaponInfo->mProjectileSpeed);
 
     // inspect current contacts
     for (const Contact& currContact: mObjectsContacts)
@@ -227,7 +222,20 @@ void Projectile::UpdateFrame()
     }
 
     if (!mHitSomething)
+    {
+        const glm::vec2 startPosition(mStartPosition.x, mStartPosition.z);
+        if (glm::distance(startPosition, mTransform.GetPosition2()) >= mWeaponInfo->mBaseHitRange)
+        {
+            if (mWeaponInfo->IsExplosionDamage())
+            {
+                glm::vec3 explosionPosition = mTransform.mPosition;
+                explosionPosition.y = gGameMap.GetHeightAtPosition(explosionPosition) + Convert::PixelsToMeters(2);
+                gGameObjectsManager.CreateExplosion(mShooter, explosionPosition);
+            }
+            MarkForDeletion();
+        }
         return;
+    }
 
     if (mHitObject)
     {

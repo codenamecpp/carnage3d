@@ -88,7 +88,9 @@
         // projectile data
         "projectile_type": "missile",
         "projectile_size": 0.03,
-        "projectile_speed": 4.4,
+        "projectile_start_speed": 3.65,
+        "projectile_acceleration": 25.5,
+        "projectile_speed": 5.83,
         "projectile_object": 31,
         "projectile_offset":
         [
@@ -97,7 +99,7 @@
             { "anim": "shoot_rpg_while_running", "px": [13, 6] }
         ],
         // base params
-        "base_hit_range": 20.0,
+        "base_hit_range": 6.1,
         "base_fire_rate": 1.17,
         "base_ammo_limit": 99,
         "shot_sfx": 36, // sound index

@@ -33,6 +33,15 @@ bool WeaponInfo::SetupFromConfg(cxx::json_document_node configNode)
         {
             mProjectileSpeed = Convert::MapUnitsToMeters(mProjectileSpeed);
         }
+        mProjectileStartSpeed = mProjectileSpeed; // default
+        if (cxx::json_get_attribute(configNode, "projectile_start_speed", mProjectileStartSpeed))
+        {
+            mProjectileStartSpeed = Convert::MapUnitsToMeters(mProjectileStartSpeed);
+        }
+        if (cxx::json_get_attribute(configNode, "projectile_acceleration", mProjectileAcceleration))
+        {
+            mProjectileAcceleration = Convert::MapUnitsToMeters(mProjectileAcceleration);
+        }
         cxx::json_get_attribute(configNode, "projectile_hit_effect", mProjectileHitEffect);
         cxx::json_get_attribute(configNode, "projectile_object", mProjectileObject);
         cxx::json_get_attribute(configNode, "projectile_hit_object_sfx", mProjectileHitObjectSound);
@@ -103,6 +112,8 @@ void WeaponInfo::Clear()
     mBaseFireRate = 1.0f;
     mProjectileSize = 1.0f;
     mProjectileSpeed = 1.0f;
+    mProjectileStartSpeed = 1.0f;
+    mProjectileAcceleration = 0.0f;
     mProjectileHitObjectSound = -1;
     mProjectileObject = GameObjectType_BulletProjectile;
     mBaseMaxAmmo = 0;
