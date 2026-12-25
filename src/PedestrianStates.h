@@ -66,6 +66,7 @@ private:
     ePedestrianState GetNextIdleState();
 
     // anims helpers
+    bool IsShooting() const;
     ePedestrianAnimID DetectIdleAnimation(bool isShooting) const;
 
     void SetInCarPositionToDoor();
