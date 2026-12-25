@@ -88,17 +88,19 @@ private:
     bool TurnAtObstacle();
     // Character does not move over edge of its ground while it turns, running character does not move into car
     void StopAtEdge();
-    // Character goes along wall, to the side away from danger or to followed pedestrian
+    // Character goes along wall, to the side away from danger or to target
     void TurnAlongWall();
     // Human character on foot pushes character aside
     void TurnAtHumanCharacters();
     cxx::angle_t GetPushDirection(const Transform& humanTransform) const;
     void TurnAwayFromDanger();
     void GoToWalkTarget();
+    // Character at traffic lights waits until cars stop, then goes across road
+    void TryCrossRoad();
     // Character goes around corner where pavement ends, and turns away from side edges
     void TurnAtPavementEdge();
     cxx::angle_t GetDirectionAwayFromDanger();
-    cxx::angle_t GetFollowDirection() const;
+    cxx::angle_t GetTargetDirection() const;
     glm::vec2 GetPositionAhead(cxx::angle_t direction, int distance) const; // distance in pixels
 
     // Whether box ahead of character has no buildings, fences, closed slope sides and deep drops
@@ -165,6 +167,9 @@ private:
     float mEdgeTurnAngle = 0.0f; // degrees, not 0 while character turns away from side edge or human character
     glm::vec2 mWalkTarget; // optional, on pavement
     bool mHasWalkTarget = false;
+    bool mIsWaitingAtRoad = false;
+    bool mIsCrossingRoad = false;
+    cxx::angle_t mCrossDirection;
     int mWalkTicks = 0; // until character chooses its speed again
     int mWalkSpeed = 0; // pixels per tick, 0 when character stands
     int mNextWalkSpeed = 0; // pixels per tick, when mWalkTicks end
