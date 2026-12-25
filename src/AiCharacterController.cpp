@@ -9,6 +9,7 @@
 #include "GameObjectHelpers.h"
 #include "TimeManager.h"
 #include "GameMapHelpers.h"
+#include "TrafficLights.h"
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -70,6 +71,11 @@ static const int CornerOffsets[] = {0, 10, 26, 40}; // pixels, characters do not
 static const int CornerReachDistance = 18; // pixels
 static const int PavementEdgeDistance = 12; // pixels
 static const float PavementEdgeTurnAngle = 45.0f; // degrees
+static const int MaxRoadWidth = 16 * PIXELS_PER_MAP_UNIT; // pixels
+static const int CrossRoadTestTicks = 11; // character at traffic lights looks for road to cross once in this many ticks
+static const int CrossRoadReachDistance = 8; // pixels
+static const int CrossRoadSpeed = 4; // pixels per tick
+static const int CrossRoadStandTicks = 100; // character stands after it goes across road
 static const int PavementTurnTicks = 4; // character does not look for pavement edges this many ticks after turn
 static const int NormalWalkSpeed = 1; // pixels per tick
 static const int FastWalkSpeed = 2; // pixels per tick
@@ -225,6 +231,15 @@ void AiCharacterController::UpdatePanic()
 
 void AiCharacterController::UpdatePanicTick()
 {
+    // danger is forgotten at traffic lights
+    if (!mCharacter->IsBurn())
+    {
+        TryCrossRoad();
+    }
+
+    if (mAiMode != ePedestrianAiMode_Panic)
+        return;
+
     if (++mTurnTicks == PanicTurnTicks)
     {
         mTurnTicks = 0;
@@ -246,7 +261,7 @@ bool AiCharacterController::TurnAtObstacle()
     const cxx::angle_t direction = mCtlState.mDesiredRotationAngle;
     if (!GetSlopeType() && (!IsWayFree(direction, BlockedDistance, BlockedBoxHalfSize, BlockedMaxDrop) || !IsWalkGroundAhead(direction)))
     {
-        if (mAiMode == ePedestrianAiMode_Wandering)
+        if ((mAiMode == ePedestrianAiMode_Wandering) && !mIsCrossingRoad)
         {
             GoToDirection(direction + cxx::angle_t::from_degrees(BlockedTurnAngle));
         }
@@ -258,7 +273,7 @@ bool AiCharacterController::TurnAtObstacle()
     else if (Vehicle* carAhead = GetCarAhead(direction))
     {
         const bool isJump = TryJumpOverCar(carAhead);
-        if (!isJump && (mAiMode == ePedestrianAiMode_Wandering))
+        if (!isJump && (mAiMode == ePedestrianAiMode_Wandering) && !mIsCrossingRoad)
         {
             GoToDirection(direction + cxx::angle_t::from_degrees(CarTurnAngle));
         }
@@ -283,6 +298,7 @@ bool AiCharacterController::TurnAtObstacle()
 
 void AiCharacterController::TurnAtHumanCharacters()
 {
+    const bool isStandingAfterCrossing = (mWalkSpeed == 0) && (mTurnTicks > 0);
     for (HumanPlayer* currentPlayer: gCarnageGame.mHumanPlayers)
     {
         Pedestrian* humanCharacter = currentPlayer ? currentPlayer->mCharacter : nullptr;
@@ -303,7 +319,7 @@ void AiCharacterController::TurnAtHumanCharacters()
             GoToDirection(pushDirection);
             mCharacter->SetPosition2(GetPositionAhead(pushDirection, BumpPushDistance));
         }
-        else if (!mHasWalkTarget && (mEdgeTurnAngle == 0.0f))
+        else if (!mHasWalkTarget && (mEdgeTurnAngle == 0.0f) && !isStandingAfterCrossing)
         {
             const glm::vec2 toHuman = humanTransform.GetPosition2() - position;
             const cxx::angle_t humanDirection = cxx::angle_t::from_radians(atan2f(toHuman.y, toHuman.x));
@@ -377,8 +393,16 @@ void AiCharacterController::UpdateWanderingTick()
         --mTurnTicks;
     }
 
+    if (!mIsCrossingRoad && (mTurnTicks == 0))
+    {
+        TryCrossRoad();
+    }
+
+    if (mIsWaitingAtRoad)
+        return;
+
     const int slopeType = GetSlopeType();
-    if (!slopeType)
+    if (!mIsCrossingRoad && !slopeType)
     {
         UpdateWalkSpeed();
     }
@@ -402,7 +426,15 @@ void AiCharacterController::UpdateWanderingTick()
         KeepWalkSpeed(BlockedWalkTicks);
     }
 
-    if (slopeType)
+    if (mIsCrossingRoad)
+    {
+        // does not turn back to wall or car at once
+        if (mTurnTicks == 0)
+        {
+            GoToWalkTarget();
+        }
+    }
+    else if (slopeType)
     {
         mEdgeTurnAngle = 0.0f;
         mHasWalkTarget = false;
@@ -433,7 +465,7 @@ void AiCharacterController::UpdateWanderingTick()
         GoToDirection(direction + cxx::angle_t::from_degrees(mIsRandomTurnLeft ? -turnAngle : turnAngle));
     }
 
-    if (mTurnTicks == 0)
+    if (!mIsCrossingRoad && (mTurnTicks == 0))
     {
         TurnAtPavementEdge();
     }
@@ -497,7 +529,7 @@ void AiCharacterController::LookAround()
 
 void AiCharacterController::StopAtEdge()
 {
-    const bool canStopAtCar = (mAiMode != ePedestrianAiMode_Wandering) && !mCtlState.mJump;
+    const bool canStopAtCar = (mIsCrossingRoad || (mAiMode != ePedestrianAiMode_Wandering)) && !mCtlState.mJump;
     const bool isCarAhead = canStopAtCar && GetCarAhead(mCtlState.mDesiredRotationAngle);
     const bool canMove = !isCarAhead && (GetSlopeType() || IsWalkGroundAhead(mCharacter->mTransform.mOrientation));
     mCtlState.mWalkForward = canMove;
@@ -520,19 +552,78 @@ void AiCharacterController::GoToNearPavement()
 void AiCharacterController::GoToWalkTarget()
 {
     const glm::vec2 toTarget = mWalkTarget - mCharacter->mTransform.GetPosition2();
-    const float reachDistance = Convert::PixelsToMeters(CornerReachDistance);
+    const float reachDistance = Convert::PixelsToMeters(mIsCrossingRoad ? CrossRoadReachDistance : CornerReachDistance);
     if ((std::fabs(toTarget.x) <= reachDistance) && (std::fabs(toTarget.y) <= reachDistance))
     {
         mHasWalkTarget = false;
+        if (mIsCrossingRoad)
+        {
+            mIsCrossingRoad = false;
+            mTurnTicks = CrossRoadStandTicks;
+            mWalkSpeed = 0;
+            KeepWalkSpeed(CrossRoadStandTicks);
+            return;
+        }
+
         GoToDirection(GetNearestAxis(mCtlState.mDesiredRotationAngle));
         return;
     }
 
-    const cxx::angle_t direction = cxx::angle_t::from_radians(::atan2f(toTarget.y, toTarget.x));
+    const cxx::angle_t direction = GetTargetDirection();
+    if (mIsCrossingRoad && TryGoAroundCar(direction, Convert::MetersToPixels(glm::length(toTarget))))
+        return;
+
     if (CanTurnTo(direction))
     {
         GoToDirection(direction);
     }
+}
+
+void AiCharacterController::TryCrossRoad()
+{
+    if (gCarnageGame.mGameRand.generate_int(1, CrossRoadTestTicks) != 1)
+        return;
+
+    if (!mIsWaitingAtRoad)
+    {
+        const MapBlockInfo* currentBlock = GetBlockAhead(mCrossDirection, 0);
+        if ((currentBlock->mGroundType != eGroundType_Pawement) || (currentBlock->mTrafficHint != eTrafficHint_TrafficLights))
+            return;
+
+        mCrossDirection = cxx::angle_t::from_degrees(90.0f * gCarnageGame.mGameRand.generate_int(0, 3));
+        if (GetBlockAhead(mCrossDirection, PIXELS_PER_MAP_UNIT)->mTrafficHint != eTrafficHint_TrafficLights)
+            return;
+
+        StartWandering();
+        mCtlState.Clear();
+        mIsWaitingAtRoad = true;
+    }
+
+    int junction = 0;
+    TrafficLightsManager::eLightColor color = TrafficLightsManager::eLightColor_Green;
+    const glm::ivec2 lightBlock = Convert::MetersToMapUnits(GetPositionAhead(mCrossDirection, PIXELS_PER_MAP_UNIT));
+    gTrafficLights.GetLight(lightBlock.x, lightBlock.y, junction, color);
+    if ((color != TrafficLightsManager::eLightColor_Red) && (color != TrafficLightsManager::eLightColor_Yellow))
+        return;
+
+    int distance = PIXELS_PER_MAP_UNIT;
+    while ((distance < MaxRoadWidth) && (GetBlockAhead(mCrossDirection, distance)->mGroundType != eGroundType_Pawement))
+    {
+        distance += PIXELS_PER_MAP_UNIT;
+    }
+
+    mIsWaitingAtRoad = false;
+    if (distance == MaxRoadWidth)
+    {
+        GoToDirection(mCrossDirection);
+        return;
+    }
+
+    const glm::ivec2 pavementBlock = Convert::MetersToMapUnits(GetPositionAhead(mCrossDirection, distance));
+    mWalkTarget = Convert::MapUnitsToMeters(glm::vec2(pavementBlock) + 0.5f);
+    mIsCrossingRoad = true;
+    mWalkSpeed = CrossRoadSpeed;
+    GoToDirection(mCrossDirection);
 }
 
 void AiCharacterController::TurnAtPavementEdge()
@@ -602,6 +693,9 @@ bool AiCharacterController::CanBeScared() const
     if (HasAiFlags(PedestrianAiFlags_IgnoreThreats) || (mRunToTarget && mCharacter->IsRunning()))
         return false;
 
+    if (mIsWaitingAtRoad || mIsCrossingRoad)
+        return false;
+
     return (mAiMode == ePedestrianAiMode_Wandering) || (mAiMode == ePedestrianAiMode_FollowTarget);
 }
 
@@ -623,6 +717,8 @@ void AiCharacterController::StartPanic(Pedestrian* dangerPedestrian, const glm::
     mTurnTicks = 0;
     mStuckTicks = 0;
     mRunToTarget = true;
+    mIsWaitingAtRoad = false;
+    mIsCrossingRoad = false;
 
     mCtlState.Clear();
     GoToDirection(dangerPedestrian ? GetDirectionAwayFromDanger() : mCharacter->mTransform.mOrientation);
@@ -668,7 +764,7 @@ void AiCharacterController::TurnAlongWall()
     }
 
     const cxx::angle_t rightAngle = cxx::angle_t::from_degrees(90.0f);
-    const cxx::angle_t wantedDirection = isPanic ? GetDirectionAwayFromDanger() : GetFollowDirection();
+    const cxx::angle_t wantedDirection = isPanic ? GetDirectionAwayFromDanger() : GetTargetDirection();
     const bool isRightWanted = (wantedDirection - wallAxis).to_degrees_normalize_180() > 0.0f;
     const bool isRight = CanTurnTo(wallAxis + rightAngle) && (isRightWanted || !CanTurnTo(wallAxis - rightAngle));
     GoToDirection(isRight ? (wallAxis + rightAngle) : (wallAxis - rightAngle));
@@ -701,9 +797,10 @@ void AiCharacterController::GoToDirection(cxx::angle_t direction)
     mCtlState.mRun = mRunToTarget;
 }
 
-cxx::angle_t AiCharacterController::GetFollowDirection() const
+cxx::angle_t AiCharacterController::GetTargetDirection() const
 {
-    const glm::vec2 toTarget = mFollowPedestrian->mTransform.GetPosition2() - mCharacter->mTransform.GetPosition2();
+    const glm::vec2 targetPoint = (mAiMode == ePedestrianAiMode_FollowTarget) ? mFollowPedestrian->mTransform.GetPosition2() : mWalkTarget;
+    const glm::vec2 toTarget = targetPoint - mCharacter->mTransform.GetPosition2();
     return cxx::angle_t::from_radians(::atan2f(toTarget.y, toTarget.x));
 }
 
@@ -745,7 +842,7 @@ bool AiCharacterController::IsOnRoad() const
 
 bool AiCharacterController::IsWalkGroundAhead(cxx::angle_t direction) const
 {
-    if (mAiMode != ePedestrianAiMode_Wandering)
+    if (mIsCrossingRoad || (mAiMode != ePedestrianAiMode_Wandering))
         return GetGroundAhead(direction, LedgeDistance) != eGroundType_Air;
 
     const eGroundType nextGround = GetGroundAhead(direction, BlockedDistance);
@@ -807,7 +904,7 @@ void AiCharacterController::TurnAlongCar(Vehicle* carObject)
         direction += halfTurn;
     }
 
-    const cxx::angle_t wantedDirection = (mAiMode == ePedestrianAiMode_FollowTarget) ? GetFollowDirection() : oldDirection;
+    const cxx::angle_t wantedDirection = (mAiMode == ePedestrianAiMode_Panic) ? oldDirection : GetTargetDirection();
     if (isNewCar && (std::fabs((wantedDirection - direction).to_degrees_normalize_180()) > 90.0f))
     {
         direction += halfTurn;
@@ -869,7 +966,7 @@ bool AiCharacterController::IsCarInBox(const glm::vec2& boxCenter, int halfSizeX
 
 bool AiCharacterController::TryJumpOverCar(Vehicle* carObject)
 {
-    const bool isRunning = mRunToTarget || (mHasWalkTarget && (mWalkSpeed >= JogSpeed));
+    const bool isRunning = mRunToTarget || mIsCrossingRoad || (mHasWalkTarget && (mWalkSpeed >= JogSpeed));
     if (!isRunning || (carObject->mCarInfo->mDimensions.y >= gGameParams.mCarHeightSlideUnderThreshold))
         return false;
 
@@ -938,6 +1035,8 @@ void AiCharacterController::StartWandering()
     mWalkTicks = 0;
     mWalkSpeed = NormalWalkSpeed;
     mNextWalkSpeed = NormalWalkSpeed;
+    mIsWaitingAtRoad = false;
+    mIsCrossingRoad = false;
 
     mCtlState.Clear();
     GoToDirection(mCharacter->mTransform.mOrientation);
@@ -1001,6 +1100,8 @@ void AiCharacterController::StartFollowTarget()
     mAiMode = ePedestrianAiMode_FollowTarget;
     mIsFollowBlocked = false;
     mWalkSpeed = NormalWalkSpeed;
+    mIsWaitingAtRoad = false;
+    mIsCrossingRoad = false;
 
     mDestinationPoint = mFollowPedestrian->mTransform.GetPosition2();
 }
@@ -1019,7 +1120,7 @@ void AiCharacterController::UpdateFollowTarget()
     }
 
     const glm::vec2 toTarget = mFollowPedestrian->mTransform.GetPosition2() - mCharacter->mTransform.GetPosition2();
-    const cxx::angle_t direction = GetFollowDirection();
+    const cxx::angle_t direction = GetTargetDirection();
     const float distance = glm::length(toTarget);
     if ((distance < mFollowNearDistance) || (mFollowPedestrian->mCurrentCar && (GetCarAhead(direction) == mFollowPedestrian->mCurrentCar)))
     {
