@@ -34,6 +34,12 @@ static const int CarBoxHalfSize = 6; // pixels
 static const float CarTurnAngle = -22.5f; // degrees
 static const int MaxStuckTicks = 8;
 static const float StuckTurnAngle = -112.5f; // degrees
+static const int JumpFreeCarDistance = 48; // pixels, no other car behind car that character jumps over
+static const int JumpFreeCarBoxHalfSize = 16; // pixels
+static const int JumpFreeGroundDistance = 96; // pixels
+static const int CarNoseOffset = 4; // pixels
+static const float JumpMinSideAngle = 33.75f; // degrees
+static const float JumpMaxSideAngle = 149.0f; // degrees
 static const int BlockedFollowTurnTicks = 5; // blocked character tries to turn to its target once in this many ticks
 static const int RandomTurnChance = 39; // percent, each tick
 static const float MaxRandomTurnAngle = 11.25f; // degrees
@@ -194,14 +200,19 @@ void AiCharacterController::UpdatePanicTick()
 
 bool AiCharacterController::TurnAtObstacle()
 {
+    mCtlState.mJump = false;
+
     const cxx::angle_t direction = mCtlState.mDesiredRotationAngle;
     if (!GetSlopeType() && (!IsWayFree(direction, BlockedDistance, BlockedBoxHalfSize, BlockedMaxDrop) || !IsWalkGroundAhead(direction)))
     {
         GoToDirection(direction + cxx::angle_t::from_degrees(BlockedTurnAngle));
     }
-    else if (GetCarAhead(direction))
+    else if (Vehicle* carAhead = GetCarAhead(direction))
     {
-        GoToDirection(direction + cxx::angle_t::from_degrees(CarTurnAngle));
+        if (!TryJumpOverCar(carAhead))
+        {
+            GoToDirection(direction + cxx::angle_t::from_degrees(CarTurnAngle));
+        }
     }
 
     const glm::vec2 position = mCharacter->mTransform.GetPosition2();
@@ -432,6 +443,38 @@ Vehicle* AiCharacterController::GetCarAhead(cxx::angle_t direction) const
 {
     const glm::vec2 boxExtents (Convert::PixelsToMeters(CarBoxHalfSize));
     return mCharacter->GetCarInBox(GetPositionAhead(direction, CarBoxDistance), boxExtents);
+}
+
+bool AiCharacterController::TryJumpOverCar(Vehicle* carObject)
+{
+    if (!mRunToTarget || (carObject->mCarInfo->mDimensions.y >= gGameParams.mCarHeightSlideUnderThreshold))
+        return false;
+
+    // character jumps from right side of car only
+    const Transform& carTransform = carObject->mTransform;
+    const float noseDistance = carObject->mCarInfo->mDimensions.z * 0.5f + Convert::PixelsToMeters(CarNoseOffset);
+    const glm::vec2 toNose = carTransform.GetPosition2() + carTransform.GetDirectionVector() * noseDistance - mCharacter->mTransform.GetPosition2();
+    const cxx::angle_t noseDirection = cxx::angle_t::from_radians(atan2f(toNose.y, toNose.x));
+    const float sideAngle = (carTransform.mOrientation - noseDirection).to_degrees_normalize_180();
+    if ((sideAngle < JumpMinSideAngle) || (sideAngle > JumpMaxSideAngle))
+        return false;
+
+    const cxx::angle_t jumpDirection = carTransform.mOrientation - cxx::angle_t::from_degrees(90.0f);
+    if (GetCarAhead(jumpDirection) != carObject)
+        return false;
+
+    const glm::vec2 boxExtents (Convert::PixelsToMeters(JumpFreeCarBoxHalfSize));
+    if (mCharacter->GetCarInBox(GetPositionAhead(jumpDirection, JumpFreeCarDistance), boxExtents, carObject))
+        return false;
+
+    const eGroundType groundType = GetBlockAhead(jumpDirection, JumpFreeGroundDistance)->mGroundType;
+    if ((groundType == eGroundType_Building) || (groundType == eGroundType_Air))
+        return false;
+
+    mCharacter->SetOrientation(jumpDirection);
+    GoToDirection(jumpDirection);
+    mCtlState.mJump = true;
+    return true;
 }
 
 bool AiCharacterController::IsWayFree(cxx::angle_t direction, int distance, int boxHalfSize, int maxDrop) const

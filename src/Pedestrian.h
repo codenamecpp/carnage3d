@@ -171,7 +171,7 @@ public:
     const PedestrianCtlState& GetCtlState() const;
 
     // Get car that overlaps box, model cars and cars one block or more above or below are ignored
-    Vehicle* GetCarInBox(const glm::vec2& boxCenter, const glm::vec2& boxExtents) const;
+    Vehicle* GetCarInBox(const glm::vec2& boxCenter, const glm::vec2& boxExtents, const Vehicle* ignoreCar = nullptr) const;
 
 private:
     // override SpriteAnimListener
