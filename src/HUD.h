@@ -220,21 +220,41 @@ private:
 
 //////////////////////////////////////////////////////////////////////////
 
+// Each digit rolls up to its new value on its own, 0 comes after 9
+class HUDScoreCounter: public HUDText
+{
+public:
+    void SetScore(int score);
+protected:
+    // override HUDPanel
+    void Self_DrawFrame(GuiDrawContext& guiContext) override;
+    void Self_UpdateFrame() override;
+private:
+    static const int DigitsCount = 9;
+
+    std::string mScoreDigits = std::string(DigitsCount, '0');
+    std::string mShownDigits = std::string(DigitsCount, '0');
+    int mRollTicks[DigitsCount] = {}; // time since digit started to roll, 0 when it does not roll
+    GameTicksCounter mTicks;
+};
+
+//////////////////////////////////////////////////////////////////////////
+
 class HUDScoresPanel: public HUDPanel
 {
 public:
     void SetScores(int score, int lives, int multiplier);
+    // override HUDPanel
+    void DrawFrame(GuiDrawContext& guiContext) override;
 protected:
     // override HUDPanel
     void Self_SetupHUD() override;
-    void Self_UpdateFrame() override;
 private:
     HUDPanel mSmallInfoContainer;
-    HUDText mScoreCounter;
+    HUDScoreCounter mScoreCounter;
     HUDText mLivesCounter;
     HUDText mMultiplierCounter;
     // cache score values
-    int mCurrScore = -1;
     int mCurrLives = 0;
     int mCurrMultiplier = 0;
 };

@@ -637,13 +637,74 @@ void HUDWantedLevelPanel::Self_SetupHUD()
 
 //////////////////////////////////////////////////////////////////////////
 
+static const int ScoreDigitRollTicks = 8;
+
+static char GetNextDigit(char digit)
+{
+    return (digit == '9') ? '0' : (digit + 1);
+}
+
+void HUDScoreCounter::SetScore(int score)
+{
+    mScoreDigits = cxx::va("%0*d", DigitsCount, score);
+}
+
+void HUDScoreCounter::Self_UpdateFrame()
+{
+    mTicks.AddTime(gTimeManager.mGameFrameDelta);
+    while (mTicks.NextTick())
+    {
+        for (int idigit = 0; idigit < DigitsCount; ++idigit)
+        {
+            char& digit = mShownDigits[idigit];
+            if ((digit == mScoreDigits[idigit]) && (mRollTicks[idigit] == 0))
+                continue;
+
+            if (++mRollTicks[idigit] == ScoreDigitRollTicks)
+            {
+                digit = GetNextDigit(digit);
+                mRollTicks[idigit] = 0;
+            }
+        }
+    }
+
+    // hide zeros at the left, but not the last digit
+    const size_t firstDigit = std::min(mShownDigits.find_first_not_of('0'), mShownDigits.length() - 1);
+    mText = mShownDigits.substr(firstDigit);
+}
+
+void HUDScoreCounter::Self_DrawFrame(GuiDrawContext& guiContext)
+{
+    if (mTextFont == nullptr)
+        return;
+
+    const int digitWidth = mTextFont->GetMaxCharWidth();
+    const int digitHeight = mTextFont->GetLineHeight();
+    const int firstDigit = DigitsCount - (int) mText.length();
+
+    // hidden zeros are at the left of panel, they can roll too
+    Point position(mScreenPosition.x - (firstDigit * digitWidth), mScreenPosition.y);
+    const Rect clipRect { position.x, position.y, DigitsCount * digitWidth, digitHeight };
+    if (!guiContext.EnterChildClipArea(clipRect))
+        return;
+
+    for (int idigit = 0; idigit < DigitsCount; ++idigit)
+    {
+        // next digit is on the line above, both move down
+        const char digit = mShownDigits[idigit];
+        const std::string lines { GetNextDigit(digit), '\n', (idigit < firstDigit) ? ' ' : digit };
+        const int rollOffset = (mRollTicks[idigit] * digitHeight) / ScoreDigitRollTicks;
+        mTextFont->DrawString(guiContext, lines, Point(position.x, position.y + rollOffset - digitHeight), mTextPaletteIndex);
+        position.x += digitWidth;
+    }
+    guiContext.LeaveChildClipArea();
+}
+
+//////////////////////////////////////////////////////////////////////////
+
 void HUDScoresPanel::SetScores(int score, int lives, int multiplier)
 {
-    if (score != mCurrScore)
-    {
-        mCurrScore = score;
-        mScoreCounter.SetText(cxx::va("%d", score));
-    }
+    mScoreCounter.SetScore(score);
 
     if (lives != mCurrLives)
     {
@@ -656,6 +717,13 @@ void HUDScoresPanel::SetScores(int score, int lives, int multiplier)
         mCurrMultiplier = multiplier;
         mMultiplierCounter.SetText(cxx::va(":%d", multiplier));
     }
+}
+
+void HUDScoresPanel::DrawFrame(GuiDrawContext& guiContext)
+{
+    // lives and multiplier cover digits that roll in
+    mScoreCounter.DrawFrame(guiContext);
+    mSmallInfoContainer.DrawFrame(guiContext);
 }
 
 void HUDScoresPanel::Self_SetupHUD()
@@ -691,11 +759,6 @@ void HUDScoresPanel::Self_SetupHUD()
     mScoreCounter.SetTextFont(fontScore, FontRemap_Default);
     AttachPanel(&mScoreCounter);
     SetLayoutMode(HUDPanel::eLayoutMode_Horz);
-}
-
-void HUDScoresPanel::Self_UpdateFrame()
-{
-    // todo: implement scrolling effect for score digits
 }
 
 //////////////////////////////////////////////////////////////////////////
