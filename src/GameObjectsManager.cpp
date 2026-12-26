@@ -297,6 +297,30 @@ Decoration* GameObjectsManager::CreateBigSmoke(const glm::vec3& position)
     return decoration;
 }
 
+Decoration* GameObjectsManager::CreateSmoke(const glm::vec3& position, cxx::angle_t heading)
+{
+    const int MaxSmokeInArea = 3;
+    const int SmokeAreaSize = 2; // blocks
+
+    const glm::ivec3 mapBlock = Convert::MetersToMapUnits(position);
+    if (gGameMap.GetBlockInfo(mapBlock.x, mapBlock.z, mapBlock.y)->mGroundType != eGroundType_Road)
+        return nullptr;
+
+    int smokeCount = 0;
+    for (GameObject* gameObject: mAllObjects)
+    {
+        const Decoration* decoration = ToDecoration(gameObject);
+        if (decoration && (decoration->GetObjectType() == GameObjectType_Smoke) && !decoration->IsMarkedForDeletion() && GameMapManager::IsSameMapCell(decoration->mTransform.mPosition, position, SmokeAreaSize))
+        {
+            ++smokeCount;
+        }
+    }
+    if (smokeCount >= MaxSmokeInArea)
+        return nullptr;
+
+    return CreateDecoration(position, heading, &gGameMap.mStyleData.mObjects[GameObjectType_Smoke]);
+}
+
 Obstacle* GameObjectsManager::GetObstacleByID(GameObjectID objectID) const
 {
     for (GameObject* currentObject: mAllObjects)

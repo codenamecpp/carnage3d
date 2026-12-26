@@ -52,6 +52,9 @@ public:
     Decoration* CreateWaterSplash(const glm::vec3& position);
     Decoration* CreateBigSmoke(const glm::vec3& position);
 
+    // Add smoke of tyres or fire, null when there is no road at position or too much smoke near it
+    Decoration* CreateSmoke(const glm::vec3& position, cxx::angle_t heading);
+
     // Add explosion instance to map at specific location 
     Explosion* CreateExplosion(Pedestrian* causer, const glm::vec3& position);
 
