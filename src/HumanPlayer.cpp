@@ -49,7 +49,7 @@ void HumanPlayer::LeaveGameScenario()
 {
     if (this == gCarnageGame.mHumanPlayers[0])
     {
-        gAudioManager.SetRadioStation(-1);
+        gAudioManager.SetRadioPreset(-1);
     }
     mHUD.DeinitHUD();
     gRenderManager.DetachRenderView(&mViewCamera);
@@ -99,7 +99,7 @@ void HumanPlayer::OnCharacterUpdateFrame()
     // keep after weapon switch, which can replace old weapon that comes back
     UpdateKillFrenzy();
     UpdateCarAlarm();
-    UpdateRadioStation();
+    UpdateRadioPreset();
     UpdateRadioNoise();
 
     if (mCharacter->IsDead())
@@ -1076,14 +1076,14 @@ void HumanPlayer::ChangeRadioTrack()
     }
 }
 
-void HumanPlayer::UpdateRadioStation()
+void HumanPlayer::UpdateRadioPreset()
 {
     // only first player hears radio
     if (this != gCarnageGame.mHumanPlayers[0])
         return;
 
     const bool hasRadio = mCharacter->IsCarPassenger() && !mCharacter->mCurrentCar->IsRailCar();
-    gAudioManager.SetRadioStation(hasRadio ? mCharacter->mCurrentCar->mCarInfo->mRadio : -1);
+    gAudioManager.SetRadioPreset(hasRadio ? mCharacter->mCurrentCar->mCarInfo->mRadio : -1);
 }
 
 void HumanPlayer::UpdateRadioNoise()

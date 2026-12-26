@@ -103,6 +103,7 @@ Save the file in `gamedata/config/` and restart the game.
 ## Documentation ##
 
 * [Cities config](docs/cities.md)
+* [Music config](docs/music.md)
 * [Weapons config](docs/weapons.md)
 
 ## Other GTA 1/2 re-implementations ##
