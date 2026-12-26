@@ -559,16 +559,9 @@ void AudioManager::RegisterActiveEmitter(SfxEmitter* emitter)
     }
 }
 
-int AudioManager::GetRadioStation() const
+void AudioManager::SetRadioStation(int station)
 {
-    const HumanPlayer* player = gCarnageGame.mHumanPlayers[0];
-    if (player && player->mCharacter && player->mCharacter->IsCarPassenger())
-    {
-        const Vehicle* car = player->mCharacter->mCurrentCar;
-        if (!car->IsRailCar() && (car->mCarInfo->mRadio < RadioStationsCount))
-            return car->mCarInfo->mRadio;
-    }
-    return -1;
+    mRadioStation = (station < RadioStationsCount) ? station : -1;
 }
 
 bool AudioManager::NextRadioTrack()
@@ -580,17 +573,16 @@ bool AudioManager::NextRadioTrack()
         return false;
     }
 
-    int station = GetRadioStation();
-    if ((gCvarGameMusicMode.mValue == eGameMusicMode_Disabled) || (station == -1) || (RadioTracks[station][0] == RadioTracks[station][1]))
+    if ((gCvarGameMusicMode.mValue == eGameMusicMode_Disabled) || (mRadioStation == -1) || (RadioTracks[mRadioStation][0] == RadioTracks[mRadioStation][1]))
         return false;
 
-    mRadioStationTracks[station] = (mRadioStationTracks[station] + 1) % RadioTracksPerStation;
+    mRadioStationTracks[mRadioStation] = (mRadioStationTracks[mRadioStation] + 1) % RadioTracksPerStation;
     return true;
 }
 
 bool AudioManager::IsRadioPlaying() const
 {
-    return (gCvarGameMusicMode.mValue == eGameMusicMode_Radio) && mMusicDataStream && (mMusicTrack != MusicTrack_City) && (GetRadioStation() != -1);
+    return (gCvarGameMusicMode.mValue == eGameMusicMode_Radio) && mMusicDataStream && (mMusicTrack != MusicTrack_City) && (mRadioStation != -1);
 }
 
 void AudioManager::SetMusicTrackVolume(float volume)
@@ -604,7 +596,6 @@ void AudioManager::SetMusicTrackVolume(float volume)
 void AudioManager::UpdateMusic()
 {
     int track = 0;
-    int station = GetRadioStation();
     if (gCvarGameMusicMode.mValue != eGameMusicMode_Disabled)
     {
         track = MusicTrack_City;
@@ -616,15 +607,15 @@ void AudioManager::UpdateMusic()
         {
             track = mConstantTrack;
         }
-        else if (station != -1)
+        else if (mRadioStation != -1)
         {
-            track = RadioTracks[station][mRadioStationTracks[station]];
+            track = RadioTracks[mRadioStation][mRadioStationTracks[mRadioStation]];
         }
     }
 
     if (track != mMusicTrack)
     {
-        StartMusic(track, (gCvarGameMusicMode.mValue == eGameMusicMode_Radio) && (station != -1));
+        StartMusic(track, (gCvarGameMusicMode.mValue == eGameMusicMode_Radio) && (mRadioStation != -1));
         if (mMusicDataStream == nullptr)
         {
             // file is missing
