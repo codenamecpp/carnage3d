@@ -187,7 +187,7 @@ void CarnageGame::InputEvent(KeyInputEvent& inputEvent)
         return;
     }
 
-    if (inputEvent.HasPressed(eKeycode_C))
+    if (IsGameplayState() && inputEvent.HasPressed(eKeycode_C))
     {
         gGameCheatsWindow.mWindowShown = !gGameCheatsWindow.mWindowShown;
         return;

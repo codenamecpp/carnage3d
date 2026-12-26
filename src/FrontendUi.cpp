@@ -318,14 +318,15 @@ void FrontendUi::MenuPage_SelectPlayer::StartMenuPage(FrontendUi& frontend)
 
     mPicNameBg = frontend.mFrontendPictures.GetPicture("PLAYN");
     cxx_assert(mPicNameBg);
+
+    gGameTexts.GetTextF("sscolon", mRenamePrompt, gGameTexts.GetText("del-key").c_str(), gGameTexts.GetText("rename").c_str());
 }
 
 void FrontendUi::MenuPage_SelectPlayer::EnterMenuPage(FrontendUi& frontend)
 {
     MenuPage::EnterMenuPage(frontend);
 
-    SetKeyPrompt(eKeyPromptAlign_Left, "esc-key", "Cancel");
-    SetKeyPrompt(eKeyPromptAlign_Right, "rtn-key", "Play");
+    SetNameInput(false);
 }
 
 void FrontendUi::MenuPage_SelectPlayer::LeaveMenuPage(FrontendUi& frontend)
@@ -343,6 +344,27 @@ void FrontendUi::MenuPage_SelectPlayer::DrawMenuPage(FrontendUi& frontend, GuiDr
     {
         const int pictureWidth = mPicPortrait->mTextureRegion.mRectangle.w;
         frontend.DrawFrontendPicture(mPicPortrait, context, {screenCenter.x - (pictureWidth >> 1), 192}); // hardcoded
+    }
+
+    if (mIsNameInput)
+    {
+        if (mFontMenuHead)
+        {
+            Point textDims;
+            mFontMenuHead->MeasureString(mNewName, textDims);
+            mFontMenuHead->DrawString(context, mNewName, {screenCenter.x - (textDims.x >> 1), 356}); // hardcoded
+
+            if (mFlashingArrowsOn)
+            {
+                mFontMenuHead->DrawString(context, "<", {screenCenter.x + (textDims.x >> 1), 356}); // hardcoded
+            }
+        }
+        return;
+    }
+
+    if (mFontMenuMiss)
+    {
+        mFontMenuMiss->DrawString(context, mRenamePrompt, {440, 400}); // hardcoded
     }
 
     Point nameBgPicDims {};
@@ -381,7 +403,21 @@ void FrontendUi::MenuPage_SelectPlayer::UpdateMenuPage(FrontendUi& frontend, flo
 
 void FrontendUi::MenuPage_SelectPlayer::HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent)
 {
+    if (mIsNameInput)
+    {
+        HandleNameInputEvent(frontend, inputEvent);
+        return;
+    }
+
     MenuPage::HandleMenuPageInputEvent(frontend, inputEvent);
+
+    // delete key of Mac keyboard is Backspace
+    if (inputEvent.HasPressed(eKeycode_DELETE) || inputEvent.HasPressed(eKeycode_BACKSPACE))
+    {
+        inputEvent.SetConsumed();
+        PlayFrontendSfx(SfxFrontend_Type_Char);
+        SetNameInput(true);
+    }
 
     if (inputEvent.HasPressed(eKeycode_LEFT))
     {
@@ -395,6 +431,74 @@ void FrontendUi::MenuPage_SelectPlayer::HandleMenuPageInputEvent(FrontendUi& fro
         inputEvent.SetConsumed();
         PlayFrontendSfx(SfxFrontend_ChangePlayer);
         SelectNextPlayer(frontend, -1);
+    }
+}
+
+void FrontendUi::MenuPage_SelectPlayer::HandleMenuPageInputEvent(FrontendUi& frontend, KeyCharEvent& inputEvent)
+{
+    static const size_t MaxNameLength = 14;
+
+    if (!mIsNameInput || (mFontMenuHead == nullptr) || (mNewName.length() >= MaxNameLength))
+        return;
+
+    const int charCode = static_cast<int>(inputEvent.mUnicodeChar);
+    const int firstCharCode = mFontMenuHead->GetFontBaseCharCode();
+    const bool isInFont = (charCode >= firstCharCode) && (charCode < firstCharCode + mFontMenuHead->GetNumCharacters());
+    if (isInFont || (charCode == ' '))
+    {
+        inputEvent.SetConsumed();
+        PlayFrontendSfx(SfxFrontend_Type_Char);
+        mNewName.push_back(static_cast<char>(charCode));
+        UpdateKeyPrompts();
+    }
+}
+
+void FrontendUi::MenuPage_SelectPlayer::HandleNameInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent)
+{
+    if (inputEvent.HasPressed(eKeycode_ESCAPE))
+    {
+        inputEvent.SetConsumed();
+        PlayFrontendSfx(SfxFrontend_Back);
+        SetNameInput(false);
+    }
+
+    if (inputEvent.HasPressed(eKeycode_ENTER))
+    {
+        inputEvent.SetConsumed();
+        PlayFrontendSfx(SfxFrontend_Enter);
+        gCarnageGame.SetPlayableCharacterName(mPlayableCharacterId, mNewName);
+        SetPlayer(frontend, gCarnageGame.GetPlayableCharacter(mPlayableCharacterId));
+        SetNameInput(false);
+    }
+
+    const bool isErased = inputEvent.HasPressed(eKeycode_BACKSPACE) || inputEvent.HasPressed(eKeycode_DELETE);
+    if (isErased && !mNewName.empty())
+    {
+        inputEvent.SetConsumed();
+        PlayFrontendSfx(SfxFrontend_Type_Erase);
+        mNewName.pop_back();
+        UpdateKeyPrompts();
+    }
+}
+
+void FrontendUi::MenuPage_SelectPlayer::SetNameInput(bool isNameInput)
+{
+    mIsNameInput = isNameInput;
+    mNewName.clear();
+    UpdateKeyPrompts();
+}
+
+void FrontendUi::MenuPage_SelectPlayer::UpdateKeyPrompts()
+{
+    SetKeyPrompt(eKeyPromptAlign_Left, "esc-key", "Cancel");
+    if (mIsNameInput)
+    {
+        // empty name gives default name back
+        SetKeyPrompt(eKeyPromptAlign_Right, "rtn-key", mNewName.empty() ? "Reset" : "finish");
+    }
+    else
+    {
+        SetKeyPrompt(eKeyPromptAlign_Right, "rtn-key", "Play");
     }
 }
 
@@ -772,6 +876,14 @@ void FrontendUi::StopFrontend()
 }
 
 void FrontendUi::HandleInputEvent(KeyInputEvent& inputEvent)
+{
+    if (mCurrentMenuPage)
+    {
+        mCurrentMenuPage->HandleMenuPageInputEvent(*this, inputEvent);
+    }
+}
+
+void FrontendUi::HandleInputEvent(KeyCharEvent& inputEvent)
 {
     if (mCurrentMenuPage)
     {

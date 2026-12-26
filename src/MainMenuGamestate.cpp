@@ -67,6 +67,7 @@ void MainMenuGamestate::OnGamestateInputEvent(MouseScrollInputEvent& inputEvent)
 
 void MainMenuGamestate::OnGamestateInputEvent(KeyCharEvent& inputEvent)
 {
+    mFrontendUi->HandleInputEvent(inputEvent);
 }
 
 void MainMenuGamestate::OnGamestateInputEvent(GamepadInputEvent& inputEvent)

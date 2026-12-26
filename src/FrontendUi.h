@@ -73,6 +73,7 @@ protected:
         virtual void UpdateMenuPage(FrontendUi& frontend, float deltaTime) {}
         virtual void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context);
         virtual void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent);
+        virtual void HandleMenuPageInputEvent(FrontendUi& frontend, KeyCharEvent& inputEvent) {}
         virtual bool GetNextMenuPage(eFrontendMenuPage& pageId) const { return false; }
         virtual bool GetPrevMenuPage(eFrontendMenuPage& pageId) const { return false; }
     protected:
@@ -132,16 +133,23 @@ protected:
         void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context) override;
         void UpdateMenuPage(FrontendUi& frontend, float deltaTime) override;
         void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent) override;
+        void HandleMenuPageInputEvent(FrontendUi& frontend, KeyCharEvent& inputEvent) override;
         bool GetNextMenuPage(eFrontendMenuPage& pageId) const override;
         bool GetPrevMenuPage(eFrontendMenuPage& pageId) const override;
     private:
         void SetPlayer(FrontendUi& frontend, const PlayableCharacterInfo* characterInfo);
         void SelectNextPlayer(FrontendUi& frontend, int delta);
+        void HandleNameInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent);
+        void SetNameInput(bool isNameInput);
+        void UpdateKeyPrompts();
     private:
         const FrontendPicture* mPicNameBg {};
         const FrontendPicture* mPicPortrait {};
         std::string_view mPlayableCharacterId;
         std::string_view mName;
+        std::string mRenamePrompt;
+        std::string mNewName;
+        bool mIsNameInput {}; // player types new name
         float mFlashingArrowsTime {};
         bool mFlashingArrowsOn {};
     };
@@ -200,6 +208,7 @@ public:
     void StopFrontend();
 
     void HandleInputEvent(KeyInputEvent& inputEvent);
+    void HandleInputEvent(KeyCharEvent& inputEvent);
 
     void ChangeMenuPage(eFrontendMenuPage pageId);
     void ShowLoadError(const std::string& mapName) { mMenuPage_Loading.ShowError(mapName); }
