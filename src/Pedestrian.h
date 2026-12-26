@@ -215,7 +215,7 @@ private:
     float mSpeedUpTime = 0.0f; // seconds left
     float mRunSpeed = 0.0f; // meters per second
     float mSlideUnderCarMoveSpeed = 0.0f; // move speed when slide under car starts
-    int mFallOffBikeSpeed = 0; // pixels per tick
+    int mFallSlideSpeed = 0; // pixels per tick
 
     int mRemapIndex;
     int mSpriteSet = 0;
