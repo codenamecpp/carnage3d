@@ -164,28 +164,6 @@ void HumanPlayer::InputEvent(KeyInputEvent& inputEvent)
         ProcessInputAction(action, inputEvent.mPressed);
         inputEvent.SetConsumed();
     }
-
-    // handle special keys
-    if (inputEvent.HasPressed(eKeycode_F5))
-    {
-        ChangeRadioTrack();
-        inputEvent.SetConsumed();
-    }
-    if (inputEvent.HasPressed(eKeycode_F7))
-    {
-        mHUD.RepeatPagerMessage();
-        inputEvent.SetConsumed();
-    }
-    if (inputEvent.HasPressed(eKeycode_F9))
-    {
-        ShowLastDistrictLocation();
-        inputEvent.SetConsumed();
-    }
-    if (inputEvent.HasPressed(eKeycode_F10))
-    {
-        mHUD.RepeatMissionMessage();
-        inputEvent.SetConsumed();
-    }
 }
 
 void HumanPlayer::InputEvent(GamepadInputEvent& inputEvent)
@@ -282,6 +260,34 @@ void HumanPlayer::ProcessInputAction(eInputAction action, bool isActivated)
             if (isActivated)
             {
                 SwitchPrevWeapon();
+            }
+        break;
+
+        case eInputAction_NextRadioStation:
+            if (isActivated)
+            {
+                ChangeRadioTrack();
+            }
+        break;
+
+        case eInputAction_RepeatPagerMessage:
+            if (isActivated)
+            {
+                mHUD.RepeatPagerMessage();
+            }
+        break;
+
+        case eInputAction_ShowLocation:
+            if (isActivated)
+            {
+                ShowLastDistrictLocation();
+            }
+        break;
+
+        case eInputAction_RepeatMissionMessage:
+            if (isActivated)
+            {
+                mHUD.RepeatMissionMessage();
             }
         break;
 

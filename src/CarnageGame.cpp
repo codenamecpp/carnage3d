@@ -275,6 +275,11 @@ bool CarnageGame::SetInputActionsFromConfig()
         cxx::json_document_node rootNode = configDocument.get_root_node();
         cxx::json_document_node configNode = rootNode[tempString];
         currentPlayer->mActionsMapping.LoadConfig(configNode);
+        if (ihuman == 0)
+        {
+            // actions that are not in config
+            currentPlayer->mActionsMapping.SetDefaults();
+        }
     }
 
     return true;
