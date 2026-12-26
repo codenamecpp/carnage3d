@@ -26,6 +26,10 @@ public:
     // Change to next track of current radio station
     // @returns false if there is no other track
     bool NextRadioTrack();
+    // Check whether radio station plays now, city noise is not radio station
+    bool IsRadioPlaying() const;
+    // Set volume of current music track, 1 is volume from settings
+    void SetMusicTrackVolume(float volume);
 
     // Simple play one shot sound within world
     // @param sfxType, sfxIndex: Sound identifier
