@@ -893,28 +893,22 @@ void Pedestrian::UpdateDamageFromRailways()
     if (IsDead() || IsDies())
         return;
 
-    if (!IsOnTheGround() || mTrainCarriage)
+    if (mTrainCarriage || !gTrains.IsElectricRailway(mTransform.mPosition))
     {
         mStandingOnRailwaysTimer = 0.0f;
         return;
     }
 
-    glm::ivec3 logPosition = Convert::MetersToMapUnits(mTransform.mPosition);
+    // rails do not hurt other characters that stand still
+    if (!IsHumanPlayerCharacter() && (mPhysicsBody->GetLinearVelocity() == glm::vec2()))
+        return;
 
-    const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(logPosition.x, logPosition.z, logPosition.y);
-    if ((blockInfo->mGroundType == eGroundType_Field) && blockInfo->mIsRailway)
+    mStandingOnRailwaysTimer += gTimeManager.mGameFrameDelta;
+    if (mStandingOnRailwaysTimer > gGameParams.mGameRailwaysDeathDelay)
     {
-        mStandingOnRailwaysTimer += gTimeManager.mGameFrameDelta;
-        if (mStandingOnRailwaysTimer > gGameParams.mGameRailwaysDamageDelay)
-        {
-            DamageInfo damageInfo;
-            damageInfo.SetElectricityDamage();
-            ReceiveDamage(damageInfo);
-        }
-    }
-    else
-    {
-        mStandingOnRailwaysTimer = 0.0f;
+        DamageInfo damageInfo;
+        damageInfo.SetElectricityDamage();
+        ReceiveDamage(damageInfo);
     }
 }
 

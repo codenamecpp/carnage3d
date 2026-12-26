@@ -14,7 +14,8 @@ public:
 public:
     // game - commons
     float mGamePlayerRespawnTime; // respawn time, seconds
-    float mGameRailwaysDamageDelay; // how long can to stand on railways without damage, seconds
+    float mGameRailwaysDeathDelay; // how long pedestrian can stand on railways, seconds
+    int mGameRailwaysCarDamage; // per game tick
     float mGameScoreComboTime; // max time between score events of same kind to continue combo, seconds
     float mGameGroundSearchHeight; // ground search starts this much above object, meters
 
