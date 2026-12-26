@@ -251,14 +251,14 @@ Vehicle* PedestrianStatesManager::GetCarInBox(int boxOffset, int boxHalfSize) co
 void PedestrianStatesManager::SetInCarPositionToDoor()
 {
     int doorIndex = mPedestrian->mCurrentCar->GetDoorIndexForSeat(mPedestrian->mCurrentSeat);
-    glm::vec2 pos2;
+    glm::vec2 pos2 {0.0f};
     mPedestrian->mCurrentCar->GetDoorPosLocal(doorIndex, pos2);
     mPedestrian->SetPosition2(pos2);
 }
 
 void PedestrianStatesManager::SetInCarPositionToSeat()
 {
-    glm::vec2 pos2;
+    glm::vec2 pos2 {0.0f};
     mPedestrian->mCurrentCar->GetSeatPosLocal(mPedestrian->mCurrentSeat, pos2);
     mPedestrian->SetPosition2(pos2);
 }
