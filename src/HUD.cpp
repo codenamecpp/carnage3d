@@ -855,6 +855,26 @@ void HUDPausePanel::UpdateProgressText()
 
 //////////////////////////////////////////////////////////////////////////
 
+void HUDQuitPanel::Self_SetupHUD()
+{
+    SetAlignMode(HUDPanel::eHorzAlignMode_Center, HUDPanel::eVertAlignMode_Center);
+    SetLayoutMode(HUDPanel::eLayoutMode_Vert);
+    SetInnerSpacing(1);
+
+    Font* textFont = gFontManager.GetFont("SUB2.FON");
+    for (HUDText* currText: { &mQuestionText, &mConfirmText, &mCancelText })
+    {
+        currText->SetTextFont(textFont, FontRemap_Default);
+        currText->SetAlignMode(HUDPanel::eHorzAlignMode_Center, HUDPanel::eVertAlignMode_None);
+        AttachPanel(currText);
+    }
+    mQuestionText.SetText(gGameTexts.GetText("quit1"));
+    mConfirmText.SetText(gGameTexts.GetText("quit2"));
+    mCancelText.SetText(gGameTexts.GetText("quit3"));
+}
+
+//////////////////////////////////////////////////////////////////////////
+
 static const float TimedTextSecond = MISSION_TICKS_PER_SECOND / GTA_TICKS_PER_SECOND;
 
 bool HUDPagerMessage::AddText(const std::string& messageText)
@@ -1072,6 +1092,7 @@ void HUD::InitHUD(HumanPlayer* humanPlayer)
     mPanelsContainer.AttachPanel(&mBigFontMessage);
     mPanelsContainer.AttachPanel(&mMessageBox);
     mPanelsContainer.AttachPanel(&mPausePanel);
+    mPanelsContainer.AttachPanel(&mQuitPanel);
 
     mPanelsContainer.SetupHUD();
 
@@ -1079,6 +1100,7 @@ void HUD::InitHUD(HumanPlayer* humanPlayer)
     mBigFontMessage.SetVisible(false);
     mMessageBox.SetVisible(false);
     mPausePanel.SetVisible(false);
+    mQuitPanel.SetVisible(false);
     mCarNamePanel.SetVisible(false);
     mPickupText.SetVisible(false);
     mDistrictNamePanel.SetVisible(false);
