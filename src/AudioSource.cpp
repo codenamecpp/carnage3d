@@ -295,6 +295,17 @@ void AudioSource::SetIgnoreDistance(bool ignoreDistance)
     mIgnoreDistance = ignoreDistance;
 }
 
+float AudioSource::GetPlayTime() const
+{
+    float playTime = 0.0f;
+    if (::alIsSource(mSourceID))
+    {
+        ::alGetSourcef(mSourceID, AL_SEC_OFFSET, &playTime);
+        alCheckError();
+    }
+    return playTime;
+}
+
 eAudioSourceStatus AudioSource::GetSourceStatus() const
 {
     if (::alIsSource(mSourceID))

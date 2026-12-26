@@ -24,6 +24,7 @@ enum eFrontendMenuPage
     eFrontendMenuPage_SelectPlayer,
     eFrontendMenuPage_SelectMission,
     eFrontendMenuPage_Loading,
+    eFrontendMenuPage_Cutscene,
     eFrontendMenuPage_MissionResult,
     eFrontendMenuPage_EndCredits,
     eFrontendMenuPage_COUNT
@@ -47,6 +48,7 @@ public:
     inline void Clear()
     {
         mRawPictures.clear();
+        mCutscenes.clear();
     }
 public:
 
@@ -58,6 +60,26 @@ public:
         eFrontendPictureCategory mCategory = eFrontendPictureCategory_Common;
     };
     std::vector<RawPicture> mRawPictures;
+
+    // Moving part of picture, each font character is one image of it
+    struct CutscenePart
+    {
+        std::string mFont;
+        Point mPosition {};
+        std::string mFrames; // one character per frame: digit is image, dot is no image, last one stays
+    };
+
+    // Shown after mission is passed
+    struct Cutscene
+    {
+        int mMissionSection = 0;
+        std::string mPicture;
+        std::string mSpeech;
+        std::string mSubtitle; // start of text ids
+        std::vector<float> mSubtitleTimes; // start of each text in seconds
+        std::vector<CutscenePart> mParts;
+    };
+    std::vector<Cutscene> mCutscenes;
 };
 
 //////////////////////////////////////////////////////////////////////////

@@ -34,6 +34,7 @@ bool AudioManager::Initialize()
 
 void AudioManager::Deinit()
 {
+    StopCutsceneSpeech();
     StopMusic();
     StopAllSounds();
 
@@ -637,8 +638,58 @@ void AudioManager::SetMusicTrackVolume(float volume)
     }
 }
 
+bool AudioManager::StartCutsceneSpeech(const std::string& fileName)
+{
+    StopCutsceneSpeech();
+
+    std::unique_ptr<AudioDataStream> dataStream (OpenAudioFileStream(fileName.c_str()));
+    if (dataStream == nullptr)
+        return false;
+
+    const int bytesPerSample = dataStream->GetChannelsCount() * (dataStream->GetSampleBits() / 8);
+    std::vector<unsigned char> samplesData (dataStream->GetSamplesCount() * bytesPerSample);
+    const int samplesCount = dataStream->ReadPCMSamples(dataStream->GetSamplesCount(), samplesData.data());
+    if (samplesCount < 1)
+        return false;
+
+    StopMusic();
+    mMusicTrack = eMusicTrack_None; // music starts again after speech
+    mCutsceneSpeechSource = gAudioDevice.CreateAudioSource();
+    mCutsceneSpeechBuffer = gAudioDevice.CreateSampleBuffer(dataStream->GetSampleRate(), dataStream->GetSampleBits(),
+        dataStream->GetChannelsCount(), samplesCount * bytesPerSample, samplesData.data());
+    if (mCutsceneSpeechSource && mCutsceneSpeechSource->SetSampleBuffer(mCutsceneSpeechBuffer) &&
+        mCutsceneSpeechSource->SetGain(mMusicGain) && mCutsceneSpeechSource->Start())
+        return true;
+
+    StopCutsceneSpeech();
+    return false;
+}
+
+void AudioManager::StopCutsceneSpeech()
+{
+    gAudioDevice.DestroyAudioSource(mCutsceneSpeechSource);
+    mCutsceneSpeechSource = nullptr;
+    gAudioDevice.DestroySampleBuffer(mCutsceneSpeechBuffer);
+    mCutsceneSpeechBuffer = nullptr;
+}
+
+bool AudioManager::IsCutsceneSpeechPlaying() const
+{
+    return mCutsceneSpeechSource && mCutsceneSpeechSource->IsPlaying();
+}
+
+float AudioManager::GetCutsceneSpeechTime() const
+{
+    return mCutsceneSpeechSource ? mCutsceneSpeechSource->GetPlayTime() : 0.0f;
+}
+
 void AudioManager::UpdateMusic()
 {
+    if (IsCutsceneSpeechPlaying())
+        return;
+
+    StopCutsceneSpeech();
+
     eMusicTrack track = eMusicTrack_None;
     if (gCvarGameMusicMode.mValue != eGameMusicMode_Disabled)
     {

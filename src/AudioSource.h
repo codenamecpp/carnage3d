@@ -70,6 +70,8 @@ public:
     void SetCovered(bool isCovered);
     // Source keeps full gain at any distance, but it still pans and gets covered
     void SetIgnoreDistance(bool ignoreDistance);
+    // Get play position in seconds
+    float GetPlayTime() const;
     // Get source current status
     eAudioSourceStatus GetSourceStatus() const;
     // Status shortcuts
