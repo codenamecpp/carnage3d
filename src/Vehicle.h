@@ -89,7 +89,6 @@ public:
     bool HasDoorsOpened() const;
 
     bool HasHardTop() const;
-    bool CanResistElectricity() const;
 
     // RC car collides only with RC cars and trains
     bool IsModelCar() const;
@@ -349,7 +348,7 @@ private:
     // active effects
     Decoration* mFireEffect = nullptr;
     float mBurnStartTime = 0.0f;
-    float mStandingOnRailwaysTimer = 0.0f; // how long standing on tracks, seconds
+    GameTicksCounter mRailwaysTicks;
     float mExplosionWaitTime = 0.0f;
     float mFallDamagePixels = 0.0f; // fall pixels not counted as damage yet
     float mFallPrevHeight = 0.0f;

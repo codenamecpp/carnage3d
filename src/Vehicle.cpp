@@ -16,6 +16,7 @@
 #include "CarnageGame.h"
 #include "TrafficManager.h"
 #include "GameTextsManager.h"
+#include "Trains.h"
 
 // original game physics constants
 static const float CarMassScale = 60.0f; // style data mass to kilograms
@@ -212,7 +213,7 @@ static void AddPlayerWantedPoints(Pedestrian* pedestrian, int points)
 
 void Vehicle::HandleSpawn()
 {
-    mStandingOnRailwaysTimer = 0.0f;
+    mRailwaysTicks.Reset();
 
     debug_assert(mCarInfo);
 
@@ -887,17 +888,6 @@ bool Vehicle::HasHardTop() const
     return !mCarInfo->mConvertible && (mCarInfo->mClassID != eVehicleClass_Motorcycle);
 }
 
-bool Vehicle::CanResistElectricity() const
-{
-    if ((mCarInfo->mClassID == eVehicleClass_Train) ||
-        (mCarInfo->mClassID == eVehicleClass_Tram) ||
-        (mCarInfo->mClassID == eVehicleClass_Tank))
-    {
-        return true;
-    }
-    return false;
-}
-
 bool Vehicle::IsModelCar() const
 {
     return mCarInfo->mModelID == eVehicle_ModelCar;
@@ -949,10 +939,10 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
 
     if (damageInfo.mDamageCause == eDamageCause_Electricity)
     {
-        if (CanResistElectricity())
+        if (IsRailCar())
             return false;
 
-        SetCurrentDamage(mCurrentDamage + 1); // todo: magic numbers
+        SetCurrentDamage(std::min(mCurrentDamage + gGameParams.mGameRailwaysCarDamage, 100));
         return true;
     }
 
@@ -2178,31 +2168,18 @@ bool Vehicle::IsInWater() const
 
 void Vehicle::UpdateDamageFromRailways()
 {
-    if (IsWrecked() || CanResistElectricity())
-        return;
-
-    if (mPhysicsBody->mFalling)
+    if (IsWrecked() || !gTrains.IsElectricRailway(mTransform.mPosition))
     {
-        mStandingOnRailwaysTimer = 0.0f;
+        mRailwaysTicks.Reset();
         return;
     }
 
-    glm::ivec3 logPosition = Convert::MetersToMapUnits(mTransform.mPosition);
-
-    const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(logPosition.x, logPosition.z, logPosition.y);
-    if ((blockInfo->mGroundType == eGroundType_Field) && blockInfo->mIsRailway)
+    mRailwaysTicks.AddTime(gTimeManager.mGameFrameDelta);
+    while (mRailwaysTicks.NextTick())
     {
-        mStandingOnRailwaysTimer += gTimeManager.mGameFrameDelta;
-        if (mStandingOnRailwaysTimer > gGameParams.mGameRailwaysDamageDelay)
-        {
-            DamageInfo damageInfo;
-            damageInfo.SetElectricityDamage();
-            ReceiveDamage(damageInfo);
-        }
-    }
-    else
-    {
-        mStandingOnRailwaysTimer = 0.0f;
+        DamageInfo damageInfo;
+        damageInfo.SetElectricityDamage();
+        ReceiveDamage(damageInfo);
     }
 }
 

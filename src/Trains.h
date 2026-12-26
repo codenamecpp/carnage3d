@@ -31,6 +31,10 @@ public:
     Decoration* GetFirstCarriage(const Decoration* carriage); // of same train
     bool IsTrainStopped(const Decoration* carriage);
 
+    // Rails of trains have electricity, rails of trams do not
+    // @param position: Current position on map, meters
+    bool IsElectricRailway(const glm::vec3& position) const;
+
 private:
     static const int CarriagesCount = 4;
     static const int DoorsCount = 2; // right and left
@@ -140,6 +144,7 @@ private:
 private:
     std::vector<Track> mTracks;
     std::vector<Train> mTrains;
+    std::vector<glm::ivec3> mElectricBlocks; // of tracks with trains
     GameTicksCounter mTicks;
 };
 

@@ -162,6 +162,7 @@ void TrainsManager::ClearWorld()
 {
     mTracks.clear();
     mTrains.clear();
+    mElectricBlocks.clear();
 }
 
 void TrainsManager::UpdateFrame()
@@ -309,6 +310,13 @@ bool TrainsManager::IsTrainStopped(const Decoration* carriage)
     return FindTrain(carriage)->mSpeed == 0;
 }
 
+bool TrainsManager::IsElectricRailway(const glm::vec3& position) const
+{
+    const glm::ivec3 mapBlock = Convert::MetersToMapUnits(position);
+    const glm::ivec3 block(mapBlock.x, mapBlock.z, mapBlock.y);
+    return IsRailway(block) && cxx::contains(mElectricBlocks, block);
+}
+
 TrainsManager::Train* TrainsManager::FindTrain(const Decoration* carriage)
 {
     for (Train& currTrain: mTrains)
@@ -348,6 +356,7 @@ void TrainsManager::AddTrack(std::vector<TrackBlock> blocks)
     std::rotate(blocks.begin(), firstStation, blocks.end()); // track must not start in turn
 
     Track track;
+    bool hasTrains = false;
     const int blocksCount = (int) blocks.size();
     for (int iblock = 0; iblock < blocksCount;)
     {
@@ -363,6 +372,7 @@ void TrainsManager::AddTrack(std::vector<TrackBlock> blocks)
             {
                 AddTrain((int) mTracks.size(), (int) track.mStations.size(), track.mLength + TrainStartDistance, block.mDirection);
                 station.mTrainsCount = 1;
+                hasTrains = true;
             }
             track.mStations.push_back(station);
         }
@@ -389,6 +399,14 @@ void TrainsManager::AddTrack(std::vector<TrackBlock> blocks)
         iblock += isLongTurn ? LongTurnBlocks : 1;
     }
     mTracks.push_back(track);
+
+    if (hasTrains)
+    {
+        for (const TrackBlock& block: blocks)
+        {
+            mElectricBlocks.push_back(block.mBlock);
+        }
+    }
 }
 
 void TrainsManager::AddTrain(int trackIndex, int stationIndex, int distance, const glm::ivec2& direction)
