@@ -68,8 +68,8 @@ enum : SfxSampleIndex
     SfxLevel_ScaredScream1 = 21,
     SfxLevel_ScaredScream2 = 22,
     SfxLevel_ScaredScream3 = 23,
-    SfxLevel_DieScream1 = 24, // burn
-    SfxLevel_DieScream2 = 25,
+    SfxLevel_DieScream1 = 24, // starts to burn
+    SfxLevel_DieScream2 = 25, // burned, blown up or fell
     SfxLevel_DieScream3 = 26,
     SfxLevel_DieScream4 = 27, // electrocuted
     SfxLevel_PhoneRing = 28,
