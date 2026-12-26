@@ -218,6 +218,7 @@ private:
     void UpdateAlarm();
     void StartBombTimer();
     void UpdateBomb();
+    void CreateLandingSparks(); // one spark at each corner
     void ExplodeBomb();
     void PlayHornSound(eCarSfxChannelIndex channel);
     void PlayLoopSound(eCarSfxChannelIndex channel, SfxSampleIndex sfxIndex, float pitch);
