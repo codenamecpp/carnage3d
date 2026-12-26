@@ -60,6 +60,9 @@ static const float CarHeldSpeedScale = 0.5f; // each game tick
 static const int SirenHornValue = 127;
 static const float PlayerHornGain = 80.0f / 127.0f;
 static const float AiHornGain = 0.4f;
+static const int TruckEngine = 6;
+static const int AirBrakeMinSpeed = 4; // pixels per tick
+static const int DamagedEngineMinDamage = 50;
 static const int CarHitShoutMinSpeed = 10; // pixels per tick
 static const int CarHitShoutChance = 49; // percent
 static const int CarEngineSampleRates[] = { 18000, 33000, 41000, 48000, 53000, 58000, 62000, 66000, 69500, 72000, 74000, 76500, 77000 };
@@ -73,28 +76,28 @@ static float GetCarSoundGain(int speed)
     return std::min(speed * 1.5f + 40.0f, 100.0f) / 100.0f;
 }
 
+// gear changes every 10 pixels per tick
+static int GetGearsSampleRate(int speed)
+{
+    if (speed < 0)
+        return CarEngineSampleRates[std::min(-speed, 12)];
+
+    return CarEngineSampleRates[std::min(speed / 10 + speed % 10 + (speed > 0 ? 1 : 0), 12)];
+}
+
 static int GetCarEngineSampleRate(const VehicleInfo* carInfo, SfxSampleIndex sfxIndex, int speed)
 {
-    // gear changes every 10 pixels per tick
-    auto getGearsSampleRate = [](int speed)
-    {
-        if (speed < 0)
-            return CarEngineSampleRates[std::min(-speed, 12)];
-
-        return CarEngineSampleRates[std::min(speed / 10 + speed % 10 + (speed > 0 ? 1 : 0), 12)];
-    };
-
     switch (carInfo->mSoundFunction)
     {
         case 0:
         {
-            int sampleRate = getGearsSampleRate(speed);
+            int sampleRate = GetGearsSampleRate(speed);
             if (sfxIndex == SfxLevel_FirstCarEngineSound + 9)
                 return sampleRate * 2;
 
             return sampleRate;
         }
-        case 1: return getGearsSampleRate(speed) / 2;
+        case 1: return GetGearsSampleRate(speed) / 2;
         case 2: return 22050 + ((speed < 0) ? -speed * 400 : speed * 1400);
         case 3: return (22050 + ((speed < 0) ? -speed * 400 : speed * 1400)) * 3;
         case 4: return (std::abs(speed) + 2) * 2000;
@@ -233,6 +236,7 @@ void Vehicle::HandleSpawn()
 
     mSteeringAngleWorld = physicsBody->GetOrientation().to_radians();
     mSkidValue = 0.0f;
+    mAirBrakeSpeed = 0;
     mSkidMarkTime = 0.0f;
     mBloodSkidMarks[0] = mBloodSkidMarks[1] = 0;
     mCtlState = DriveCtlState();
@@ -2255,17 +2259,23 @@ void Vehicle::UpdateEngineSound()
             return;
     }
 
+    UpdateBurningSound();
+
     if (IsWrecked() || (!HasPassengers() && !mRemoteDriver))
     {
         mSfxEmitter->StopSound(eCarSfxChannelIndex_Engine);
         mSfxEmitter->StopSound(eCarSfxChannelIndex_Skid);
         mSfxEmitter->StopSound(eCarSfxChannelIndex_Music);
+        mSfxEmitter->StopSound(eCarSfxChannelIndex_DamagedEngine);
+        mSfxEmitter->StopSound(eCarSfxChannelIndex_ReverseBeep);
         return;
     }
 
     int speed = GetSpeedPixels();
     UpdateSkidSound(speed);
     UpdateMusicSound();
+    UpdateTruckSounds(speed);
+    UpdateDamagedEngineSound(speed);
 
     SfxSampleIndex sfxIndex = SfxLevel_FirstCarEngineSound + mCarInfo->mEngine;
     int sampleRate = GetCarEngineSampleRate(mCarInfo, sfxIndex, speed);
@@ -2350,6 +2360,58 @@ void Vehicle::UpdateSkidSound(int speed)
     }
     SetCarSoundSampleRate(mSfxEmitter, eCarSfxChannelIndex_Skid, SfxLevel_CarSkid, sampleRate);
     mSfxEmitter->SetGain(eCarSfxChannelIndex_Skid, GetCarSoundGain(speed));
+}
+
+void Vehicle::UpdateTruckSounds(int speed)
+{
+    if ((mCarInfo->mEngine == TruckEngine) && (mCtlState.mDriveDirection < 0.0f) && (speed > 0))
+    {
+        PlayLoopSound(eCarSfxChannelIndex_ReverseBeep, SfxLevel_CarReverseBeep, 1.0f);
+        mSfxEmitter->SetGain(eCarSfxChannelIndex_ReverseBeep, 0.4f);
+    }
+    else
+    {
+        mSfxEmitter->StopSound(eCarSfxChannelIndex_ReverseBeep);
+    }
+
+    mAirBrakeSpeed = std::max(mAirBrakeSpeed, speed);
+    if (speed == 0)
+    {
+        if ((mCarInfo->mSoundFunction == 5) && (mAirBrakeSpeed > AirBrakeMinSpeed))
+        {
+            StartPositionalSound(SfxLevel_CarAirBrake);
+        }
+        mAirBrakeSpeed = 0;
+    }
+}
+
+void Vehicle::UpdateDamagedEngineSound(int speed)
+{
+    if ((mCurrentDamage <= DamagedEngineMinDamage) || IsCriticalDamageState())
+    {
+        mSfxEmitter->StopSound(eCarSfxChannelIndex_DamagedEngine);
+        return;
+    }
+
+    PlayLoopSound(eCarSfxChannelIndex_DamagedEngine, SfxLevel_CarDamagedEngine, 1.0f);
+    SetCarSoundSampleRate(mSfxEmitter, eCarSfxChannelIndex_DamagedEngine, SfxLevel_CarDamagedEngine, GetGearsSampleRate(speed));
+    mSfxEmitter->SetGain(eCarSfxChannelIndex_DamagedEngine, 0.5f * (mCurrentDamage - DamagedEngineMinDamage) / DamagedEngineMinDamage);
+}
+
+void Vehicle::UpdateBurningSound()
+{
+    if (!IsBurn())
+    {
+        mSfxEmitter->StopSound(eCarSfxChannelIndex_Burning);
+        return;
+    }
+
+    PlayLoopSound(eCarSfxChannelIndex_Burning, SfxLevel_CarBurning, 1.0f);
+    if (const SfxSample* sfxSample = gAudioManager.GetSound(eSfxSampleType_Level, SfxLevel_CarBurning))
+    {
+        SetCarSoundSampleRate(mSfxEmitter, eCarSfxChannelIndex_Burning, SfxLevel_CarBurning, sfxSample->GetSampleRate() + gCarnageGame.mGameRand.generate_int(1999));
+    }
+    mSfxEmitter->SetGain(eCarSfxChannelIndex_Burning, 0.3f);
 }
 
 void Vehicle::UpdateSkidMarks()

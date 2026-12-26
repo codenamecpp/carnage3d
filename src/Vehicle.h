@@ -212,6 +212,9 @@ private:
     void UpdateEngineSound();
     void UpdateSkidSound(int speed);
     void UpdateMusicSound();
+    void UpdateTruckSounds(int speed);
+    void UpdateDamagedEngineSound(int speed);
+    void UpdateBurningSound();
     void UpdateSkidMarks();
     void CreateSkidMark(const glm::vec2& localPosition, cxx::angle_t heading, int& bloodSkidMarks);
     void UpdateHorn();
@@ -391,6 +394,7 @@ private:
     float mSteeringAngleRadians = 0.0f;
     float mSteeringAngleWorld = 0.0f; // front tyres direction in world space, radians
     float mSkidValue = 0.0f; // sum of tyres lateral forces
+    int mAirBrakeSpeed = 0; // top speed since last stop, pixels per tick
     float mDriveForce = 0.0f; // engine force on last simulation step
     float mSkidMarkTime = 0.0f; // time to next skid mark, seconds
     int mBloodSkidMarks[2] = {}; // blood skid marks left for each rear tyre
