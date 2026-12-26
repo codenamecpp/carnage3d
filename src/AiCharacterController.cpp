@@ -41,6 +41,8 @@ static const int BumpBlockFarEdge = 52; // pixels
 static const float BumpTurnAngle = 45.0f; // degrees
 static const int BumpLeftTurnTicks = 16;
 static const int BumpRightTurnTicks = 24;
+static const int ObjectBoxDistance = 8; // pixels
+static const int ObjectBoxHalfSize = 6; // pixels
 static const int CarBoxDistance = 8; // pixels
 static const int CarBoxHalfSize = 6; // pixels
 static const float CarTurnAngle = -22.5f; // degrees
@@ -332,23 +334,66 @@ void AiCharacterController::TurnAtHumanCharacters()
             const glm::vec2 toHuman = humanTransform.GetPosition2() - position;
             const cxx::angle_t humanDirection = cxx::angle_t::from_radians(atan2f(toHuman.y, toHuman.x));
             const bool isLeftTurn = (Convert::OrientationToFix16(humanDirection) / FIX16_EIGHTH_TURN) % 2 != 0;
-            const float turnAngle = isLeftTurn ? -BumpTurnAngle : BumpTurnAngle;
-            GoToDirection(mCtlState.mDesiredRotationAngle + cxx::angle_t::from_degrees(turnAngle));
-            if (mWalkSpeed == 0)
-            {
-                // standing character chooses its speed again
-                KeepWalkSpeed(0);
-                continue;
-            }
-
-            mEdgeTurnAngle = turnAngle;
-            mTurnTicks = isLeftTurn ? BumpLeftTurnTicks : BumpRightTurnTicks;
-            if (mWalkSpeed > NormalWalkSpeed)
-            {
-                mTurnTicks = BumpRightTurnTicks / mWalkSpeed;
-            }
-            KeepWalkSpeed(mTurnTicks + TurnBackWalkTicks);
+            TurnAside(isLeftTurn);
         }
+    }
+}
+
+void AiCharacterController::TurnAside(bool isLeftTurn)
+{
+    const float turnAngle = isLeftTurn ? -BumpTurnAngle : BumpTurnAngle;
+    GoToDirection(mCtlState.mDesiredRotationAngle + cxx::angle_t::from_degrees(turnAngle));
+    if (mWalkSpeed == 0)
+    {
+        // standing character chooses its speed again
+        KeepWalkSpeed(0);
+        return;
+    }
+
+    mEdgeTurnAngle = turnAngle;
+    mTurnTicks = isLeftTurn ? BumpLeftTurnTicks : BumpRightTurnTicks;
+    if (mWalkSpeed > NormalWalkSpeed)
+    {
+        mTurnTicks = BumpRightTurnTicks / mWalkSpeed;
+    }
+    KeepWalkSpeed(mTurnTicks + TurnBackWalkTicks);
+}
+
+void AiCharacterController::TurnAtMapObject()
+{
+    const cxx::angle_t direction = mCtlState.mDesiredRotationAngle;
+    const glm::vec2 position = mCharacter->mTransform.GetPosition2();
+    const glm::vec2 boxCenter = GetPositionAhead(direction, ObjectBoxDistance);
+    const glm::vec2 boxExtents (Convert::PixelsToMeters(ObjectBoxHalfSize));
+    PhysicsQueryResult queryResult;
+    gPhysics.QueryObjectsWithinBox(glm::vec3(boxCenter.x, mCharacter->mTransform.mPosition.y, boxCenter.y), boxExtents, queryResult, CollisionGroup_Obstacle);
+    if (queryResult.mElementsCount == 0)
+        return;
+
+    const Obstacle* obstacle = ToObstacle(queryResult.mElements[0].mPhysicsObject->mGameObject);
+    const int objectType = obstacle ? obstacle->GetObjectType() : GameObjectType_Null;
+    if ((obstacle == nullptr) || (objectType == GameObjectType_Phone))
+        return;
+
+    if ((objectType == GameObjectType_Barrier) || (objectType == GameObjectType_Barrier3) || (objectType == GameObjectType_Gravestone1))
+    {
+        GoToDirection(GetNearestAxis(direction + cxx::angle_t::from_degrees(90.0f)));
+        mEdgeTurnAngle = 0.0f;
+        mHasWalkTarget = false;
+        mTurnTicks = PavementTurnTicks;
+        return;
+    }
+
+    if (mHasWalkTarget || (mEdgeTurnAngle != 0.0f))
+        return;
+
+    const glm::vec2 toObject = obstacle->mTransform.GetPosition2() - position;
+    const cxx::angle_t objectDirection = cxx::angle_t::from_radians(atan2f(toObject.y, toObject.x)) - obstacle->mTransform.mOrientation;
+    const bool isLeftTurn = (Convert::OrientationToFix16(objectDirection) / FIX16_EIGHTH_TURN) % 2 != 0;
+    const cxx::angle_t asideDirection = direction + cxx::angle_t::from_degrees(isLeftTurn ? -BumpTurnAngle : BumpTurnAngle);
+    if (IsWayFree(asideDirection, BlockedDistance, BlockedBoxHalfSize, 0))
+    {
+        TurnAside(isLeftTurn);
     }
 }
 
@@ -476,6 +521,11 @@ void AiCharacterController::UpdateWanderingTick()
     if (!mIsCrossingRoad && (mTurnTicks == 0))
     {
         TurnAtPavementEdge();
+    }
+
+    if (!mIsCrossingRoad)
+    {
+        TurnAtMapObject();
     }
 
     TurnAtHumanCharacters();

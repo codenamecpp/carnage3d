@@ -95,6 +95,10 @@ private:
     void TurnAlongWall();
     // Human character on foot pushes character aside
     void TurnAtHumanCharacters();
+    // Walking character goes around map object, it does not stop at it
+    void TurnAtMapObject();
+    // Character turns by 45 degrees for some time, then turns back
+    void TurnAside(bool isLeftTurn);
     cxx::angle_t GetPushDirection(const Transform& humanTransform) const;
     void TurnAwayFromDanger();
     void GoToWalkTarget();
