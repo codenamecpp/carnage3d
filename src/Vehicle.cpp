@@ -739,7 +739,8 @@ void Vehicle::RegisterPassenger(Pedestrian* pedestrian, eCarSeat carSeat)
     }
 
     AttachObject(pedestrian);
-    mPassengers.push_back(pedestrian);
+    // new driver takes control before old driver is out of car
+    mPassengers.insert(mPassengers.begin(), pedestrian);
     // car that ped enters is normal again
     SetStatic(false);
     mIsDamageProof = false;

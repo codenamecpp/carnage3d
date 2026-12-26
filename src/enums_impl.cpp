@@ -366,10 +366,14 @@ impl_enum_strings(ePedestrianAnimID)
     {ePedestrianAnim_Run, "run"},
     {ePedestrianAnim_ExitCar, "exit_car"},
     {ePedestrianAnim_EnterCar, "enter_car"},
+    {ePedestrianAnim_HijackCar, "hijack_car"},
+    {ePedestrianAnim_PulledOutOfCar, "pulled_out_of_car"},
     {ePedestrianAnim_SittingInCar, "sitting_in_car"},
     {ePedestrianAnim_ExitBike, "exit_bike"},
     {ePedestrianAnim_Drowning, "drowning"},
     {ePedestrianAnim_EnterBike, "enter_bike"},
+    {ePedestrianAnim_HijackBike, "hijack_bike"},
+    {ePedestrianAnim_PulledOffBike, "pulled_off_bike"},
     {ePedestrianAnim_SittingOnBike, "sitting_on_bike"},
     {ePedestrianAnim_FallLong, "fall_long"},
     {ePedestrianAnim_SlideUnderTheCar, "slide_under_the_car"},
@@ -499,6 +503,7 @@ impl_enum_strings(eSpriteAnimAction)
     {eSpriteAnimAction_None, "none"},
     {eSpriteAnimAction_CarDoors, "car_doors"},
     {eSpriteAnimAction_Footstep, "footstep"},
+    {eSpriteAnimAction_Punch, "punch"},
 };
 
 impl_enum_strings(eVehicleModel)

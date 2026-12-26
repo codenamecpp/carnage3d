@@ -571,7 +571,8 @@ bool Pedestrian::IsCarDriver() const
     ePedestrianState currState = GetCurrentStateID();
     if (currState == ePedestrianState_DrivingCar)
     {
-        return mCurrentSeat == eCarSeat_Driver;
+        // other ped can sit down at this place soon
+        return (mCurrentSeat == eCarSeat_Driver) && (mCurrentCar->GetCarDriver() == this);
     }
     return false;
 }
@@ -942,6 +943,11 @@ bool Pedestrian::OnAnimFrameAction(SpriteAnimation* animation, int frameIndex, e
     if ((actionID == eSpriteAnimAction_CarDoors) && mCurrentCar)
     {
         mCurrentCar->StartDoorSound(true);
+    }
+
+    if (actionID == eSpriteAnimAction_Punch)
+    {
+        StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Level, SfxLevel_Punch, SfxFlags_RandomPitch);
     }
 
     return true;

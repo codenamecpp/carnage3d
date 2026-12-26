@@ -40,6 +40,7 @@ enum eSpriteAnimAction
     eSpriteAnimAction_None,
     eSpriteAnimAction_CarDoors, // open or close car door
     eSpriteAnimAction_Footstep,
+    eSpriteAnimAction_Punch,
 };
 
 decl_enum_strings(eSpriteAnimAction);

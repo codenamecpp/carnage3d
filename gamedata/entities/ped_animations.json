@@ -37,6 +37,26 @@
             {"frame_index": 2, "action": "car_doors"}
         ]
     },
+    "hijack_car":
+    {
+        "frames": [
+            26, 26, 26, 26, 26,
+            25, 27, 28,
+            29, 30, 31, 32
+        ],
+        "fps": 11.6667,
+        "actions":
+        [
+            {"frame_index": 2, "action": "car_doors"}
+        ]
+    },
+    "pulled_out_of_car":
+    {
+        "frames": [
+            80, 80, 80, 46, 45, 45
+        ],
+        "fps": 11.6667
+    },
     "sitting_in_car":
     {
         "start_frame": 97, "num_frames": 1, "fps": 1.0
@@ -48,6 +68,25 @@
     "enter_bike":
     {
         "start_frame": 80, "num_frames": 4
+    },
+    "hijack_bike":
+    {
+        "frames": [
+            50, 51, 52, 53, 54,
+            80, 81, 82, 83
+        ],
+        "fps": 11.6667,
+        "actions":
+        [
+            {"frame_index": 4, "action": "punch"}
+        ]
+    },
+    "pulled_off_bike":
+    {
+        "frames": [
+            56, 57, 38, 38, 38, 39
+        ],
+        "fps": 11.6667
     },
     "sitting_on_bike":
     {
