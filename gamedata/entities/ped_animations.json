@@ -203,6 +203,18 @@
         ], 
         "fps": 10.0
     },
+    "lies_on_face":
+    {
+        "start_frame": 44, "num_frames": 1, "fps": 1.0
+    },
+    "shot_in_front":
+    {
+        "frames": [38, 38, 38, 39], "fps": 11.6667
+    },
+    "shot_from_behind":
+    {
+        "frames": [14, 14, 14, 41, 41], "fps": 11.6667
+    },
     "lies_on_floor_bones":
     {
         "start_frame": 176, "num_frames": 1, "fps": 1.0

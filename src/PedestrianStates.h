@@ -141,6 +141,10 @@ private:
     void StateElectrocuted_ProcessFrame();
     void StateElectrocuted_ProcessEnter(const PedestrianStateEvent& stateEvent);
 
+    // state shot, falls and dies
+    void StateShot_ProcessFrame();
+    void StateShot_ProcessEnter(const PedestrianStateEvent& stateEvent);
+
     // states entering, exiting, riding train
     void StateEnterTrain_ProcessFrame();
     void StateExitTrain_ProcessFrame();
@@ -183,7 +187,8 @@ private:
     GameTicksCounter mDrowningTicks;
     int mDrowningAnimCounter = 0;
     float mStandUpTime = 0.0f; // stunned state time when ped stands up
-    int mFallOffBikeFrame = 0; // last anim frame that slows ped down
+    int mFallFrame = 0; // last frame of fall that is done
+    PedestrianHandle mShooter; // optional
     bool mFallOffBike = false;
     ePedestrianState mCurrentStateID = ePedestrianState_Unspecified;
     StateFuncs mFuncsTable[ePedestrianState_COUNT];

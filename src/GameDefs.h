@@ -864,6 +864,9 @@ enum ePedestrianAnimID
     ePedestrianAnim_FallOffBike,
     ePedestrianAnim_LiesOnFloor,
     ePedestrianAnim_LiesOnFloorBones,
+    ePedestrianAnim_LiesOnFace,
+    ePedestrianAnim_ShotInFront,
+    ePedestrianAnim_ShotFromBehind,
     ePedestrianAnim_PunchingWhileStanding,
     ePedestrianAnim_PunchingWhileRunning,
     ePedestrianAnim_ShootPistolWhileStanding,
@@ -952,6 +955,7 @@ enum ePedestrianState
     ePedestrianState_Stunned,
     ePedestrianState_Drowning,
     ePedestrianState_Electrocuted,
+    ePedestrianState_Shot, // falls, then dies
     ePedestrianState_EnteringTrain,
     ePedestrianState_ExitingTrain,
     ePedestrianState_RidingTrain,

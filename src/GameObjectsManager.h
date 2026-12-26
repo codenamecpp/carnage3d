@@ -48,7 +48,7 @@ public:
 
     // Add new decoration instance to map at specific location
     Decoration* CreateDecoration(const glm::vec3& position, cxx::angle_t heading, GameObjectInfo* desc);
-    // @param objectType: First blood or blood pool
+    // @param objectType: First blood, blood pool or blood smear
     // @param pedestrian: Pedestrian that lost this blood
     Decoration* CreateBlood(int objectType, const glm::vec3& position, Pedestrian* pedestrian);
     Decoration* CreateWaterSplash(const glm::vec3& position);

@@ -309,9 +309,9 @@ void Pedestrian::UpdateLocomotion()
     {
         walkingSpeed = mSlideUnderCarMoveSpeed + gGameParams.mPedestrianSlideUnderCarSpeed;
     }
-    else if (IsStunned())
+    else if (IsStunned() || IsDies())
     {
-        walkingSpeed = Convert::PixelsPerTickToMetersPerSecond((float) mFallOffBikeSpeed);
+        walkingSpeed = Convert::PixelsPerTickToMetersPerSecond((float) mFallSlideSpeed);
     }
     else if (IsIdle() || IsDrowning())
     {
@@ -663,7 +663,7 @@ bool Pedestrian::IsDead() const
 bool Pedestrian::IsDies() const
 {
     ePedestrianState currState = GetCurrentStateID();
-    return (currState == ePedestrianState_Electrocuted);
+    return (currState == ePedestrianState_Electrocuted) || (currState == ePedestrianState_Shot);
 }
 
 void Pedestrian::SetCarEntered(Vehicle* targetCar, eCarSeat targetSeat)
