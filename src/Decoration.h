@@ -39,6 +39,9 @@ public:
     // Change current draw order for decoration object
     void SetDrawOrder(eSpriteDrawOrder drawOrder);
 
+    // Set pedestrian that decoration belongs to, for example blood
+    void SetOwner(Pedestrian* owner);
+
     int GetObjectType() const;
     bool IsSkidMark() const;
 
@@ -47,10 +50,15 @@ private:
     void UpdateFire();
     bool IsFire() const;
 
+    // Blood on ground stays for some time after its body is gone
+    void UpdateBlood();
+
 private:
     SpriteAnimation mAnimationState;
     glm::vec3 mMoveVelocity;
     int mLifeDuration = 0; // number of animation cycles before decoration will be deleted, or 0 for endless lifetime
     int mObjectType = GameObjectType_Null;
     GameTicksCounter mFireTicks;
+    PedestrianHandle mOwner; // optional
+    float mTimeWithoutBody = 0.0f; // for blood, seconds
 };

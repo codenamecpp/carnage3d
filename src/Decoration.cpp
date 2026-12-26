@@ -4,12 +4,15 @@
 #include "SpriteManager.h"
 #include "AiManager.h"
 #include "GameObjectHelpers.h"
+#include "GameObjectsManager.h"
 #include "Pedestrian.h"
 #include "PhysicsManager.h"
 #include "Vehicle.h"
 
 static const int FireHalfSize = 4; // pixels
 static const int FireCarDamage = 5; // each tick
+static const int BloodPoolFrame = 4; // frame of first blood that makes pool
+static const float BloodTimeWithoutBody = 43.0f; // seconds
 
 Decoration::Decoration(GameObjectID id, GameObjectInfo* gameObjectDesc) 
     : GameObject(eGameObjectClass_Decoration, id)
@@ -29,9 +32,16 @@ Decoration::Decoration(GameObjectID id, GameObjectInfo* gameObjectDesc)
 void Decoration::UpdateFrame()
 {
     float deltaTime = gTimeManager.mGameFrameDelta;
+    const int prevFrame = mAnimationState.mFrameCursor;
     if (mAnimationState.UpdateFrame(deltaTime))
     {
         SetSprite(mAnimationState.GetSpriteIndex(), 0);
+
+        const bool isNewFrame = (mAnimationState.mFrameCursor != prevFrame);
+        if (isNewFrame && (mObjectType == GameObjectType_FirstBlood) && (mAnimationState.mFrameCursor == BloodPoolFrame))
+        {
+            gGameObjectsManager.CreateBlood(GameObjectType_BloodPool, mTransform.mPosition, mOwner);
+        }
     }
 
     glm::vec3 newPosition = mTransform.mPosition + (mMoveVelocity * deltaTime);
@@ -48,6 +58,23 @@ void Decoration::UpdateFrame()
     if (IsFire())
     {
         UpdateFire();
+    }
+
+    if (mObjectType == GameObjectType_BloodPool)
+    {
+        UpdateBlood();
+    }
+}
+
+void Decoration::UpdateBlood()
+{
+    if (mOwner && mOwner->IsDead())
+        return;
+
+    mTimeWithoutBody += gTimeManager.mGameFrameDelta;
+    if (mTimeWithoutBody > BloodTimeWithoutBody)
+    {
+        MarkForDeletion();
     }
 }
 
@@ -143,6 +170,11 @@ float Decoration::GetAnimationCycleProgress() const
 void Decoration::SetDrawOrder(eSpriteDrawOrder drawOrder)
 {
     mDrawSprite.mDrawOrder = drawOrder;
+}
+
+void Decoration::SetOwner(Pedestrian* owner)
+{
+    mOwner = owner;
 }
 
 int Decoration::GetObjectType() const
