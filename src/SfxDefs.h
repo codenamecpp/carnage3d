@@ -81,6 +81,7 @@ enum : SfxSampleIndex
     SfxLevel_HugeExplosion = 39,
     SfxLevel_Pager = 40,
     SfxLevel_TrainDoors = 41,
+    SfxLevel_CarAirBrake = 41,
     SfxLevel_Respray = 42,
     SfxLevel_BulletRicochet = 43,
     SfxLevel_Special1 = 76,
@@ -88,6 +89,7 @@ enum : SfxSampleIndex
 
     SfxLevel_FirstCarEngineSound = 45,
     // car engine sounds
+    SfxLevel_CarDamagedEngine = 53,
     SfxLevel_FirstCarHornSound = 58,
     // car horn sounds
 
@@ -95,9 +97,11 @@ enum : SfxSampleIndex
     SfxLevel_CarSkid = 65,
     SfxLevel_AmbulanceSiren = 66,
     SfxLevel_PoliceSiren = 67,
+    SfxLevel_CarReverseBeep = 69,
     SfxLevel_BankAlarm = 70,
     SfxLevel_Clock = 71,
     SfxLevel_HareKrishnasChant = 73,
+    SfxLevel_CarBurning = 75,
 
     SfxLevel_SpecialSound1 = 76, // burp
     SfxLevel_SpecialSound2 = 77, // farts
@@ -171,4 +175,7 @@ enum eCarSfxChannelIndex
     eCarSfxChannelIndex_Weapon,
     eCarSfxChannelIndex_Skid,
     eCarSfxChannelIndex_Alarm,
+    eCarSfxChannelIndex_DamagedEngine,
+    eCarSfxChannelIndex_ReverseBeep,
+    eCarSfxChannelIndex_Burning,
 };
