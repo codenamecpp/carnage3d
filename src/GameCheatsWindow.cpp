@@ -164,6 +164,11 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
             gCarnageGame.mHumanPlayers[0]->StartRemoteCar();
         }
 
+        if (ImGui::Button("Give all weapons"))
+        {
+            gCarnageGame.mHumanPlayers[0]->Cheat_GiveAllAmmunitions();
+        }
+
         static glm::vec3 setLocalPosition;
         if (ImGui::Button("Set position..."))
         {
