@@ -27,6 +27,7 @@ static const DefaultActionMapping gDefaultActionsMapping[] =
     {eInputActionsGroup_Common, eInputAction_RepeatPagerMessage,    eKeycode_F7},
     {eInputActionsGroup_Common, eInputAction_ShowLocation,          eKeycode_F9},
     {eInputActionsGroup_Common, eInputAction_RepeatMissionMessage,  eKeycode_F10},
+    {eInputActionsGroup_Common, eInputAction_PauseGame,             eKeycode_F6},
 
     // in car
     {eInputActionsGroup_InCar,  eInputAction_LeaveCar,              eKeycode_ENTER},

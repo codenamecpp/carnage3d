@@ -827,6 +827,66 @@ void HUDBonusPanel::SetupIcon(HUDSprite& icon, int frame1, int frame2)
 
 //////////////////////////////////////////////////////////////////////////
 
+void HUDPausePanel::ShowPause(bool isPaused)
+{
+    SetVisible(isPaused);
+    mProgress = eProgress_TargetScore;
+    mProgressTime = 0.0f;
+    UpdateProgressText();
+}
+
+void HUDPausePanel::Self_SetupHUD()
+{
+    SetAlignMode(HUDPanel::eHorzAlignMode_Center, HUDPanel::eVertAlignMode_Center);
+    SetLayoutMode(HUDPanel::eLayoutMode_Vert);
+
+    Font* textFont = gFontManager.GetFont("SUB2.FON");
+    debug_assert(textFont);
+    SetInnerSpacing(textFont->GetLineHeight() + 2); // empty line between texts
+
+    for (HUDText* currText: { &mPauseText, &mProgressText })
+    {
+        currText->SetTextFont(textFont, FontRemap_Default);
+        currText->SetAlignMode(HUDPanel::eHorzAlignMode_Center, HUDPanel::eVertAlignMode_None);
+        AttachPanel(currText);
+    }
+    mPauseText.SetText(gGameTexts.GetText("paused"));
+}
+
+void HUDPausePanel::Self_UpdateFrame()
+{
+    static const float ProgressTextDuration = 40.0f / GTA_TICKS_PER_SECOND; // seconds
+
+    mProgressTime += gTimeManager.mSystemFrameDelta;
+    if (mProgressTime >= ProgressTextDuration)
+    {
+        mProgressTime = 0.0f;
+        mProgress = (mProgress + 1) % eProgress_COUNT;
+        UpdateProgressText();
+    }
+}
+
+void HUDPausePanel::UpdateProgressText()
+{
+    const GameMission& mission = gCarnageGame.GetGameMission();
+    switch (mProgress)
+    {
+        case eProgress_TargetScore:
+            mProgressText.SetText(gGameTexts.GetText("target_score") + cxx::va(" %d", mission.GetTargetScore()));
+        break;
+        case eProgress_Missions:
+            mProgressText.SetText(gGameTexts.GetText("missions-comp") + cxx::va(" %d/%d",
+                mission.GetPassedMissionsCount(eMissionObjectType_MissionCounter), mission.GetTotalMissionsCount()));
+        break;
+        case eProgress_SecretMissions:
+            mProgressText.SetText(gGameTexts.GetText("secrets_found") + cxx::va(" %d/%d",
+                mission.GetPassedMissionsCount(eMissionObjectType_SecretMissionCounter), mission.GetTotalSecretMissionsCount()));
+        break;
+    }
+}
+
+//////////////////////////////////////////////////////////////////////////
+
 static const float TimedTextSecond = MISSION_TICKS_PER_SECOND / GTA_TICKS_PER_SECOND;
 
 bool HUDPagerMessage::AddText(const std::string& messageText)
@@ -1043,12 +1103,14 @@ void HUD::InitHUD(HumanPlayer* humanPlayer)
     mPanelsContainer.AttachPanel(&mTopRightContainer);
     mPanelsContainer.AttachPanel(&mBigFontMessage);
     mPanelsContainer.AttachPanel(&mMessageBox);
+    mPanelsContainer.AttachPanel(&mPausePanel);
 
     mPanelsContainer.SetupHUD();
 
     mPagerPanel.SetVisible(false);
     mBigFontMessage.SetVisible(false);
     mMessageBox.SetVisible(false);
+    mPausePanel.SetVisible(false);
     mCarNamePanel.SetVisible(false);
     mPickupText.SetVisible(false);
     mDistrictNamePanel.SetVisible(false);

@@ -45,6 +45,10 @@ public:
     bool IsFrontendState() const;
     bool IsGameplayState() const;
 
+    // Only one player can pause the game
+    void SetPaused(bool isPaused);
+    bool IsPaused() const { return mIsPaused; }
+
     // Initialize player data
     void SetupHumanPlayer(int playerIndex, Pedestrian* pedestrian);
     void DeleteHumanPlayer(int playerIndex);
@@ -75,6 +79,7 @@ public:
     // @param missionSection: 0 for first mission of city
     const GameMissionInfo* GetMission(std::string_view cityId, int missionSection) const;
     const std::vector<GameMissionInfo>& GetCityMissions(const GameCityInfo& cityInfo) const;
+    const GameMission& GetGameMission() const { return mMission; }
 
     // playable characters
     const auto& GetAllPlayableCharacters() const { return mPlayableCharacters; }
@@ -120,6 +125,7 @@ private:
     GameplayGamestate mGameplayGamestate;
     MainMenuGamestate mFrontendGamestate;
     
+    bool mIsPaused = false;
     std::list<GameRequest> mRequestsQueue;
     GameMission mMission;
 

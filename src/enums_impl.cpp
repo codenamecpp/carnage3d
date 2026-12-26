@@ -430,6 +430,7 @@ impl_enum_strings(eInputAction)
     {eInputAction_RepeatPagerMessage, "RepeatPagerMessage"},
     {eInputAction_ShowLocation, "ShowLocation"},
     {eInputAction_RepeatMissionMessage, "RepeatMissionMessage"},
+    {eInputAction_PauseGame, "PauseGame"},
     {eInputAction_EnterCar, "EnterCar"},
     {eInputAction_EnterCarAsPassenger, "EnterCarAsPassenger"},
     {eInputAction_Special, "Special"},

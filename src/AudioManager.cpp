@@ -56,6 +56,9 @@ void AudioManager::Deinit()
 
 void AudioManager::UpdateFrame()
 {
+    if (mIsPaused)
+        return;
+
     UpdateActiveEmitters();
 
     UpdateMusic();
@@ -265,6 +268,11 @@ void AudioManager::StopAllSounds()
 
 void AudioManager::PauseAllSounds()
 {
+    mIsPaused = true;
+    if (mMusicAudioSource && mMusicAudioSource->IsPlaying())
+    {
+        mMusicAudioSource->Pause();
+    }
     for (AudioSource* currSource: mSfxAudioSources)
     {
         if (currSource->IsPlaying())
@@ -276,6 +284,11 @@ void AudioManager::PauseAllSounds()
 
 void AudioManager::ResumeAllSounds()
 {
+    mIsPaused = false;
+    if (mMusicAudioSource && mMusicAudioSource->IsPaused())
+    {
+        mMusicAudioSource->Resume();
+    }
     for (AudioSource* currSource: mSfxAudioSources)
     {
         if (currSource->IsPaused())

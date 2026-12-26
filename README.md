@@ -92,6 +92,7 @@ It is similar to original:
 * **Tab** to enable or disable car emergency lights (if it present)
 * **Z**, **X** to change current weapon and **Ctrl** to shoot
 * **F5** to change the radio station
+* **F6** to pause the game
 * **F7** to repeat the pager message, **F10** to repeat the mission message
 * **F9** to show where you are
 

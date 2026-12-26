@@ -21,11 +21,14 @@ void GameplayGamestate::OnGamestateEnter()
 
 void GameplayGamestate::OnGamestateLeave()
 {
-    // todo
+    gCarnageGame.SetPaused(false);
 }
 
 void GameplayGamestate::OnGamestateFrame()
 {
+    if (gCarnageGame.IsPaused())
+        return;
+
     float deltaTime = gTimeManager.mGameFrameDelta;
     gCarnageGame.ProcessDebugCvars();
     // advance game state

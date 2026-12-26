@@ -11,6 +11,7 @@
             {"action":"RepeatPagerMessage", "keycode":"F7"},
             {"action":"ShowLocation", "keycode":"F9"},
             {"action":"RepeatMissionMessage", "keycode":"F10"},
+            {"action":"PauseGame", "keycode":"F6"},
             // on foot
             {"action":"TurnLeft", "keycode":"Left", "gpbutton":"Left"},
             {"action":"TurnRight", "keycode":"Right", "gpbutton":"Right"},

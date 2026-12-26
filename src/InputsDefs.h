@@ -155,6 +155,7 @@ enum eInputAction
     eInputAction_RepeatPagerMessage,
     eInputAction_ShowLocation,
     eInputAction_RepeatMissionMessage,
+    eInputAction_PauseGame,
 
     // on foot
     eInputAction_TurnLeft,
