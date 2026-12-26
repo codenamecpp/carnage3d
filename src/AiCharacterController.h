@@ -67,6 +67,8 @@ private:
     void UpdateDrivingCar();
     void UpdateSlideOverCar();
     void UpdateFollowTarget();
+    // Speed in meters per second, zero when character is near target
+    float GetFollowSpeed(const glm::vec2& toTarget) const;
     void UpdateFollowTick(const glm::vec2& toTarget, cxx::angle_t direction);
 
     void StartPanic(Pedestrian* dangerPedestrian, const glm::vec2& dangerPoint);
@@ -151,8 +153,6 @@ private:
     PedestrianAiFlags mAiFlags = PedestrianAiFlags_None;
 
     PedestrianHandle mFollowPedestrian;
-    float mFollowNearDistance;
-    float mFollowFarDistance;
     bool mIsFollowBlocked = false; // character goes around obstacle
 
     bool mRunToTarget = false;

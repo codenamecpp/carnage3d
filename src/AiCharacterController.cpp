@@ -63,6 +63,11 @@ static const int CarDoorOffset = 4; // pixels, in front of front door
 static const float JumpMinSideAngle = 33.75f; // degrees
 static const float JumpMaxSideAngle = 149.0f; // degrees
 static const int BlockedFollowTurnTicks = 5; // blocked character tries to turn to its target once in this many ticks
+static const int FollowStopDistance = 8; // pixels
+static const int FollowSlowDistance = 12; // pixels
+static const int FollowSameSpeedDistance = 32; // pixels, character runs when target is farther
+static const int FollowHumanSameSpeedDistance = 24; // pixels
+static const float FollowSlowFactor = 0.75f; // character that slows down does not stop and start again and again
 static const int RandomTurnChance = 39; // percent, each tick
 static const float MaxRandomTurnAngle = 11.25f; // degrees
 static const int FindPavementDistance = 16; // pixels
@@ -100,8 +105,6 @@ static const float LookAroundAngle = 11.25f; // degrees
 AiCharacterController::AiCharacterController(Pedestrian* character)
     : CharacterController(character, eCharacterControllerType_Ai)
 {
-    mFollowNearDistance = gGameParams.mPedestrianBoundsSphereRadius * 2.0f;
-    mFollowFarDistance = Convert::MapUnitsToMeters(0.5f);
 }
 
 void AiCharacterController::DebugDraw(DebugRenderer& debugRender)
@@ -1163,28 +1166,46 @@ void AiCharacterController::UpdateFollowTarget()
         return;
     }
 
-    const glm::vec2 toTarget = mFollowPedestrian->mTransform.GetPosition2() - mCharacter->mTransform.GetPosition2();
-    const cxx::angle_t direction = GetTargetDirection();
-    const float distance = glm::length(toTarget);
-    if ((distance < mFollowNearDistance) || (mFollowPedestrian->mCurrentCar && (GetCarAhead(direction) == mFollowPedestrian->mCurrentCar)))
-    {
-        mCtlState.Clear();
-        mIsFollowBlocked = false;
-        return;
-    }
-
-    mRunToTarget = mFollowPedestrian->IsRunning() || (distance > mFollowFarDistance);
-    if (!mCtlState.mRotateToDesiredAngle)
-    {
-        mStuckTicks = 0;
-        GoToDirection(mCharacter->mTransform.mOrientation);
-    }
-
     mMoveTicks.AddTime(gTimeManager.mGameFrameDelta);
     while (mMoveTicks.NextTick())
     {
+        const glm::vec2 toTarget = mFollowPedestrian->mTransform.GetPosition2() - mCharacter->mTransform.GetPosition2();
+        const cxx::angle_t direction = GetTargetDirection();
+        const float followSpeed = GetFollowSpeed(toTarget);
+        if ((followSpeed == 0.0f) || (mFollowPedestrian->mCurrentCar && (GetCarAhead(direction) == mFollowPedestrian->mCurrentCar)))
+        {
+            mCtlState.Clear();
+            mIsFollowBlocked = false;
+            continue;
+        }
+
+        if (!mCtlState.mRotateToDesiredAngle)
+        {
+            mStuckTicks = 0;
+            GoToDirection(mCharacter->mTransform.mOrientation);
+        }
+
+        mRunToTarget = followSpeed >= Convert::PixelsPerTickToMetersPerSecond((float) JogSpeed);
+        mCtlState.mMoveSpeed = followSpeed;
         UpdateFollowTick(toTarget, direction);
     }
+}
+
+float AiCharacterController::GetFollowSpeed(const glm::vec2& toTarget) const
+{
+    const bool isHumanTarget = mFollowPedestrian->IsHumanPlayerCharacter();
+    const float distance = Convert::MetersToPixels(isHumanTarget ? std::max(std::fabs(toTarget.x), std::fabs(toTarget.y)) : glm::length(toTarget));
+    if (distance > (isHumanTarget ? FollowHumanSameSpeedDistance : FollowSameSpeedDistance))
+        return gGameParams.mPedestrianRunSpeed;
+
+    const float targetSpeed = std::min(mFollowPedestrian->GetMoveSpeed(), gGameParams.mPedestrianRunSpeed);
+    const bool isTargetMoving = targetSpeed > 0.0f;
+    if ((distance < FollowStopDistance) || (!isHumanTarget && !isTargetMoving && (distance < FollowSlowDistance)))
+        return 0.0f;
+
+    const int walkSpeed = isHumanTarget ? FastWalkSpeed : NormalWalkSpeed;
+    const float followSpeed = isTargetMoving ? targetSpeed : Convert::PixelsPerTickToMetersPerSecond((float) walkSpeed);
+    return (distance < FollowSlowDistance) ? followSpeed * FollowSlowFactor : followSpeed;
 }
 
 void AiCharacterController::UpdateFollowTick(const glm::vec2& toTarget, cxx::angle_t direction)

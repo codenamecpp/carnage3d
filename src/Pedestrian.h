@@ -173,13 +173,14 @@ public:
     // Get car that overlaps box, model cars and cars one block or more above or below are ignored
     Vehicle* GetCarInBox(const glm::vec2& boxCenter, const glm::vec2& boxExtents, const Vehicle* ignoreCar = nullptr) const;
 
+    // Speed that controls ask for in meters per second, negative when pedestrian walks backward
+    float GetMoveSpeed() const;
+
 private:
     // override SpriteAnimListener
     bool OnAnimFrameAction(SpriteAnimation* animation, int frameIndex, eSpriteAnimAction actionID) override;
 
     bool CanRun() const;
-
-    float GetMoveSpeed() const;
 
     void SetRemap(int remapIndex);
     void SetAnimation(ePedestrianAnimID animation, eSpriteAnimLoop loopMode);
