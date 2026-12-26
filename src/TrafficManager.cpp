@@ -140,10 +140,10 @@ void TrafficManager::CleanupTraffic()
     }
 }
 
-void TrafficManager::TryRoadRageShout(const Vehicle* car)
+void TrafficManager::TryShout(const glm::vec3& position)
 {
-    // cars far from view do not use up calls to skip
-    if (!gCarnageGame.IsWithinPlayerView(car->mTransform.GetPosition2(), true))
+    // places far from view do not use up calls to skip
+    if (!gCarnageGame.IsWithinPlayerView(glm::vec2(position.x, position.z), true))
         return;
 
     if (mShoutEmitter && mShoutEmitter->IsPlaying(0))
@@ -162,11 +162,11 @@ void TrafficManager::TryRoadRageShout(const Vehicle* car)
 
     if (mShoutEmitter == nullptr)
     {
-        mShoutEmitter = gAudioManager.CreateEmitter(nullptr, car->mTransform.mPosition);
+        mShoutEmitter = gAudioManager.CreateEmitter(nullptr, position);
     }
     else
     {
-        mShoutEmitter->UpdateEmitterParams(car->mTransform.mPosition);
+        mShoutEmitter->UpdateEmitterParams(position);
     }
     if (mShoutEmitter->StartSound(0, sfxSample, SfxFlags_RandomPitch))
     {
