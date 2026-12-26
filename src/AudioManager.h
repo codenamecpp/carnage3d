@@ -23,6 +23,10 @@ public:
     bool PreloadLevelSounds();
     void ReleaseLevelSounds();
 
+    // Change to next track of current radio station
+    // @returns false if there is no other track
+    bool NextRadioTrack();
+
     // Simple play one shot sound within world
     // @param sfxType, sfxIndex: Sound identifier
     // @param emitterPosition: Sound position
@@ -73,8 +77,15 @@ private:
     float NextRandomPitch(int sampleRate);
 
     // music
-    bool StartMusic(const char* music);
+    // @param track: Number of music track
+    // @param resumeTrack: Track goes on from place where it was stopped
+    bool StartMusic(int track, bool resumeTrack);
     void StopMusic();
+    // Find out how music files of this copy of the game are numbered
+    void FindMusicFiles();
+    // Get radio station of player car, -1 if player is not in car
+    int GetRadioStation() const;
+    int GetMusicSamplesPerBuffer() const;
     void UpdateMusic();
     bool QueueMusicSampleBuffers();
 
@@ -85,13 +96,8 @@ private:
     static constexpr float SfxMaxHearingDistance = 16.0f; // sounds fade out linearly up to this distance, map units
     static const int MaxMusicSampleBuffers = 4;
     static const int MaxPositionalSounds = 3;
-
-    enum eMusicStatus
-    {
-        eMusicStatus_Stopped,
-        eMusicStatus_Playing,
-        eMusicStatus_NextTrackRequest,
-    };
+    static const int MusicTracksCount = 10;
+    static const int RadioStationsCount = 9;
 
     // audio resources
     std::vector<AudioSource*> mSfxAudioSources; // available hardware audio sources
@@ -106,7 +112,11 @@ private:
     bool mRandomPitchUp = true; // next random pitch goes up
 
     // music data
-    eMusicStatus mMusicStatus = eMusicStatus_NextTrackRequest;
+    int mMusicTrack = 0; // number of current music track, 0 if there is no music
+    std::string mMusicFiles[MusicTracksCount + 1]; // file of each music track
+    int mConstantTrack = 2; // track that plays in constant music mode
+    int mMusicTrackPositions[MusicTracksCount + 1]; // next sample of each track, -1 if track was not started
+    int mRadioStationTracks[RadioStationsCount] = {}; // selected track of each radio station
     AudioDataStream* mMusicDataStream = nullptr; // active music stream
 
     unsigned char mMusicSampleData[MusicSampleBufferSize];

@@ -154,7 +154,7 @@ bool AudioSource::QueueSampleBuffer(AudioSampleBuffer* audioBuffer)
         ::alGetSourcei(mSourceID, AL_SOURCE_TYPE, &currentSourceType);
         alCheckError();
 
-        if (currentSourceType != AL_STREAMING)
+        if (currentSourceType == AL_STATIC)
         {
             ::alSourceStop(mSourceID);
             alCheckError();
@@ -179,9 +179,10 @@ bool AudioSource::ProcessBuffersQueue(std::vector<AudioSampleBuffer*>& audioBuff
         ::alGetSourcei(mSourceID, AL_SOURCE_TYPE, &currentSourceType);
         alCheckError();
 
-        if (currentSourceType != AL_STREAMING)
+        // source type can be undetermined until first buffer plays
+        if (currentSourceType == AL_STATIC)
         {
-            debug_assert(currentSourceType == AL_UNDETERMINED);
+            debug_assert(false);
             return false;
         }
 

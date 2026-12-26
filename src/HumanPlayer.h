@@ -149,6 +149,7 @@ private:
     bool GetActionState(eInputAction action) const;
 
     void ShowLastDistrictLocation();
+    void ChangeRadioTrack();
 
     void AddScoreEvent(eScoreEvent scoreEvent, int basePoints, int weight, const glm::vec3& position);
 
@@ -159,6 +160,7 @@ private:
     void UpdateCarAlarm();
 
 private:
+    int mRadioTuningSound = 0; // next radio tuning sound, 0 to 3
     int mLastDistrictIndex = 0; // district index where character was last time
     int mWantedPoints = 0;
 

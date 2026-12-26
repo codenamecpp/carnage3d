@@ -7,6 +7,25 @@
 
 AudioManager gAudioManager;
 
+// music tracks that do not belong to one radio station
+static const int MusicTrack_Menu = 1;
+static const int MusicTrack_City = 10;
+
+// music tracks of each radio station
+static const int RadioTracksPerStation = 3;
+static const int RadioTracks[][RadioTracksPerStation] =
+{
+    {8, 5, 4},
+    {6, 2, 3},
+    {3, 5, 4},
+    {2, 3, 6},
+    {5, 8, 6},
+    {4, 2, 8},
+    {7, 7, 7}, // country
+    {9, 9, 9}, // police
+    {10, 10, 10}, // car has no radio
+};
+
 //////////////////////////////////////////////////////////////////////////
 // cvars
 
@@ -19,6 +38,10 @@ CvarInt gCvarSoundsVolume("g_soundsVolume", 3, "Audio effects volume in range 0-
 
 bool AudioManager::Initialize()
 {
+    static_assert(CountOf(RadioTracks) == RadioStationsCount, "Radio stations count mismatch");
+
+    std::fill(std::begin(mMusicTrackPositions), std::end(mMusicTrackPositions), -1);
+
     InitSoundsAndMusicGainValue();
     if (!PrepareAudioResources())
     {
@@ -536,81 +559,171 @@ void AudioManager::RegisterActiveEmitter(SfxEmitter* emitter)
     }
 }
 
+int AudioManager::GetRadioStation() const
+{
+    const HumanPlayer* player = gCarnageGame.mHumanPlayers[0];
+    if (player && player->mCharacter && player->mCharacter->IsCarPassenger())
+    {
+        const Vehicle* car = player->mCharacter->mCurrentCar;
+        if (!car->IsRailCar() && (car->mCarInfo->mRadio < RadioStationsCount))
+            return car->mCarInfo->mRadio;
+    }
+    return -1;
+}
+
+bool AudioManager::NextRadioTrack()
+{
+    if (gCvarGameMusicMode.mValue == eGameMusicMode_Constant)
+    {
+        // step of 2 plays all tracks because their count is odd, menu track does not play
+        mConstantTrack = mConstantTrack % (MusicTracksCount - 1) + 2;
+        return false;
+    }
+
+    int station = GetRadioStation();
+    if ((gCvarGameMusicMode.mValue == eGameMusicMode_Disabled) || (station == -1) || (RadioTracks[station][0] == RadioTracks[station][1]))
+        return false;
+
+    mRadioStationTracks[station] = (mRadioStationTracks[station] + 1) % RadioTracksPerStation;
+    return true;
+}
+
 void AudioManager::UpdateMusic()
 {
-    if ((gCvarGameMusicMode.mValue == eGameMusicMode_Disabled) || (mMusicStatus == eMusicStatus_Stopped))
+    int track = 0;
+    int station = GetRadioStation();
+    if (gCvarGameMusicMode.mValue != eGameMusicMode_Disabled)
+    {
+        track = MusicTrack_City;
+        if (gCarnageGame.mHumanPlayers[0] == nullptr)
+        {
+            track = MusicTrack_Menu;
+        }
+        else if (gCvarGameMusicMode.mValue == eGameMusicMode_Constant)
+        {
+            track = mConstantTrack;
+        }
+        else if (station != -1)
+        {
+            track = RadioTracks[station][mRadioStationTracks[station]];
+        }
+    }
+
+    if (track != mMusicTrack)
+    {
+        StartMusic(track, (gCvarGameMusicMode.mValue == eGameMusicMode_Radio) && (station != -1));
+        if (mMusicDataStream == nullptr)
+        {
+            // file is missing
+            NextRadioTrack();
+        }
+    }
+
+    if (mMusicDataStream == nullptr)
         return;
 
-    if (mMusicStatus == eMusicStatus_NextTrackRequest)
+    // process buffers
+    std::vector<AudioSampleBuffer*> sampleBuffers;
+    if (!mMusicAudioSource->ProcessBuffersQueue(sampleBuffers))
     {
-        StartMusic("MUSIC/Track11"); // ambient 
+        StopMusic();
+        return;
+    }
+    mMusicSampleBuffers.insert(mMusicSampleBuffers.end(), sampleBuffers.begin(), sampleBuffers.end());
+
+    if (!QueueMusicSampleBuffers() && (mMusicSampleBuffers.size() == MaxMusicSampleBuffers))
+    {
+        // track is over
+        if (gCvarGameMusicMode.mValue == eGameMusicMode_Constant)
+        {
+            NextRadioTrack();
+        }
+        StartMusic(mMusicTrack, false);
         return;
     }
 
-    if (mMusicStatus == eMusicStatus_Playing)
+    if (!mMusicAudioSource->IsPlaying() && !mMusicAudioSource->Start())
     {
-        // process buffers
-        std::vector<AudioSampleBuffer*> sampleBuffers;
-        if (!mMusicAudioSource->ProcessBuffersQueue(sampleBuffers))
-        {
-            StopMusic();
-            return;
-        }
-        if (!sampleBuffers.empty())
-        {
-            mMusicSampleBuffers.insert(mMusicSampleBuffers.end(), sampleBuffers.begin(), sampleBuffers.end());
-        }
-
-        if (!QueueMusicSampleBuffers())
-        {
-            if (mMusicDataStream->EndOfStream())
-            {
-                StopMusic();
-                mMusicStatus = eMusicStatus_NextTrackRequest;
-                return;
-            }
-        }
-
-        if (!mMusicAudioSource->IsPlaying() && !mMusicAudioSource->Start())
-        {
-            StopMusic();
-            return;
-        }
-
-        return;
+        StopMusic();
     }
 }
 
-bool AudioManager::StartMusic(const char* music)
+bool AudioManager::StartMusic(int track, bool resumeTrack)
 {
     StopMusic();
 
-    if (mMusicAudioSource == nullptr)
+    mMusicTrack = track; // missing file is not opened again
+    if ((mMusicAudioSource == nullptr) || (track == 0))
         return false;
 
-    mMusicDataStream = OpenAudioFileStream(music);
+    if (mMusicFiles[track].empty())
+    {
+        FindMusicFiles();
+    }
+
+    mMusicDataStream = OpenAudioFileStream(mMusicFiles[track].c_str());
     if (mMusicDataStream == nullptr)
         return false;
 
-    if (!QueueMusicSampleBuffers())
+    int& position = mMusicTrackPositions[track];
+    if (!resumeTrack)
     {
-        SafeDelete(mMusicDataStream);
-        return false;
+        position = 0;
+    }
+    else if (position == -1)
+    {
+        position = gCarnageGame.mGameRand.generate_int(0, mMusicDataStream->GetSamplesCount() - 1);
     }
 
-    if (!mMusicAudioSource->Start())
+    if (!mMusicDataStream->SeekPCMFromBeg(position) || !QueueMusicSampleBuffers() || !mMusicAudioSource->Start())
     {
         StopMusic();
         return false;
     }
-
-    mMusicStatus = eMusicStatus_Playing;
     return true;
+}
+
+void AudioManager::FindMusicFiles()
+{
+    static const char* musicDirectories[] = {"../Music", "MUSIC"};
+    static const int PoliceRadioLength = 61; // seconds
+
+    // first track of CD is data, so numbers of files that are copied from CD are higher by one
+    const char* musicDirectory = musicDirectories[0];
+    int firstFileNumber = 1;
+    for (const char* currDirectory: musicDirectories)
+    {
+        if (gFiles.IsFileExists(cxx::va("%s/Track%d.wav", currDirectory, MusicTracksCount + 1)))
+        {
+            musicDirectory = currDirectory;
+            firstFileNumber = 2;
+            break;
+        }
+    }
+
+    for (int itrack = 1; itrack <= MusicTracksCount; ++itrack)
+    {
+        mMusicFiles[itrack] = cxx::va("%s/Track%d", musicDirectory, itrack - 1 + firstFileNumber);
+    }
+
+    // last three files can have other order, then police radio is first of them
+    AudioDataStream* dataStream = OpenAudioFileStream(mMusicFiles[8].c_str());
+    if (dataStream && (dataStream->GetSamplesCount() / dataStream->GetSampleRate() == PoliceRadioLength))
+    {
+        std::rotate(mMusicFiles + 8, mMusicFiles + 10, mMusicFiles + 11);
+    }
+    SafeDelete(dataStream);
 }
 
 void AudioManager::StopMusic()
 {
-    mMusicStatus = eMusicStatus_Stopped;
+    if (mMusicDataStream)
+    {
+        // samples in queue are not played yet
+        int queuedBuffers = MaxMusicSampleBuffers - (int) mMusicSampleBuffers.size();
+        int& position = mMusicTrackPositions[mMusicTrack];
+        position = std::max(position - queuedBuffers * GetMusicSamplesPerBuffer(), 0);
+    }
 
     if (mMusicAudioSource)
     {
@@ -626,13 +739,19 @@ void AudioManager::StopMusic()
     SafeDelete(mMusicDataStream);
 }
 
+int AudioManager::GetMusicSamplesPerBuffer() const
+{
+    int bytesPerSample = mMusicDataStream->GetChannelsCount() * (mMusicDataStream->GetSampleBits() / 8);
+    return MusicSampleBufferSize / bytesPerSample;
+}
+
 bool AudioManager::QueueMusicSampleBuffers()
 {
     debug_assert(mMusicDataStream);
     debug_assert(mMusicAudioSource);
 
-    int bytesPerSample = mMusicDataStream->GetChannelsCount() * (mMusicDataStream->GetSampleBits() / 8);
-    int samplesPerBuffer = MusicSampleBufferSize / bytesPerSample;
+    int samplesPerBuffer = GetMusicSamplesPerBuffer();
+    int bytesPerSample = MusicSampleBufferSize / samplesPerBuffer;
     // fill sample buffers
     int totalSamplesProcessed = 0;
     for (;;)
@@ -646,6 +765,7 @@ bool AudioManager::QueueMusicSampleBuffers()
 
         int dataLength = numSamplesRead * bytesPerSample;
         totalSamplesProcessed += numSamplesRead;
+        mMusicTrackPositions[mMusicTrack] += numSamplesRead;
 
         AudioSampleBuffer* sampleBuffer = mMusicSampleBuffers.front();
         if (!sampleBuffer->SetupBufferData(mMusicDataStream->GetSampleRate(), 

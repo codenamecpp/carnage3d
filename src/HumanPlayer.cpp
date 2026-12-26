@@ -160,6 +160,11 @@ void HumanPlayer::InputEvent(KeyInputEvent& inputEvent)
     }
 
     // handle special keys
+    if (inputEvent.HasPressed(eKeycode_F5))
+    {
+        ChangeRadioTrack();
+        inputEvent.SetConsumed();
+    }
     if (inputEvent.HasPressed(eKeycode_F7))
     {
         mHUD.RepeatPagerMessage();
@@ -1031,6 +1036,17 @@ void HumanPlayer::SetRespawnTimer()
 void HumanPlayer::ShowLastDistrictLocation()
 {
     mHUD.ShowDistrictNameMessage(mLastDistrictIndex);
+}
+
+void HumanPlayer::ChangeRadioTrack()
+{
+    const int RadioTuningSoundsCount = 4;
+
+    if (gAudioManager.NextRadioTrack())
+    {
+        mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Misc, eSfxSampleType_Level, SfxLevel_RadioTuning + mRadioTuningSound, SfxFlags_None);
+        mRadioTuningSound = (mRadioTuningSound + 1) % RadioTuningSoundsCount;
+    }
 }
 
 void HumanPlayer::SetScreenViewArea(const Rect& screenViewArea)
