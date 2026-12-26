@@ -19,6 +19,7 @@
 
 // original game physics constants
 static const float CarMassScale = 60.0f; // style data mass to kilograms
+static const int BikeSeatDistance = 6; // pixels, behind center of bike
 static const float CarRearTyreCoef = 1.5f;
 static const float CoachRearTyreCoef = 3.0f;
 static const float CarHandBrakeLateralCoef = 0.6f;
@@ -751,13 +752,14 @@ bool Vehicle::GetSeatPosLocal(eCarSeat carSeat, glm::vec2& out) const
         bool isBike = (mCarInfo->mClassID == eVehicleClass_Motorcycle);
         if (isBike)
         {
+            out.x = -Convert::PixelsToMeters(BikeSeatDistance);
             out.y = 0.0f; // dead center
         }
         else
         {
+            out.x = doorLocalPos.x;
             out.y = -mCarInfo->mDimensions.x * 0.25f * -glm::sign(doorLocalPos.y);
         }
-        out.x = doorLocalPos.x;
         return true;
     }
     return false;
@@ -1817,16 +1819,11 @@ bool Vehicle::IsWheelieWarning() const
 
 glm::vec2 Vehicle::GetRiderDrawOffset() const
 {
-    if (mWheelieTime <= 0.0f)
+    if (!IsWheelieWarning())
         return glm::vec2(0.0f);
 
-    // Offsets from the seat in pixels along the forward and right axes of the bike.
-    static const glm::ivec2 riderOffsets[] = {{-2, 0}, {-5, 0}, {-22, -2}};
-    const int spriteOffset = mSpriteIndex - mCarInfo->mSpriteIndex;
-    if (spriteOffset < WheelieLiftSpriteOffset || spriteOffset > WheelieWarningSpriteOffset)
-        return glm::vec2(0.0f);
-
-    const glm::vec2 offset = Convert::PixelsToMeters(riderOffsets[spriteOffset - WheelieLiftSpriteOffset]);
+    // Offset from the seat in pixels along the forward and right axes of the bike.
+    const glm::vec2 offset = Convert::PixelsToMeters(glm::ivec2(-14, -2));
     return glm::rotate(offset, mTransformSmooth.mOrientation.to_radians());
 }
 
