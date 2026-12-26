@@ -57,6 +57,7 @@ public:
     void RunToPoint(const glm::vec2& point, Vehicle* targetCar = nullptr);
     void SetRunPoint(const glm::vec2& point) { mWalkTarget = point; }
     void UpdateRunToPoint();
+    void UpdateSlideOverCar();
     // Run away from pedestrian or its car, or straight ahead
     void StartPanic(Pedestrian* dangerPedestrian = nullptr);
     // Walking character near point screams and runs away
@@ -71,7 +72,6 @@ private:
     void UpdateWandering();
     void UpdateWanderingTick();
     void UpdateDrivingCar();
-    void UpdateSlideOverCar();
     void UpdateFollowTarget();
     // Speed in meters per second, zero when character is near target
     float GetFollowSpeed(const glm::vec2& toTarget) const;

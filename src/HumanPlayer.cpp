@@ -125,6 +125,7 @@ void HumanPlayer::OnCharacterUpdateFrame()
 
     ProcessRepetitiveActions();
     UpdateWalkToCar();
+    UpdateSlideOverCar();
 
     UpdateDistrictLocation();
 
@@ -912,6 +913,24 @@ void HumanPlayer::UpdateWalkToCar()
     mCtlState.mDesiredRotationAngle = walkState.mDesiredRotationAngle;
     mCtlState.mWalkForward = walkState.mWalkForward;
     mCtlState.mRun = walkState.mRun;
+}
+
+void HumanPlayer::UpdateSlideOverCar()
+{
+    if (!mCharacter->IsSlidingOverCar())
+        return;
+
+    // character turns when a wall stops the slide
+    mWalkController.mCharacter = mCharacter;
+    mWalkController.mCtlState.Clear();
+    mWalkController.UpdateSlideOverCar();
+    if (mWalkController.mCtlState.mRotateToDesiredAngle)
+    {
+        mCtlState.mTurnLeft = false;
+        mCtlState.mTurnRight = false;
+        mCtlState.mRotateToDesiredAngle = true;
+        mCtlState.mDesiredRotationAngle = mWalkController.mCtlState.mDesiredRotationAngle;
+    }
 }
 
 bool HumanPlayer::IsNearPoint(const glm::vec2& point, int distance) const
