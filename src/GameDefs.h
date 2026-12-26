@@ -1197,6 +1197,28 @@ public:
 
 //////////////////////////////////////////////////////////////////////////
 
+// Values match results in mission script
+enum eMissionResult
+{
+    eMissionResult_Quit,
+    eMissionResult_Success,
+    eMissionResult_Failed,
+};
+
+// State of game when player leaves mission
+struct MissionResultInfo
+{
+public:
+    eMissionResult mResult = eMissionResult_Quit;
+    int mScore = 0;
+    int mPassedMissions = 0;
+    int mTotalMissions = 0;
+    int mPassedSecretMissions = 0;
+    int mTotalSecretMissions = 0;
+};
+
+//////////////////////////////////////////////////////////////////////////
+
 // Pedestrian control actions status
 struct PedestrianCtlState
 {

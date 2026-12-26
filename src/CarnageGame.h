@@ -30,7 +30,7 @@ public:
     void UpdateFrame();
 
     bool RequestMissionStart(std::string_view cityId, int missionSection);
-    bool RequestMissionQuit();
+    bool RequestMissionQuit(eMissionResult result = eMissionResult_Quit);
 
     // override InputEventsHandler
     void InputEvent(KeyInputEvent& inputEvent) override;

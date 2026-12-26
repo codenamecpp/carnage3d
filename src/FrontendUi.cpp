@@ -995,6 +995,77 @@ void FrontendUi::MenuPage_Loading::DrawMenuPage(FrontendUi& frontend, GuiDrawCon
 
 //////////////////////////////////////////////////////////////////////////
 
+void FrontendUi::MenuPage_MissionResult::SetResult(FrontendUi& frontend, const MissionResultInfo& resultInfo)
+{
+    const PlayableCharacterInfo* character = gCarnageGame.GetCurrentPlayableCharacter();
+    mPicPortrait = character ? frontend.mFrontendPictures.GetPicture(character->mPortraitId) : nullptr;
+
+    gGameTexts.GetTextF("sdcolon", mScoreText, gGameTexts.GetText("Score").c_str(), resultInfo.mScore);
+    mMissionsText = gGameTexts.GetText("missions-comp") + cxx::va(" %d / %d", resultInfo.mPassedMissions, resultInfo.mTotalMissions);
+    mSecretMissionsText = gGameTexts.GetText("secrets_found") + cxx::va(" %d / %d", resultInfo.mPassedSecretMissions, resultInfo.mTotalSecretMissions);
+
+    const char* textId = "m22incomplete";
+    if (resultInfo.mResult != eMissionResult_Quit)
+    {
+        textId = (resultInfo.mResult == eMissionResult_Success) ? "m22success" : "m22failed";
+    }
+    mResultText = mFontMenuText ? mFontMenuText->WrapText(gGameTexts.GetText(textId), 510) : gGameTexts.GetText(textId);
+}
+
+void FrontendUi::MenuPage_MissionResult::EnterMenuPage(FrontendUi& frontend)
+{
+    MenuPage::EnterMenuPage(frontend);
+
+    SetKeyPrompt(eKeyPromptAlign_Left, "esc-key", "menu");
+    SetKeyPrompt(eKeyPromptAlign_Right, "rtn-key", "Play");
+}
+
+void FrontendUi::MenuPage_MissionResult::DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context)
+{
+    DrawBackground(frontend, context);
+    DrawKeyPrompts(frontend, context);
+
+    const int screenWidth = frontend.mReferenceResolution.x;
+    if (mPicPortrait)
+    {
+        frontend.DrawFrontendPicture(mPicPortrait, context, {(screenWidth - mPicPortrait->mTextureRegion.mRectangle.w) >> 1, 110});
+    }
+
+    const auto drawCenteredText = [&context, screenWidth](Font* font, const std::string& text, int positionY, int offsetX = 0)
+    {
+        Point textDims;
+        font->MeasureString(text, textDims);
+        font->DrawString(context, text, {((screenWidth - textDims.x) >> 1) + offsetX, positionY});
+    };
+    if (mFontMenuHead)
+    {
+        drawCenteredText(mFontMenuHead, mScoreText, 26);
+    }
+    if (mFontMenuMiss)
+    {
+        drawCenteredText(mFontMenuMiss, mMissionsText, 265, -2);
+        drawCenteredText(mFontMenuMiss, mSecretMissionsText, 277, -2);
+    }
+    if (mFontMenuText)
+    {
+        mFontMenuText->DrawString(context, mResultText, {64, 312});
+    }
+}
+
+bool FrontendUi::MenuPage_MissionResult::GetNextMenuPage(eFrontendMenuPage& pageId) const
+{
+    pageId = eFrontendMenuPage_SelectMission;
+    return true;
+}
+
+bool FrontendUi::MenuPage_MissionResult::GetPrevMenuPage(eFrontendMenuPage& pageId) const
+{
+    pageId = eFrontendMenuPage_Main;
+    return true;
+}
+
+//////////////////////////////////////////////////////////////////////////
+
 FrontendUi::FrontendUi(MainMenuGamestate& frontendController)
     : mFrontendController(frontendController)
     , mReferenceResolution(640, 480)
@@ -1004,6 +1075,7 @@ FrontendUi::FrontendUi(MainMenuGamestate& frontendController)
     mMenuPages[eFrontendMenuPage_SelectPlayer] = &mMenuPage_SelectPlayer;
     mMenuPages[eFrontendMenuPage_SelectMission] = &mMenuPage_SelectMission;
     mMenuPages[eFrontendMenuPage_Loading] = &mMenuPage_Loading;
+    mMenuPages[eFrontendMenuPage_MissionResult] = &mMenuPage_MissionResult;
     mMenuPages[eFrontendMenuPage_EndCredits] = &mMenuPage_EndCredits;
 }
 
@@ -1053,6 +1125,12 @@ void FrontendUi::StopFrontend()
     mKeyAnimState.Clear();
 
     gGuiManager.DetachScreen(this);
+}
+
+void FrontendUi::ShowMissionResult(const MissionResultInfo& resultInfo)
+{
+    mMenuPage_MissionResult.SetResult(*this, resultInfo);
+    ChangeMenuPage(eFrontendMenuPage_MissionResult);
 }
 
 void FrontendUi::HandleInputEvent(KeyInputEvent& inputEvent)
