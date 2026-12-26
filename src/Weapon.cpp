@@ -45,7 +45,7 @@ bool Weapon::Fire(Pedestrian* shooter)
         glm::vec2 posB = posA + (shooter->mTransform.GetDirectionVector() * weaponInfo->mBaseHitRange);
         // find candidates
         PhysicsQueryResult queryResults;
-        gPhysics.QueryObjectsLinecast(posA, posB, queryResults, CollisionGroup_Pedestrian);
+        gPhysics.QueryObjectsLinecast(posA, posB, currPosition.y, queryResults, CollisionGroup_Pedestrian);
         for (int icurr = 0; icurr < queryResults.mElementsCount; ++icurr)
         {
             GameObject* currGameObject = queryResults.mElements[icurr].mPhysicsObject->mGameObject;
@@ -57,7 +57,6 @@ bool Weapon::Fire(Pedestrian* shooter)
             if (otherPedestrian == shooter) // ignore self
                 continue;
 
-            // todo: check distance in y direction
             DamageInfo damageInfo;
             damageInfo.SetDamage(*weaponInfo, shooter);         
             otherPedestrian->ReceiveDamage(damageInfo);
@@ -65,11 +64,10 @@ bool Weapon::Fire(Pedestrian* shooter)
 
         const glm::vec2 punchPosition = posA + shooter->mTransform.GetDirectionVector() * Convert::PixelsToMeters(8);
         const glm::vec2 punchHalfSize(Convert::PixelsToMeters(6));
-        gPhysics.QueryObjectsWithinBox(punchPosition, punchHalfSize, queryResults, CollisionGroup_Obstacle);
+        gPhysics.QueryObjectsWithinBox(glm::vec3(punchPosition.x, currPosition.y, punchPosition.y), punchHalfSize, queryResults, CollisionGroup_Obstacle);
         for (int icurr = 0; icurr < queryResults.mElementsCount; ++icurr)
         {
-            Crate* crate = ToCrate(queryResults.mElements[icurr].mPhysicsObject->mGameObject);
-            if (crate && (std::fabs(crate->mTransform.mPosition.y - currPosition.y) < METERS_PER_MAP_UNIT))
+            if (Crate* crate = ToCrate(queryResults.mElements[icurr].mPhysicsObject->mGameObject))
             {
                 crate->Break();
             }

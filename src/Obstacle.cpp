@@ -425,8 +425,8 @@ Pedestrian* Obstacle::FindPedestrian(const glm::ivec2& position) const
         if (pedestrian->mCurrentCar || (pedestrian->mPhysicsBody == nullptr) || pedestrian->IsMarkedForDeletion())
             continue;
 
-        // pedestrian is less than one block above or below
-        if (std::abs(HeightToZ(pedestrian->mPhysicsBody->mPositionY) - mPositionZ) >= BlockFixed)
+        // skip pedestrians on other levels
+        if (std::abs(HeightToZ(pedestrian->mPhysicsBody->mPositionY) - mPositionZ) >= Convert::MetersToFixed(gGameParams.mObjectsCollisionHeight))
             continue;
 
         glm::ivec2 pedestrianCenter = Convert::MetersToFixed(pedestrian->mTransform.GetPosition2());

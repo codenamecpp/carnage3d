@@ -96,7 +96,7 @@ public:
     float mHudDistrictNameShowDuration; // how long show district name on screen, seconds
 
     // collision
-    float mObjectsCollisionHeight; // objects collide when their heights differ by less than this, meters
+    float mObjectsCollisionHeight; // objects collide and searches find them when heights differ by less than this, meters
     float mSparksOnCarsContactThreshold; // how strong should the collision be for sparks to appear
 
     // scores

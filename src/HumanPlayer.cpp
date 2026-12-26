@@ -697,7 +697,7 @@ void HumanPlayer::EnterOrExitCar(bool alternative)
     glm::vec2 posA { pos.x, pos.z };
     glm::vec2 posB = posA + (mCharacter->mPhysicsBody->GetSignVector() * gGameParams.mPedestrianSpotTheCarDistance);
 
-    gPhysics.QueryObjectsLinecast(posA, posB, queryResults, CollisionGroup_Car);
+    gPhysics.QueryObjectsLinecast(posA, posB, pos.y, queryResults, CollisionGroup_Car);
 
     struct CarCandidate
     {
