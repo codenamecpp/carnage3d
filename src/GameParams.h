@@ -122,13 +122,8 @@ public:
     int mCrashScoreMinReverseSpeed;
 
     int mMaxWantedPoints;
-    int mWantedPointsForCrashCar;
-    int mWantedPointsForHitCar; // bullet or explosion
-    int mWantedPointsForStealCar;
-    int mWantedPointsForStealTrain;
-    int mWantedPointsForRunOverPedestrian;
-    int mWantedPointsForKillPedestrian;
-    int mWantedPointsForRobBank;
+    int mWantedPointsForCrime[eCrime_COUNT];
+    int mWantedPointsForRobBank; // more points for bank robbery command of mission script
 
     // respray shops
     int mResprayMinCost; // no damage and no wanted level

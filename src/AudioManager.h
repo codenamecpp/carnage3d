@@ -51,6 +51,8 @@ public:
     // Make new random speech, it stops the current one
     // @param textLength: Short text gives short speech
     SfxSample* CreateSpeechSound(int textLength);
+    // Join level sounds into one radio speech, it stops the current speech
+    SfxSample* CreateRadioSpeechSound(const std::vector<SfxSampleIndex>& levelSounds);
 
     // Allocate new sound emitter instance
     // @param gameObject: Game object which emitting sounds, optional
@@ -71,6 +73,7 @@ private:
     AudioSource* AcquireAudioSource();
     void ReleaseAudioSource(AudioSource* audioSource);
 
+    SfxSample* SetupSpeechSample(int sampleRate, const std::vector<unsigned char>& speechData);
     bool CheckAudioBufferSampleType(AudioSampleBuffer* audioBuffer, eSfxSampleType sampleType) const;
 
     bool PrepareAudioResources();
