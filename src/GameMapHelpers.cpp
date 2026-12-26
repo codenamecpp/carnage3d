@@ -243,6 +243,16 @@ void GameMapHelpers::PutBlockFace(GameMapManager& cityScape, CityMeshData& meshD
         }
     }
 
+    // low side of slope shows only lower part of texture
+    if (face != eBlockFace_Lid)
+    {
+        for (int ivertex = baseVertexIndex; ivertex < baseVertexIndex + 2; ++ivertex)
+        {
+            const float height = meshData.mBlocksVertices[ivertex].mPosition.y - cubeOffset.y;
+            meshData.mBlocksVertices[ivertex].mTexcoord.y = 1.0f - height / METERS_PER_MAP_UNIT;
+        }
+    }
+
     // add indices
     int baseIndex = meshData.mBlocksIndices.size();
     meshData.mBlocksIndices.resize(baseIndex + 6);
