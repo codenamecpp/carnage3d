@@ -160,9 +160,19 @@ void HumanPlayer::InputEvent(KeyInputEvent& inputEvent)
     }
 
     // handle special keys
+    if (inputEvent.HasPressed(eKeycode_F7))
+    {
+        mHUD.RepeatPagerMessage();
+        inputEvent.SetConsumed();
+    }
     if (inputEvent.HasPressed(eKeycode_F9))
     {
         ShowLastDistrictLocation();
+        inputEvent.SetConsumed();
+    }
+    if (inputEvent.HasPressed(eKeycode_F10))
+    {
+        mHUD.RepeatMissionMessage();
         inputEvent.SetConsumed();
     }
 }

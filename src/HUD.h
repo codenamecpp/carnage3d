@@ -290,6 +290,8 @@ public:
     void AddTimedText(const std::string& messageText, int seconds);
     void RemoveTimedText(const std::string& messageText);
     void ClearTexts();
+    // Show last text again from the start
+    void RepeatLastText();
     bool HasTimedText() const;
 protected:
     // override HUDPanel
@@ -318,6 +320,7 @@ private:
     HUDPanel mMessageContainer;
     float mFlashTimeDelta = 0.0; // seconds since last flash state change
     std::vector<PagerText> mTexts;
+    std::string mLastText; // it is not on pager now
 };
 
 //////////////////////////////////////////////////////////////////////////
@@ -359,6 +362,8 @@ public:
     // Mission message replaces other messages
     // @param iconID: Arrow sprite
     void PushMissionMessage(const std::string& messageText, int iconID);
+    void RepeatMissionMessage();
+    void RepeatPagerMessage();
     void PushTimedPagerMessage(const std::string& messageText, int seconds);
     void CancelTimedPagerMessage(const std::string& messageText);
     void ClearMissionMessages();
@@ -412,6 +417,8 @@ private:
     std::deque<HUDMessageData> mTextMessagesQueue;
     std::string mWaitingMessageText;
     int mWaitingMessageIconID = 0;
+    std::string mMissionMessageText; // last one
+    int mMissionMessageIconID = 0;
 
     HUDPanel mPanelsContainer;
 

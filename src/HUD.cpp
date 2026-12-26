@@ -853,6 +853,10 @@ void HUDPagerMessage::AddTimedText(const std::string& messageText, int seconds)
 
 void HUDPagerMessage::AddText(const PagerText& pagerText)
 {
+    if (mTexts.empty())
+    {
+        mLastText.clear();
+    }
     mTexts.push_back(pagerText);
     SetVisible(true);
     UpdateTextScroll(0.0f);
@@ -868,7 +872,23 @@ void HUDPagerMessage::RemoveTimedText(const std::string& messageText)
 void HUDPagerMessage::ClearTexts()
 {
     mTexts.clear();
+    mLastText.clear();
     SetVisible(false);
+}
+
+void HUDPagerMessage::RepeatLastText()
+{
+    if (!mLastText.empty())
+    {
+        PagerText lastText;
+        lastText.mText.swap(mLastText);
+        mTexts.insert(mTexts.begin(), lastText);
+        SetVisible(true);
+    }
+    if (PagerText* currentText = GetCurrentText())
+    {
+        currentText->mScrollPosition = 0.0f;
+    }
 }
 
 bool HUDPagerMessage::HasTimedText() const
@@ -964,6 +984,7 @@ void HUDPagerMessage::UpdateTextScroll(float dt)
 
     if (currentText->mScrollPosition > (mMessageText.mSize.x + mMessageContainer.mSize.x))
     {
+        mLastText = currentText->mText;
         mTexts.erase(mTexts.begin() + (currentText - &mTexts.front()));
         SetVisible(!mTexts.empty());
     }
@@ -1076,6 +1097,19 @@ void HUD::PushMissionMessage(const std::string& messageText, int iconID)
     ShowMessage(messageText, iconID);
 }
 
+void HUD::RepeatMissionMessage()
+{
+    if (!mMissionMessageText.empty())
+    {
+        PushMissionMessage(mMissionMessageText, mMissionMessageIconID);
+    }
+}
+
+void HUD::RepeatPagerMessage()
+{
+    mPagerPanel.RepeatLastText();
+}
+
 void HUD::PushTimedPagerMessage(const std::string& messageText, int seconds)
 {
     mPagerPanel.AddTimedText(messageText, seconds);
@@ -1108,6 +1142,11 @@ void HUD::PushMessage(const std::string& messageText, int iconID)
 
 void HUD::ShowMessage(const std::string& messageText, int iconID)
 {
+    if (IsMissionMessageIcon(iconID))
+    {
+        mMissionMessageText = messageText;
+        mMissionMessageIconID = iconID;
+    }
     mMessageBox.SetMessageText(messageText, iconID);
     ShowAutoHidePanel(&mMessageBox, (messageText.length() + 25) / GTA_TICKS_PER_SECOND);
 }
