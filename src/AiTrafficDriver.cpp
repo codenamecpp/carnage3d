@@ -36,6 +36,7 @@ static const int BusLookAhead = 8; // pixels, bus tests road further ahead
 static const int NoControlDamage = 98; // car with more damage does not speed up or steer
 static const int LongCarLightAhead = 32; // pixels, car with longer half length tests traffic light this much further ahead
 static const int JunctionMaxSpeed = 8; // pixels per tick, max speed while car stops at junction
+static const int GiveWayBrakeSpeed = 10; // pixels per tick, faster car brakes at give-way line
 static const int JunctionStopSpeed = 4; // pixels per tick, slower car that waits at junction stops at once
 static const int JunctionSearchBlocks = 10; // blocks behind new car where it finds junction that it passed
 static const int GiveWayLids[] = {77, 81, 82};
@@ -503,6 +504,7 @@ void AiTrafficDriver::CheckJunctionAhead(Vehicle* car, int boxDistance)
         }
         if ((mJunctionWait == eJunctionWait_GiveWay) && (mSpeed > 0))
         {
+            mIsBraking = mIsBraking || (mSpeed > GiveWayBrakeSpeed);
             --mSpeed;
         }
         return;
