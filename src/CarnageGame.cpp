@@ -23,6 +23,7 @@
 //////////////////////////////////////////////////////////////////////////
 
 static const char* InputsConfigPath = "config/inputs.json";
+static const char* PlayersConfigPath = "config/players.json";
 
 //////////////////////////////////////////////////////////////////////////
 // cvars
@@ -74,6 +75,7 @@ bool CarnageGame::Initialize()
     {
         gConsole.LogMessage(eLogMessage_Warning, "Fail to read player avatars");
     }
+    LoadPlayersConfig();
 
     ::memset(mHumanPlayers, 0, sizeof(mHumanPlayers));
 
@@ -899,6 +901,50 @@ bool CarnageGame::ReadPlayers(eGtaGameVersion gameVersion)
     return isSuccess;
 }
 
+void CarnageGame::LoadPlayersConfig()
+{
+    cxx::json_document configDocument;
+    if (!gFiles.IsFileExists(PlayersConfigPath) || !gFiles.ReadConfig(PlayersConfigPath, configDocument))
+        return;
+
+    cxx::json_node_object rootNode = configDocument.get_root_node();
+    std::string currentId;
+    if (cxx::json_get_attribute(rootNode, "current", currentId) && GetPlayableCharacter(currentId))
+    {
+        mCurrentCharacterId = currentId;
+    }
+
+    if (cxx::json_node_object namesNode = rootNode["names"])
+    {
+        for (PlayableCharacterInfo& currCharacter: mPlayableCharacters)
+        {
+            cxx::json_get_attribute(namesNode, currCharacter.mId, currCharacter.mCustomName);
+        }
+    }
+}
+
+void CarnageGame::SavePlayersConfig() const
+{
+    cxx::json_document configDocument;
+    configDocument.create_document();
+
+    cxx::json_document_node rootNode = configDocument.get_root_node();
+    rootNode.create_string_node("current", mCurrentCharacterId);
+    cxx::json_document_node namesNode = rootNode.create_object_node("names");
+    for (const PlayableCharacterInfo& currCharacter: mPlayableCharacters)
+    {
+        if (!currCharacter.mCustomName.empty())
+        {
+            namesNode.create_string_node(currCharacter.mId, currCharacter.mCustomName);
+        }
+    }
+
+    if (!gFiles.SaveConfig(PlayersConfigPath, configDocument))
+    {
+        gConsole.LogMessage(eLogMessage_Warning, "Cannot save players config");
+    }
+}
+
 bool CarnageGame::RequestMissionStart(std::string_view cityId, int missionSection)
 {
     bool cityExists = GetCity(cityId) != nullptr;
@@ -1052,6 +1098,7 @@ bool CarnageGame::SetPlayableCharacterName(std::string_view characterId, std::st
         if (roller.mId == characterId)
         {
             roller.mCustomName = customName;
+            SavePlayersConfig();
             return true;
         }
     }
@@ -1068,6 +1115,7 @@ bool CarnageGame::ResetPlayableCharacterName(std::string_view characterId)
         if (roller.mId == characterId)
         {
             roller.mCustomName.clear();
+            SavePlayersConfig();
             return true;
         }
     }
@@ -1076,5 +1124,14 @@ bool CarnageGame::ResetPlayableCharacterName(std::string_view characterId)
 
 const PlayableCharacterInfo* CarnageGame::GetCurrentPlayableCharacter() const
 {
-    return GetPlayableCharacter("p7"); // store it in config
+    return GetPlayableCharacter(mCurrentCharacterId);
+}
+
+void CarnageGame::SetCurrentPlayableCharacter(std::string_view characterId)
+{
+    if ((mCurrentCharacterId != characterId) && GetPlayableCharacter(characterId))
+    {
+        mCurrentCharacterId = characterId;
+        SavePlayersConfig();
+    }
 }

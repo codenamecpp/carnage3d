@@ -80,6 +80,7 @@ public:
     bool ResetPlayableCharacterName(std::string_view characterId);
     const PlayableCharacterInfo* GetPlayableCharacter(std::string_view characterId) const;
     const PlayableCharacterInfo* GetCurrentPlayableCharacter() const;
+    void SetCurrentPlayableCharacter(std::string_view characterId);
 
     // notifications
     void ScreenResolutionChanged();
@@ -93,6 +94,10 @@ private:
 
     bool ReadCities(eGtaGameVersion gameVersion);
     bool ReadPlayers(eGtaGameVersion gameVersion);
+
+    // current player and names of players
+    void LoadPlayersConfig();
+    void SavePlayersConfig() const;
 
     bool HasFrontendImplementation(eGtaGameVersion gameVersion) const;
 
@@ -116,6 +121,7 @@ private:
     // persistent data
     std::vector<GameCityInfo> mCities;
     std::vector<PlayableCharacterInfo> mPlayableCharacters;
+    std::string mCurrentCharacterId = "p7";
 };
 
 extern CarnageGame gCarnageGame;
