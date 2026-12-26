@@ -464,7 +464,7 @@ void FrontendUi::MenuPage_SelectPlayer::HandleNameInputEvent(FrontendUi& fronten
     if (inputEvent.HasPressed(eKeycode_ENTER))
     {
         inputEvent.SetConsumed();
-        PlayFrontendSfx(SfxFrontend_Enter);
+        PlayFrontendSfx(gCarnageGame.EnableCheat(mNewName) ? SfxFrontend_Up : SfxFrontend_Enter);
         gCarnageGame.SetPlayableCharacterName(mPlayableCharacterId, mNewName);
         SetPlayer(frontend, gCarnageGame.GetPlayableCharacter(mPlayableCharacterId));
         SetNameInput(false);

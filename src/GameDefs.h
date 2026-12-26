@@ -1114,6 +1114,18 @@ public:
 
 //////////////////////////////////////////////////////////////////////////
 
+// Player enables cheats with names in menu, they stay on until game exits
+struct GameCheats
+{
+public:
+    bool mUnlimitedLives = false;
+    bool mMaxMultiplier = false;
+    bool mMaxScore = false;
+    bool mAllWeapons = false; // also armor and jail card
+};
+
+//////////////////////////////////////////////////////////////////////////
+
 // Pedestrian control actions status
 struct PedestrianCtlState
 {
