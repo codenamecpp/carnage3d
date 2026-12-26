@@ -350,6 +350,9 @@ void HumanPlayer::AddLife()
 
 void HumanPlayer::LoseLife()
 {
+    if (mHasUnlimitedLives)
+        return;
+
     mLives = std::max(mLives - 1, 1); // todo: end game after last life
 }
 
@@ -976,6 +979,24 @@ void HumanPlayer::Cheat_GiveAllAmmunitions()
         mCharacter->mWeapons[icurr].AddAmmunition(99);
     }
     mCharacter->IncArmorMax();
+}
+
+void HumanPlayer::ApplyCheats(const GameCheats& cheats)
+{
+    mHasUnlimitedLives = cheats.mUnlimitedLives;
+    if (cheats.mMaxMultiplier)
+    {
+        mScoreMultiplier = 10;
+    }
+    if (cheats.mMaxScore)
+    {
+        mScore = GAME_MAX_SCORE;
+    }
+    if (cheats.mAllWeapons)
+    {
+        Cheat_GiveAllAmmunitions();
+        GiveJailCard();
+    }
 }
 
 void HumanPlayer::SetMouseAiming(bool isEnabled)

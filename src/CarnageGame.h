@@ -78,6 +78,8 @@ public:
 
     bool SetPlayableCharacterName(std::string_view characterId, std::string_view customName);
     bool ResetPlayableCharacterName(std::string_view characterId);
+    // @returns false if this name is not a cheat
+    bool EnableCheat(std::string_view characterName);
     const PlayableCharacterInfo* GetPlayableCharacter(std::string_view characterId) const;
     const PlayableCharacterInfo* GetCurrentPlayableCharacter() const;
     void SetCurrentPlayableCharacter(std::string_view characterId);
@@ -122,6 +124,7 @@ private:
     std::vector<GameCityInfo> mCities;
     std::vector<PlayableCharacterInfo> mPlayableCharacters;
     std::string mCurrentCharacterId = "p7";
+    GameCheats mCheats;
 };
 
 extern CarnageGame gCarnageGame;

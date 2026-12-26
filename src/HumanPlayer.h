@@ -123,6 +123,7 @@ public:
 
     // cheats
     void Cheat_GiveAllAmmunitions();
+    void ApplyCheats(const GameCheats& cheats);
 
     // Deploy remote car from your current one
     bool StartRemoteCar();
@@ -171,6 +172,7 @@ private:
     int mScore = 0;
     int mScoreMultiplier = 1;
     int mLives = 4;
+    bool mHasUnlimitedLives = false;
     bool mHasJailCard = false; // todo: arrest takes it
     eScoreEvent mLastScoreEvent = eScoreEvent_KillPedestrian;
     int mScoreComboCount = 0; // score events of same kind in a row
