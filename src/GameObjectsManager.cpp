@@ -17,6 +17,8 @@ static const int CivilianRemaps[] = { 5, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17, 53
 
 GameObjectsManager gGameObjectsManager;
 
+static const glm::vec3 SmokeVelocity = glm::vec3(1.0f, 1.0f, -1.0f) * Convert::PixelsPerTickToMetersPerSecond(1.0f);
+
 GameObjectsManager::~GameObjectsManager()
 {
     mPedestriansPool.cleanup();
@@ -289,12 +291,7 @@ Decoration* GameObjectsManager::CreateBigSmoke(const glm::vec3& position)
 
     cxx::angle_t rotation;
     Decoration* decoration = CreateDecoration(position, rotation, &objectInfo);
-    
-    if (decoration) // add some wind effect
-    {
-        const glm::vec3 velocity (1.0f, 0.0f, 0.0f); // todo: magic values
-        decoration->SetMoveVelocity(velocity);
-    }
+    decoration->SetMoveVelocity(SmokeVelocity);
 
     return decoration;
 }
@@ -320,7 +317,10 @@ Decoration* GameObjectsManager::CreateSmoke(const glm::vec3& position, cxx::angl
     if (smokeCount >= MaxSmokeInArea)
         return nullptr;
 
-    return CreateDecoration(position, heading, &gGameMap.mStyleData.mObjects[GameObjectType_Smoke]);
+    Decoration* decoration = CreateDecoration(position, heading, &gGameMap.mStyleData.mObjects[GameObjectType_Smoke]);
+    decoration->SetMoveVelocity(SmokeVelocity);
+
+    return decoration;
 }
 
 Obstacle* GameObjectsManager::GetObstacleByID(GameObjectID objectID) const

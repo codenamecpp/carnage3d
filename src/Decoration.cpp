@@ -89,7 +89,7 @@ void Decoration::UpdateFire()
         {
             if (Decoration* smoke = gGameObjectsManager.CreateSmoke(mTransform.mPosition, mTransform.mOrientation))
             {
-                smoke->SetDrawOrder(eSpriteDrawOrder_Projectiles); // above burning car
+                smoke->SetMinSortHeight(GetSortHeight() + Convert::PixelsToMeters(1)); // above fire
             }
         }
         if (IsAttachedToObject())
