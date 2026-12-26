@@ -22,11 +22,6 @@ HumanPlayer::HumanPlayer(Pedestrian* character)
 {
     mAudioListener = gAudioDevice.CreateAudioListener();
     debug_assert(mAudioListener);
-
-    if (mCharacter)
-    {
-        Cheat_GiveAllAmmunitions();
-    }
 }
 
 HumanPlayer::~HumanPlayer()
@@ -820,8 +815,6 @@ void HumanPlayer::Respawn()
     mCharacter->mObjectFlags = (mCharacter->mObjectFlags & ~GameObjectFlags_Invisible); // drowned player is hidden
     mCharacter->SetTransform(respawnPosition, respawnHeading);
     mCharacter->HandleSpawn();
-
-    Cheat_GiveAllAmmunitions();
 }
 
 bool HumanPlayer::FindRespawnPlace(eAccidentServise service, glm::vec3& outPosition, cxx::angle_t& outHeading) const
