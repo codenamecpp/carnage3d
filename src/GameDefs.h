@@ -65,6 +65,7 @@
         BIT(CAR_DAMAGE_SPRITE_DELTA_BR) | BIT(CAR_DAMAGE_SPRITE_DELTA_MR) \
     )
 
+#define CAR_WINDSHIELD_CRACK_SPRITE_DELTA 10
 #define CAR_DRIVE_SPRITE_DELTA 11
 
 // car sprite deltas - door 1
