@@ -247,6 +247,7 @@ void SpriteAnimation::RewindToEnd()
 
 bool SpriteAnimation::UpdateFrame(float deltaTime)
 {
+    mIsNewFrame = false;
     if ((mState == eSpriteAnimState_Stopped) || (mState == eSpriteAnimState_Paused))
     {
         // false means nothing changed
@@ -275,6 +276,7 @@ bool SpriteAnimation::UpdateFrame(float deltaTime)
             break;
         }
     }
+    mIsNewFrame = (advanceFramesCount > 0);
 
     FireFrameActions();
     return true;

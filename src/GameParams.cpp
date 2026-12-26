@@ -28,6 +28,7 @@ void GameParams::SetToDefaults()
     mPedestrianWalkSpeed = Convert::MapUnitsToMeters(0.5f);
     mPedestrianRunSpeed = Convert::MapUnitsToMeters(1.5f);
     mPedestrianSpeedUpRunSpeed = Convert::PixelsPerTickToMetersPerSecond(6.0f);
+    mPedestrianBumpRunSpeed = Convert::PixelsPerTickToMetersPerSecond(2.0f);
     mPedestrianSpeedUpTime = 16.07f;
     mPedestrianSpotTheCarDistance = Convert::MapUnitsToMeters(3.0f);
     mPedestrianKnockedDownTime = 3.0f;

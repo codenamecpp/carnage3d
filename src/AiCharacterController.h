@@ -94,7 +94,8 @@ private:
     // Character goes along wall, to the side away from danger or to target
     void TurnAlongWall();
     // Human character on foot pushes character aside
-    void TurnAtHumanCharacters();
+    // Returns true when human character pushes this character
+    bool TurnAtHumanCharacters();
     // Walking character goes around map object, it does not stop at it
     void TurnAtMapObject();
     // Character turns by 45 degrees for some time, then turns back

@@ -110,6 +110,7 @@ public:
     int mCyclesCountMax = 0;
     int mFrameCursor; // current offset in mAnimData.Frames
     int mLastFrameCursor = -1;
+    bool mIsNewFrame = false; // frame changed in last update
 
 public:
     SpriteAnimation();

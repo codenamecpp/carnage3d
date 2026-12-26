@@ -18,6 +18,10 @@ static const int TrainEnterDistance = 16;
 static const int TrainExitDistance = 60;
 static const int TrainDoorHalfWidth = 4;
 
+// frames of run animation where step ends
+static const int RunStepFrame1 = 3;
+static const int RunStepFrame2 = 7;
+
 PedestrianStatesManager::PedestrianStatesManager(Pedestrian* pedestrian)
     : mPedestrian(pedestrian)
 {
@@ -174,10 +178,27 @@ ePedestrianState PedestrianStatesManager::GetNextIdleState()
     return ePedestrianState_StandingStill;
 }
 
+bool PedestrianStatesManager::CanChangeStep(ePedestrianState nextState) const
+{
+    const SpriteAnimation& animState = mPedestrian->mCurrentAnimState;
+    if ((mPedestrian->mCurrentAnimID == ePedestrianAnim_Walk) && (nextState == ePedestrianState_Runs))
+        return animState.mIsNewFrame;
+
+    if (IsRunAnimation(mPedestrian->mCurrentAnimID) && (nextState == ePedestrianState_Walks))
+        return animState.mIsNewFrame && ((animState.mFrameCursor == RunStepFrame1) || (animState.mFrameCursor == RunStepFrame2));
+
+    return true;
+}
+
+bool PedestrianStatesManager::IsRunAnimation(ePedestrianAnimID animID) const
+{
+    return (animID == ePedestrianAnim_Run) || (animID == ePedestrianAnim_PunchingWhileRunning);
+}
+
 bool PedestrianStatesManager::IsShooting() const
 {
-    // cannot walk and use fists simultaneously
-    if ((mCurrentStateID == ePedestrianState_Walks) && (mPedestrian->mCurrentWeapon == eWeapon_Fists))
+    // cannot walk and use fists simultaneously, but runner that is slow after bump can
+    if ((mCurrentStateID == ePedestrianState_Walks) && (mPedestrian->mCurrentWeapon == eWeapon_Fists) && !mPedestrian->GetCtlState().mRun)
         return false;
 
     return mPedestrian->GetCtlState().mShoot && !mPedestrian->GetWeapon().IsOutOfAmmunition();
@@ -208,7 +229,7 @@ ePedestrianAnimID PedestrianStatesManager::DetectIdleAnimation(bool isShooting) 
         {
             switch (mPedestrian->mCurrentWeapon)
             {
-                case eWeapon_Fists: return ePedestrianAnim_PunchingWhileRunning;
+                case eWeapon_Fists: return ePedestrianAnim_Walk;
                 case eWeapon_Pistol: return ePedestrianAnim_ShootPistolWhileWalking;
                 case eWeapon_Machinegun: return ePedestrianAnim_ShootMachinegunWhileWalking;
                 case eWeapon_Flamethrower: return ePedestrianAnim_ShootFlamethrowerWhileWalking;
@@ -908,7 +929,7 @@ void PedestrianStatesManager::StateIdle_ProcessFrame()
 
     // check next state
     ePedestrianState nextIdleState = GetNextIdleState();
-    if (nextIdleState != mCurrentStateID)
+    if ((nextIdleState != mCurrentStateID) && CanChangeStep(nextIdleState))
     {
         PedestrianStateEvent evData { ePedestrianStateEvent_None };
         ChangeState(nextIdleState, evData);
@@ -918,7 +939,13 @@ void PedestrianStatesManager::StateIdle_ProcessFrame()
 void PedestrianStatesManager::StateIdle_ProcessEnter(const PedestrianStateEvent& stateEvent)
 {
     ePedestrianAnimID animID = DetectIdleAnimation(IsShooting());
+    const bool isWalkToRun = (mPedestrian->mCurrentAnimID == ePedestrianAnim_Walk) && IsRunAnimation(animID);
     mPedestrian->SetAnimation(animID, eSpriteAnimLoop_FromStart);
+    if (isWalkToRun)
+    {
+        mPedestrian->mCurrentAnimState.mFrameCursor = RunStepFrame1;
+        mPedestrian->SetAnimationSprite();
+    }
 }
 
 bool PedestrianStatesManager::StateIdle_ProcessEvent(const PedestrianStateEvent& stateEvent)

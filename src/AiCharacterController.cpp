@@ -34,8 +34,10 @@ static const int LedgeDistance = 8; // pixels, more than running character moves
 static const float BlockedSlideTurnAngle = -45.0f; // degrees
 static const float BlockedTurnAngle = 135.0f; // degrees
 static const int BumpBoxDistance = 8; // pixels, from human character
-static const int BumpBoxHalfSize = 6; // pixels
-static const int BumpPushDistance = 4; // pixels
+static const int BumpBoxHalfSize = 8; // pixels, half size of character is included
+static const int BumpCornerDistance = 6; // pixels, from center of box
+static const int BumpPointRadius = 4; // pixels
+static const int BumpPushSpeed = 4; // pixels per tick
 static const int BumpBlockNearEdge = 8; // pixels, character outside edges goes to center of block
 static const int BumpBlockFarEdge = 52; // pixels
 static const float BumpTurnAngle = 45.0f; // degrees
@@ -305,8 +307,9 @@ bool AiCharacterController::TurnAtObstacle()
     return true;
 }
 
-void AiCharacterController::TurnAtHumanCharacters()
+bool AiCharacterController::TurnAtHumanCharacters()
 {
+    bool isPushed = false;
     const bool isStandingAfterCrossing = (mWalkSpeed == 0) && (mTurnTicks > 0);
     for (HumanPlayer* currentPlayer: gCarnageGame.mHumanPlayers)
     {
@@ -318,16 +321,21 @@ void AiCharacterController::TurnAtHumanCharacters()
         const glm::vec2 position = mCharacter->mTransform.GetPosition2();
         const glm::vec2 boxCenter = humanTransform.GetPosition2() + humanTransform.GetDirectionVector() * Convert::PixelsToMeters(BumpBoxDistance);
         const glm::vec2 offset = glm::abs(position - boxCenter);
-        const float touchDistance = Convert::PixelsToMeters(BumpBoxHalfSize) + gGameParams.mPedestrianBoundsSphereRadius;
+        const float touchDistance = Convert::PixelsToMeters(BumpBoxHalfSize);
         if ((offset.x > touchDistance) || (offset.y > touchDistance))
+            continue;
+
+        // only center and corners of box touch character, so pushed character can get away
+        const float cornerDistance = glm::length(offset - Convert::PixelsToMeters(BumpCornerDistance));
+        if (std::min(glm::length(offset), cornerDistance) >= Convert::PixelsToMeters(BumpPointRadius))
             continue;
 
         gTrafficManager.TryShout(eShoutType_Angry, mCharacter->mTransform.mPosition);
         if (humanCharacter->GetCtlState().mRun)
         {
-            const cxx::angle_t pushDirection = GetPushDirection(humanTransform);
-            GoToDirection(pushDirection);
-            mCharacter->SetPosition2(GetPositionAhead(pushDirection, BumpPushDistance));
+            humanCharacter->SlowDownAtBump();
+            GoToDirection(GetPushDirection(humanTransform));
+            isPushed = true;
         }
         else if (!mHasWalkTarget && (mEdgeTurnAngle == 0.0f) && !isStandingAfterCrossing)
         {
@@ -337,6 +345,7 @@ void AiCharacterController::TurnAtHumanCharacters()
             TurnAside(isLeftTurn);
         }
     }
+    return isPushed;
 }
 
 void AiCharacterController::TurnAside(bool isLeftTurn)
@@ -462,7 +471,12 @@ void AiCharacterController::UpdateWanderingTick()
 
     if (mWalkSpeed == 0)
     {
-        TurnAtHumanCharacters();
+        if (TurnAtHumanCharacters())
+        {
+            mCtlState.mMoveSpeed = Convert::PixelsPerTickToMetersPerSecond((float) BumpPushSpeed);
+            StopAtEdge();
+            return;
+        }
         LookAround();
         return;
     }
@@ -528,8 +542,8 @@ void AiCharacterController::UpdateWanderingTick()
         TurnAtMapObject();
     }
 
-    TurnAtHumanCharacters();
-    mCtlState.mMoveSpeed = Convert::PixelsPerTickToMetersPerSecond((float) mWalkSpeed);
+    const int pushSpeed = TurnAtHumanCharacters() ? BumpPushSpeed : 0;
+    mCtlState.mMoveSpeed = Convert::PixelsPerTickToMetersPerSecond((float) (mWalkSpeed + pushSpeed));
     StopAtEdge();
 }
 
@@ -1307,13 +1321,13 @@ bool AiCharacterController::HasAiFlags(PedestrianAiFlags aiFlags) const
 
 bool AiCharacterController::IsTouchedByHumanCharacter(Pedestrian* humanCharacter) const
 {
-    // human character on foot must touch the box around the character
+    // human character on foot must touch the box around the character on same level
     if (humanCharacter == nullptr || !humanCharacter->IsHumanPlayerCharacter() || humanCharacter->mCurrentCar || humanCharacter->IsDead())
         return false;
 
     float maxSignDistance = Convert::MapUnitsToMeters(0.5f);
-    glm::vec2 offset = glm::abs(humanCharacter->mTransform.GetPosition2() - mCharacter->mTransform.GetPosition2());
-    return (offset.x <= maxSignDistance) && (offset.y <= maxSignDistance);
+    glm::vec3 offset = glm::abs(humanCharacter->mTransform.mPosition - mCharacter->mTransform.mPosition);
+    return (offset.x <= maxSignDistance) && (offset.z <= maxSignDistance) && (offset.y < gGameParams.mObjectsCollisionHeight);
 }
 
 bool AiCharacterController::TryFollowHumanCharacterNearby()

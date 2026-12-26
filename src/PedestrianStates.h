@@ -65,6 +65,10 @@ private:
     
     ePedestrianState GetNextIdleState();
 
+    // Character changes between walk and run only when step ends
+    bool CanChangeStep(ePedestrianState nextState) const;
+    bool IsRunAnimation(ePedestrianAnimID animID) const;
+
     // anims helpers
     bool IsShooting() const;
     ePedestrianAnimID DetectIdleAnimation(bool isShooting) const;

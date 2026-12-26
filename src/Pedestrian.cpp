@@ -17,6 +17,7 @@
 static const int UniformSpriteSet = 1;
 static const int UniformElectrocutedShift = 73; // frames, uniform set has electrocuted frames earlier
 static const int UniformMachinegunShift = 48; // frames, uniform set has standing machine gun frames earlier
+static const float RunSpeedGainPerTick = 1.0f; // pixels per tick
 
 Pedestrian::Pedestrian(GameObjectID id, ePedestrianType typeIdentifier)
     : GameObject(eGameObjectClass_Pedestrian, id)
@@ -61,6 +62,7 @@ void Pedestrian::HandleSpawn()
     mBurnStartTime = 0.0f;
     mStandingOnRailwaysTimer = 0.0f;
     mSpeedUpTime = 0.0f;
+    mRunSpeed = gGameParams.mPedestrianRunSpeed;
 
     mCurrentWeapon = eWeapon_Fists;
     mChangeWeapon = eWeapon_Fists;
@@ -190,6 +192,7 @@ void Pedestrian::UpdateFrame()
     {
         mSpeedUpTime = std::max(mSpeedUpTime - deltaTime, 0.0f);
     }
+    UpdateRunSpeed();
 
     UpdateDamageFromRailways();
 
@@ -202,8 +205,6 @@ void Pedestrian::UpdateFrame()
 
 void Pedestrian::SimulationStep()
 {
-    mContactingOtherPeds = false;
-
     mStatesManager.ProcessSimulationFrame();
 
     // car hits ped when cars cover 2x2 pixel boxes 1 pixel ahead and 2 pixels behind ped
@@ -217,14 +218,6 @@ void Pedestrian::SimulationStep()
     // inspect current contacts
     for (const Contact& currContact: mObjectsContacts)
     {
-        if (Pedestrian* otherPedestrian = ToPedestrian(currContact.mThatObject))
-        {
-            mContactingOtherPeds = otherPedestrian->IsOnTheGround() &&
-                !otherPedestrian->IsDead() &&
-                !otherPedestrian->IsStunned() &&
-                !otherPedestrian->IsDies(); // slowdown
-        }
-
         if (Powerup* powerup = ToPowerup(currContact.mThatObject))
         {
             if (!mCurrentCar && !IsDead())
@@ -365,13 +358,13 @@ float Pedestrian::GetMoveSpeed() const
     if ((ctlState.mMoveSpeed > 0.0f) && (ctlState.mWalkForward || ctlState.mRun))
         return ctlState.mMoveSpeed;
 
-    if (ctlState.mRun && CanRun())
-        return IsSpeedUp() ? gGameParams.mPedestrianSpeedUpRunSpeed : gGameParams.mPedestrianRunSpeed;
+    if (ctlState.mRun)
+        return mRunSpeed;
 
     if (ctlState.mWalkBackward)
         return -gGameParams.mPedestrianWalkSpeed;
 
-    if (ctlState.mWalkForward || ctlState.mRun)
+    if (ctlState.mWalkForward)
         return gGameParams.mPedestrianWalkSpeed;
 
     return 0.0f;
@@ -888,6 +881,18 @@ void Pedestrian::StartSpeedUp()
     mSpeedUpTime = gGameParams.mPedestrianSpeedUpTime;
 }
 
+void Pedestrian::SlowDownAtBump()
+{
+    mRunSpeed = gGameParams.mPedestrianBumpRunSpeed;
+}
+
+void Pedestrian::UpdateRunSpeed()
+{
+    const float maxRunSpeed = IsSpeedUp() ? gGameParams.mPedestrianSpeedUpRunSpeed : gGameParams.mPedestrianRunSpeed;
+    const float speedGain = Convert::PixelsPerTickToMetersPerSecond(RunSpeedGainPerTick) * GTA_TICKS_PER_SECOND * gTimeManager.mGameFrameDelta;
+    mRunSpeed = std::min(mRunSpeed + speedGain, maxRunSpeed);
+}
+
 void Pedestrian::UpdateDamageFromRailways()
 {
     if (IsDead() || IsDies())
@@ -946,7 +951,7 @@ void Pedestrian::PushByPedestrian(Pedestrian* otherPedestrian)
 
 bool Pedestrian::CanRun() const
 {
-    return !(mContactingOtherPeds && IsHumanPlayerCharacter());
+    return mRunSpeed >= gGameParams.mPedestrianRunSpeed;
 }
 
 void Pedestrian::SetRemap(int remapIndex)
