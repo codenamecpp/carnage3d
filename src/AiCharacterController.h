@@ -44,6 +44,7 @@ public:
     // process controller logic
     void DebugDraw(DebugRenderer& debugRender) override;
     void OnCharacterUpdateFrame() override;
+    void OnCarShot(Pedestrian* shooter) override;
 
     void ChangeAiFlags(PedestrianAiFlags enableFlags, PedestrianAiFlags disableFlags);
     bool HasAiFlags(PedestrianAiFlags aiFlags) const;

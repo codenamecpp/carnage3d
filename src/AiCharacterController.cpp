@@ -378,7 +378,7 @@ void AiCharacterController::UpdateWandering()
     const bool hasFear = (mCharacter->mFearFlags != PedestrianFearFlags_None);
     if (hasFear && CanBeScared() && IsOnRoad())
     {
-        StartPanic();
+        StartPanic(mDangerPedestrian);
         return;
     }
 
@@ -1093,11 +1093,24 @@ void AiCharacterController::UpdateSlideOverCar()
     }
 }
 
+void AiCharacterController::OnCarShot(Pedestrian* shooter)
+{
+    mDangerPedestrian = shooter;
+}
+
 void AiCharacterController::UpdateDrivingCar()
 {
     if (!mCharacter->IsCarDriver())
     {
-        StartPanic();
+        // driver who gets out runs only on road, driver who is pulled out always runs
+        if (mCharacter->IsEnteringOrExitingCar())
+        {
+            StartWandering();
+        }
+        else
+        {
+            StartPanic();
+        }
         return;
     }
 

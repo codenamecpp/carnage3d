@@ -39,6 +39,11 @@ void CharacterController::OnCharacterUpdateFrame()
     // do nothing
 }
 
+void CharacterController::OnCarShot(Pedestrian* shooter)
+{
+    // do nothing
+}
+
 void CharacterController::DebugDraw(DebugRenderer& debugRender)
 {
     // do nothing
