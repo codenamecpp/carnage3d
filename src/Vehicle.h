@@ -211,6 +211,7 @@ private:
     void UpdateDeltaAnimations();
     void UpdateEngineSound();
     void UpdateSkidSound(int speed);
+    void UpdateMusicSound();
     void UpdateSkidMarks();
     void CreateSkidMark(const glm::vec2& localPosition, cxx::angle_t heading, int& bloodSkidMarks);
     void UpdateHorn();
