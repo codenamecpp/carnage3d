@@ -307,6 +307,10 @@ bool PedestrianStatesManager::TryProcessDamage(const DamageInfo& damageInfo)
         if (mPedestrian->IsBurn()) // already burning
             return false;
         mPedestrian->SetBurnEffectActive(true);
+        if (damageInfo.mSourceObject) // no scream when ped walks into fire
+        {
+            mPedestrian->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Level, SfxLevel_DieScream1, SfxFlags_RandomPitch);
+        }
 
         // fire counts as kill at once, death from it gives no more points
         const Pedestrian* attacker = damageInfo.GetDamageCauser();
@@ -411,6 +415,14 @@ void PedestrianStatesManager::StateDead_ProcessEnter(const PedestrianStateEvent&
         animID = ePedestrianAnim_LiesOnFloorBones;
     }
     mPedestrian->SetAnimation(animID, eSpriteAnimLoop_FromStart);
+
+    const bool hasScream = (stateEvent.mDeathReason == ePedestrianDeathReason_Fried) ||
+        (stateEvent.mDeathReason == ePedestrianDeathReason_BlownUp) ||
+        (stateEvent.mDeathReason == ePedestrianDeathReason_FallFromHeight);
+    if (hasScream && !mPedestrian->IsCarPassenger())
+    {
+        mPedestrian->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Level, SfxLevel_DieScream2, SfxFlags_RandomPitch);
+    }
 
     // create effects
     bool createBlood = (stateEvent.mDeathReason != ePedestrianDeathReason_Drowned) &&
