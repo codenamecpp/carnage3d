@@ -1066,7 +1066,7 @@ void PedestrianStatesManager::StateEnterTrain_ProcessFrame()
     const float sideDistance = Convert::PixelsToMeters(isAtDoor ? TrainEnterDistance : TrainRunDistance);
     if (isAtDoor && (std::fabs(position.z) <= sideDistance))
     {
-        evData.mTargetCarriage = gTrains.GetFirstCarriage(mPedestrian->mTrainCarriage);
+        evData.mTargetCarriage = mPedestrian->mTrainCarriage;
         ChangeState(ePedestrianState_RidingTrain, evData);
         return;
     }
@@ -1092,14 +1092,14 @@ void PedestrianStatesManager::StateRideTrain_ProcessEnter(const PedestrianStateE
     mPedestrian->mTrainCarriage = stateEvent.mTargetCarriage;
     mPedestrian->mPhysicsBody->ClearForces();
     mPedestrian->mObjectFlags = (mPedestrian->mObjectFlags | GameObjectFlags_Invisible);
-    mPedestrian->mTrainCarriage->AttachObject(mPedestrian);
+    gTrains.GetFirstCarriage(mPedestrian->mTrainCarriage)->AttachObject(mPedestrian); // camera follows first carriage
     mPedestrian->SetTransform(glm::vec3(0.0f), cxx::angle_t());
 }
 
 void PedestrianStatesManager::StateRideTrain_ProcessExit()
 {
     gTrains.StopDriving(mPedestrian);
-    mPedestrian->mTrainCarriage->DetachObject(mPedestrian);
+    gTrains.GetFirstCarriage(mPedestrian->mTrainCarriage)->DetachObject(mPedestrian);
     mPedestrian->mTrainCarriage = nullptr;
     mPedestrian->mObjectFlags = (mPedestrian->mObjectFlags & ~GameObjectFlags_Invisible);
 }

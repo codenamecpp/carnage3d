@@ -123,6 +123,7 @@ public:
     int mWantedPointsForCrashCar;
     int mWantedPointsForHitCar; // bullet or explosion
     int mWantedPointsForStealCar;
+    int mWantedPointsForStealTrain;
     int mWantedPointsForRunOverPedestrian;
     int mWantedPointsForKillPedestrian;
     int mWantedPointsForRobBank;

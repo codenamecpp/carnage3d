@@ -69,6 +69,8 @@ public:
     void OnKillPedestrian(Pedestrian* pedestrian, ePedestrianDeathReason deathReason);
     void OnDestroyCar(const Vehicle* car);
     void OnStealCar(const Vehicle* car);
+    // Player starts to drive a train, theft counts once per ride
+    void OnStealTrain();
 
     // Give weapon without ammunition limit, player cannot change it until time is over
     void StartKillFrenzy(eWeaponID weaponID, int ticks);
@@ -177,6 +179,7 @@ private:
     float mRemoteCarWaitTime = 0.0f; // time since RC car is destroyed
     bool mRemoteCarActive = false;
     bool mIsEnterExitLocked = false;
+    bool mIsTrainStolen = false; // in current ride
     bool mUpdateInputs = false;
     bool mMouseAimingEnabled = false;
 
