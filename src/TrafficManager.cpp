@@ -14,6 +14,8 @@ TrafficManager gTrafficManager;
 
 static const int PedSpawnFacingCycle = 10;
 static const int PedSpawnFacingAway = 8; // from this facing cycle value a new pedestrian faces away from view
+static const int CarSpawnSideCycle = 5;
+static const int MaxCarsLessForWantedLevel[GAME_MAX_WANTED_LEVEL + 1] = { 0, 1, 3, 4, 5 };
 
 struct ShoutInfo
 {
@@ -43,6 +45,17 @@ static bool IsNearMapEdge(const glm::vec2& position)
     const float minPosition = gGameParams.mTrafficMapEdgeDistance;
     const float maxPosition = Convert::MapUnitsToMeters(MAP_DIMENSIONS) - gGameParams.mTrafficMapEdgeDistance;
     return (position.x <= minPosition) || (position.y <= minPosition) || (position.x >= maxPosition) || (position.y >= maxPosition);
+}
+
+static void MoveToAreaSide(glm::ivec2& point, const cxx::aabbox2d_t& area, int side)
+{
+    switch (side)
+    {
+        case FIX16_SOUTH: point.y = (int) area.mMax.y; break;
+        case FIX16_EAST: point.x = (int) area.mMax.x; break;
+        case FIX16_NORTH: point.y = (int) area.mMin.y; break;
+        case FIX16_WEST: point.x = (int) area.mMin.x; break;
+    }
 }
 
 static void UpdateOffscreenTicks(Pedestrian* pedestrian)
@@ -111,6 +124,7 @@ void TrafficManager::StartupTraffic()
     mPedSpawnSide = 0;
     mPedSpawnFacing = 0;
     mPedSpawnOffset = gGameParams.mTrafficGenPedsMinOffset;
+    std::fill(std::begin(mCarSpawnSide), std::end(mCarSpawnSide), 0);
     mTicks.Reset();
 
     mCarModels.clear();
@@ -129,9 +143,6 @@ void TrafficManager::StartupTraffic()
         }
         gCarnageGame.mGameRand.shuffle(mCarModels);
     }
-
-    mLastGenCarsTime = 0.0f;
-    GenerateCars();
 }
 
 void TrafficManager::CleanupTraffic()
@@ -200,9 +211,8 @@ void TrafficManager::UpdateFrame()
     {
         RemoveOffscreenTraffic();
         SpawnPeds();
+        SpawnCars();
     }
-
-    GenerateCars();
 }
 
 void TrafficManager::UpdateHareKrishnasGroup()
@@ -396,14 +406,7 @@ glm::ivec2 TrafficManager::GetPedSpawnPoint(const HumanPlayer* humanPlayer, int 
 
     cxx::randomizer& random = gCarnageGame.mGameRand;
     glm::ivec2 point (random.generate_int(areaMin.x, areaMax.x), random.generate_int(areaMin.y, areaMax.y));
-    switch (side)
-    {
-        case FIX16_SOUTH: point.y = areaMax.y; break;
-        case FIX16_EAST: point.x = areaMax.x; break;
-        case FIX16_NORTH: point.y = areaMin.y; break;
-        case FIX16_WEST: point.x = areaMin.x; break;
-    }
-
+    MoveToAreaSide(point, spawnArea, side);
     point = (point & ~(PIXELS_PER_MAP_UNIT - 1)) + mPedSpawnOffset;
     if (++mPedSpawnOffset > gGameParams.mTrafficGenPedsMaxOffset)
     {
@@ -504,37 +507,6 @@ void TrafficManager::RemoveOffscreenTraffic()
     }
 }
 
-void TrafficManager::ScanCandidatePositions(GameCamera& view, int expandSize, bool (*isCandidate)(const MapBlockInfo& mapBlock))
-{
-    mCandidatePosArray.clear();
-
-    Rect innerRect = GetOnScreenMapRect(view);
-    Rect outerRect = innerRect;
-    outerRect.x -= expandSize;
-    outerRect.y -= expandSize;
-    outerRect.w += expandSize * 2;
-    outerRect.h += expandSize * 2;
-
-    // scan blocks around visible area
-    for (int iy = outerRect.y; iy < (outerRect.y + outerRect.h); ++iy)
-    for (int ix = outerRect.x; ix < (outerRect.x + outerRect.w); ++ix)
-    {
-        if (innerRect.PointWithin(Point(ix, iy)))
-            continue;
-
-        int layer = 0;
-        const MapBlockInfo* mapBlock = GetTopMapBlock(ix, iy, layer);
-        if (mapBlock == nullptr || !isCandidate(*mapBlock))
-            continue;
-
-        CandidatePos candidatePos;
-        candidatePos.mMapX = ix;
-        candidatePos.mMapY = iy;
-        candidatePos.mMapLayer = layer;
-        mCandidatePosArray.push_back(candidatePos);
-    }
-}
-
 int TrafficManager::CountTrafficPedestrians() const
 {
     int counter = 0;
@@ -561,100 +533,91 @@ int TrafficManager::CountTrafficCars() const
     return counter;
 }
 
-int TrafficManager::GetCarsToGenerateCount(GameCamera& view) const
+int TrafficManager::CountCarsNearView(const GameCamera& view) const
 {
+    const cxx::aabbox2d_t countArea = GetViewArea(view, gGameParams.mTrafficGenCarsCountDistance);
+
     int carsCounter = 0;
-
-    float offscreenDistance = Convert::MapUnitsToMeters(gGameParams.mTrafficGenCarsMaxDistance * 1.0f);
-
-    cxx::aabbox2d_t onScreenArea = view.mOnScreenMapArea;
-    onScreenArea.mMax.x += offscreenDistance;
-    onScreenArea.mMax.y += offscreenDistance;
-    onScreenArea.mMin.x -= offscreenDistance;
-    onScreenArea.mMin.y -= offscreenDistance;
-
     for (Vehicle* car: gGameObjectsManager.mVehiclesList)
     {
         if (!car->IsTrafficFlag() || car->IsMarkedForDeletion())
             continue;
 
-        if (car->IsOnScreen(onScreenArea))
+        Pedestrian* carDriver = car->GetCarDriver();
+        if ((carDriver == nullptr) || !carDriver->IsTrafficFlag())
+            continue;
+
+        const glm::vec2 position = car->mTransform.GetPosition2();
+        if (!gCarnageGame.IsWithinPlayerView(position, true))
+            continue;
+
+        const glm::ivec2 point = Convert::MetersToPixels(position);
+        if (countArea.contains(glm::vec2(point)))
         {
             ++carsCounter;
         }
     }
-
-    return std::max(0, (gGameParams.mTrafficGenMaxCars - carsCounter));
+    return carsCounter;
 }
 
-void TrafficManager::GenerateCars()
+void TrafficManager::SpawnCars()
 {
-    if ((mLastGenCarsTime > 0.0f) && 
-        (mLastGenCarsTime + gGameParams.mTrafficGenCarsCooldownTime) > gTimeManager.mGameTime)
+    if (!gGameCheatsWindow.mEnableTrafficCarsGeneration || mCarModels.empty())
+        return;
+
+    for (int iplayer = 0; iplayer < GAME_MAX_PLAYERS; ++iplayer)
     {
-        return;
-    }
-
-    mLastGenCarsTime = gTimeManager.mGameTime;
-
-    if (!gGameCheatsWindow.mEnableTrafficCarsGeneration)
-        return;
-
-    for (HumanPlayer* humanPlayer: gCarnageGame.mHumanPlayers)
-    {   
-        if (humanPlayer == nullptr)
+        HumanPlayer* humanPlayer = gCarnageGame.mHumanPlayers[iplayer];
+        if ((humanPlayer == nullptr) || (humanPlayer->mCharacter == nullptr))
             continue;
 
-        int generateCarsCount = GetCarsToGenerateCount(humanPlayer->mViewCamera);
-        if (generateCarsCount > 0)
+        const int maxCars = gGameParams.mTrafficGenMaxCars - MaxCarsLessForWantedLevel[humanPlayer->GetWantedLevel()];
+        if (CountCarsNearView(humanPlayer->mViewCamera) < maxCars)
         {
-            GenerateTrafficCars(generateCarsCount, humanPlayer->mViewCamera);
+            SpawnCar(iplayer);
         }
     }
 }
 
-void TrafficManager::GenerateTrafficCars(int carsCount, GameCamera& view)
+void TrafficManager::SpawnCar(int playerIndex)
 {
-    cxx::randomizer& random = gCarnageGame.mGameRand;
-
-    // only road blocks with one direction, to know car heading
-    ScanCandidatePositions(view, gGameParams.mTrafficGenCarsMaxDistance, [](const MapBlockInfo& mapBlock)
+    Vehicle* freeCar = nullptr;
+    if (CountTrafficCars() >= gGameParams.mTrafficCarsPoolSize)
     {
-        return (mapBlock.mGroundType == eGroundType_Road) && !mapBlock.mIsRailway && (GetDirectionsCount(mapBlock) == 1);
-    });
+        freeCar = GetFreeTrafficCar();
+        if (freeCar == nullptr)
+            return;
+    }
 
-    if (mCandidatePosArray.empty() || mCarModels.empty())
-        return;
+    VehicleInfo* model = freeCar ? freeCar->mCarInfo : mCarModels[mNextCarModel];
 
-    // shuffle candidates
-    random.shuffle(mCandidatePosArray);
-
-    for (int numCarsGenerated = 0; (numCarsGenerated < carsCount) && !mCandidatePosArray.empty(); ++numCarsGenerated)
+    const HumanPlayer* humanPlayer = gCarnageGame.mHumanPlayers[playerIndex];
+    const int wantedLevel = humanPlayer->GetWantedLevel();
+    const GameObject* playerObject = humanPlayer->mCharacter->GetControlledCar();
+    if (playerObject == nullptr)
     {
-        if (!random.random_chance(gGameParams.mTrafficGenCarsChance))
+        playerObject = humanPlayer->mCharacter;
+    }
+    const int frontSide = Convert::SnapFix16ToAxis(Convert::OrientationToFix16(playerObject->mTransform.mOrientation));
+
+    // a car drives into view from one of these sides, or on the last step away from view in front of player
+    static const int SideCycle[] = { FIX16_NORTH, FIX16_SOUTH, FIX16_WEST, FIX16_EAST };
+    static const int AwayMaxWantedLevel[CarSpawnSideCycle] = { 3, 2, 1, GAME_MAX_WANTED_LEVEL, 2 }; // for each first step
+
+    const int firstStep = (mCarSpawnSide[playerIndex] + 1) % CarSpawnSideCycle;
+    mCarSpawnSide[playerIndex] = firstStep;
+    for (int istep = 0; istep < CarSpawnSideCycle; ++istep)
+    {
+        const int step = (firstStep + istep) % CarSpawnSideCycle;
+        const bool isAway = (step == CountOf(SideCycle));
+        const int viewSide = isAway ? frontSide : SideCycle[step];
+        const int laneSide = isAway ? frontSide : Convert::WrapFix16(viewSide + FIX16_HALF_TURN);
+
+        // no cars come from behind a wanted player
+        const bool isSkipped = isAway ? (wantedLevel > AwayMaxWantedLevel[firstStep]) : ((wantedLevel > 0) && (laneSide == frontSide));
+        glm::vec3 position;
+        if (isSkipped || !FindCarSpawnPosition(humanPlayer->mViewCamera, viewSide, laneSide, *model, position))
             continue;
-
-        Vehicle* freeCar = nullptr;
-        if (CountTrafficCars() >= gGameParams.mTrafficCarsPoolSize)
-        {
-            freeCar = GetFreeTrafficCar();
-            if (freeCar == nullptr)
-                break;
-        }
-
-        VehicleInfo* model = freeCar ? freeCar->mCarInfo : mCarModels[mNextCarModel];
-
-        // try next candidate when place is not free
-        Vehicle* car = nullptr;
-        while ((car == nullptr) && !mCandidatePosArray.empty())
-        {
-            CandidatePos candidate = mCandidatePosArray.back();
-            mCandidatePosArray.pop_back();
-
-            car = GenerateRandomTrafficCar(candidate.mMapX, candidate.mMapLayer, candidate.mMapY, model);
-        }
-        if (car == nullptr)
-            break;
 
         if (freeCar)
         {
@@ -664,7 +627,70 @@ void TrafficManager::GenerateTrafficCars(int carsCount, GameCamera& view)
         {
             mNextCarModel = (mNextCarModel + 1) % (int) mCarModels.size();
         }
+        CreateTrafficCar(position, Convert::Fix16ToOrientation(laneSide), model);
+        return;
     }
+}
+
+bool TrafficManager::FindCarSpawnPosition(const GameCamera& view, int viewSide, int laneSide, const VehicleInfo& model, glm::vec3& outPosition) const
+{
+    const int viewDistance = gGameParams.mTrafficGenCarsViewDistance;
+    const cxx::aabbox2d_t spawnArea = GetViewArea(view, viewDistance);
+
+    // scan blocks along view side, without view corners
+    const int scanAxis = ((viewSide == FIX16_WEST) || (viewSide == FIX16_EAST)) ? 1 : 0;
+    const int scanEnd = (int) spawnArea.mMax[scanAxis] - (viewDistance * 2);
+    glm::ivec2 point = glm::ivec2(spawnArea.mMin) + (viewDistance * 2);
+    MoveToAreaSide(point, spawnArea, viewSide);
+    for (; point[scanAxis] < scanEnd; point[scanAxis] += PIXELS_PER_MAP_UNIT)
+    {
+        if (IsNearMapEdge(Convert::PixelsToMeters(point)))
+            return false;
+
+        if (IsCarSpawnBlock(point / PIXELS_PER_MAP_UNIT, laneSide, model, outPosition))
+            return true;
+    }
+    return false;
+}
+
+bool TrafficManager::IsCarSpawnBlock(const glm::ivec2& mapBlock, int laneSide, const VehicleInfo& model, glm::vec3& outPosition) const
+{
+    int layer = 0;
+    const MapBlockInfo* blockInfo = GetTopMapBlock(mapBlock.x, mapBlock.y, layer);
+    if ((blockInfo == nullptr) || (blockInfo->mGroundType != eGroundType_Road) || (GetDirectionsCount(*blockInfo) != 1))
+        return false;
+
+    if (Convert::OrientationToFix16(GameMapHelpers::GetRoadHeading(blockInfo)) != laneSide)
+        return false;
+
+    const int carWidth = Convert::MetersToPixels(model.mDimensions.x);
+    const int carLength = Convert::MetersToPixels(model.mDimensions.z);
+    if (carLength > gGameParams.mTrafficGenCarsMaxShortLength)
+    {
+        for (int iy = -1; iy <= 1; ++iy)
+        for (int ix = -1; ix <= 1; ++ix)
+        {
+            if (gGameMap.GetBlockInfo(mapBlock.x + ix, mapBlock.y + iy, layer)->mGroundType != eGroundType_Road)
+                return false;
+        }
+    }
+
+    const glm::ivec2 carCenter = (mapBlock * PIXELS_PER_MAP_UNIT) + (PIXELS_PER_MAP_UNIT / 2);
+    const int carHalfSize = std::max(carWidth, carLength) / 2;
+    if (IsNearPlayerView(carCenter, carHalfSize - 1)) // car can touch edge of view
+        return false;
+
+    glm::vec2 extents = Convert::PixelsToMeters(glm::ivec2(carWidth / 2, carLength / 2) + gGameParams.mTrafficGenCarsClearance);
+    if ((laneSide == FIX16_WEST) || (laneSide == FIX16_EAST))
+    {
+        std::swap(extents.x, extents.y);
+    }
+    outPosition = Convert::MapBlockToMeters(glm::ivec3(mapBlock, layer));
+    outPosition.y = gGameMap.GetHeightAtPosition(outPosition);
+
+    PhysicsQueryResult queryResult;
+    gPhysics.QueryObjectsWithinBox(outPosition, extents, queryResult, CollisionGroup_Car | CollisionGroup_Pedestrian | CollisionGroup_Obstacle);
+    return queryResult.IsNull();
 }
 
 Vehicle* TrafficManager::GetFreeTrafficCar() const
@@ -677,27 +703,9 @@ Vehicle* TrafficManager::GetFreeTrafficCar() const
     return nullptr;
 }
 
-Vehicle* TrafficManager::GenerateRandomTrafficCar(int posx, int posy, int posz, VehicleInfo* model)
+Vehicle* TrafficManager::CreateTrafficCar(const glm::vec3& position, cxx::angle_t heading, VehicleInfo* model)
 {
-    const MapBlockInfo* mapBlock = gGameMap.GetBlockInfo(posx, posz, posy);
-  
-    glm::vec3 positions = Convert::MapBlockToMeters(glm::ivec3(posx, posz, posy));
-
-    // generate car
-    const cxx::angle_t carHeading = GameMapHelpers::GetRoadHeading(mapBlock);
-    positions.y = gGameMap.GetHeightAtPosition(positions);
-
-    glm::vec2 extents = glm::vec2(model->mDimensions.x, model->mDimensions.z) * 0.5f + Convert::PixelsToMeters(gGameParams.mTrafficGenCarsClearance);
-    if (mapBlock->mLeftDirection || mapBlock->mRightDirection)
-    {
-        std::swap(extents.x, extents.y);
-    }
-    PhysicsQueryResult queryResult;
-    gPhysics.QueryObjectsWithinBox(positions, extents, queryResult, CollisionGroup_Car | CollisionGroup_Pedestrian | CollisionGroup_Obstacle);
-    if (!queryResult.IsNull())
-        return nullptr;
-
-    Vehicle* vehicle = gGameObjectsManager.CreateVehicle(positions, carHeading, model);
+    Vehicle* vehicle = gGameObjectsManager.CreateVehicle(position, heading, model);
     debug_assert(vehicle);
     if (vehicle)
     {

@@ -49,11 +49,19 @@ private:
     void RemoveHareKrishnasGroup();
 
     // traffic cars generation
-    void GenerateCars();
-    void GenerateTrafficCars(int carsCount, GameCamera& view);
+    void SpawnCars();
+    void SpawnCar(int playerIndex);
+    int CountCarsNearView(const GameCamera& view) const;
     // @returns car that new car can replace, or null if no free car
     Vehicle* GetFreeTrafficCar() const;
-    int GetCarsToGenerateCount(GameCamera& view) const;
+
+    // find free road block outside view
+    // @param viewSide: Side of view, fix16 direction from view centre
+    // @param laneSide: Lane direction of road block, fix16
+    bool FindCarSpawnPosition(const GameCamera& view, int viewSide, int laneSide, const VehicleInfo& model, glm::vec3& outPosition) const;
+
+    // one-way road block, where car is outside all views and place is free
+    bool IsCarSpawnBlock(const glm::ivec2& mapBlock, int laneSide, const VehicleInfo& model, glm::vec3& outPosition) const;
 
     // Get view area on map with margin around it, pixels
     static cxx::aabbox2d_t GetViewArea(const GameCamera& view, int margin);
@@ -62,22 +70,16 @@ private:
     // debug draw traffic lane directions of road blocks in visible map area
     void DebugDrawTrafficLanes(DebugRenderer& debugRender, GameCamera& view);
 
-    // fill candidate positions with top map blocks around visible area that pass filter
-    // @param expandSize: Max distance from visible area, in map units
-    void ScanCandidatePositions(GameCamera& view, int expandSize, bool (*isCandidate)(const MapBlockInfo& mapBlock));
-
     // traffic objects generation
     Pedestrian* GenerateRandomTrafficPedestrian(int posx, int posy, int posz);
     Pedestrian* GenerateHareKrishnas(const glm::vec3& position, cxx::angle_t heading);
-    // @returns null if place is not free
-    Vehicle* GenerateRandomTrafficCar(int posx, int posy, int posz, VehicleInfo* model);
+    Vehicle* CreateTrafficCar(const glm::vec3& position, cxx::angle_t heading, VehicleInfo* model);
 
     // attempt to remove traffic pedestrian or vehicle
     bool TryRemoveTrafficPed(Pedestrian* ped);
     bool TryRemoveTrafficCar(Vehicle* car);
 
 private:
-    float mLastGenCarsTime = 0.0f;
     GameTicksCounter mTicks;
     int mGenPedsSinceHareKrishnas = 0;
     bool mIsPedSpawned = false; // after a spawn, until a traffic pedestrian goes away
@@ -85,6 +87,7 @@ private:
     int mPedSpawnSide = 0; // view side cycle, when player stands
     int mPedSpawnFacing = 0;
     int mPedSpawnOffset = 0; // pixels, in block
+    int mCarSpawnSide[GAME_MAX_PLAYERS]; // view side cycle
     std::vector<VehicleInfo*> mCarModels; // shuffled car models of city, each new traffic car takes next model
     int mNextCarModel = 0;
 
@@ -94,15 +97,6 @@ private:
     // live hare krishnas group, leader is first, each follower follows previous member
     std::vector<PedestrianHandle> mHareKrishnasGroup;
     bool mIsHareKrishnasChanting = false; // leader chants until any group member dies
-
-    // buffers
-    struct CandidatePos
-    {
-        int mMapX;
-        int mMapY;
-        int mMapLayer;
-    };
-    std::vector<CandidatePos> mCandidatePosArray;
 };
 
 extern TrafficManager gTrafficManager;

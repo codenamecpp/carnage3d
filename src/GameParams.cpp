@@ -55,10 +55,10 @@ void GameParams::SetToDefaults()
     mTrafficPedsBodyOffscreenTicks = 1000;
     mTrafficPedsPanicOffscreenTicks = 501;
     // traffic - cars
-    mTrafficGenMaxCars = 12;
-    mTrafficGenCarsChance = 65;
-    mTrafficGenCarsMaxDistance = 4;
-    mTrafficGenCarsCooldownTime = 3.0f;
+    mTrafficGenMaxCars = 7;
+    mTrafficGenCarsCountDistance = 320;
+    mTrafficGenCarsViewDistance = 64;
+    mTrafficGenCarsMaxShortLength = 64;
     mTrafficGenCarsClearance = 4;
     mTrafficCarsPoolSize = 100;
     mTrafficCarsOffscreenTicks = 116;
