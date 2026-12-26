@@ -46,6 +46,7 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/GraphicsDevice.cpp
 	${CMAKE_CURRENT_LIST_DIR}/GuiDrawContext.cpp
 	${CMAKE_CURRENT_LIST_DIR}/GuiManager.cpp
+	${CMAKE_CURRENT_LIST_DIR}/HighScores.cpp
 	${CMAKE_CURRENT_LIST_DIR}/HUD.cpp
 	${CMAKE_CURRENT_LIST_DIR}/HumanPlayer.cpp
 	${CMAKE_CURRENT_LIST_DIR}/ImGuiManager.cpp

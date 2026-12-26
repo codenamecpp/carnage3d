@@ -1172,6 +1172,9 @@ public:
 struct PlayableCharacterInfo
 {
 public:
+    const std::string& GetName() const { return mCustomName.empty() ? mDefaultName : mCustomName; }
+
+public:
     std::string mId;
     std::string mPortraitId;
     std::string mDefaultName;
@@ -1205,7 +1208,9 @@ struct MissionResultInfo
 {
 public:
     eMissionResult mResult = eMissionResult_Quit;
+    int mSection = 0;
     int mScore = 0;
+    int mHighScorePlace = -1; // -1 when score is too low
     int mPassedMissions = 0;
     int mTotalMissions = 0;
     int mPassedSecretMissions = 0;

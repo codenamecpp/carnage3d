@@ -180,6 +180,35 @@ void FrontendUi::MenuPage::DrawKeyPrompts(FrontendUi& frontend, GuiDrawContext& 
     }
 }
 
+void FrontendUi::MenuPage::DrawHighScores(GuiDrawContext& context, const Point& position, int missionSection, int flashingPlace)
+{
+    if ((mFontMenuText == nullptr) || (mFontMenuMiss == nullptr))
+        return;
+
+    const int listWidth = 184;
+    const int lineStep = 12;
+    const float flashPeriod = 0.3f; // seconds
+
+    const std::string& title = gGameTexts.GetText("high-scores");
+    Point textDims;
+    mFontMenuText->MeasureString(title, textDims);
+    mFontMenuText->DrawString(context, title, {position.x + ((listWidth - textDims.x) >> 1), position.y});
+
+    const bool isFlashHidden = std::fmod(gTimeManager.mGameTime, flashPeriod) > flashPeriod * 0.5f;
+    const HighScores::Entries& entries = gCarnageGame.GetHighScores().GetEntries(missionSection);
+    for (int place = 0; place < HighScores::PlacesCount; ++place)
+    {
+        if (isFlashHidden && (place == flashingPlace))
+            continue;
+
+        const Point linePosition = position + Point{0, (place + 2) * lineStep};
+        const std::string scoreText = std::to_string(entries[place].mScore);
+        mFontMenuMiss->MeasureString(scoreText, textDims);
+        mFontMenuMiss->DrawString(context, entries[place].mName, linePosition);
+        mFontMenuMiss->DrawString(context, scoreText, linePosition + Point{listWidth - textDims.x, 0});
+    }
+}
+
 void FrontendUi::MenuPage::PlayFrontendSfx(SfxSampleIndex sampleId) const
 {
     if (!gAudioManager.StartSound(eSfxSampleType_Frontend, sampleId, SfxFlags_None, {}))
@@ -703,9 +732,7 @@ void FrontendUi::MenuPage_SelectPlayer::SetPlayer(FrontendUi& frontend, const Pl
 
     mPicPortrait = frontend.mFrontendPictures.GetPicture(avatarInfo->mPortraitId);
     mPlayableCharacterId = avatarInfo->mId;
-    mName = avatarInfo->mCustomName.empty() ? 
-        avatarInfo->mDefaultName : 
-        avatarInfo->mCustomName;
+    mName = avatarInfo->GetName();
 }
 
 void FrontendUi::MenuPage_SelectPlayer::SelectNextPlayer(FrontendUi& frontend, int delta)
@@ -873,6 +900,12 @@ void FrontendUi::MenuPage_SelectMission::DrawMenuPage(FrontendUi& frontend, GuiD
         }
     }
 
+    const std::vector<int>& missionSections = mCitiesOnMap[mCurrentCityIndex].mMissionSections;
+    if (mCurrentMissionIndex < (int) missionSections.size())
+    {
+        DrawHighScores(context, {440, 130}, missionSections[mCurrentMissionIndex]);
+    }
+
     // key
     Point keyPosition = mCitiesOnMap[mCurrentCityIndex].mMissionsPosition;
     if (mFontMenuMiss)
@@ -1000,6 +1033,8 @@ void FrontendUi::MenuPage_MissionResult::SetResult(FrontendUi& frontend, const M
     const PlayableCharacterInfo* character = gCarnageGame.GetCurrentPlayableCharacter();
     mPicPortrait = character ? frontend.mFrontendPictures.GetPicture(character->mPortraitId) : nullptr;
 
+    mMissionSection = resultInfo.mSection;
+    mHighScorePlace = resultInfo.mHighScorePlace;
     gGameTexts.GetTextF("sdcolon", mScoreText, gGameTexts.GetText("Score").c_str(), resultInfo.mScore);
     mMissionsText = gGameTexts.GetText("missions-comp") + cxx::va(" %d / %d", resultInfo.mPassedMissions, resultInfo.mTotalMissions);
     mSecretMissionsText = gGameTexts.GetText("secrets_found") + cxx::va(" %d / %d", resultInfo.mPassedSecretMissions, resultInfo.mTotalSecretMissions);
@@ -1030,6 +1065,8 @@ void FrontendUi::MenuPage_MissionResult::DrawMenuPage(FrontendUi& frontend, GuiD
     {
         frontend.DrawFrontendPicture(mPicPortrait, context, {(screenWidth - mPicPortrait->mTextureRegion.mRectangle.w) >> 1, 110});
     }
+
+    DrawHighScores(context, {418, 112}, mMissionSection, mHighScorePlace);
 
     const auto drawCenteredText = [&context, screenWidth](Font* font, const std::string& text, int positionY, int offsetX = 0)
     {
