@@ -124,6 +124,8 @@ enum : SfxSampleIndex
     SfxVoice_PlayerDies = 12,
     SfxVoice_CarStolen = 17,
     SfxVoice_Shout = 30, // first of 21
+    SfxVoice_FleeCar = 52, // first of 9
+    SfxVoice_FleePedestrian = 62, // first of 8
 
     SfxVoice_COUT
 };

@@ -3,6 +3,14 @@
 class DebugRenderer;
 class SfxEmitter;
 
+enum eShoutType
+{
+    eShoutType_Angry,
+    eShoutType_FleeCar,
+    eShoutType_FleePedestrian,
+    eShoutType_COUNT
+};
+
 // This class generates randomly wander pedestrians and vehicles on currently visible area on map
 class TrafficManager final: public cxx::noncopyable
 {
@@ -18,8 +26,8 @@ public:
     void UpdateFrame();
     void DebugDraw(DebugRenderer& debugRender, GameCamera& view);
 
-    // Play random shout of angry character. Only one shout plays at a time, and after it some calls do nothing
-    void TryShout(const glm::vec3& position);
+    // Play random shout. Only one shout plays at a time, and after it some calls do nothing
+    void TryShout(eShoutType shoutType, const glm::vec3& position);
 
     Pedestrian* GenerateTrafficPedestrian(const glm::vec3& position, cxx::angle_t heading);
 
@@ -69,7 +77,7 @@ private:
     int mNextCarModel = 0;
 
     SfxEmitter* mShoutEmitter = nullptr;
-    int mShoutsToSkip = 4; // calls that do nothing before next shout
+    int mShoutsToSkip[eShoutType_COUNT] = { 4, 3, 2 }; // calls that do nothing before next shout
 
     // live hare krishnas group, leader is first, each follower follows previous member
     std::vector<PedestrianHandle> mHareKrishnasGroup;
