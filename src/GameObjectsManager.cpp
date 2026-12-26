@@ -261,12 +261,14 @@ Decoration* GameObjectsManager::CreateDecoration(const glm::vec3& position, cxx:
     return instance;
 }
 
-Decoration* GameObjectsManager::CreateFirstBlood(const glm::vec3& position)
+Decoration* GameObjectsManager::CreateBlood(int objectType, const glm::vec3& position, Pedestrian* pedestrian)
 {
-    GameObjectInfo& objectInfo = gGameMap.mStyleData.mObjects[GameObjectType_FirstBlood];
+    GameObjectInfo& objectInfo = gGameMap.mStyleData.mObjects[objectType];
 
     cxx::angle_t rotation;
     Decoration* decoration = CreateDecoration(position, rotation, &objectInfo);
+    decoration->SetDrawOrder(eSpriteDrawOrder_GroundDecals);
+    decoration->SetOwner(pedestrian);
 
     return decoration;
 }

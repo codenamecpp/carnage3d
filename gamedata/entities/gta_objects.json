@@ -422,7 +422,7 @@
     },
     // #64
     {
-        "name": "body",
+        "name": "blood_pool",
         "class": "decoration",
         "frameCount": 1
     },

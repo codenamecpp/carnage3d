@@ -431,12 +431,7 @@ void PedestrianStatesManager::StateDead_ProcessEnter(const PedestrianStateEvent&
 
     if (createBlood)
     {
-        glm::vec3 position = mPedestrian->mTransform.mPosition;
-        Decoration* decoration = gGameObjectsManager.CreateFirstBlood(position);
-        if (decoration)
-        {
-            decoration->SetDrawOrder(eSpriteDrawOrder_GroundDecals);
-        }
+        gGameObjectsManager.CreateBlood(GameObjectType_FirstBlood, mPedestrian->mTransform.mPosition, mPedestrian);
     }
 
     Pedestrian* attacker = stateEvent.mDamageInfo.GetDamageCauser();

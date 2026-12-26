@@ -308,7 +308,7 @@ enum
     GameObjectType_FireTruckArm4 = 58,
     GameObjectType_SwatGun = 59,
     GameObjectType_FirstBlood = 63,
-    GameObjectType_Body = 64,
+    GameObjectType_BloodPool = 64,
     GameObjectType_Smoke2 = 67,
     GameObjectType_TreeTrunk = 68,
     GameObjectType_Barrel2 = 69,

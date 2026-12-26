@@ -128,7 +128,7 @@ static SkidMarkArea ScanSkidMarkArea(const glm::vec3& position)
         {
             Decoration* decoration = static_cast<Decoration*>(gameObject);
             int objectType = decoration->GetObjectType();
-            isBlood = (objectType == GameObjectType_Blood) || (objectType == GameObjectType_FirstBlood) || (objectType == GameObjectType_Body);
+            isBlood = (objectType == GameObjectType_Blood) || (objectType == GameObjectType_FirstBlood) || (objectType == GameObjectType_BloodPool);
 
             if (decoration->IsSkidMark() && !decoration->IsMarkedForDeletion() && GameMapManager::IsSameMapCell(decoration->mTransform.mPosition, position, SkidMarkAreaSize))
             {
