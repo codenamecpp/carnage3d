@@ -48,10 +48,10 @@ void GameParams::SetToDefaults()
     mTrafficGenHareKrishnasPedsInterval = 100;
     mTrafficHareKrishnasGroupSize = 7;
     // traffic - pedestrians
-    mTrafficGenMaxPeds = 20;
-    mTrafficGenPedsChance = 50;
-    mTrafficGenPedsMaxDistance = 2;
-    mTrafficGenPedsCooldownTime = 1.5f;
+    mTrafficGenMaxPeds = 200;
+    mTrafficGenPedsViewDistance = 64;
+    mTrafficGenPedsMinOffset = 16;
+    mTrafficGenPedsMaxOffset = 48;
     mTrafficPedsBodyOffscreenTicks = 1000;
     mTrafficPedsPanicOffscreenTicks = 501;
     // traffic - cars

@@ -12,6 +12,9 @@
 
 TrafficManager gTrafficManager;
 
+static const int PedSpawnFacingCycle = 10;
+static const int PedSpawnFacingAway = 8; // from this facing cycle value a new pedestrian faces away from view
+
 struct ShoutInfo
 {
     SfxSampleIndex mFirstVoice;
@@ -103,6 +106,11 @@ TrafficManager::TrafficManager()
 void TrafficManager::StartupTraffic()
 {   
     mGenPedsSinceHareKrishnas = 0;
+    mIsPedSpawned = false;
+    mPedSpawnPlayer = 0;
+    mPedSpawnSide = 0;
+    mPedSpawnFacing = 0;
+    mPedSpawnOffset = gGameParams.mTrafficGenPedsMinOffset;
     mTicks.Reset();
 
     mCarModels.clear();
@@ -122,12 +130,8 @@ void TrafficManager::StartupTraffic()
         gCarnageGame.mGameRand.shuffle(mCarModels);
     }
 
-    mLastGenPedsTime = 0.0f;
-    GeneratePeds();
-
     mLastGenCarsTime = 0.0f;
     GenerateCars();
-
 }
 
 void TrafficManager::CleanupTraffic()
@@ -195,9 +199,9 @@ void TrafficManager::UpdateFrame()
     while (mTicks.NextTick())
     {
         RemoveOffscreenTraffic();
+        SpawnPeds();
     }
 
-    GeneratePeds();
     GenerateCars();
 }
 
@@ -359,30 +363,97 @@ void TrafficManager::DebugDrawTrafficLanes(DebugRenderer& debugRender, GameCamer
     }
 }
 
-void TrafficManager::GeneratePeds()
+void TrafficManager::SpawnPeds()
 {
-    if ((mLastGenPedsTime > 0.0f) && 
-        (mLastGenPedsTime + gGameParams.mTrafficGenPedsCooldownTime) > gTimeManager.mGameTime)
+    if (!gGameCheatsWindow.mEnableTrafficPedsGeneration || (CountTrafficPedestrians() >= gGameParams.mTrafficGenMaxPeds))
+        return;
+
+    SpawnPed();
+    if (!mIsPedSpawned)
     {
-        return;
+        SpawnPed();
+    }
+}
+
+int TrafficManager::GetPedSpawnSide(const Pedestrian* character)
+{
+    static const int SideCycle[] = { FIX16_WEST, FIX16_EAST, FIX16_SOUTH, FIX16_NORTH };
+
+    const float speed = character->IsCarPassenger() ? 0.0f : glm::length(character->mPhysicsBody->GetLinearVelocity());
+    if ((int) Convert::MetersPerSecondToPixelsPerTick(speed) > 0)
+        return Convert::SnapFix16ToAxis(Convert::OrientationToFix16(character->mTransform.mOrientation));
+
+    const int side = SideCycle[mPedSpawnSide];
+    mPedSpawnSide = (mPedSpawnSide + 1) % CountOf(SideCycle);
+    return side;
+}
+
+glm::ivec2 TrafficManager::GetPedSpawnPoint(const HumanPlayer* humanPlayer, int side)
+{
+    const cxx::aabbox2d_t spawnArea = GetViewArea(humanPlayer->mViewCamera, gGameParams.mTrafficGenPedsViewDistance);
+    const glm::ivec2 areaMin (spawnArea.mMin);
+    const glm::ivec2 areaMax (spawnArea.mMax);
+
+    cxx::randomizer& random = gCarnageGame.mGameRand;
+    glm::ivec2 point (random.generate_int(areaMin.x, areaMax.x), random.generate_int(areaMin.y, areaMax.y));
+    switch (side)
+    {
+        case FIX16_SOUTH: point.y = areaMax.y; break;
+        case FIX16_EAST: point.x = areaMax.x; break;
+        case FIX16_NORTH: point.y = areaMin.y; break;
+        case FIX16_WEST: point.x = areaMin.x; break;
     }
 
-    mLastGenPedsTime = gTimeManager.mGameTime;
+    point = (point & ~(PIXELS_PER_MAP_UNIT - 1)) + mPedSpawnOffset;
+    if (++mPedSpawnOffset > gGameParams.mTrafficGenPedsMaxOffset)
+    {
+        mPedSpawnOffset = gGameParams.mTrafficGenPedsMinOffset;
+    }
+    return point;
+}
 
-    if (!gGameCheatsWindow.mEnableTrafficPedsGeneration)
+void TrafficManager::SpawnPed()
+{
+    HumanPlayer* humanPlayer = nullptr;
+    for (int iplayer = 0; (iplayer < GAME_MAX_PLAYERS) && (humanPlayer == nullptr); ++iplayer)
+    {
+        mPedSpawnPlayer = (mPedSpawnPlayer + 1) % GAME_MAX_PLAYERS;
+        humanPlayer = gCarnageGame.mHumanPlayers[mPedSpawnPlayer];
+    }
+    if ((humanPlayer == nullptr) || (humanPlayer->mCharacter == nullptr))
         return;
 
-    for (HumanPlayer* humanPlayer: gCarnageGame.mHumanPlayers)
-    {   
-        if (humanPlayer == nullptr)
-            continue;
+    const Pedestrian* character = humanPlayer->mCharacter;
+    const int side = GetPedSpawnSide(character);
+    const glm::ivec2 point = GetPedSpawnPoint(humanPlayer, side);
+    mPedSpawnFacing = (mPedSpawnFacing + 1) % PedSpawnFacingCycle;
 
-        int generatePedsCount = GetPedsToGenerateCount(humanPlayer->mViewCamera);
-        if (generatePedsCount > 0)
-        {
-            GenerateTrafficPeds(generatePedsCount, humanPlayer->mViewCamera);
-        }
+    const glm::vec2 position2 = Convert::PixelsToMeters(point);
+    if (IsNearMapEdge(position2) || IsNearPlayerView(point, gGameParams.mTrafficGenPedsViewDistance))
+        return;
+
+    glm::vec3 position (position2.x, character->mTransform.mPosition.y, position2.y);
+    position.y = gGameMap.GetHeightAtPosition(position, false);
+    const MapBlockInfo* blockInfo = gGameMap.GetBlockAtPosition(position);
+    if (blockInfo->mSlopeType || (blockInfo->mGroundType != eGroundType_Pawement))
+        return;
+
+    PhysicsQueryResult queryResult;
+    gPhysics.QueryObjectsWithinBox(position2, glm::vec2(0.0f), queryResult, CollisionGroup_Pedestrian | CollisionGroup_Car | CollisionGroup_Obstacle);
+    if (!queryResult.IsNull())
+        return;
+
+    // facing into view, or away from view
+    const cxx::angle_t heading = Convert::Fix16ToOrientation((mPedSpawnFacing < PedSpawnFacingAway) ? (side + FIX16_HALF_TURN) : side);
+    if (mHareKrishnasGroup.empty() && (++mGenPedsSinceHareKrishnas >= gGameParams.mTrafficGenHareKrishnasPedsInterval))
+    {
+        GenerateHareKrishnas(position, heading);
     }
+    else
+    {
+        GenerateTrafficPedestrian(position, heading);
+    }
+    mIsPedSpawned = true;
 }
 
 void TrafficManager::RemoveOffscreenTraffic()
@@ -426,48 +497,9 @@ void TrafficManager::RemoveOffscreenTraffic()
         if ((aiMode == ePedestrianAiMode_Panic) || (aiMode == ePedestrianAiMode_FollowTarget))
             continue;
 
-        TryRemoveTrafficPed(pedestrian);
-    }
-}
-
-void TrafficManager::GenerateTrafficPeds(int pedsCount, GameCamera& view)
-{
-    cxx::randomizer& random = gCarnageGame.mGameRand;
-
-    ScanCandidatePositions(view, gGameParams.mTrafficGenPedsMaxDistance, [](const MapBlockInfo& mapBlock)
-    {
-        return (mapBlock.mGroundType == eGroundType_Pawement) && !mapBlock.mIsRailway;
-    });
-
-    if (mCandidatePosArray.empty())
-        return;
-
-    // shuffle candidates
-    random.shuffle(mCandidatePosArray);
-
-    for (int numPedsGenerated = 0; (numPedsGenerated < pedsCount) && !mCandidatePosArray.empty(); ++numPedsGenerated)
-    {
-        if (!random.random_chance(gGameParams.mTrafficGenPedsChance))
-            continue;
-
-        CandidatePos candidate = mCandidatePosArray.back();
-        mCandidatePosArray.pop_back();
-
-        bool generateHareKrishnas = false;
-        if (mHareKrishnasGroup.empty())
+        if (TryRemoveTrafficPed(pedestrian))
         {
-            ++mGenPedsSinceHareKrishnas;
-            generateHareKrishnas = (mGenPedsSinceHareKrishnas >= gGameParams.mTrafficGenHareKrishnasPedsInterval);
-        }
-
-        if (generateHareKrishnas)
-        {
-            GenerateHareKrishnas(candidate.mMapX, candidate.mMapLayer, candidate.mMapY);
-        }
-        else
-        {
-            // generate normal pedestrian
-            GenerateRandomTrafficPedestrian(candidate.mMapX, candidate.mMapLayer, candidate.mMapY);
+            mIsPedSpawned = false;
         }
     }
 }
@@ -501,31 +533,6 @@ void TrafficManager::ScanCandidatePositions(GameCamera& view, int expandSize, bo
         candidatePos.mMapLayer = layer;
         mCandidatePosArray.push_back(candidatePos);
     }
-}
-int TrafficManager::GetPedsToGenerateCount(GameCamera& view) const
-{
-    int pedestriansCounter = 0;
-
-    float offscreenDistance = Convert::MapUnitsToMeters(gGameParams.mTrafficGenPedsMaxDistance * 1.0f);
-
-    cxx::aabbox2d_t onScreenArea = view.mOnScreenMapArea;
-    onScreenArea.mMax.x += offscreenDistance;
-    onScreenArea.mMax.y += offscreenDistance;
-    onScreenArea.mMin.x -= offscreenDistance;
-    onScreenArea.mMin.y -= offscreenDistance;
-
-    for (Pedestrian* pedestrian: gGameObjectsManager.mPedestriansList)
-    {
-        if (!pedestrian->IsTrafficFlag() || pedestrian->IsMarkedForDeletion() || pedestrian->IsCarPassenger())
-            continue;
-
-        if (pedestrian->IsOnScreen(onScreenArea))
-        {
-            ++pedestriansCounter;
-        }
-    }
-
-    return std::max(0, (gGameParams.mTrafficGenMaxPeds - pedestriansCounter));
 }
 
 int TrafficManager::CountTrafficPedestrians() const
@@ -735,21 +742,8 @@ Pedestrian* TrafficManager::GenerateTrafficPedestrian(const glm::vec3& position,
     return pedestrian;
 }
 
-Pedestrian* TrafficManager::GenerateHareKrishnas(int posx, int posy, int posz)
+Pedestrian* TrafficManager::GenerateHareKrishnas(const glm::vec3& position, cxx::angle_t heading)
 {
-    cxx::randomizer& random = gCarnageGame.mGameRand;
-
-    glm::vec2 positionOffset(
-        Convert::MapUnitsToMeters(random.generate_float() - 0.5f),
-        Convert::MapUnitsToMeters(random.generate_float() - 0.5f)
-    );
-    cxx::angle_t pedestrianHeading(360.0f * random.generate_float(), cxx::angle_t::units::degrees);
-    glm::vec3 pedestrianPosition = Convert::MapBlockToMeters(glm::ivec3(posx, posz, posy));
-    pedestrianPosition.x += positionOffset.x;
-    pedestrianPosition.z += positionOffset.y;
-    // fix height
-    pedestrianPosition.y = gGameMap.GetHeightAtPosition(pedestrianPosition);
-
     // only one group lives at once, old group from cheats goes away
     RemoveHareKrishnasGroup();
     mGenPedsSinceHareKrishnas = 0;
@@ -759,7 +753,7 @@ Pedestrian* TrafficManager::GenerateHareKrishnas(int posx, int posy, int posz)
     Pedestrian* characterPrev = nullptr;
     for (int i = 0; i < gGameParams.mTrafficHareKrishnasGroupSize; ++i)
     {
-        Pedestrian* character = gGameObjectsManager.CreatePedestrian(pedestrianPosition, pedestrianHeading, ePedestrianType_HareKrishnasGang);
+        Pedestrian* character = gGameObjectsManager.CreatePedestrian(position, heading, ePedestrianType_HareKrishnasGang);
         debug_assert(character);
         mHareKrishnasGroup.push_back(character);
 
@@ -806,6 +800,23 @@ Pedestrian* TrafficManager::GenerateRandomTrafficCarDriver(Vehicle* car)
         }
     }
     return pedestrian;
+}
+
+cxx::aabbox2d_t TrafficManager::GetViewArea(const GameCamera& view, int margin)
+{
+    const glm::ivec2 viewMin = glm::max(Convert::MetersToPixels(view.mOnScreenMapArea.mMin), 0);
+    const glm::ivec2 viewMax = glm::max(Convert::MetersToPixels(view.mOnScreenMapArea.mMax), 0);
+    return cxx::aabbox2d_t(glm::vec2(viewMin - margin), glm::vec2(viewMax + margin));
+}
+
+bool TrafficManager::IsNearPlayerView(const glm::ivec2& point, int distance)
+{
+    for (HumanPlayer* humanPlayer: gCarnageGame.mHumanPlayers)
+    {
+        if (humanPlayer && GetViewArea(humanPlayer->mViewCamera, distance).contains(glm::vec2(point)))
+            return true;
+    }
+    return false;
 }
 
 bool TrafficManager::TryRemoveTrafficCar(Vehicle* car)
