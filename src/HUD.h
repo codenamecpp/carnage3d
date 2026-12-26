@@ -384,14 +384,15 @@ public:
 
 private:
     void UpdateMissionTimers();
-    void DrawArrowAboveCharacter(GuiDrawContext& guiContext);
     int GetPlayerFontRemap() const;
     void DrawArrow(GuiDrawContext& guiContext, const HUDArrow& arrow, int fontRemap);
+    void DrawArrow(GuiDrawContext& guiContext, const glm::vec3& position, cxx::angle_t angle, int fontRemap);
     // @returns false when arrow is hidden
     bool GetArrowTarget(const HUDArrow& arrow, glm::vec3& targetPosition) const;
     // @returns distance from player to arrow while target is not on screen, pixels
     int GetArrowBaseDistance(const HUDArrow& arrow) const;
     glm::vec3 GetPlayerPosition() const;
+    cxx::angle_t GetPlayerOrientation() const;
     void UpdateArrow(HUDArrow& arrow);
     void DrawScorePoints(GuiDrawContext& guiContext);
     // @returns false when text is gone
@@ -404,9 +405,6 @@ private:
     // Manager auto-hide panels
     void ShowAutoHidePanel(HUDPanel* panel, float showDuration);
     void TickAutoHidePanels();
-
-    // Test whether character is hidden by solid geometry
-    bool CheckCharacterObscure() const;
 
 private:
     HumanPlayer* mHumanPlayer = nullptr;
