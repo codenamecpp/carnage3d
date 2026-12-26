@@ -486,6 +486,16 @@ void HumanPlayer::OnStealCar(const Vehicle* car)
     AddWantedPoints(gGameParams.mWantedPointsForStealCar);
 }
 
+void HumanPlayer::OnStealTrain()
+{
+    if (mIsTrainStolen)
+        return;
+
+    mIsTrainStolen = true;
+    AddScoreEvent(eScoreEvent_StealCar, gGameParams.mScoreForStealCar, 1, mCharacter->mTrainCarriage->mTransform.mPosition);
+    AddWantedPoints(gGameParams.mWantedPointsForStealTrain);
+}
+
 void HumanPlayer::StartKillFrenzy(eWeaponID weaponID, int ticks)
 {
     mKillFrenzyTime = ticks / GTA_TICKS_PER_SECOND;
@@ -676,7 +686,10 @@ void HumanPlayer::EnterOrExitCar(bool alternative)
     }
 
     if (gTrains.EnterTrain(mCharacter))
+    {
+        mIsTrainStolen = false;
         return;
+    }
 
     PhysicsQueryResult queryResults;
 

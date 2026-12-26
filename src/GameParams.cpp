@@ -113,6 +113,7 @@ void GameParams::SetToDefaults()
     mWantedPointsForCrashCar = 2;
     mWantedPointsForHitCar = 1;
     mWantedPointsForStealCar = 15;
+    mWantedPointsForStealTrain = 10;
     mWantedPointsForRunOverPedestrian = 50;
     mWantedPointsForKillPedestrian = 100;
     mWantedPointsForRobBank = 1000;

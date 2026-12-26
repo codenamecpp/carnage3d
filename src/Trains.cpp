@@ -261,6 +261,10 @@ void TrainsManager::ControlTrain(Pedestrian* passenger, eInputAction action)
             cxx_assert(train->mStationIndex >= 0);
             --mTracks[train->mTrackIndex].mStations[train->mStationIndex].mTrainsCount;
             train->mStationIndex = -1;
+            if (HumanPlayer* player = passenger->GetHumanPlayer())
+            {
+                player->OnStealTrain();
+            }
         }
     }
 
