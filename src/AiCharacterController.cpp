@@ -59,6 +59,7 @@ static const int CarNextCornerTicks = 11;
 static const int MaxCarCorners = 3; // character goes away from car after this many corners
 static const float CarEndAngle = 33.75f; // degrees, character is in front of car or behind it
 static const int MaxStuckTicks = 8;
+static const int MaxPlayerStuckTicks = 4;
 static const float StuckTurnAngle = -112.5f; // degrees
 static const int JumpFreeCarDistance = 48; // pixels, no other car behind car that character jumps over
 static const int JumpFreeCarBoxHalfSize = 16; // pixels
@@ -298,7 +299,7 @@ bool AiCharacterController::TurnAtObstacle()
     const bool isMoving = glm::distance(position, mLastPosition) >= Convert::PixelsToMeters(NormalWalkSpeed) * 0.5f;
     mStuckTicks = isMoving ? 0 : (mStuckTicks + 1);
     mLastPosition = position;
-    if (mStuckTicks <= MaxStuckTicks)
+    if (mStuckTicks <= (mCharacter->IsHumanPlayerCharacter() ? MaxPlayerStuckTicks : MaxStuckTicks))
         return false;
 
     mStuckTicks = 0;
@@ -1064,13 +1065,13 @@ bool AiCharacterController::TryGoAroundCar(cxx::angle_t targetDirection, int tar
 bool AiCharacterController::IsCarInBox(const glm::vec2& boxCenter, int halfSizeX, int halfSizeY) const
 {
     const glm::vec2 boxExtents (Convert::PixelsToMeters(halfSizeX), Convert::PixelsToMeters(halfSizeY));
-    return mCharacter->GetCarInBox(boxCenter, boxExtents) != nullptr;
+    return mCharacter->GetCarInBox(boxCenter, boxExtents, mTargetCar) != nullptr;
 }
 
 bool AiCharacterController::TryJumpOverCar(Vehicle* carObject)
 {
     const bool isRunning = mRunToTarget || mIsCrossingRoad || (mHasWalkTarget && (mWalkSpeed >= JogSpeed));
-    if (!isRunning || (carObject->mCarInfo->mDimensions.y >= gGameParams.mCarHeightSlideUnderThreshold))
+    if (!isRunning || mCharacter->IsHumanPlayerCharacter() || (carObject->mCarInfo->mDimensions.y >= gGameParams.mCarHeightSlideUnderThreshold))
         return false;
 
     // character jumps from right side of car only
@@ -1307,6 +1308,33 @@ void AiCharacterController::UpdateFollowTick(const glm::vec2& toTarget, cxx::ang
         mTurnTicks = 0;
     }
     StopAtEdge();
+}
+
+void AiCharacterController::RunToPoint(const glm::vec2& point, Vehicle* targetCar)
+{
+    mAiMode = ePedestrianAiMode_RunToPoint;
+    mWalkTarget = point;
+    mTargetCar = targetCar;
+    mRunToTarget = true;
+
+    mLastPosition = mCharacter->mTransform.GetPosition2();
+    mMoveTicks.Reset();
+    mStuckTicks = 0;
+    mTurnTicks = 0;
+    mCarSide = 0;
+    mIsFollowBlocked = false;
+
+    mCtlState.Clear();
+    GoToDirection(mCharacter->mTransform.mOrientation);
+}
+
+void AiCharacterController::UpdateRunToPoint()
+{
+    mMoveTicks.AddTime(gTimeManager.mGameFrameDelta);
+    while (mMoveTicks.NextTick())
+    {
+        UpdateFollowTick(mWalkTarget - mCharacter->mTransform.GetPosition2(), GetTargetDirection());
+    }
 }
 
 void AiCharacterController::ChangeAiFlags(PedestrianAiFlags enableFlags, PedestrianAiFlags disableFlags)

@@ -16,8 +16,24 @@
 #include "DebugRenderer.h"
 #include "RenderingManager.h"
 
+static const int FindCarRings = 7;
+static const int FindCarRingDistance = 24; // pixels
+static const int FindCarHalfTurnSteps = 16;
+static const int FindCarBoxHalfSize = 2; // pixels
+static const int CarDoorReachDistance = 18; // pixels
+static const int MaxWalkToCarDistance = 5 * PIXELS_PER_MAP_UNIT; // pixels
+static const int MaxWalkToCarSpeed = 4; // pixels per tick
+static const int WayAroundCarDistance = 16; // pixels, from side of car
+static const int WayBesideCarBoxHalfSize = 8; // pixels
+static const int BlockedWayExtraDistance = 4 * PIXELS_PER_MAP_UNIT; // pixels
+static const int MaxEnterSpeed = 8; // pixels per tick
+static const int MaxEnterReverseSpeed = 4; // pixels per tick
+
+//////////////////////////////////////////////////////////////////////////
+
 HumanPlayer::HumanPlayer(Pedestrian* character)
     : CharacterController(character, eCharacterControllerType_Human)
+    , mWalkController(nullptr)
 {
     mAudioListener = gAudioDevice.CreateAudioListener();
     debug_assert(mAudioListener);
@@ -25,6 +41,7 @@ HumanPlayer::HumanPlayer(Pedestrian* character)
 
 HumanPlayer::~HumanPlayer()
 {
+    mWalkController.mCharacter = nullptr; // it does not own the character
     if (mAudioListener)
     {
         gAudioDevice.DestroyAudioListener(mAudioListener);
@@ -107,6 +124,7 @@ void HumanPlayer::OnCharacterUpdateFrame()
     }
 
     ProcessRepetitiveActions();
+    UpdateWalkToCar();
 
     UpdateDistrictLocation();
 
@@ -195,6 +213,7 @@ void HumanPlayer::InputEventLost()
     }
 
     // reset actions
+    mWalkCar.reset();
     mCtlState.Clear();
     mUpdateInputs = false;
 }
@@ -720,55 +739,185 @@ void HumanPlayer::EnterOrExitCar(bool alternative)
         return;
     }
 
-    PhysicsQueryResult queryResults;
+    if (!mCharacter->IsIdle())
+        return;
 
-    glm::vec3 pos = mCharacter->mPhysicsBody->GetPosition();
-    glm::vec2 posA { pos.x, pos.z };
-    glm::vec2 posB = posA + (mCharacter->mPhysicsBody->GetSignVector() * gGameParams.mPedestrianSpotTheCarDistance);
-
-    gPhysics.QueryObjectsLinecast(posA, posB, pos.y, queryResults, CollisionGroup_Car);
-
-    struct CarCandidate
+    const eCarSeat carSeat = alternative ? eCarSeat_Passenger : eCarSeat_Driver;
+    if (Vehicle* car = FindCarNearby())
     {
-        Vehicle* mCarObject {};
-        eCarSeat mCarSeat {};
-        float mDistanceToCar {};
-    };
+        EnterOrWalkToCar(car, carSeat);
+    }
+}
 
-    std::optional<CarCandidate> bestCarOption {};
-
-    // process all cars
-    for (int iElement = 0; iElement < queryResults.mElementsCount; ++iElement)
+Vehicle* HumanPlayer::FindCarNearby() const
+{
+    const glm::vec2 boxExtents (Convert::PixelsToMeters(FindCarBoxHalfSize));
+    for (int iring = 1; iring <= FindCarRings; ++iring)
     {
-        PhysicsBody* physicsBody = queryResults.mElements[iElement].mPhysicsObject;
-        debug_assert(physicsBody);
-        debug_assert(physicsBody->mGameObject);
-        debug_assert(physicsBody->mGameObject->IsVehicleClass());
-
-        Vehicle* carObject = (Vehicle*) physicsBody->mGameObject;
-        if (carObject->IsModelCar() || carObject->IsLocked())
-            continue;
-
-        const eCarSeat carSeat = alternative ? eCarSeat_Passenger : eCarSeat_Driver;
-        if (!carObject->IsSeatPresent(carSeat))
-            continue;
-
-        const float distanceToCar = glm::distance(physicsBody->GetPosition2(), posA);
-
-        if (!bestCarOption || 
-            (distanceToCar < bestCarOption->mDistanceToCar))
+        for (int istep = 0; istep <= FindCarHalfTurnSteps; ++istep)
         {
-            CarCandidate& candidate = bestCarOption.emplace();
-            candidate.mCarObject = carObject;
-            candidate.mCarSeat = carSeat;
-            candidate.mDistanceToCar = distanceToCar;
+            const float angle = istep * 180.0f / FindCarHalfTurnSteps;
+            for (float turnAngle: {-angle, angle})
+            {
+                const Transform ray (mCharacter->mTransform.mPosition, mCharacter->mTransform.mOrientation + cxx::angle_t::from_degrees(turnAngle));
+                const glm::vec2 point = ray.GetPosition2() + ray.GetDirectionVector() * Convert::PixelsToMeters(iring * FindCarRingDistance);
+                if (Vehicle* car = mCharacter->GetCarInBox(point, boxExtents))
+                    return car;
+            }
         }
     }
+    return nullptr;
+}
 
-    if (bestCarOption)
+bool HumanPlayer::CanEnterCar(Vehicle* car, eCarSeat carSeat) const
+{
+    if (car->IsLocked() || car->IsWrecked() || car->IsBurn() || !car->IsSeatPresent(carSeat) || mCharacter->IsBurn())
+        return false;
+
+    if (cxx::contains_if(car->mPassengers, [](Pedestrian* pedestrian) { return pedestrian->IsEnteringOrExitingCar(); }))
+        return false;
+
+    const int carSpeed = (int) Convert::MetersPerSecondToPixelsPerTick(car->GetCurrentSpeed());
+    if ((carSpeed < -MaxEnterReverseSpeed) || (carSpeed > MaxEnterSpeed))
+        return false;
+
+    return mCharacter->IsCarDoorFree(car, GetCarDoorPosition(car, carSeat));
+}
+
+glm::vec2 HumanPlayer::GetCarDoorPosition(const Vehicle* car, eCarSeat carSeat)
+{
+    // passenger goes to the side opposite to driver door
+    glm::vec2 doorPosition;
+    car->GetDoorPosLocal(car->GetDoorIndexForSeat(eCarSeat_Driver), doorPosition);
+    if (carSeat != eCarSeat_Driver)
     {
-        mCharacter->EnterCar(bestCarOption->mCarObject, bestCarOption->mCarSeat);
+        doorPosition.y = -doorPosition.y;
     }
+    return car->mPhysicsBody->GetWorldPoint(doorPosition);
+}
+
+glm::vec2 HumanPlayer::GetWayToCarDoor(const Vehicle* car, const glm::vec2& doorPosition) const
+{
+    const float wayDistance = Convert::PixelsToMeters(WayAroundCarDistance);
+    const glm::vec2 halfSize = glm::vec2(car->mCarInfo->mDimensions.z, car->mCarInfo->mDimensions.x) * 0.5f;
+    const glm::vec2 start = car->mPhysicsBody->GetLocalPoint(mCharacter->mTransform.GetPosition2());
+    const glm::vec2 door = car->mPhysicsBody->GetLocalPoint(doorPosition);
+    const float doorSide = glm::sign(door.y);
+    const float cornerSpace = wayDistance * 0.5f; // character does not touch corner when it turns
+    const bool isBesideCar = std::fabs(start.x) < halfSize.x;
+    if ((doorSide == 0.0f) || (start.y * doorSide > halfSize.y + (isBesideCar ? 0.0f : cornerSpace)))
+        return doorPosition;
+
+    // go around front or rear end of car
+    glm::vec2 wayPoint = doorPosition;
+    float minDistance = std::numeric_limits<float>::max();
+    for (float end: {1.0f, -1.0f})
+    {
+        const float cornerX = end * (halfSize.x + wayDistance);
+        const float cornerY = doorSide * (halfSize.y + wayDistance);
+        const glm::vec2 nearCorner = car->mPhysicsBody->GetWorldPoint(glm::vec2(cornerX, -cornerY));
+        const glm::vec2 doorCorner = car->mPhysicsBody->GetWorldPoint(glm::vec2(cornerX, cornerY));
+
+        float distance = std::fabs(cornerX - start.x) + std::fabs(cornerX - door.x);
+        if (!IsWayBesideCarFree(car, nearCorner, doorCorner) || !IsWayBesideCarFree(car, doorCorner, doorPosition))
+        {
+            distance += Convert::PixelsToMeters(BlockedWayExtraDistance);
+        }
+
+        if (distance < minDistance)
+        {
+            minDistance = distance;
+            wayPoint = (end * start.x > halfSize.x + cornerSpace) ? doorCorner : nearCorner;
+        }
+    }
+    return wayPoint;
+}
+
+bool HumanPlayer::IsWayBesideCarFree(const Vehicle* car, const glm::vec2& start, const glm::vec2& end) const
+{
+    const glm::vec2 boxExtents (Convert::PixelsToMeters(WayBesideCarBoxHalfSize));
+    const int steps = 1 + (int) (Convert::MetersToPixels(glm::distance(start, end)) / WayAroundCarDistance);
+    for (int istep = 0; istep <= steps; ++istep)
+    {
+        const glm::vec2 point = glm::mix(start, end, (float) istep / steps);
+        if (mCharacter->GetCarInBox(point, boxExtents, car) || !mCharacter->IsCarDoorFree(car, point))
+            return false;
+    }
+    return true;
+}
+
+void HumanPlayer::EnterOrWalkToCar(Vehicle* car, eCarSeat carSeat)
+{
+    mWalkCar.reset();
+    if (!CanEnterCar(car, carSeat))
+        return;
+
+    const glm::vec2 doorPosition = GetCarDoorPosition(car, carSeat);
+    if (IsNearPoint(doorPosition, CarDoorReachDistance))
+    {
+        mCharacter->EnterCar(car, carSeat);
+        return;
+    }
+
+    mWalkCar = car;
+    mWalkCarSeat = carSeat;
+    mWalkCarDoor = doorPosition;
+    mWalkController.mCharacter = mCharacter;
+    mWalkController.RunToPoint(GetWayToCarDoor(car, doorPosition), car);
+}
+
+void HumanPlayer::UpdateWalkToCar()
+{
+    if (!mWalkCar)
+        return;
+
+    const bool isStopped = mCtlState.mWalkForward || mCtlState.mRun || mCtlState.mWalkBackward;
+    if (isStopped || mCharacter->IsDead() || mCharacter->mCurrentCar)
+    {
+        mWalkCar.reset();
+        return;
+    }
+
+    if (!mCharacter->IsIdle())
+        return;
+
+    // character does not run after car that moves, it goes to old place of door
+    const int carSpeed = (int) Convert::MetersPerSecondToPixelsPerTick(mWalkCar->GetCurrentSpeed());
+    if ((carSpeed == 0) && IsNearPoint(mWalkCar->mTransform.GetPosition2(), MaxWalkToCarDistance))
+    {
+        mWalkCarDoor = GetCarDoorPosition(mWalkCar, mWalkCarSeat);
+        mWalkController.SetRunPoint(GetWayToCarDoor(mWalkCar, mWalkCarDoor));
+    }
+    else
+    {
+        mWalkController.SetRunPoint(mWalkCarDoor);
+    }
+
+    if (IsNearPoint(mWalkCarDoor, CarDoorReachDistance))
+    {
+        if (carSpeed > MaxWalkToCarSpeed)
+        {
+            mWalkCar.reset();
+            return;
+        }
+        EnterOrWalkToCar(mWalkCar, mWalkCarSeat);
+        return;
+    }
+
+    mWalkController.UpdateRunToPoint();
+    const PedestrianCtlState& walkState = mWalkController.mCtlState;
+    mCtlState.mTurnLeft = false;
+    mCtlState.mTurnRight = false;
+    mCtlState.mRotateToDesiredAngle = walkState.mRotateToDesiredAngle;
+    mCtlState.mDesiredRotationAngle = walkState.mDesiredRotationAngle;
+    mCtlState.mWalkForward = walkState.mWalkForward;
+    mCtlState.mRun = walkState.mRun;
+}
+
+bool HumanPlayer::IsNearPoint(const glm::vec2& point, int distance) const
+{
+    const glm::vec2 offset = glm::abs(point - mCharacter->mTransform.GetPosition2());
+    return Convert::MetersToPixels(std::max(offset.x, offset.y)) <= distance;
 }
 
 bool HumanPlayer::StartRemoteCar()

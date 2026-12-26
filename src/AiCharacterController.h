@@ -14,6 +14,7 @@ enum ePedestrianAiMode
     ePedestrianAiMode_Panic,
     ePedestrianAiMode_DrivingCar,
     ePedestrianAiMode_FollowTarget,
+    ePedestrianAiMode_RunToPoint,
 };
 
 enum ePedestrianAiState
@@ -51,6 +52,11 @@ public:
 
     // objectives
     void FollowPedestrian(Pedestrian* pedestrian);
+    // Character runs to point and goes around obstacles, it does not stop there
+    // @param targetCar: Optional, character does not look for way around this car
+    void RunToPoint(const glm::vec2& point, Vehicle* targetCar = nullptr);
+    void SetRunPoint(const glm::vec2& point) { mWalkTarget = point; }
+    void UpdateRunToPoint();
     // Run away from pedestrian or its car, or straight ahead
     void StartPanic(Pedestrian* dangerPedestrian = nullptr);
     // Walking character near point screams and runs away
@@ -173,7 +179,8 @@ private:
     int mCarCorners = 0; // since character touched car
     bool mIsRandomTurnLeft = false;
     float mEdgeTurnAngle = 0.0f; // degrees, not 0 while character turns away from side edge or human character
-    glm::vec2 mWalkTarget; // optional, on pavement
+    glm::vec2 mWalkTarget; // optional
+    VehicleHandle mTargetCar; // optional
     bool mHasWalkTarget = false;
     bool mIsWaitingAtRoad = false;
     bool mIsCrossingRoad = false;

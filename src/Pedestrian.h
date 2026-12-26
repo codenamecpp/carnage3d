@@ -179,6 +179,9 @@ public:
     // Speed that controls ask for in meters per second, negative when pedestrian walks backward
     float GetMoveSpeed() const;
 
+    // No other car, building or fence is at the car door
+    bool IsCarDoorFree(const Vehicle* car, const glm::vec2& doorPosition) const;
+
 private:
     // override SpriteAnimListener
     bool OnAnimFrameAction(SpriteAnimation* animation, int frameIndex, eSpriteAnimAction actionID) override;
