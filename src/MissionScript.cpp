@@ -338,7 +338,7 @@ void MissionScript::UseResprayShop(const MissionObjectLine& shopLine, HumanPlaye
     if (isNewColor)
     {
         car->SetRemap(remap);
-        gAudioManager.StartPositionalSound(eSfxSampleType_Level, SfxLevel_Respray, SfxFlags_None, car->mTransform.mPosition);
+        gAudioManager.StartPositionalSound(eSfxSampleType_Level, SfxLevel_Respray, SfxFlags_RandomPitch, car->mTransform.mPosition);
     }
     player->ShowPagerMessage(gGameTexts.GetText(isNewColor ? "resray_done" : "clean_done"));
 

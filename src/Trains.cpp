@@ -562,7 +562,7 @@ bool TrainsManager::CloseDoors(Train& train)
 
 void TrainsManager::PlayDoorsSound(const Train& train)
 {
-    gAudioManager.StartPositionalSound(eSfxSampleType_Level, SfxLevel_TrainDoors, SfxFlags_None, train.mCarriages[0].mBody->mTransform.mPosition);
+    gAudioManager.StartPositionalSound(eSfxSampleType_Level, SfxLevel_TrainDoors, SfxFlags_RandomPitch, train.mCarriages[0].mBody->mTransform.mPosition);
 }
 
 void TrainsManager::PassengersExit(Train& train)

@@ -95,7 +95,7 @@ void Powerup::PickUp(Pedestrian* pedestrian)
     {
         player->mHUD.ShowPickupMessage(isCarSpeedUp ? "car-speed+" : powerupInfo.mNameTextID);
     }
-    gAudioManager.StartPositionalSound(eSfxSampleType_Level, powerupInfo.mPickupSound, SfxFlags_None, mTransform.mPosition);
+    gAudioManager.StartPositionalSound(eSfxSampleType_Level, powerupInfo.mPickupSound, SfxFlags_RandomPitch, mTransform.mPosition);
     MarkForDeletion();
 }
 
