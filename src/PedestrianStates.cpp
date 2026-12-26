@@ -404,11 +404,11 @@ bool PedestrianStatesManager::TryProcessDamage(const DamageInfo& damageInfo)
 
         // fire counts as kill at once, death from it gives no more points
         const Pedestrian* attacker = damageInfo.GetDamageCauser();
-        HumanPlayer* player = attacker ? attacker->GetHumanPlayer() : nullptr;
-        if (player && (attacker != mPedestrian))
+        const bool isExplosion = (ToExplosion(damageInfo.mSourceObject) != nullptr);
+        const ePedestrianDeathReason deathReason = isExplosion ? ePedestrianDeathReason_BlownUp : ePedestrianDeathReason_Fried;
+        if (HumanPlayer* player = gCarnageGame.GetKillScorePlayer(mPedestrian, attacker, deathReason))
         {
-            const bool isExplosion = (ToExplosion(damageInfo.mSourceObject) != nullptr);
-            player->OnKillPedestrian(mPedestrian, isExplosion ? ePedestrianDeathReason_BlownUp : ePedestrianDeathReason_Fried);
+            player->OnKillPedestrian(mPedestrian, attacker, deathReason);
         }
         return true;
     }

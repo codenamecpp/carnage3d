@@ -553,6 +553,20 @@ void CarnageGame::ShutdownCurrentScenario()
     gParticleManager.ClearWorld();
 }
 
+HumanPlayer* CarnageGame::GetKillScorePlayer(const Pedestrian* pedestrian, const Pedestrian* attacker, ePedestrianDeathReason deathReason) const
+{
+    if (attacker && attacker->IsHumanPlayerCharacter())
+        return (attacker != pedestrian) ? attacker->GetHumanPlayer() : nullptr;
+
+    // single player also gets points for deaths that it sees
+    const bool hasPoints = (deathReason == ePedestrianDeathReason_Shot) || (deathReason == ePedestrianDeathReason_Smashed) ||
+        (deathReason == ePedestrianDeathReason_Electrocuted) || ((deathReason == ePedestrianDeathReason_BlownUp) && !pedestrian->mCurrentCar);
+    if (!hasPoints || (GetHumanPlayersCount() != 1) || pedestrian->IsHumanPlayerCharacter())
+        return nullptr;
+
+    return IsWithinPlayerView(pedestrian->mTransform.GetPosition2(), false) ? mHumanPlayers[0] : nullptr;
+}
+
 int CarnageGame::GetHumanPlayersCount() const
 {
     int playersCounter = 0;

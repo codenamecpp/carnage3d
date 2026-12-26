@@ -129,10 +129,11 @@ void GameplayGamestate::OnGamestateBroadcastEvent(const BroadcastEvent& broadcas
             OnHumanPlayerDie(playerIndex);
         }
 
-        Pedestrian* attacker = broadcastEvent.mCharacter;
-        if (pedestrian && attacker && (attacker != pedestrian) && attacker->IsHumanPlayerCharacter())
+        const Pedestrian* attacker = broadcastEvent.mCharacter;
+        HumanPlayer* player = pedestrian ? gCarnageGame.GetKillScorePlayer(pedestrian, attacker, pedestrian->mDeathReason) : nullptr;
+        if (player)
         {
-            attacker->GetHumanPlayer()->OnKillPedestrian(pedestrian, pedestrian->mDeathReason);
+            player->OnKillPedestrian(pedestrian, attacker, pedestrian->mDeathReason);
         }
         return;
     }

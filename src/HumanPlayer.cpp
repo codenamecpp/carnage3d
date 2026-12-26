@@ -412,7 +412,7 @@ void HumanPlayer::AddScoreEvent(eScoreEvent scoreEvent, int basePoints, int weig
     }
 }
 
-void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian, ePedestrianDeathReason deathReason)
+void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian, const Pedestrian* attacker, ePedestrianDeathReason deathReason)
 {
     debug_assert(pedestrian);
 
@@ -439,10 +439,18 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian, ePedestrianDeathReaso
     }
 
     int weight = 1;
-    const Vehicle* car = mCharacter->mCurrentCar;
-    if (car && (car->mTrafficDriver == pedestrian))
+    const Vehicle* car = attacker ? attacker->mCurrentCar : nullptr;
+    if ((deathReason == ePedestrianDeathReason_Electrocuted) || (attacker && (attacker->mPedestrianTypeID == ePedestrianType_Police)))
+    {
+        weight = 10;
+    }
+    else if (car && (car->mTrafficDriver == pedestrian))
     {
         weight = 7; // driver of the car that player has stolen
+    }
+    else if ((deathReason == ePedestrianDeathReason_Shot) && (attacker == mCharacter))
+    {
+        weight = 2;
     }
     else if (deathReason == ePedestrianDeathReason_BlownUp)
     {
@@ -458,6 +466,14 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian, ePedestrianDeathReaso
     }
     AddScoreEvent(scoreEvent, basePoints, weight, pedestrian->mTransform.mPosition);
 
+    if (IsAnyKillFrenzy() && !mCharacter->CheckGameObjectSoundPlaying(ePedSfxChannelIndex_Voice))
+    {
+        PlayVoice(SfxVoice_FrenzyKill + gCarnageGame.mGameRand.generate_int(3));
+    }
+
+    if ((attacker != mCharacter) && (deathReason != ePedestrianDeathReason_BlownUp))
+        return;
+
     // no wanted points for people in exploded car and for flamethrower hit on player
     const bool isBlownUpOnFoot = (deathReason == ePedestrianDeathReason_BlownUp) && !pedestrian->mCurrentCar;
     const bool isBurned = (deathReason == ePedestrianDeathReason_Fried) && !pedestrian->IsHumanPlayerCharacter();
@@ -468,11 +484,6 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian, ePedestrianDeathReaso
     else if (deathReason == ePedestrianDeathReason_Smashed)
     {
         AddWantedPoints(gGameParams.mWantedPointsForRunOverPedestrian);
-    }
-
-    if (IsAnyKillFrenzy() && !mCharacter->CheckGameObjectSoundPlaying(ePedSfxChannelIndex_Voice))
-    {
-        PlayVoice(SfxVoice_FrenzyKill + gCarnageGame.mGameRand.generate_int(3));
     }
 }
 
