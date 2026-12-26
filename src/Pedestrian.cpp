@@ -480,8 +480,13 @@ void Pedestrian::LeaveCar()
         if ((std::fabs(mCurrentCar->GetCurrentSpeed()) >= maxSpeed) || mCurrentCar->IsFlying())
             return;
 
+        // ped goes out over front of car when its door is blocked
+        glm::vec2 doorPosition;
+        const bool hasDoor = mCurrentCar->GetDoorPos(mCurrentCar->GetDoorIndexForSeat(mCurrentSeat), doorPosition);
+        const bool isDoorFree = !hasDoor || IsCarDoorFree(mCurrentCar, doorPosition);
+
         PedestrianStateEvent evData { ePedestrianStateEvent_ExitCar };
-        mStatesManager.ChangeState(ePedestrianState_ExitingCar, evData);
+        mStatesManager.ChangeState(isDoorFree ? ePedestrianState_ExitingCar : ePedestrianState_SlideOnCar, evData);
     }
 }
 
