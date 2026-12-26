@@ -119,7 +119,21 @@ protected:
     class MenuPage_Settings: public MenuPage
     {
     public:
-
+        enum eMenuItem { eMenuItem_Sound, eMenuItem_Music, eMenuItem_TextSpeed, eMenuItem_MusicMode, eMenuItem_Transparency, eMenuItem_COUNT };
+    public:
+        void EnterMenuPage(FrontendUi& frontend) override;
+        void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context) override;
+        void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent) override;
+        bool GetNextMenuPage(eFrontendMenuPage& pageId) const override;
+        bool GetPrevMenuPage(eFrontendMenuPage& pageId) const override;
+    private:
+        void ChangeCurrentItem(int step);
+        void ApplyValues() const;
+        std::string GetItemText(int itemIndex) const;
+    private:
+        int mCurrentItemIndex = 0;
+        int mValues[eMenuItem_COUNT] {};
+        int mOldValues[eMenuItem_COUNT] {}; // to cancel changes
     };
 
     //////////////////////////////////////////////////////////////////////////

@@ -3,6 +3,9 @@
 #include "RenderingManager.h"
 #include "SpriteManager.h"
 #include "GpuTexture2D.h"
+#include "cvars.h"
+
+CvarBoolean gCvarGraphicsTransparency("r_transparency", true, "Are smoke, water and arrows half see-through", CvarFlags_Archive);
 
 const unsigned int NumVerticesPerSprite = 4;
 const unsigned int NumIndicesPerSprite = 6;
@@ -122,7 +125,7 @@ void SpriteBatch::GenerateSpritesBatches()
                 vertexData[vertexOffset + i].mDepthPosition.y = sprite.mSortHeight;
                 // common part
                 vertexData[vertexOffset + i].mClutIndex = sprite.mPaletteIndex;
-                vertexData[vertexOffset + i].mTranslucent = sprite.mTranslucent;
+                vertexData[vertexOffset + i].mTranslucent = sprite.mTranslucent && gCvarGraphicsTransparency.mValue;
                 vertexData[vertexOffset + i].mTextureSize[0] = sprite.mTexture->mSize.x;
                 vertexData[vertexOffset + i].mTextureSize[1] = sprite.mTexture->mSize.y;
             }
@@ -137,7 +140,7 @@ void SpriteBatch::GenerateSpritesBatches()
                 vertexData[vertexOffset + i].mDepthPosition = vertexData[vertexOffset + i].mPosition;
                 // common part
                 vertexData[vertexOffset + i].mClutIndex = sprite.mPaletteIndex;
-                vertexData[vertexOffset + i].mTranslucent = sprite.mTranslucent;
+                vertexData[vertexOffset + i].mTranslucent = sprite.mTranslucent && gCvarGraphicsTransparency.mValue;
                 vertexData[vertexOffset + i].mTextureSize[0] = sprite.mTexture->mSize.x;
                 vertexData[vertexOffset + i].mTextureSize[1] = sprite.mTexture->mSize.y;
             }

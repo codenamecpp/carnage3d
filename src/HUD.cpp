@@ -13,6 +13,9 @@
 #include "CarnageGame.h"
 #include "GameObjectsManager.h"
 #include "Vehicle.h"
+#include "cvars.h"
+
+CvarInt gCvarTextSpeed("g_textSpeed", 2, 1, 3, "Speed of ingame messages in range 1-3", CvarFlags_Archive);
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -964,10 +967,10 @@ void HUDPagerMessage::UpdateTimedTexts(float dt)
 
 void HUDPagerMessage::UpdateTextScroll(float dt)
 {
-    static const float TextScrollSpeed = 2.0f * GTA_TICKS_PER_SECOND; // pixels per second
+    const float textScrollSpeed = gCvarTextSpeed.mValue * GTA_TICKS_PER_SECOND; // pixels per second
 
     PagerText* currentText = GetCurrentText();
-    currentText->mScrollPosition += dt * TextScrollSpeed;
+    currentText->mScrollPosition += dt * textScrollSpeed;
 
     std::string shownText = currentText->mText;
     if (currentText->IsTimed())
@@ -1148,7 +1151,9 @@ void HUD::ShowMessage(const std::string& messageText, int iconID)
         mMissionMessageIconID = iconID;
     }
     mMessageBox.SetMessageText(messageText, iconID);
-    ShowAutoHidePanel(&mMessageBox, (messageText.length() + 25) / GTA_TICKS_PER_SECOND);
+    // each step of text speed halves time of message
+    const float showTicks = (messageText.length() + 25) * 2.0f / (1 << (gCvarTextSpeed.mValue - 1));
+    ShowAutoHidePanel(&mMessageBox, showTicks / GTA_TICKS_PER_SECOND);
 }
 
 void HUD::ShowWaitingMessage()

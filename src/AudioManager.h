@@ -59,6 +59,9 @@ public:
     // Free emitter instance and stop all its active sounds
     void DestroyEmitter(SfxEmitter* sfxEmitter);
 
+    // Apply volume of sounds and music from settings
+    void UpdateVolume();
+
     void StopAllSounds();
     void PauseAllSounds();
     void ResumeAllSounds();
@@ -70,7 +73,6 @@ private:
 
     bool CheckAudioBufferSampleType(AudioSampleBuffer* audioBuffer, eSfxSampleType sampleType) const;
 
-    void InitSoundsAndMusicGainValue();
     bool PrepareAudioResources();
     void ShutdownAudioResources();
 

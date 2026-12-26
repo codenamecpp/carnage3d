@@ -16,15 +16,16 @@ public:
     // Get real time seconds since system started
     double GetSystemSeconds() const;
 
+    // Save settings to config file
+    bool SaveConfiguration();
+
 private:
     void Initialize(int argc, char *argv[]);
     void Deinit(bool isTermination);
     bool ExecuteFrame();
     void ParseStartupParams(int argc, char *argv[]);
 
-    // Save/Load configuration to/from external file
     bool LoadConfiguration();
-    bool SaveConfiguration();
 
 private:
     bool mQuitRequested;
