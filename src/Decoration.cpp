@@ -7,6 +7,7 @@
 #include "Pedestrian.h"
 #include "PhysicsManager.h"
 #include "Vehicle.h"
+#include "GameObjectsManager.h"
 
 static const int FireHalfSize = 4; // pixels
 static const int FireCarDamage = 5; // each tick
@@ -57,6 +58,13 @@ void Decoration::UpdateFire()
     while (mFireTicks.NextTick())
     {
         gAiManager.ScarePedestrians(mTransform.mPosition, nullptr);
+        if (mAnimationState.mFrameCursor == 0)
+        {
+            if (Decoration* smoke = gGameObjectsManager.CreateSmoke(mTransform.mPosition, mTransform.mOrientation))
+            {
+                smoke->SetDrawOrder(eSpriteDrawOrder_Projectiles); // above burning car
+            }
+        }
         if (IsAttachedToObject())
             continue;
 

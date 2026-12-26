@@ -263,7 +263,7 @@ enum
     GameObjectType_Gravestone1 = 7,
     GameObjectType_Bench = 8,
     GameObjectType_Gravestone2 = 9,
-    GameObjectType_TyreSmoke = 10,
+    GameObjectType_Smoke = 10, // tyres and fire
     GameObjectType_SkidMark = 11,
     GameObjectType_BloodSkidMark = 12,
     GameObjectType_Spark = 13,

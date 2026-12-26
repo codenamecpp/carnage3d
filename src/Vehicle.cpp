@@ -112,7 +112,6 @@ static const int SkidMarkAreaSize = 2; // blocks
 
 struct SkidMarkArea
 {
-    int mTyreSmokeCount = 0;
     int mSkidMarksCount = 0;
     bool mIsBloodNear = false;
 };
@@ -131,18 +130,9 @@ static SkidMarkArea ScanSkidMarkArea(const glm::vec3& position)
             int objectType = decoration->GetObjectType();
             isBlood = (objectType == GameObjectType_Blood) || (objectType == GameObjectType_FirstBlood) || (objectType == GameObjectType_Body);
 
-            bool isSkidMark = decoration->IsSkidMark();
-            bool isTyreSmoke = (objectType == GameObjectType_TyreSmoke);
-            if ((isSkidMark || isTyreSmoke) && !decoration->IsMarkedForDeletion() && GameMapManager::IsSameMapCell(decoration->mTransform.mPosition, position, SkidMarkAreaSize))
+            if (decoration->IsSkidMark() && !decoration->IsMarkedForDeletion() && GameMapManager::IsSameMapCell(decoration->mTransform.mPosition, position, SkidMarkAreaSize))
             {
-                if (isSkidMark)
-                {
-                    ++area.mSkidMarksCount;
-                }
-                else
-                {
-                    ++area.mTyreSmokeCount;
-                }
+                ++area.mSkidMarksCount;
             }
         }
         else if (gameObject->IsPedestrianClass())
@@ -2376,7 +2366,6 @@ void Vehicle::UpdateSkidMarks()
 void Vehicle::CreateSkidMark(const glm::vec2& localPosition, cxx::angle_t heading, int& bloodSkidMarks)
 {
     const int MaxSkidMarksInArea = 17;
-    const int MaxTyreSmokeInArea = 3;
 
     glm::vec2 position2 = mPhysicsBody->GetWorldPoint(localPosition);
     glm::vec3 position(position2.x, mTransform.mPosition.y, position2.y);
@@ -2386,10 +2375,7 @@ void Vehicle::CreateSkidMark(const glm::vec2& localPosition, cxx::angle_t headin
     const MapBlockInfo* lidBlockInfo = gGameMap.GetBlockInfo(mapBlock.x, mapBlock.z, mapBlock.y - 1);
 
     SkidMarkArea area = ScanSkidMarkArea(position);
-    if ((blockInfo->mGroundType == eGroundType_Road) && (area.mTyreSmokeCount < MaxTyreSmokeInArea))
-    {
-        gGameObjectsManager.CreateDecoration(position, heading, &gGameMap.mStyleData.mObjects[GameObjectType_TyreSmoke]);
-    }
+    gGameObjectsManager.CreateSmoke(position, heading);
 
     int objectType = GameObjectType_SkidMark;
     if (bloodSkidMarks > 0)
