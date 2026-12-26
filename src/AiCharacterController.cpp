@@ -1249,18 +1249,18 @@ void AiCharacterController::UpdateFollowTarget()
 float AiCharacterController::GetFollowSpeed(const glm::vec2& toTarget) const
 {
     const bool isHumanTarget = mFollowPedestrian->IsHumanPlayerCharacter();
-    const float distance = Convert::MetersToPixels(isHumanTarget ? std::max(std::fabs(toTarget.x), std::fabs(toTarget.y)) : glm::length(toTarget));
-    if (distance > (isHumanTarget ? FollowHumanSameSpeedDistance : FollowSameSpeedDistance))
+    const int distancePx = Convert::MetersToPixels(isHumanTarget ? std::max(std::fabs(toTarget.x), std::fabs(toTarget.y)) : glm::length(toTarget));
+    if (distancePx > (isHumanTarget ? FollowHumanSameSpeedDistance : FollowSameSpeedDistance))
         return gGameParams.mPedestrianRunSpeed;
 
     const float targetSpeed = std::min(mFollowPedestrian->GetMoveSpeed(), gGameParams.mPedestrianRunSpeed);
     const bool isTargetMoving = targetSpeed > 0.0f;
-    if ((distance < FollowStopDistance) || (!isHumanTarget && !isTargetMoving && (distance < FollowSlowDistance)))
+    if ((distancePx < FollowStopDistance) || (!isHumanTarget && !isTargetMoving && (distancePx < FollowSlowDistance)))
         return 0.0f;
 
     const int walkSpeed = isHumanTarget ? FastWalkSpeed : NormalWalkSpeed;
     const float followSpeed = isTargetMoving ? targetSpeed : Convert::PixelsPerTickToMetersPerSecond((float) walkSpeed);
-    return (distance < FollowSlowDistance) ? followSpeed * FollowSlowFactor : followSpeed;
+    return (distancePx < FollowSlowDistance) ? followSpeed * FollowSlowFactor : followSpeed;
 }
 
 void AiCharacterController::UpdateFollowTick(const glm::vec2& toTarget, cxx::angle_t direction)
