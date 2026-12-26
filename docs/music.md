@@ -18,7 +18,7 @@ Each radio station is one file. To play your own music, put a 16-bit `.wav` file
 "muscle": [ "its_unleashed", "n_ct", "radio_76" ]
 ```
 
-These are the stations that you can get in a car, like the buttons on a real car radio. The first one plays when you get in. Press **F5** for the next one.
+These are the stations that you can get in a car. The first one plays when you get in.
 
 You cannot change which preset a car has, because that comes from the GTA1 files. Some examples:
 
