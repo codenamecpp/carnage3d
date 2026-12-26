@@ -38,6 +38,14 @@ public:
     ePedestrianDeathReason mDeathReason; // Die
 };
 
+// Place of pedestrian and door sprite in one step of car enter or exit
+struct CarDoorStep
+{
+    int mForward; // pixels, from door
+    int mSide; // pixels, positive is away from car
+    int mDoorFrame;
+};
+
 //////////////////////////////////////////////////////////////////////////
 
 class PedestrianStatesManager: public cxx::noncopyable
@@ -65,11 +73,17 @@ private:
     
     ePedestrianState GetNextIdleState();
 
+    // Character changes between walk and run only when step ends
+    bool CanChangeStep(ePedestrianState nextState) const;
+    bool IsRunAnimation(ePedestrianAnimID animID) const;
+
     // anims helpers
     bool IsShooting() const;
     ePedestrianAnimID DetectIdleAnimation(bool isShooting) const;
 
     void SetInCarPositionToDoor();
+    void SetCarDoorStep(const CarDoorStep& step);
+    bool IsOnBike() const;
     void SetInCarPositionToSeat();
 
     bool TryProcessDamage(const DamageInfo& damageInfo);
@@ -102,6 +116,7 @@ private:
     // state enter car
     void StateEnterCar_ProcessFrame();
     void StateEnterCar_ProcessEnter(const PedestrianStateEvent& stateEvent);
+    void StateEnterCar_ProcessExit();
 
     // state slide on car
     void StateSlideCar_ProcessFrame();
@@ -136,6 +151,10 @@ private:
     // state electrocuted, die
     void StateElectrocuted_ProcessFrame();
     void StateElectrocuted_ProcessEnter(const PedestrianStateEvent& stateEvent);
+
+    // state shot, falls and dies
+    void StateShot_ProcessFrame();
+    void StateShot_ProcessEnter(const PedestrianStateEvent& stateEvent);
 
     // states entering, exiting, riding train
     void StateEnterTrain_ProcessFrame();
@@ -179,7 +198,8 @@ private:
     GameTicksCounter mDrowningTicks;
     int mDrowningAnimCounter = 0;
     float mStandUpTime = 0.0f; // stunned state time when ped stands up
-    int mFallOffBikeFrame = 0; // last anim frame that slows ped down
+    int mFallFrame = 0; // last frame of fall that is done
+    PedestrianHandle mShooter; // optional
     bool mFallOffBike = false;
     ePedestrianState mCurrentStateID = ePedestrianState_Unspecified;
     StateFuncs mFuncsTable[ePedestrianState_COUNT];

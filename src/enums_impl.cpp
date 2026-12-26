@@ -381,6 +381,9 @@ impl_enum_strings(ePedestrianAnimID)
     {ePedestrianAnim_FallOffBike, "fall_off_bike"},
     {ePedestrianAnim_LiesOnFloor, "lies_on_floor"},
     {ePedestrianAnim_LiesOnFloorBones, "lies_on_floor_bones"},
+    {ePedestrianAnim_LiesOnFace, "lies_on_face"},
+    {ePedestrianAnim_ShotInFront, "shot_in_front"},
+    {ePedestrianAnim_ShotFromBehind, "shot_from_behind"},
     {ePedestrianAnim_PunchingWhileStanding, "punching_while_standing"},
     {ePedestrianAnim_PunchingWhileRunning, "punching_while_running"},
     {ePedestrianAnim_ShootPistolWhileStanding, "shoot_pistol_while_standing"},
@@ -419,6 +422,10 @@ impl_enum_strings(eInputAction)
     {eInputAction_Shoot, "Shoot"},
     {eInputAction_NextWeapon, "NextWeapon"},
     {eInputAction_PrevWeapon, "PrevWeapon"},
+    {eInputAction_NextRadioStation, "NextRadioStation"},
+    {eInputAction_RepeatPagerMessage, "RepeatPagerMessage"},
+    {eInputAction_ShowLocation, "ShowLocation"},
+    {eInputAction_RepeatMissionMessage, "RepeatMissionMessage"},
     {eInputAction_EnterCar, "EnterCar"},
     {eInputAction_EnterCarAsPassenger, "EnterCarAsPassenger"},
     {eInputAction_Special, "Special"},
@@ -445,6 +452,7 @@ impl_enum_strings(ePedestrianState)
     {ePedestrianState_SlideOnCar, "slide_on_car"},
     {ePedestrianState_SlideUnderCar, "slide_under_car"},
     {ePedestrianState_Electrocuted, "electrocuted"},
+    {ePedestrianState_Shot, "shot"},
     {ePedestrianState_Dead, "dead"},
     {ePedestrianState_Stunned, "stunned"},
     {ePedestrianState_Drowning, "drowning"},
@@ -655,6 +663,32 @@ impl_enum_strings(eGameMusicMode)
     {eGameMusicMode_Disabled, "disabled"},
     {eGameMusicMode_Radio, "radio"},
     {eGameMusicMode_Constant, "constant"},
+};
+
+impl_enum_strings(eMusicTrack)
+{
+    {eMusicTrack_Menu, "menu"},
+    {eMusicTrack_NCT, "n_ct"},
+    {eMusicTrack_Radio76, "radio_76"},
+    {eMusicTrack_HeadRadio, "head_radio"},
+    {eMusicTrack_TheFix, "the_fix"},
+    {eMusicTrack_ItsUnleashed, "its_unleashed"},
+    {eMusicTrack_FergusBuckner, "fergus_buckner"},
+    {eMusicTrack_BrooklynUnderground, "brooklyn_underground"},
+    {eMusicTrack_Emergency, "emergency"},
+    {eMusicTrack_City, "city"},
+};
+
+impl_enum_strings(eRadioPreset)
+{
+    {eRadioPreset_Sports, "sports"},
+    {eRadioPreset_Muscle, "muscle"},
+    {eRadioPreset_Retro, "retro"},
+    {eRadioPreset_Classic, "classic"},
+    {eRadioPreset_Street, "street"},
+    {eRadioPreset_Everyday, "everyday"},
+    {eRadioPreset_Pickup, "pickup"},
+    {eRadioPreset_Emergency, "emergency"},
 };
 
 impl_enum_strings(eFrontendPictureCategory)

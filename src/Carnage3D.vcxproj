@@ -427,6 +427,7 @@
     <None Include="..\gamedata\config\sys_config.json.default" />
     <None Include="..\gamedata\entities\avatars.json" />
     <None Include="..\gamedata\entities\cities.json" />
+    <None Include="..\gamedata\entities\music.json" />
     <None Include="..\gamedata\entities\frontend.json" />
     <None Include="..\gamedata\entities\pedestrians.json" />
     <None Include="..\gamedata\entities\weapons.json" />

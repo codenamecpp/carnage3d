@@ -8,6 +8,9 @@
 #include "CarnageGame.h"
 #include "MainMenuGamestate.h"
 #include "AudioManager.h"
+#include "cvars.h"
+
+static const int TextSpeedsCount = 3;
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -279,6 +282,11 @@ bool FrontendUi::MenuPage_Main::GetNextMenuPage(eFrontendMenuPage& pageId) const
         pageId = eFrontendMenuPage_SelectPlayer;
         return true;
     }
+    if (mCurrentItemIndex == eMenuItem_Options)
+    {
+        pageId = eFrontendMenuPage_Settings;
+        return true;
+    }
     return false;
 }
 
@@ -306,6 +314,179 @@ Point FrontendUi::MenuPage_Main::GetMenuItemPosition(int itemIndex) const
 {
     const Point itemsOffset = GetMenuItemsPosition();
     return itemsOffset + Point{0, itemIndex * GetMenuItemHeight()};
+}
+
+//////////////////////////////////////////////////////////////////////////
+
+void FrontendUi::MenuPage_Settings::EnterMenuPage(FrontendUi& frontend)
+{
+    MenuPage::EnterMenuPage(frontend);
+
+    SetKeyPrompt(eKeyPromptAlign_Left, "esc-key", "Cancel");
+    SetKeyPrompt(eKeyPromptAlign_Right, "rtn-key", "save");
+
+    mCurrentItemIndex = 0;
+    mValues[eMenuItem_Sound] = gCvarSoundsVolume.mValue;
+    mValues[eMenuItem_Music] = gCvarMusicVolume.mValue;
+    mValues[eMenuItem_TextSpeed] = gCvarTextSpeed.mValue;
+    mValues[eMenuItem_MusicMode] = gCvarGameMusicMode.mValue;
+    mValues[eMenuItem_Transparency] = gCvarGraphicsTransparency.mValue;
+    std::copy(std::begin(mValues), std::end(mValues), mOldValues);
+}
+
+void FrontendUi::MenuPage_Settings::DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context)
+{
+    MenuPage::DrawMenuPage(frontend, context);
+
+    if ((mFontMenuHead == nullptr) || (mFontMenuText == nullptr))
+        return;
+
+    const std::string& title = gGameTexts.GetText("Options");
+    Point titleDims;
+    mFontMenuHead->MeasureString(title, titleDims);
+    mFontMenuHead->DrawString(context, title, Point {(frontend.mReferenceResolution.x - titleDims.x) >> 1, 176});
+
+    for (int itemIndex = 0; itemIndex < eMenuItem_COUNT; ++itemIndex)
+    {
+        const Point itemPosition {196, 224 + itemIndex * mFontMenuText->GetLineHeight()};
+        mFontMenuText->DrawString(context, GetItemText(itemIndex), itemPosition);
+        if (itemIndex == mCurrentItemIndex)
+        {
+            frontend.DrawKey(context, itemPosition + Point{-8, mFontMenuText->GetLineHeight() >> 1});
+        }
+    }
+}
+
+void FrontendUi::MenuPage_Settings::HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent)
+{
+    if (inputEvent.HasPressed(eKeycode_ESCAPE))
+    {
+        std::copy(std::begin(mOldValues), std::end(mOldValues), mValues);
+        ApplyValues();
+    }
+
+    if (inputEvent.HasPressed(eKeycode_ENTER))
+    {
+        gSystem.SaveConfiguration();
+    }
+
+    MenuPage::HandleMenuPageInputEvent(frontend, inputEvent);
+
+    if (inputEvent.HasPressed(eKeycode_UP))
+    {
+        inputEvent.SetConsumed();
+        mCurrentItemIndex = (mCurrentItemIndex + eMenuItem_COUNT - 1) % eMenuItem_COUNT;
+        PlayFrontendSfx(SfxFrontend_Up);
+    }
+
+    if (inputEvent.HasPressed(eKeycode_DOWN))
+    {
+        inputEvent.SetConsumed();
+        mCurrentItemIndex = (mCurrentItemIndex + 1) % eMenuItem_COUNT;
+        PlayFrontendSfx(SfxFrontend_Down);
+    }
+
+    if (inputEvent.HasPressed(eKeycode_LEFT))
+    {
+        inputEvent.SetConsumed();
+        ChangeCurrentItem(-1);
+    }
+
+    if (inputEvent.HasPressed(eKeycode_RIGHT))
+    {
+        inputEvent.SetConsumed();
+        ChangeCurrentItem(1);
+    }
+}
+
+bool FrontendUi::MenuPage_Settings::GetNextMenuPage(eFrontendMenuPage& pageId) const
+{
+    pageId = eFrontendMenuPage_Main;
+    return true;
+}
+
+bool FrontendUi::MenuPage_Settings::GetPrevMenuPage(eFrontendMenuPage& pageId) const
+{
+    pageId = eFrontendMenuPage_Main;
+    return true;
+}
+
+void FrontendUi::MenuPage_Settings::ChangeCurrentItem(int step)
+{
+    int& value = mValues[mCurrentItemIndex];
+    const int oldValue = value;
+    if (mCurrentItemIndex == eMenuItem_TextSpeed)
+    {
+        value = (value - 1 + step + TextSpeedsCount) % TextSpeedsCount + 1;
+        PlayFrontendSfx(SfxFrontend_TextSpeed_Slow + value - 1);
+    }
+    else if (mCurrentItemIndex == eMenuItem_MusicMode)
+    {
+        const bool isConstant = (value != eGameMusicMode_Constant);
+        value = isConstant ? eGameMusicMode_Constant : eGameMusicMode_Radio;
+        PlayFrontendSfx(isConstant ? SfxFrontend_MusicMode_Constant : SfxFrontend_MusicMode_Radio);
+    }
+    else if (mCurrentItemIndex == eMenuItem_Transparency)
+    {
+        value = !value;
+    }
+    else
+    {
+        value = glm::clamp(value + step, AudioMinVolume, AudioMaxVolume);
+    }
+    ApplyValues();
+
+    if ((mCurrentItemIndex == eMenuItem_Sound) && (value != oldValue))
+    {
+        PlayFrontendSfx(SfxFrontend_Volume);
+    }
+}
+
+void FrontendUi::MenuPage_Settings::ApplyValues() const
+{
+    gCvarSoundsVolume.mValue = mValues[eMenuItem_Sound];
+    gCvarMusicVolume.mValue = mValues[eMenuItem_Music];
+    gCvarTextSpeed.mValue = mValues[eMenuItem_TextSpeed];
+    gCvarGameMusicMode.mValue = (eGameMusicMode) mValues[eMenuItem_MusicMode];
+    gCvarGraphicsTransparency.mValue = (mValues[eMenuItem_Transparency] != 0);
+    gAudioManager.UpdateVolume();
+}
+
+std::string FrontendUi::MenuPage_Settings::GetItemText(int itemIndex) const
+{
+    static const char* const ItemNames[eMenuItem_COUNT] = { "Sound", "Music", "Text", "music-mode", "trans-effects" };
+    static const char* const TextSpeeds[TextSpeedsCount] = { "Slow", "Normal", "Fast" };
+
+    const int value = mValues[itemIndex];
+    const char* valueName = nullptr;
+    if (itemIndex == eMenuItem_TextSpeed)
+    {
+        valueName = TextSpeeds[value - 1];
+    }
+    else if (value == 0)
+    {
+        valueName = "Off";
+    }
+    else if (itemIndex == eMenuItem_MusicMode)
+    {
+        valueName = (value == eGameMusicMode_Constant) ? "constant" : "radio";
+    }
+    else if (itemIndex == eMenuItem_Transparency)
+    {
+        valueName = "On";
+    }
+
+    const std::string& itemName = gGameTexts.GetText(ItemNames[itemIndex]);
+    std::string itemText;
+    if (valueName)
+    {
+        gGameTexts.GetTextF("sscolon", itemText, itemName.c_str(), gGameTexts.GetText(valueName).c_str());
+    }
+    else
+    {
+        gGameTexts.GetTextF("sdcolon", itemText, itemName.c_str(), value);
+    }
+    return itemText;
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -464,7 +645,7 @@ void FrontendUi::MenuPage_SelectPlayer::HandleNameInputEvent(FrontendUi& fronten
     if (inputEvent.HasPressed(eKeycode_ENTER))
     {
         inputEvent.SetConsumed();
-        PlayFrontendSfx(SfxFrontend_Enter);
+        PlayFrontendSfx(gCarnageGame.EnableCheat(mNewName) ? SfxFrontend_Up : SfxFrontend_Enter);
         gCarnageGame.SetPlayableCharacterName(mPlayableCharacterId, mNewName);
         SetPlayer(frontend, gCarnageGame.GetPlayableCharacter(mPlayableCharacterId));
         SetNameInput(false);

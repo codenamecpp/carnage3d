@@ -873,6 +873,9 @@
     <None Include="..\gamedata\entities\avatars.json">
       <Filter>Data\entities</Filter>
     </None>
+    <None Include="..\gamedata\entities\music.json">
+      <Filter>Data\entities</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <Text Include="..\docs\CorrectionsToCDS.txt">

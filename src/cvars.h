@@ -17,6 +17,7 @@ extern CvarPoint gCvarGraphicsFullscreenDims; // fullscreen resolution, 0 0 = mo
 extern CvarBoolean gCvarGraphicsFullscreen; // is fullscreen mode enabled
 extern CvarBoolean gCvarGraphicsVSync; // is vertical synchronization enabled
 extern CvarBoolean gCvarGraphicsTexFiltering; // is texture filtering enabled
+extern CvarBoolean gCvarGraphicsTransparency; // are smoke, water and arrows half see-through
 
 // physics
 extern CvarFloat gCvarPhysicsFramerate; // physical world update framerate
@@ -29,6 +30,7 @@ extern CvarBoolean gCvarAudioActive; // enable audio system
 extern CvarEnum<eGameMusicMode> gCvarGameMusicMode; // ingame music mode
 extern CvarInt gCvarMusicVolume; // ingame music volume in range [0-7]
 extern CvarInt gCvarSoundsVolume; // ingame effects volume in range [0-7]
+extern CvarInt gCvarTextSpeed; // ingame messages speed in range [1-3]
 
 // game
 extern CvarString gCvarGtaDataPath; // config gta data location
@@ -67,6 +69,7 @@ inline void CvarsRegisterGlobal()
     gConsole.RegisterVariable(&gCvarGraphicsFullscreen);
     gConsole.RegisterVariable(&gCvarGraphicsVSync);
     gConsole.RegisterVariable(&gCvarGraphicsTexFiltering);
+    gConsole.RegisterVariable(&gCvarGraphicsTransparency);
     gConsole.RegisterVariable(&gCvarPhysicsFramerate);
     gConsole.RegisterVariable(&gCvarMemEnableFrameHeapAllocator);
     gConsole.RegisterVariable(&gCvarAudioActive);
@@ -83,6 +86,7 @@ inline void CvarsRegisterGlobal()
     gConsole.RegisterVariable(&gCvarMouseAiming);
     gConsole.RegisterVariable(&gCvarMusicVolume);
     gConsole.RegisterVariable(&gCvarSoundsVolume);
+    gConsole.RegisterVariable(&gCvarTextSpeed);
     gConsole.RegisterVariable(&gCvarUiScale);
     // commands
     gConsole.RegisterVariable(&gCvarSysQuit);

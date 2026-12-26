@@ -2,6 +2,7 @@
 
 #include "GameDefs.h"
 #include "CharacterController.h"
+#include "AiCharacterController.h"
 #include "InputActionsMapping.h"
 #include "AudioListener.h"
 #include "FollowCameraController.h"
@@ -123,6 +124,7 @@ public:
 
     // cheats
     void Cheat_GiveAllAmmunitions();
+    void ApplyCheats(const GameCheats& cheats);
 
     // Deploy remote car from your current one
     bool StartRemoteCar();
@@ -134,6 +136,19 @@ private:
     void SwitchNextWeapon();
     void SwitchPrevWeapon();
     void EnterOrExitCar(bool alternative);
+
+    // Find nearest car, character looks around from its own direction
+    Vehicle* FindCarNearby() const;
+    bool CanEnterCar(Vehicle* car, eCarSeat carSeat) const;
+    static glm::vec2 GetCarDoorPosition(const Vehicle* car, eCarSeat carSeat);
+    // Get next point on way to door, it is corner of car when door is on other side
+    glm::vec2 GetWayToCarDoor(const Vehicle* car, const glm::vec2& doorPosition) const;
+    bool IsWayBesideCarFree(const Vehicle* car, const glm::vec2& start, const glm::vec2& end) const;
+    // Get in when character is at door, else run to it
+    void EnterOrWalkToCar(Vehicle* car, eCarSeat carSeat);
+    void UpdateWalkToCar();
+    void UpdateSlideOverCar();
+    bool IsNearPoint(const glm::vec2& point, int distance) const;
 
     void Respawn();
 
@@ -158,15 +173,21 @@ private:
     void UpdateRespawnTimer();
     void UpdateKillFrenzy();
     void UpdateCarAlarm();
+    void UpdateRadioPreset();
+    void UpdateRadioNoise();
 
 private:
     int mRadioTuningSound = 0; // next radio tuning sound, 0 to 3
-    int mLastDistrictIndex = 0; // district index where character was last time
+    int mRadioNoise = 0; // volume of radio noise, percent
+    float mRadioNoiseTime = 0.0f; // game time of next change of radio noise
+    int mLastDistrictIndex = -1; // district index where character was last time, -1 if there is no district
+    std::string mLastDistrictSide;
     int mWantedPoints = 0;
 
     int mScore = 0;
     int mScoreMultiplier = 1;
     int mLives = 4;
+    bool mHasUnlimitedLives = false;
     bool mHasJailCard = false; // todo: arrest takes it
     eScoreEvent mLastScoreEvent = eScoreEvent_KillPedestrian;
     int mScoreComboCount = 0; // score events of same kind in a row
@@ -184,6 +205,11 @@ private:
     bool mIsTrainStolen = false; // in current ride
     bool mUpdateInputs = false;
     bool mMouseAimingEnabled = false;
+
+    AiCharacterController mWalkController; // moves character of player to car
+    VehicleHandle mWalkCar; // optional, character goes to this car
+    eCarSeat mWalkCarSeat = eCarSeat_Driver;
+    glm::vec2 mWalkCarDoor; // position of door when car was seen last time
 
     FollowCameraController mFollowCameraController;
     FreeLookCameraController mFreeLookCameraController;

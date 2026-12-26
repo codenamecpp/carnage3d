@@ -19,14 +19,22 @@
     },
     "exit_car": 
     {
-        "start_frame": 16, "num_frames": 8
+        "start_frame": 16, "num_frames": 9, "fps": 11.6667,
+        "actions":
+        [
+            {"frame_index": 1, "action": "car_doors"}
+        ]
     },
     "enter_car":
     {
         "frames": [
-            26, 26, 26,
-            25, 25,
-            29, 30, 31, 32, 33
+            26, 26, 26, 26, 26,
+            29, 30, 31, 32
+        ],
+        "fps": 11.6667,
+        "actions":
+        [
+            {"frame_index": 2, "action": "car_doors"}
         ]
     },
     "sitting_in_car":
@@ -202,6 +210,18 @@
             176, 176
         ], 
         "fps": 10.0
+    },
+    "lies_on_face":
+    {
+        "start_frame": 44, "num_frames": 1, "fps": 1.0
+    },
+    "shot_in_front":
+    {
+        "frames": [38, 38, 38, 39], "fps": 11.6667
+    },
+    "shot_from_behind":
+    {
+        "frames": [14, 14, 14, 41, 41], "fps": 11.6667
     },
     "lies_on_floor_bones":
     {

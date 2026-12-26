@@ -34,8 +34,10 @@ static const int LedgeDistance = 8; // pixels, more than running character moves
 static const float BlockedSlideTurnAngle = -45.0f; // degrees
 static const float BlockedTurnAngle = 135.0f; // degrees
 static const int BumpBoxDistance = 8; // pixels, from human character
-static const int BumpBoxHalfSize = 6; // pixels
-static const int BumpPushDistance = 4; // pixels
+static const int BumpBoxHalfSize = 8; // pixels, half size of character is included
+static const int BumpCornerDistance = 6; // pixels, from center of box
+static const int BumpPointRadius = 4; // pixels
+static const int BumpPushSpeed = 4; // pixels per tick
 static const int BumpBlockNearEdge = 8; // pixels, character outside edges goes to center of block
 static const int BumpBlockFarEdge = 52; // pixels
 static const float BumpTurnAngle = 45.0f; // degrees
@@ -57,6 +59,7 @@ static const int CarNextCornerTicks = 11;
 static const int MaxCarCorners = 3; // character goes away from car after this many corners
 static const float CarEndAngle = 33.75f; // degrees, character is in front of car or behind it
 static const int MaxStuckTicks = 8;
+static const int MaxPlayerStuckTicks = 4;
 static const float StuckTurnAngle = -112.5f; // degrees
 static const int JumpFreeCarDistance = 48; // pixels, no other car behind car that character jumps over
 static const int JumpFreeCarBoxHalfSize = 16; // pixels
@@ -296,7 +299,7 @@ bool AiCharacterController::TurnAtObstacle()
     const bool isMoving = glm::distance(position, mLastPosition) >= Convert::PixelsToMeters(NormalWalkSpeed) * 0.5f;
     mStuckTicks = isMoving ? 0 : (mStuckTicks + 1);
     mLastPosition = position;
-    if (mStuckTicks <= MaxStuckTicks)
+    if (mStuckTicks <= (mCharacter->IsHumanPlayerCharacter() ? MaxPlayerStuckTicks : MaxStuckTicks))
         return false;
 
     mStuckTicks = 0;
@@ -305,8 +308,9 @@ bool AiCharacterController::TurnAtObstacle()
     return true;
 }
 
-void AiCharacterController::TurnAtHumanCharacters()
+bool AiCharacterController::TurnAtHumanCharacters()
 {
+    bool isPushed = false;
     const bool isStandingAfterCrossing = (mWalkSpeed == 0) && (mTurnTicks > 0);
     for (HumanPlayer* currentPlayer: gCarnageGame.mHumanPlayers)
     {
@@ -318,16 +322,21 @@ void AiCharacterController::TurnAtHumanCharacters()
         const glm::vec2 position = mCharacter->mTransform.GetPosition2();
         const glm::vec2 boxCenter = humanTransform.GetPosition2() + humanTransform.GetDirectionVector() * Convert::PixelsToMeters(BumpBoxDistance);
         const glm::vec2 offset = glm::abs(position - boxCenter);
-        const float touchDistance = Convert::PixelsToMeters(BumpBoxHalfSize) + gGameParams.mPedestrianBoundsSphereRadius;
+        const float touchDistance = Convert::PixelsToMeters(BumpBoxHalfSize);
         if ((offset.x > touchDistance) || (offset.y > touchDistance))
+            continue;
+
+        // only center and corners of box touch character, so pushed character can get away
+        const float cornerDistance = glm::length(offset - Convert::PixelsToMeters(BumpCornerDistance));
+        if (std::min(glm::length(offset), cornerDistance) >= Convert::PixelsToMeters(BumpPointRadius))
             continue;
 
         gTrafficManager.TryShout(eShoutType_Angry, mCharacter->mTransform.mPosition);
         if (humanCharacter->GetCtlState().mRun)
         {
-            const cxx::angle_t pushDirection = GetPushDirection(humanTransform);
-            GoToDirection(pushDirection);
-            mCharacter->SetPosition2(GetPositionAhead(pushDirection, BumpPushDistance));
+            humanCharacter->SlowDownAtBump();
+            GoToDirection(GetPushDirection(humanTransform));
+            isPushed = true;
         }
         else if (!mHasWalkTarget && (mEdgeTurnAngle == 0.0f) && !isStandingAfterCrossing)
         {
@@ -337,6 +346,7 @@ void AiCharacterController::TurnAtHumanCharacters()
             TurnAside(isLeftTurn);
         }
     }
+    return isPushed;
 }
 
 void AiCharacterController::TurnAside(bool isLeftTurn)
@@ -462,7 +472,12 @@ void AiCharacterController::UpdateWanderingTick()
 
     if (mWalkSpeed == 0)
     {
-        TurnAtHumanCharacters();
+        if (TurnAtHumanCharacters())
+        {
+            mCtlState.mMoveSpeed = Convert::PixelsPerTickToMetersPerSecond((float) BumpPushSpeed);
+            StopAtEdge();
+            return;
+        }
         LookAround();
         return;
     }
@@ -528,8 +543,8 @@ void AiCharacterController::UpdateWanderingTick()
         TurnAtMapObject();
     }
 
-    TurnAtHumanCharacters();
-    mCtlState.mMoveSpeed = Convert::PixelsPerTickToMetersPerSecond((float) mWalkSpeed);
+    const int pushSpeed = TurnAtHumanCharacters() ? BumpPushSpeed : 0;
+    mCtlState.mMoveSpeed = Convert::PixelsPerTickToMetersPerSecond((float) (mWalkSpeed + pushSpeed));
     StopAtEdge();
 }
 
@@ -1050,13 +1065,13 @@ bool AiCharacterController::TryGoAroundCar(cxx::angle_t targetDirection, int tar
 bool AiCharacterController::IsCarInBox(const glm::vec2& boxCenter, int halfSizeX, int halfSizeY) const
 {
     const glm::vec2 boxExtents (Convert::PixelsToMeters(halfSizeX), Convert::PixelsToMeters(halfSizeY));
-    return mCharacter->GetCarInBox(boxCenter, boxExtents) != nullptr;
+    return mCharacter->GetCarInBox(boxCenter, boxExtents, mTargetCar) != nullptr;
 }
 
 bool AiCharacterController::TryJumpOverCar(Vehicle* carObject)
 {
     const bool isRunning = mRunToTarget || mIsCrossingRoad || (mHasWalkTarget && (mWalkSpeed >= JogSpeed));
-    if (!isRunning || (carObject->mCarInfo->mDimensions.y >= gGameParams.mCarHeightSlideUnderThreshold))
+    if (!isRunning || mCharacter->IsHumanPlayerCharacter() || (carObject->mCarInfo->mDimensions.y >= gGameParams.mCarHeightSlideUnderThreshold))
         return false;
 
     // character jumps from right side of car only
@@ -1295,6 +1310,33 @@ void AiCharacterController::UpdateFollowTick(const glm::vec2& toTarget, cxx::ang
     StopAtEdge();
 }
 
+void AiCharacterController::RunToPoint(const glm::vec2& point, Vehicle* targetCar)
+{
+    mAiMode = ePedestrianAiMode_RunToPoint;
+    mWalkTarget = point;
+    mTargetCar = targetCar;
+    mRunToTarget = true;
+
+    mLastPosition = mCharacter->mTransform.GetPosition2();
+    mMoveTicks.Reset();
+    mStuckTicks = 0;
+    mTurnTicks = 0;
+    mCarSide = 0;
+    mIsFollowBlocked = false;
+
+    mCtlState.Clear();
+    GoToDirection(mCharacter->mTransform.mOrientation);
+}
+
+void AiCharacterController::UpdateRunToPoint()
+{
+    mMoveTicks.AddTime(gTimeManager.mGameFrameDelta);
+    while (mMoveTicks.NextTick())
+    {
+        UpdateFollowTick(mWalkTarget - mCharacter->mTransform.GetPosition2(), GetTargetDirection());
+    }
+}
+
 void AiCharacterController::ChangeAiFlags(PedestrianAiFlags enableFlags, PedestrianAiFlags disableFlags)
 {
     mAiFlags = (mAiFlags & ~disableFlags) | enableFlags;
@@ -1307,13 +1349,13 @@ bool AiCharacterController::HasAiFlags(PedestrianAiFlags aiFlags) const
 
 bool AiCharacterController::IsTouchedByHumanCharacter(Pedestrian* humanCharacter) const
 {
-    // human character on foot must touch the box around the character
+    // human character on foot must touch the box around the character on same level
     if (humanCharacter == nullptr || !humanCharacter->IsHumanPlayerCharacter() || humanCharacter->mCurrentCar || humanCharacter->IsDead())
         return false;
 
     float maxSignDistance = Convert::MapUnitsToMeters(0.5f);
-    glm::vec2 offset = glm::abs(humanCharacter->mTransform.GetPosition2() - mCharacter->mTransform.GetPosition2());
-    return (offset.x <= maxSignDistance) && (offset.y <= maxSignDistance);
+    glm::vec3 offset = glm::abs(humanCharacter->mTransform.mPosition - mCharacter->mTransform.mPosition);
+    return (offset.x <= maxSignDistance) && (offset.z <= maxSignDistance) && (offset.y < gGameParams.mObjectsCollisionHeight);
 }
 
 bool AiCharacterController::TryFollowHumanCharacterNearby()

@@ -80,6 +80,9 @@ public:
     void StartSpeedUp();
     bool IsSpeedUp() const { return mSpeedUpTime > 0.0f; }
 
+    // Run slower for short time after bump into other pedestrian
+    void SlowDownAtBump();
+
     // Instant kill, pedestrian will remain in dead state until respawn
     void DieFromDamage(const DamageInfo& damageInfo);
 
@@ -176,6 +179,9 @@ public:
     // Speed that controls ask for in meters per second, negative when pedestrian walks backward
     float GetMoveSpeed() const;
 
+    // No other car, building or fence is at the car door
+    bool IsCarDoorFree(const Vehicle* car, const glm::vec2& doorPosition) const;
+
 private:
     // override SpriteAnimListener
     bool OnAnimFrameAction(SpriteAnimation* animation, int frameIndex, eSpriteAnimAction actionID) override;
@@ -195,6 +201,7 @@ private:
     void UpdateDrawOrder();
 
     void UpdateLocomotion();
+    void UpdateRunSpeed();
     void UpdateRotation();
 
     // Detects identifier of current pedestrian state
@@ -209,10 +216,9 @@ private:
     float mBurnStartTime = 0.0f;
     float mStandingOnRailwaysTimer = 0.0f; // how long standing on tracks, seconds
     float mSpeedUpTime = 0.0f; // seconds left
+    float mRunSpeed = 0.0f; // meters per second
     float mSlideUnderCarMoveSpeed = 0.0f; // move speed when slide under car starts
-    int mFallOffBikeSpeed = 0; // pixels per tick
-
-    bool mContactingOtherPeds = false;
+    int mFallSlideSpeed = 0; // pixels per tick
 
     int mRemapIndex;
     int mSpriteSet = 0;

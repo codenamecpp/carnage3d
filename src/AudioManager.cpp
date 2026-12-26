@@ -7,42 +7,22 @@
 
 AudioManager gAudioManager;
 
-// music tracks that do not belong to one radio station
-static const int MusicTrack_Menu = 1;
-static const int MusicTrack_City = 10;
-
-// music tracks of each radio station
-static const int RadioTracksPerStation = 3;
-static const int RadioTracks[][RadioTracksPerStation] =
-{
-    {8, 5, 4},
-    {6, 2, 3},
-    {3, 5, 4},
-    {2, 3, 6},
-    {5, 8, 6},
-    {4, 2, 8},
-    {7, 7, 7}, // country
-    {9, 9, 9}, // police
-    {10, 10, 10}, // car has no radio
-};
-
 //////////////////////////////////////////////////////////////////////////
 // cvars
 
 CvarEnum<eGameMusicMode> gCvarGameMusicMode("g_musicMode", eGameMusicMode_Radio, "Game music mode", CvarFlags_Archive);
 
-CvarInt gCvarMusicVolume("g_musicVolume", 3, "Game music volume in range 0-7", CvarFlags_Archive | CvarFlags_RequiresAppRestart);
-CvarInt gCvarSoundsVolume("g_soundsVolume", 3, "Audio effects volume in range 0-7", CvarFlags_Archive | CvarFlags_RequiresAppRestart);
+CvarInt gCvarMusicVolume("g_musicVolume", 6, "Game music volume in range 0-7", CvarFlags_Archive | CvarFlags_RequiresAppRestart);
+CvarInt gCvarSoundsVolume("g_soundsVolume", 4, "Audio effects volume in range 0-7", CvarFlags_Archive | CvarFlags_RequiresAppRestart);
 
 //////////////////////////////////////////////////////////////////////////
 
 bool AudioManager::Initialize()
 {
-    static_assert(CountOf(RadioTracks) == RadioStationsCount, "Radio stations count mismatch");
-
     std::fill(std::begin(mMusicTrackPositions), std::end(mMusicTrackPositions), -1);
+    ReadMusicConfig();
 
-    InitSoundsAndMusicGainValue();
+    UpdateVolume();
     if (!PrepareAudioResources())
     {
         gConsole.LogMessage(eLogMessage_Warning, "Cannot allocate audio resources");
@@ -559,16 +539,45 @@ void AudioManager::RegisterActiveEmitter(SfxEmitter* emitter)
     }
 }
 
-int AudioManager::GetRadioStation() const
+void AudioManager::ReadMusicConfig()
 {
-    const HumanPlayer* player = gCarnageGame.mHumanPlayers[0];
-    if (player && player->mCharacter && player->mCharacter->IsCarPassenger())
+    cxx::json_document configDocument;
+    if (!gFiles.ReadConfig("entities/music.json", configDocument))
+        return;
+
+    cxx::json_node_object rootNode = configDocument.get_root_node();
+    cxx::json_get_attribute(rootNode, "menu", mMusicFiles[eMusicTrack_Menu]);
+    cxx::json_get_attribute(rootNode, "city", mMusicFiles[eMusicTrack_City]);
+
+    cxx::json_node_object stationsNode = rootNode["stations"];
+    for (int itrack = eMusicTrack_NCT; itrack <= eMusicTrack_Emergency; ++itrack)
     {
-        const Vehicle* car = player->mCharacter->mCurrentCar;
-        if (!car->IsRailCar() && (car->mCarInfo->mRadio < RadioStationsCount))
-            return car->mCarInfo->mRadio;
+        cxx::json_get_attribute(stationsNode, cxx::enum_to_string((eMusicTrack) itrack), mMusicFiles[itrack]);
     }
-    return -1;
+
+    cxx::json_node_object presetsNode = rootNode["presets"];
+    for (int ipreset = 0; ipreset < eRadioPreset_COUNT; ++ipreset)
+    {
+        cxx::json_node_array presetNode = presetsNode[cxx::enum_to_string((eRadioPreset) ipreset)];
+        for (cxx::json_node_string nameNode = presetNode.first_child(); nameNode; nameNode = nameNode.next_sibling())
+        {
+            eMusicTrack track;
+            if (cxx::parse_enum(nameNode.get_value().c_str(), track))
+            {
+                mRadioPresets[ipreset].push_back(track);
+            }
+            else
+            {
+                gConsole.LogMessage(eLogMessage_Warning, "Unknown radio station '%s'", nameNode.get_value().c_str());
+            }
+        }
+    }
+}
+
+void AudioManager::SetRadioPreset(int preset)
+{
+    const bool hasStations = (preset >= 0) && (preset < eRadioPreset_COUNT) && !mRadioPresets[preset].empty();
+    mRadioPreset = hasStations ? preset : -1;
 }
 
 bool AudioManager::NextRadioTrack()
@@ -576,42 +585,53 @@ bool AudioManager::NextRadioTrack()
     if (gCvarGameMusicMode.mValue == eGameMusicMode_Constant)
     {
         // step of 2 plays all tracks because their count is odd, menu track does not play
-        mConstantTrack = mConstantTrack % (MusicTracksCount - 1) + 2;
+        mConstantTrack = mConstantTrack % (eMusicTrack_City - 1) + eMusicTrack_NCT;
         return false;
     }
 
-    int station = GetRadioStation();
-    if ((gCvarGameMusicMode.mValue == eGameMusicMode_Disabled) || (station == -1) || (RadioTracks[station][0] == RadioTracks[station][1]))
+    if ((gCvarGameMusicMode.mValue == eGameMusicMode_Disabled) || (mRadioPreset == -1) || (mRadioPresets[mRadioPreset].size() < 2))
         return false;
 
-    mRadioStationTracks[station] = (mRadioStationTracks[station] + 1) % RadioTracksPerStation;
+    mRadioPresetStations[mRadioPreset] = (mRadioPresetStations[mRadioPreset] + 1) % (int) mRadioPresets[mRadioPreset].size();
     return true;
+}
+
+bool AudioManager::IsRadioPlaying() const
+{
+    return (gCvarGameMusicMode.mValue == eGameMusicMode_Radio) && mMusicDataStream && (mMusicTrack != eMusicTrack_City) && (mRadioPreset != -1);
+}
+
+void AudioManager::SetMusicTrackVolume(float volume)
+{
+    if (mMusicAudioSource)
+    {
+        mMusicAudioSource->SetGain(mMusicGain * volume);
+    }
 }
 
 void AudioManager::UpdateMusic()
 {
-    int track = 0;
-    int station = GetRadioStation();
+    eMusicTrack track = eMusicTrack_None;
     if (gCvarGameMusicMode.mValue != eGameMusicMode_Disabled)
     {
-        track = MusicTrack_City;
+        track = eMusicTrack_City;
         if (gCarnageGame.mHumanPlayers[0] == nullptr)
         {
-            track = MusicTrack_Menu;
+            track = eMusicTrack_Menu;
         }
         else if (gCvarGameMusicMode.mValue == eGameMusicMode_Constant)
         {
-            track = mConstantTrack;
+            track = (eMusicTrack) mConstantTrack;
         }
-        else if (station != -1)
+        else if (mRadioPreset != -1)
         {
-            track = RadioTracks[station][mRadioStationTracks[station]];
+            track = mRadioPresets[mRadioPreset][mRadioPresetStations[mRadioPreset]];
         }
     }
 
     if (track != mMusicTrack)
     {
-        StartMusic(track, (gCvarGameMusicMode.mValue == eGameMusicMode_Radio) && (station != -1));
+        StartMusic(track, (gCvarGameMusicMode.mValue == eGameMusicMode_Radio) && (mRadioPreset != -1));
         if (mMusicDataStream == nullptr)
         {
             // file is missing
@@ -648,20 +668,26 @@ void AudioManager::UpdateMusic()
     }
 }
 
-bool AudioManager::StartMusic(int track, bool resumeTrack)
+bool AudioManager::StartMusic(eMusicTrack track, bool resumeTrack)
 {
     StopMusic();
 
     mMusicTrack = track; // missing file is not opened again
-    if ((mMusicAudioSource == nullptr) || (track == 0))
+    SetMusicTrackVolume(1.0f);
+    if ((mMusicAudioSource == nullptr) || (track == eMusicTrack_None))
         return false;
 
-    if (mMusicFiles[track].empty())
+    if (mMusicDirectory.empty())
     {
         FindMusicFiles();
     }
 
-    mMusicDataStream = OpenAudioFileStream(mMusicFiles[track].c_str());
+    mMusicDataStream = OpenAudioFileStream(cxx::va("%s/%s", mMusicDirectory.c_str(), mMusicFiles[track].c_str()));
+    if (mMusicDataStream && (mMusicDataStream->GetSampleBits() > 16))
+    {
+        gConsole.LogMessage(eLogMessage_Warning, "Music file '%s' must have 16 bits per sample", mMusicFiles[track].c_str());
+        SafeDelete(mMusicDataStream);
+    }
     if (mMusicDataStream == nullptr)
         return false;
 
@@ -686,33 +712,47 @@ bool AudioManager::StartMusic(int track, bool resumeTrack)
 void AudioManager::FindMusicFiles()
 {
     static const char* musicDirectories[] = {"../Music", "MUSIC"};
+    static const int MusicFilesCount = 10;
     static const int PoliceRadioLength = 61; // seconds
 
     // first track of CD is data, so numbers of files that are copied from CD are higher by one
-    const char* musicDirectory = musicDirectories[0];
+    mMusicDirectory = musicDirectories[0];
     int firstFileNumber = 1;
     for (const char* currDirectory: musicDirectories)
     {
-        if (gFiles.IsFileExists(cxx::va("%s/Track%d.wav", currDirectory, MusicTracksCount + 1)))
+        if (gFiles.IsFileExists(cxx::va("%s/Track%d.wav", currDirectory, MusicFilesCount + 1)))
         {
-            musicDirectory = currDirectory;
+            mMusicDirectory = currDirectory;
             firstFileNumber = 2;
             break;
         }
     }
 
-    for (int itrack = 1; itrack <= MusicTracksCount; ++itrack)
+    int fileNumbers[MusicFilesCount + 1];
+    for (int inumber = 0; inumber <= MusicFilesCount; ++inumber)
     {
-        mMusicFiles[itrack] = cxx::va("%s/Track%d", musicDirectory, itrack - 1 + firstFileNumber);
+        fileNumbers[inumber] = inumber - 1 + firstFileNumber;
     }
 
     // last three files can have other order, then police radio is first of them
-    AudioDataStream* dataStream = OpenAudioFileStream(mMusicFiles[8].c_str());
+    AudioDataStream* dataStream = OpenAudioFileStream(cxx::va("%s/Track%d.wav", mMusicDirectory.c_str(), fileNumbers[8]));
     if (dataStream && (dataStream->GetSamplesCount() / dataStream->GetSampleRate() == PoliceRadioLength))
     {
-        std::rotate(mMusicFiles + 8, mMusicFiles + 10, mMusicFiles + 11);
+        std::rotate(fileNumbers + 8, fileNumbers + 10, fileNumbers + 11);
     }
     SafeDelete(dataStream);
+
+    for (std::string& fileName: mMusicFiles)
+    {
+        for (int inumber = 1; inumber <= MusicFilesCount; ++inumber)
+        {
+            if (fileName == cxx::va("Track%d.wav", inumber))
+            {
+                fileName = cxx::va("Track%d.wav", fileNumbers[inumber]);
+                break;
+            }
+        }
+    }
 }
 
 void AudioManager::StopMusic()
@@ -787,7 +827,7 @@ bool AudioManager::QueueMusicSampleBuffers()
     return totalSamplesProcessed > 0;
 }
 
-void AudioManager::InitSoundsAndMusicGainValue()
+void AudioManager::UpdateVolume()
 {
     int musicVolume = glm::clamp(gCvarMusicVolume.mValue, AudioMinVolume, AudioMaxVolume);
     if (gCvarMusicVolume.mValue != musicVolume)
@@ -807,6 +847,10 @@ void AudioManager::InitSoundsAndMusicGainValue()
 
     mMusicGain = (1.0f * musicVolume) / (1.0f * AudioMaxVolume);
     mSoundsGain = (1.0f * soundsVolume) / (1.0f * AudioMaxVolume);
+    if (mMusicAudioSource)
+    {
+        mMusicAudioSource->SetGain(mMusicGain);
+    }
 }
 
 bool AudioManager::CheckAudioBufferSampleType(AudioSampleBuffer* audioBuffer, eSfxSampleType sampleType) const

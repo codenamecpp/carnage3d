@@ -61,7 +61,7 @@ void Decoration::UpdateFrame()
         UpdateFire();
     }
 
-    if (mObjectType == GameObjectType_BloodPool)
+    if ((mObjectType == GameObjectType_BloodPool) || (mObjectType == GameObjectType_BloodSmear))
     {
         UpdateBlood();
     }
@@ -69,7 +69,7 @@ void Decoration::UpdateFrame()
 
 void Decoration::UpdateBlood()
 {
-    if (mOwner && mOwner->IsDead())
+    if (mOwner && (mOwner->IsDead() || mOwner->IsDies()))
         return;
 
     mTimeWithoutBody += gTimeManager.mGameFrameDelta;

@@ -23,9 +23,15 @@ public:
     bool PreloadLevelSounds();
     void ReleaseLevelSounds();
 
-    // Change to next track of current radio station
-    // @returns false if there is no other track
+    // Set radio preset of player car, -1 if there is no radio
+    void SetRadioPreset(int preset);
+    // Change to next station of current radio preset
+    // @returns false if there is no other station
     bool NextRadioTrack();
+    // Check whether radio station plays now, city noise is not radio station
+    bool IsRadioPlaying() const;
+    // Set volume of current music track, 1 is volume from settings
+    void SetMusicTrackVolume(float volume);
 
     // Simple play one shot sound within world
     // @param sfxType, sfxIndex: Sound identifier
@@ -53,6 +59,9 @@ public:
     // Free emitter instance and stop all its active sounds
     void DestroyEmitter(SfxEmitter* sfxEmitter);
 
+    // Apply volume of sounds and music from settings
+    void UpdateVolume();
+
     void StopAllSounds();
     void PauseAllSounds();
     void ResumeAllSounds();
@@ -64,7 +73,6 @@ private:
 
     bool CheckAudioBufferSampleType(AudioSampleBuffer* audioBuffer, eSfxSampleType sampleType) const;
 
-    void InitSoundsAndMusicGainValue();
     bool PrepareAudioResources();
     void ShutdownAudioResources();
 
@@ -77,14 +85,12 @@ private:
     float NextRandomPitch(int sampleRate);
 
     // music
-    // @param track: Number of music track
     // @param resumeTrack: Track goes on from place where it was stopped
-    bool StartMusic(int track, bool resumeTrack);
+    bool StartMusic(eMusicTrack track, bool resumeTrack);
     void StopMusic();
-    // Find out how music files of this copy of the game are numbered
+    void ReadMusicConfig();
+    // Find music files, some copies of the game have other file numbers
     void FindMusicFiles();
-    // Get radio station of player car, -1 if player is not in car
-    int GetRadioStation() const;
     int GetMusicSamplesPerBuffer() const;
     void UpdateMusic();
     bool QueueMusicSampleBuffers();
@@ -96,8 +102,6 @@ private:
     static constexpr float SfxMaxHearingDistance = 16.0f; // sounds fade out linearly up to this distance, map units
     static const int MaxMusicSampleBuffers = 4;
     static const int MaxPositionalSounds = 3;
-    static const int MusicTracksCount = 10;
-    static const int RadioStationsCount = 9;
 
     // audio resources
     std::vector<AudioSource*> mSfxAudioSources; // available hardware audio sources
@@ -112,11 +116,14 @@ private:
     bool mRandomPitchUp = true; // next random pitch goes up
 
     // music data
-    int mMusicTrack = 0; // number of current music track, 0 if there is no music
-    std::string mMusicFiles[MusicTracksCount + 1]; // file of each music track
-    int mConstantTrack = 2; // track that plays in constant music mode
-    int mMusicTrackPositions[MusicTracksCount + 1]; // next sample of each track, -1 if track was not started
-    int mRadioStationTracks[RadioStationsCount] = {}; // selected track of each radio station
+    eMusicTrack mMusicTrack = eMusicTrack_None;
+    std::string mMusicDirectory;
+    std::string mMusicFiles[eMusicTrack_COUNT]; // file name of each music track
+    int mConstantTrack = eMusicTrack_NCT; // track that plays in constant music mode
+    int mMusicTrackPositions[eMusicTrack_COUNT]; // next sample of each track, -1 if track was not started
+    std::vector<eMusicTrack> mRadioPresets[eRadioPreset_COUNT];
+    int mRadioPreset = -1; // preset of player car, -1 if there is no radio
+    int mRadioPresetStations[eRadioPreset_COUNT] = {}; // selected station of each preset
     AudioDataStream* mMusicDataStream = nullptr; // active music stream
 
     unsigned char mMusicSampleData[MusicSampleBufferSize];

@@ -678,6 +678,14 @@ bool GameObject::StartGameObjectSound(int ichannel, eSfxSampleType sampleType, S
     return false;
 }
 
+void GameObject::SetGameObjectSoundGain(int ichannel, float gain)
+{
+    if (mSfxEmitter)
+    {
+        mSfxEmitter->SetGain(ichannel, gain);
+    }
+}
+
 bool GameObject::CheckGameObjectSoundPlaying(int ichannel) const
 {
     return mSfxEmitter && mSfxEmitter->IsPlaying(ichannel);

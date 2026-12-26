@@ -14,6 +14,7 @@ enum ePedestrianAiMode
     ePedestrianAiMode_Panic,
     ePedestrianAiMode_DrivingCar,
     ePedestrianAiMode_FollowTarget,
+    ePedestrianAiMode_RunToPoint,
 };
 
 enum ePedestrianAiState
@@ -51,6 +52,12 @@ public:
 
     // objectives
     void FollowPedestrian(Pedestrian* pedestrian);
+    // Character runs to point and goes around obstacles, it does not stop there
+    // @param targetCar: Optional, character does not look for way around this car
+    void RunToPoint(const glm::vec2& point, Vehicle* targetCar = nullptr);
+    void SetRunPoint(const glm::vec2& point) { mWalkTarget = point; }
+    void UpdateRunToPoint();
+    void UpdateSlideOverCar();
     // Run away from pedestrian or its car, or straight ahead
     void StartPanic(Pedestrian* dangerPedestrian = nullptr);
     // Walking character near point screams and runs away
@@ -65,7 +72,6 @@ private:
     void UpdateWandering();
     void UpdateWanderingTick();
     void UpdateDrivingCar();
-    void UpdateSlideOverCar();
     void UpdateFollowTarget();
     // Speed in meters per second, zero when character is near target
     float GetFollowSpeed(const glm::vec2& toTarget) const;
@@ -94,7 +100,8 @@ private:
     // Character goes along wall, to the side away from danger or to target
     void TurnAlongWall();
     // Human character on foot pushes character aside
-    void TurnAtHumanCharacters();
+    // Returns true when human character pushes this character
+    bool TurnAtHumanCharacters();
     // Walking character goes around map object, it does not stop at it
     void TurnAtMapObject();
     // Character turns by 45 degrees for some time, then turns back
@@ -172,7 +179,8 @@ private:
     int mCarCorners = 0; // since character touched car
     bool mIsRandomTurnLeft = false;
     float mEdgeTurnAngle = 0.0f; // degrees, not 0 while character turns away from side edge or human character
-    glm::vec2 mWalkTarget; // optional, on pavement
+    glm::vec2 mWalkTarget; // optional
+    VehicleHandle mTargetCar; // optional
     bool mHasWalkTarget = false;
     bool mIsWaitingAtRoad = false;
     bool mIsCrossingRoad = false;

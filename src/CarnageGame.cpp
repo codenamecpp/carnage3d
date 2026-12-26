@@ -275,6 +275,11 @@ bool CarnageGame::SetInputActionsFromConfig()
         cxx::json_document_node rootNode = configDocument.get_root_node();
         cxx::json_document_node configNode = rootNode[tempString];
         currentPlayer->mActionsMapping.LoadConfig(configNode);
+        if (ihuman == 0)
+        {
+            // actions that are not in config
+            currentPlayer->mActionsMapping.SetDefaults();
+        }
     }
 
     return true;
@@ -500,6 +505,11 @@ bool CarnageGame::StartScenario(std::string_view cityId, int missionSection)
 
         Pedestrian* pedestrian = gGameObjectsManager.CreatePedestrian(pos[icurr], heading, playerPedTypes[icurr]);
         SetupHumanPlayer(icurr, pedestrian);
+    }
+
+    if (GetHumanPlayersCount() == 1)
+    {
+        mHumanPlayers[0]->ApplyCheats(mCheats);
     }
 
     SetInputActionsFromConfig();
@@ -1120,6 +1130,31 @@ bool CarnageGame::ResetPlayableCharacterName(std::string_view characterId)
         }
     }
     return false;
+}
+
+bool CarnageGame::EnableCheat(std::string_view characterName)
+{
+    if ((characterName == "6031769") || (characterName == "itstantrum"))
+    {
+        mCheats.mUnlimitedLives = true;
+    }
+    else if (characterName == "hate machine")
+    {
+        mCheats.mMaxMultiplier = true;
+    }
+    else if (characterName == "itcouldbeyou")
+    {
+        mCheats.mMaxScore = true;
+    }
+    else if (characterName == "suckmyrocket")
+    {
+        mCheats.mAllWeapons = true;
+    }
+    else
+    {
+        return false;
+    }
+    return true;
 }
 
 const PlayableCharacterInfo* CarnageGame::GetCurrentPlayableCharacter() const

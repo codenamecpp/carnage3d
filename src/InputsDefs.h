@@ -151,6 +151,10 @@ enum eInputAction
     // common
     eInputAction_NextWeapon,
     eInputAction_PrevWeapon,
+    eInputAction_NextRadioStation,
+    eInputAction_RepeatPagerMessage,
+    eInputAction_ShowLocation,
+    eInputAction_RepeatMissionMessage,
 
     // on foot
     eInputAction_TurnLeft,

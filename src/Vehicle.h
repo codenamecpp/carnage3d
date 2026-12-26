@@ -17,7 +17,7 @@ enum eCarTire
 //////////////////////////////////////////////////////////////////////////
 
 // defines vehicle instance
-class Vehicle final: public GameObject, public SpriteAnimListener
+class Vehicle final: public GameObject
 {
     friend class GameObjectsManager;
     friend class GameCheatsWindow;
@@ -77,16 +77,9 @@ public:
     glm::vec2 GetRiderDrawOffset() const;
     bool IsWheelieWarning() const;
 
-    // doors animations
-    void OpenDoor(int doorIndex);
-    void CloseDoor(int doorIndex);
-
-    bool HasDoorAnimation(int doorIndex) const;
-    bool IsDoorOpened(int doorIndex) const;
-    bool IsDoorClosed(int doorIndex) const;
-    bool IsDoorOpening(int doorIndex) const;
-    bool IsDoorClosing(int doorIndex) const;
-    bool HasDoorsOpened() const;
+    // Show door sprite, 0 is closed door
+    void SetDoorFrame(int doorIndex, int frameIndex);
+    void StartDoorSound(bool isOpening);
 
     bool HasHardTop() const;
 
@@ -198,9 +191,6 @@ public:
     void UpdateHits();
 
 private:
-    // override SpriteAnimListener
-    bool OnAnimFrameAction(SpriteAnimation* animation, int frameIndex, eSpriteAnimAction actionID) override;
-
     void SetWrecked();
     void Explode();
     void SetupMassData();

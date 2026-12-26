@@ -28,8 +28,8 @@ void GameParams::SetToDefaults()
     mPedestrianWalkSpeed = Convert::MapUnitsToMeters(0.5f);
     mPedestrianRunSpeed = Convert::MapUnitsToMeters(1.5f);
     mPedestrianSpeedUpRunSpeed = Convert::PixelsPerTickToMetersPerSecond(6.0f);
+    mPedestrianBumpRunSpeed = Convert::PixelsPerTickToMetersPerSecond(2.0f);
     mPedestrianSpeedUpTime = 16.07f;
-    mPedestrianSpotTheCarDistance = Convert::MapUnitsToMeters(3.0f);
     mPedestrianKnockedDownTime = 3.0f;
     mPedestrianFallDeathHeight = Convert::PixelsToMeters(114); // 49 ticks of fall and 16 px to ground
     mPedestrianFallMaxDistance = Convert::PixelsToMeters(100); // 50 ticks of fall, 2 health each
@@ -64,7 +64,8 @@ void GameParams::SetToDefaults()
     mTrafficCarsOffscreenTicks = 116;
     // vehicles
     mCarBurnDuration = 17.5f;
-    mCarSpeedPassengerCanEnter = 8.0f;
+    mCarSpeedPassengerCanEnter = Convert::PixelsPerTickToMetersPerSecond(8.0f);
+    mCarSpeedPlayerCanExit = Convert::PixelsPerTickToMetersPerSecond(5.0f);
     mCarExplosionChainDelayTime = 0.43f; // 10 ticks
     mCarFallSpeed = Convert::PixelsPerTickToMetersPerSecond(8.0f);
     mCarFallStartHeight = Convert::PixelsToMeters(32);

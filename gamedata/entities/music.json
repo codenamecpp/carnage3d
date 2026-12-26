@@ -1,0 +1,29 @@
+{
+    "menu": "Track1.wav",
+    "city": "Track10.wav",
+
+    "stations":
+    {
+        "n_ct": "Track2.wav",
+        "radio_76": "Track3.wav",
+        "head_radio": "Track4.wav",
+        "the_fix": "Track5.wav",
+        "its_unleashed": "Track6.wav",
+        "fergus_buckner": "Track7.wav",
+        "brooklyn_underground": "Track8.wav",
+        "emergency": "Track9.wav"
+    },
+
+    // stations of each kind of car, radio key changes to the next one
+    "presets":
+    {
+        "sports": [ "brooklyn_underground", "the_fix", "head_radio" ],
+        "muscle": [ "its_unleashed", "n_ct", "radio_76" ],
+        "retro": [ "radio_76", "the_fix", "head_radio" ],
+        "classic": [ "n_ct", "radio_76", "its_unleashed" ],
+        "street": [ "the_fix", "brooklyn_underground", "its_unleashed" ],
+        "everyday": [ "head_radio", "n_ct", "brooklyn_underground" ],
+        "pickup": [ "fergus_buckner" ],
+        "emergency": [ "emergency" ]
+    }
+}
