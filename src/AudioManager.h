@@ -23,6 +23,8 @@ public:
     bool PreloadLevelSounds();
     void ReleaseLevelSounds();
 
+    // Set radio station that player hears, -1 if there is no radio
+    void SetRadioStation(int station);
     // Change to next track of current radio station
     // @returns false if there is no other track
     bool NextRadioTrack();
@@ -87,8 +89,6 @@ private:
     void StopMusic();
     // Find out how music files of this copy of the game are numbered
     void FindMusicFiles();
-    // Get radio station of player car, -1 if player is not in car
-    int GetRadioStation() const;
     int GetMusicSamplesPerBuffer() const;
     void UpdateMusic();
     bool QueueMusicSampleBuffers();
@@ -120,6 +120,7 @@ private:
     std::string mMusicFiles[MusicTracksCount + 1]; // file of each music track
     int mConstantTrack = 2; // track that plays in constant music mode
     int mMusicTrackPositions[MusicTracksCount + 1]; // next sample of each track, -1 if track was not started
+    int mRadioStation = -1; // current radio station, -1 if there is no radio
     int mRadioStationTracks[RadioStationsCount] = {}; // selected track of each radio station
     AudioDataStream* mMusicDataStream = nullptr; // active music stream
 

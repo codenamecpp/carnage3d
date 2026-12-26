@@ -158,6 +158,7 @@ private:
     void UpdateRespawnTimer();
     void UpdateKillFrenzy();
     void UpdateCarAlarm();
+    void UpdateRadioStation();
     void UpdateRadioNoise();
 
 private:
