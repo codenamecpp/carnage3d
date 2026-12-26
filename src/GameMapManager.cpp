@@ -289,6 +289,13 @@ bool GameMapManager::IsInsideMap(const glm::ivec3& block)
     return mapArea.PointWithin(Point(block.x, block.y)) && (block.z >= 0) && (block.z < MAP_LAYERS_COUNT);
 }
 
+bool GameMapManager::IsSameMapCell(const glm::vec3& positionA, const glm::vec3& positionB, int cellSize)
+{
+    const glm::ivec3 blockA = Convert::MetersToMapUnits(positionA);
+    const glm::ivec3 blockB = Convert::MetersToMapUnits(positionB);
+    return (blockA.x / cellSize == blockB.x / cellSize) && (blockA.z / cellSize == blockB.z / cellSize);
+}
+
 bool GameMapManager::IsWalkableBlock(int coordx, int coordy, int layer) const
 {
     if (!IsInsideMap(glm::ivec3(coordx, coordy, layer)))

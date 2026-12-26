@@ -106,14 +106,16 @@ static int GetCarEngineSampleRate(const VehicleInfo* carInfo, SfxSampleIndex sfx
     return 0;
 }
 
+static const int SkidMarkAreaSize = 2; // blocks
+
 struct SkidMarkArea
 {
-    int mBlockTyreSmokeCount = 0;
-    int mBlockSkidMarksCount = 0;
+    int mTyreSmokeCount = 0;
+    int mSkidMarksCount = 0;
     bool mIsBloodNear = false;
 };
 
-static SkidMarkArea ScanSkidMarkArea(const glm::vec3& position, const glm::ivec2& mapBlock)
+static SkidMarkArea ScanSkidMarkArea(const glm::vec3& position)
 {
     const float maxBloodDistance = Convert::PixelsToMeters(8);
 
@@ -129,16 +131,15 @@ static SkidMarkArea ScanSkidMarkArea(const glm::vec3& position, const glm::ivec2
 
             bool isSkidMark = decoration->IsSkidMark();
             bool isTyreSmoke = (objectType == GameObjectType_TyreSmoke);
-            if ((isSkidMark || isTyreSmoke) && !decoration->IsMarkedForDeletion() &&
-                (glm::ivec2(Convert::MetersToMapUnits(decoration->mTransform.GetPosition2())) == mapBlock))
+            if ((isSkidMark || isTyreSmoke) && !decoration->IsMarkedForDeletion() && GameMapManager::IsSameMapCell(decoration->mTransform.mPosition, position, SkidMarkAreaSize))
             {
                 if (isSkidMark)
                 {
-                    ++area.mBlockSkidMarksCount;
+                    ++area.mSkidMarksCount;
                 }
                 else
                 {
-                    ++area.mBlockTyreSmokeCount;
+                    ++area.mTyreSmokeCount;
                 }
             }
         }
@@ -2381,8 +2382,8 @@ void Vehicle::UpdateSkidMarks()
 
 void Vehicle::CreateSkidMark(const glm::vec2& localPosition, cxx::angle_t heading, int& bloodSkidMarks)
 {
-    const int MaxSkidMarksInBlock = 17;
-    const int MaxTyreSmokeInBlock = 3;
+    const int MaxSkidMarksInArea = 17;
+    const int MaxTyreSmokeInArea = 3;
 
     glm::vec2 position2 = mPhysicsBody->GetWorldPoint(localPosition);
     glm::vec3 position(position2.x, mTransform.mPosition.y, position2.y);
@@ -2391,8 +2392,8 @@ void Vehicle::CreateSkidMark(const glm::vec2& localPosition, cxx::angle_t headin
     // ground type is in block above block with lid graphic
     const MapBlockInfo* lidBlockInfo = gGameMap.GetBlockInfo(mapBlock.x, mapBlock.z, mapBlock.y - 1);
 
-    SkidMarkArea area = ScanSkidMarkArea(position, glm::ivec2(mapBlock.x, mapBlock.z));
-    if ((blockInfo->mGroundType == eGroundType_Road) && (area.mBlockTyreSmokeCount < MaxTyreSmokeInBlock))
+    SkidMarkArea area = ScanSkidMarkArea(position);
+    if ((blockInfo->mGroundType == eGroundType_Road) && (area.mTyreSmokeCount < MaxTyreSmokeInArea))
     {
         gGameObjectsManager.CreateDecoration(position, heading, &gGameMap.mStyleData.mObjects[GameObjectType_TyreSmoke]);
     }
@@ -2416,7 +2417,7 @@ void Vehicle::CreateSkidMark(const glm::vec2& localPosition, cxx::angle_t headin
     bool isSkidMarkGround = (blockInfo->mGroundType == eGroundType_Road) ||
         (blockInfo->mGroundType == eGroundType_Pawement) ||
         (blockInfo->mGroundType == eGroundType_Field);
-    if (!isSkidMarkGround || (blockInfo->mSlopeType != 0) || (area.mBlockSkidMarksCount >= MaxSkidMarksInBlock) ||
+    if (!isSkidMarkGround || (blockInfo->mSlopeType != 0) || (area.mSkidMarksCount >= MaxSkidMarksInArea) ||
         ((gGameParams.mCarSkidMarksMaxCount > 0) && (gGameObjectsManager.mSkidMarksCount >= gGameParams.mCarSkidMarksMaxCount)))
         return;
 

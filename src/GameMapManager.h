@@ -59,6 +59,11 @@ public:
     // @param block: Block location, x, y and layer
     static bool IsInsideMap(const glm::ivec3& block);
 
+    // Whether positions are in the same cell when map is divided into square cells
+    // @param positionA, positionB: Points on map, meters
+    // @param cellSize: Side of cell, blocks
+    static bool IsSameMapCell(const glm::vec3& positionA, const glm::vec3& positionB, int cellSize);
+
     // Whether block is inside map and pedestrians can walk on it
     // @param coordx, coordy, layer: Block location
     bool IsWalkableBlock(int coordx, int coordy, int layer) const;
