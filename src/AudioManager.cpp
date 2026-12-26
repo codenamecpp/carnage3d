@@ -12,8 +12,8 @@ AudioManager gAudioManager;
 
 CvarEnum<eGameMusicMode> gCvarGameMusicMode("g_musicMode", eGameMusicMode_Radio, "Game music mode", CvarFlags_Archive);
 
-CvarInt gCvarMusicVolume("g_musicVolume", 3, "Game music volume in range 0-7", CvarFlags_Archive | CvarFlags_RequiresAppRestart);
-CvarInt gCvarSoundsVolume("g_soundsVolume", 3, "Audio effects volume in range 0-7", CvarFlags_Archive | CvarFlags_RequiresAppRestart);
+CvarInt gCvarMusicVolume("g_musicVolume", 6, "Game music volume in range 0-7", CvarFlags_Archive | CvarFlags_RequiresAppRestart);
+CvarInt gCvarSoundsVolume("g_soundsVolume", 4, "Audio effects volume in range 0-7", CvarFlags_Archive | CvarFlags_RequiresAppRestart);
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -22,7 +22,7 @@ bool AudioManager::Initialize()
     std::fill(std::begin(mMusicTrackPositions), std::end(mMusicTrackPositions), -1);
     ReadMusicConfig();
 
-    InitSoundsAndMusicGainValue();
+    UpdateVolume();
     if (!PrepareAudioResources())
     {
         gConsole.LogMessage(eLogMessage_Warning, "Cannot allocate audio resources");
@@ -827,7 +827,7 @@ bool AudioManager::QueueMusicSampleBuffers()
     return totalSamplesProcessed > 0;
 }
 
-void AudioManager::InitSoundsAndMusicGainValue()
+void AudioManager::UpdateVolume()
 {
     int musicVolume = glm::clamp(gCvarMusicVolume.mValue, AudioMinVolume, AudioMaxVolume);
     if (gCvarMusicVolume.mValue != musicVolume)
@@ -847,6 +847,10 @@ void AudioManager::InitSoundsAndMusicGainValue()
 
     mMusicGain = (1.0f * musicVolume) / (1.0f * AudioMaxVolume);
     mSoundsGain = (1.0f * soundsVolume) / (1.0f * AudioMaxVolume);
+    if (mMusicAudioSource)
+    {
+        mMusicAudioSource->SetGain(mMusicGain);
+    }
 }
 
 bool AudioManager::CheckAudioBufferSampleType(AudioSampleBuffer* audioBuffer, eSfxSampleType sampleType) const
