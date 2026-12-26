@@ -1278,9 +1278,9 @@ void HUD::DrawScreen(GuiDrawContext& context)
     DrawArrow(context, mArrows[eHUDArrow_Mission], GetPlayerFontRemap());
     DrawArrow(context, mArrows[eHUDArrow_Red], FontRemap_Red2);
 
-    if (CheckCharacterObscure())
+    if (gGameMap.IsUnderRoof(GetPlayerPosition()))
     {
-        DrawArrowAboveCharacter(context);
+        DrawArrow(context, GetPlayerPosition(), GetPlayerOrientation(), GetPlayerFontRemap());
     }
 }
 
@@ -1351,6 +1351,12 @@ glm::vec3 HUD::GetPlayerPosition() const
     return character->mCurrentCar ? character->mCurrentCar->mTransformSmooth.mPosition : character->mTransformSmooth.mPosition;
 }
 
+cxx::angle_t HUD::GetPlayerOrientation() const
+{
+    const Pedestrian* character = mHumanPlayer->mCharacter;
+    return character->mCurrentCar ? character->mCurrentCar->mTransformSmooth.mOrientation : character->mTransformSmooth.mOrientation;
+}
+
 int HUD::GetArrowBaseDistance(const HUDArrow& arrow) const
 {
     // height of camera above the top of the map
@@ -1396,8 +1402,13 @@ void HUD::DrawArrow(GuiDrawContext& guiContext, const HUDArrow& arrow, int fontR
     const float distance = Convert::PixelsToMeters(GetArrowBaseDistance(arrow) + arrow.mMoveDistance);
     const glm::vec3 arrowPosition = playerPosition + glm::vec3(std::cos(arrowAngle.to_radians()), 0.0f, std::sin(arrowAngle.to_radians())) * distance;
 
+    DrawArrow(guiContext, arrowPosition, arrowAngle, fontRemap);
+}
+
+void HUD::DrawArrow(GuiDrawContext& guiContext, const glm::vec3& position, cxx::angle_t angle, int fontRemap)
+{
     glm::vec2 screenPosition;
-    if (!mHumanPlayer->mViewCamera.ProjectPointToScreen(arrowPosition, screenPosition))
+    if (!mHumanPlayer->mViewCamera.ProjectPointToScreen(position, screenPosition))
         return;
 
     Sprite2D arrowSprite;
@@ -1406,7 +1417,7 @@ void HUD::DrawArrow(GuiDrawContext& guiContext, const HUDArrow& arrow, int fontR
     arrowSprite.mScale = HUD_SPRITE_SCALE;
     arrowSprite.mDrawOrder = eSpriteDrawOrder_HUD_Arrow;
     arrowSprite.mTranslucent = true;
-    arrowSprite.mRotateAngle = arrowAngle + cxx::angle_t::from_degrees(SPRITE_ZERO_ANGLE);
+    arrowSprite.mRotateAngle = angle + cxx::angle_t::from_degrees(SPRITE_ZERO_ANGLE);
     arrowSprite.mPosition = guiContext.ScreenToVirtualPoint(screenPosition);
     guiContext.DrawSprite(arrowSprite);
 }
@@ -1497,52 +1508,4 @@ void HUD::TickAutoHidePanels()
 
         ++panels_iterator;
     }
-}
-
-bool HUD::CheckCharacterObscure() const
-{
-    Pedestrian* pedestrian = mHumanPlayer->mCharacter;
-    debug_assert(pedestrian);
-
-    const glm::vec3& worldPosition = pedestrian->mTransform.mPosition;
-    // convert to map position
-    glm::ivec3 mapPosition = Convert::MetersToMapUnits(worldPosition);
-    for (int currentBlockLayer = mapPosition.y; currentBlockLayer < MAP_LAYERS_COUNT; ++currentBlockLayer)
-    {
-        const MapBlockInfo* currBlock = gGameMap.GetBlockInfo(mapPosition.x, mapPosition.z, currentBlockLayer);
-        if (currentBlockLayer == mapPosition.y)
-        {
-            if (currBlock->mSlopeType)
-                continue;
-        }
-
-        if (currBlock->mFaces[eBlockFace_Lid] && !currBlock->mIsFlat)
-            return true;
-    }
-    return false;
-}
-
-void HUD::DrawArrowAboveCharacter(GuiDrawContext& guiContext)
-{
-    Pedestrian* pedestrian = mHumanPlayer->mCharacter;
-    debug_assert(pedestrian);
-
-    // setup arrow sprite
-    Sprite2D arrowSprite;
-    gSpriteManager.GetSpriteTexture(GAMEOBJECT_ID_NULL, eSpriteID_Arrow_Pointer, 0, arrowSprite);
-
-    arrowSprite.mScale = HUD_SPRITE_SCALE;
-    arrowSprite.mDrawOrder = eSpriteDrawOrder_HUD_Arrow;
-    arrowSprite.mTranslucent = true;
-    // set rotation
-    arrowSprite.mRotateAngle = pedestrian->mTransformSmooth.mOrientation + cxx::angle_t::from_degrees(SPRITE_ZERO_ANGLE);
-
-    // convert character position to screen position
-
-    glm::vec2 arrowScreenPosition;
-    if (mHumanPlayer->mViewCamera.ProjectPointToScreen(pedestrian->mTransformSmooth.mPosition, arrowScreenPosition))
-    {
-        arrowSprite.mPosition = guiContext.ScreenToVirtualPoint(arrowScreenPosition);
-    }
-    guiContext.DrawSprite(arrowSprite);
 }
