@@ -10,6 +10,7 @@
 #include "TimeManager.h"
 #include "GameMapHelpers.h"
 #include "TrafficLights.h"
+#include "TrafficManager.h"
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -316,6 +317,7 @@ void AiCharacterController::TurnAtHumanCharacters()
         if ((offset.x > touchDistance) || (offset.y > touchDistance))
             continue;
 
+        gTrafficManager.TryShout(mCharacter->mTransform.mPosition);
         if (humanCharacter->GetCtlState().mRun)
         {
             const cxx::angle_t pushDirection = GetPushDirection(humanTransform);

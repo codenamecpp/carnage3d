@@ -18,8 +18,8 @@ public:
     void UpdateFrame();
     void DebugDraw(DebugRenderer& debugRender, GameCamera& view);
 
-    // Play random shout from car. Only one shout plays at a time, and after it some calls do nothing
-    void TryRoadRageShout(const Vehicle* car);
+    // Play random shout of angry character. Only one shout plays at a time, and after it some calls do nothing
+    void TryShout(const glm::vec3& position);
 
     Pedestrian* GenerateTrafficPedestrian(const glm::vec3& position, cxx::angle_t heading);
 
