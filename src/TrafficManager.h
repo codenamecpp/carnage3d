@@ -30,7 +30,7 @@ private:
     // traffic pedestrians generation
     void GeneratePeds();
     void GenerateTrafficPeds(int pedsCount, GameCamera& view);
-    void RemoveOffscreenPeds();
+    void RemoveOffscreenTraffic();
     void UpdateHareKrishnasGroup();
     void RemoveHareKrishnasGroup();
     int GetPedsToGenerateCount(GameCamera& view) const;

@@ -312,6 +312,9 @@ void AiTrafficDriver::UpdateTick(Vehicle* car)
     mPrevPosition = mPosition;
     mPrevHeading = mHeading;
 
+    if (car->IsTrafficFlag() && !gCarnageGame.IsWithinPlayerView(car->mTransform.GetPosition2(), true))
+        return;
+
     ChooseTurn(car);
     UpdateSpeed(car, CheckRoadAhead(car));
     MoveCar(car);
