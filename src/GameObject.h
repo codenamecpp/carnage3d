@@ -107,6 +107,7 @@ public:
     bool StartGameObjectSound(int ichannel, eSfxSampleType sampleType, SfxSampleIndex sampleIndex, SfxFlags sfxFlags);
     bool CheckGameObjectSoundPlaying(int ichannel) const;
     void StopGameObjectSound(int ichannel);
+    void SetGameObjectSoundGain(int ichannel, float gain);
     void StopGameObjectSounds();
     
     // Class shortcuts

@@ -102,6 +102,7 @@ enum : SfxSampleIndex
     SfxLevel_BankAlarm = 70,
     SfxLevel_Clock = 71,
     SfxLevel_HareKrishnasChant = 73,
+    SfxLevel_RadioNoise = 74,
     SfxLevel_CarBurning = 75,
 
     SfxLevel_SpecialSound1 = 76, // burp
@@ -166,6 +167,7 @@ enum ePedSfxChannelIndex
     ePedSfxChannelIndex_Chant,
     ePedSfxChannelIndex_Pager,
     ePedSfxChannelIndex_Speech,
+    ePedSfxChannelIndex_RadioNoise,
 };
 enum eCarSfxChannelIndex
 {

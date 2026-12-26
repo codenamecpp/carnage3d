@@ -158,9 +158,12 @@ private:
     void UpdateRespawnTimer();
     void UpdateKillFrenzy();
     void UpdateCarAlarm();
+    void UpdateRadioNoise();
 
 private:
     int mRadioTuningSound = 0; // next radio tuning sound, 0 to 3
+    int mRadioNoise = 0; // volume of radio noise, percent
+    float mRadioNoiseTime = 0.0f; // game time of next change of radio noise
     int mLastDistrictIndex = 0; // district index where character was last time
     int mWantedPoints = 0;
 

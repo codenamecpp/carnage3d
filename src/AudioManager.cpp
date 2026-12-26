@@ -588,6 +588,19 @@ bool AudioManager::NextRadioTrack()
     return true;
 }
 
+bool AudioManager::IsRadioPlaying() const
+{
+    return (gCvarGameMusicMode.mValue == eGameMusicMode_Radio) && mMusicDataStream && (mMusicTrack != MusicTrack_City) && (GetRadioStation() != -1);
+}
+
+void AudioManager::SetMusicTrackVolume(float volume)
+{
+    if (mMusicAudioSource)
+    {
+        mMusicAudioSource->SetGain(mMusicGain * volume);
+    }
+}
+
 void AudioManager::UpdateMusic()
 {
     int track = 0;
@@ -653,6 +666,7 @@ bool AudioManager::StartMusic(int track, bool resumeTrack)
     StopMusic();
 
     mMusicTrack = track; // missing file is not opened again
+    SetMusicTrackVolume(1.0f);
     if ((mMusicAudioSource == nullptr) || (track == 0))
         return false;
 

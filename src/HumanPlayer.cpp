@@ -95,6 +95,7 @@ void HumanPlayer::OnCharacterUpdateFrame()
     // keep after weapon switch, which can replace old weapon that comes back
     UpdateKillFrenzy();
     UpdateCarAlarm();
+    UpdateRadioNoise();
 
     if (mCharacter->IsDead())
     {
@@ -1047,6 +1048,44 @@ void HumanPlayer::ChangeRadioTrack()
         mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Misc, eSfxSampleType_Level, SfxLevel_RadioTuning + mRadioTuningSound, SfxFlags_None);
         mRadioTuningSound = (mRadioTuningSound + 1) % RadioTuningSoundsCount;
     }
+}
+
+void HumanPlayer::UpdateRadioNoise()
+{
+    // only first player hears radio
+    if ((this != gCarnageGame.mHumanPlayers[0]) || (gTimeManager.mGameTime < mRadioNoiseTime))
+        return;
+
+    mRadioNoiseTime = gTimeManager.mGameTime + (1.0f / GTA_TICKS_PER_SECOND);
+
+    // radio reception is bad under roof
+    const bool isBadReception = gAudioManager.IsRadioPlaying() && gGameMap.IsUnderRoof(mCharacter->mCurrentCar->mTransform.mPosition);
+    gAudioManager.SetMusicTrackVolume(isBadReception ? 0.5f : 1.0f);
+
+    if (!isBadReception)
+    {
+        mRadioNoise = std::max(mRadioNoise - 10, 0);
+    }
+    else if (mRadioNoise < 100)
+    {
+        mRadioNoise += 10;
+    }
+    else
+    {
+        mRadioNoise = gCarnageGame.mGameRand.generate_int(60, 99);
+    }
+
+    if (mRadioNoise == 0)
+    {
+        mCharacter->StopGameObjectSound(ePedSfxChannelIndex_RadioNoise);
+        return;
+    }
+
+    if (!mCharacter->CheckGameObjectSoundPlaying(ePedSfxChannelIndex_RadioNoise))
+    {
+        mCharacter->StartGameObjectSound(ePedSfxChannelIndex_RadioNoise, eSfxSampleType_Level, SfxLevel_RadioNoise, SfxFlags_Loop);
+    }
+    mCharacter->SetGameObjectSoundGain(ePedSfxChannelIndex_RadioNoise, mRadioNoise / 100.0f);
 }
 
 void HumanPlayer::SetScreenViewArea(const Rect& screenViewArea)
