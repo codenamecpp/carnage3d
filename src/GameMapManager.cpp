@@ -510,7 +510,6 @@ const DistrictInfo* GameMapManager::GetDistrict(int coordx, int coordy) const
         if (currDistrict.mArea.PointWithin(point))
             return &currDistrict;
     }
-    debug_assert(false); // shouldn't happen
     return nullptr;
 }
 
@@ -523,6 +522,45 @@ const DistrictInfo* GameMapManager::GetDistrictByIndex(int districtIndex) const
     }
     debug_assert(false);
     return nullptr;
+}
+
+// @returns 'c' for middle part, 0 if size is small
+static char GetDistrictPart(int offset, int size, char firstPart, char lastPart)
+{
+    const int MinSizeOfTwoParts = 7; // map blocks
+    const int MinSizeOfThreeParts = 13;
+
+    if (size < MinSizeOfTwoParts)
+        return 0;
+
+    if (size < MinSizeOfThreeParts)
+        return (offset < size / 2) ? firstPart : lastPart;
+
+    if (offset < size / 3)
+        return firstPart;
+
+    return (offset < size * 2 / 3) ? 'c' : lastPart;
+}
+
+std::string GameMapManager::GetDistrictSide(const DistrictInfo& district, const glm::vec2& position) const
+{
+    const glm::ivec2 blockPosition = Convert::MetersToMapUnits(position);
+    const char partY = GetDistrictPart(blockPosition.y - district.mArea.y, district.mArea.h, 'n', 's');
+    const char partX = GetDistrictPart(blockPosition.x - district.mArea.x, district.mArea.w, 'w', 'e');
+
+    std::string side;
+    for (char part: {partY, partX})
+    {
+        if (part && (part != 'c'))
+        {
+            side += part;
+        }
+    }
+    if (side.empty() && (partX || partY))
+    {
+        side = "c";
+    }
+    return side;
 }
 
 float GameMapManager::GetHeightAtPosition(const glm::vec3& position, bool excludeWater) const
@@ -791,6 +829,11 @@ bool GameMapManager::ReadNavData(std::ifstream& file, int dataSize)
         }
 
         if (navDataStruct.w == 0 || navDataStruct.h == 0)
+            continue;
+
+        // area of whole city is not a district
+        const int CityAreaMinSize = MAP_DIMENSIONS - 4;
+        if (navDataStruct.w > CityAreaMinSize && navDataStruct.h > CityAreaMinSize)
             continue;
 
         mDistricts.emplace_back();

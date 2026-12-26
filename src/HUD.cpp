@@ -1232,12 +1232,20 @@ void HUD::ShowPickupMessage(const char* textID)
     ShowAutoHidePanel(&mPickupText, 45 / GTA_TICKS_PER_SECOND);
 }
 
-void HUD::ShowDistrictNameMessage(int districtIndex)
+void HUD::ShowDistrictNameMessage(int districtIndex, const std::string& districtSide)
 {
-    debug_assert(districtIndex >= 0);
+    if (districtIndex == -1)
+    {
+        mDistrictNamePanel.SetVisible(false);
+        return;
+    }
 
     std::string textID = cxx::va("%03darea%03d", gGameMap.mStyleFileNumber, districtIndex);
-    const std::string& messageText = gGameTexts.GetText(textID);
+    std::string messageText = gGameTexts.GetText(textID);
+    if (!districtSide.empty())
+    {
+        messageText = gGameTexts.GetText(districtSide) + " " + messageText;
+    }
     mDistrictNamePanel.SetMessageText(messageText);
     ShowAutoHidePanel(&mDistrictNamePanel, gGameParams.mHudDistrictNameShowDuration);
 }

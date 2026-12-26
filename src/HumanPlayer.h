@@ -166,7 +166,8 @@ private:
     int mRadioTuningSound = 0; // next radio tuning sound, 0 to 3
     int mRadioNoise = 0; // volume of radio noise, percent
     float mRadioNoiseTime = 0.0f; // game time of next change of radio noise
-    int mLastDistrictIndex = 0; // district index where character was last time
+    int mLastDistrictIndex = -1; // district index where character was last time, -1 if there is no district
+    std::string mLastDistrictSide;
     int mWantedPoints = 0;
 
     int mScore = 0;
