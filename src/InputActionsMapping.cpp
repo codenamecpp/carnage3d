@@ -23,6 +23,10 @@ static const DefaultActionMapping gDefaultActionsMapping[] =
     // common
     {eInputActionsGroup_Common, eInputAction_NextWeapon,            eKeycode_X},
     {eInputActionsGroup_Common, eInputAction_PrevWeapon,            eKeycode_Z},
+    {eInputActionsGroup_Common, eInputAction_NextRadioStation,      eKeycode_F5},
+    {eInputActionsGroup_Common, eInputAction_RepeatPagerMessage,    eKeycode_F7},
+    {eInputActionsGroup_Common, eInputAction_ShowLocation,          eKeycode_F9},
+    {eInputActionsGroup_Common, eInputAction_RepeatMissionMessage,  eKeycode_F10},
 
     // in car
     {eInputActionsGroup_InCar,  eInputAction_LeaveCar,              eKeycode_ENTER},
@@ -62,10 +66,12 @@ void InputActionsMapping::Clear()
 
 void InputActionsMapping::SetDefaults()
 {
-    mGamepadID = eGamepadID_Gamepad1;
-
     for (const DefaultActionMapping& curr: gDefaultActionsMapping)
     {
+        const bool hasKey = mActionToKeys[curr.mAction].mKeycode || mActionToKeys[curr.mAction].mGpButton;
+        if (hasKey || GetAction(curr.mActionGroup, curr.mKeycode))
+            continue;
+
         if (curr.mKeycode != eKeycode_null)
         {
             mKeycodeActions[curr.mKeycode].mActions[curr.mActionGroup] = curr.mAction;

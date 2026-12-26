@@ -91,11 +91,14 @@ It is similar to original:
 * **Enter** to enter or exit car
 * **Tab** to enable or disable car emergency lights (if it present)
 * **Z**, **X** to change current weapon and **Ctrl** to shoot
+* **F5** to change the radio station
+* **F7** to repeat the pager message, **F10** to repeat the mission message
+* **F9** to show where you are
 
 When in "Free Look" camera mode, moving with **W**, **S**, **A**, **D** keys.
 
-To enable gamepad controls on the desktop, copy `gamedata/config/inputs.json.default` to `gamedata/config/inputs.json`.
-Edit `inputs.json` to change the button assignments.
+To change the keys or enable gamepad controls on the desktop, copy `gamedata/config/inputs.json.default` to `gamedata/config/inputs.json`.
+Edit `inputs.json` to change the key and button assignments.
 
 If GLFW does not recognize your gamepad, download [gamecontrollerdb.txt](https://raw.githubusercontent.com/mdqinc/SDL_GameControllerDB/master/gamecontrollerdb.txt).
 Save the file in `gamedata/config/` and restart the game.
