@@ -657,6 +657,32 @@ impl_enum_strings(eGameMusicMode)
     {eGameMusicMode_Constant, "constant"},
 };
 
+impl_enum_strings(eMusicTrack)
+{
+    {eMusicTrack_Menu, "menu"},
+    {eMusicTrack_NCT, "n_ct"},
+    {eMusicTrack_Radio76, "radio_76"},
+    {eMusicTrack_HeadRadio, "head_radio"},
+    {eMusicTrack_TheFix, "the_fix"},
+    {eMusicTrack_ItsUnleashed, "its_unleashed"},
+    {eMusicTrack_FergusBuckner, "fergus_buckner"},
+    {eMusicTrack_BrooklynUnderground, "brooklyn_underground"},
+    {eMusicTrack_Emergency, "emergency"},
+    {eMusicTrack_City, "city"},
+};
+
+impl_enum_strings(eRadioPreset)
+{
+    {eRadioPreset_Sports, "sports"},
+    {eRadioPreset_Muscle, "muscle"},
+    {eRadioPreset_Retro, "retro"},
+    {eRadioPreset_Classic, "classic"},
+    {eRadioPreset_Street, "street"},
+    {eRadioPreset_Everyday, "everyday"},
+    {eRadioPreset_Pickup, "pickup"},
+    {eRadioPreset_Emergency, "emergency"},
+};
+
 impl_enum_strings(eFrontendPictureCategory)
 {
     {eFrontendPictureCategory_Common, "common"},
