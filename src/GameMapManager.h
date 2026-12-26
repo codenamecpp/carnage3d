@@ -35,10 +35,14 @@ public:
 
     // Get navigation data sector at specific map point
     // @param position: Current position on map, meters
-    // @returns null on error
+    // @returns null if there is no district
     const DistrictInfo* GetDistrictAtPosition2(const glm::vec2& position) const;
     const DistrictInfo* GetDistrict(int coordx, int coordy) const;
     const DistrictInfo* GetDistrictByIndex(int districtIndex) const;
+
+    // Get side of district where position is, meters
+    // @returns Text ID: n, s, e, w, ne, nw, se, sw or c, empty if district is small
+    std::string GetDistrictSide(const DistrictInfo& district, const glm::vec2& position) const;
 
     // Get real height at specified map point
     // @param position: Current position on map, meters

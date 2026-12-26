@@ -18,7 +18,6 @@
 
 HumanPlayer::HumanPlayer(Pedestrian* character)
     : CharacterController(character, eCharacterControllerType_Human)
-    , mLastDistrictIndex()
 {
     mAudioListener = gAudioDevice.CreateAudioListener();
     debug_assert(mAudioListener);
@@ -845,7 +844,7 @@ void HumanPlayer::Respawn()
 {
     SetWantedLevel(0);
     mIsEnterExitLocked = false;
-    mLastDistrictIndex = 0;
+    mLastDistrictIndex = -1;
     mRespawnTime = 0.0f;
 
     // todo : exit from car
@@ -966,14 +965,16 @@ bool HumanPlayer::GetActionState(eInputAction action) const
 
 void HumanPlayer::UpdateDistrictLocation()
 {
-    const DistrictInfo* currentDistrict = gGameMap.GetDistrictAtPosition2(mCharacter->mTransform.GetPosition2());
-    if (currentDistrict == nullptr)
-        return;
+    const glm::vec2 position = mCharacter->mTransform.GetPosition2();
+    const DistrictInfo* currentDistrict = gGameMap.GetDistrictAtPosition2(position);
 
-    if (currentDistrict->mSampleIndex != mLastDistrictIndex)
+    const int districtIndex = currentDistrict ? currentDistrict->mSampleIndex : -1;
+    const std::string districtSide = currentDistrict ? gGameMap.GetDistrictSide(*currentDistrict, position) : "";
+    if ((districtIndex != mLastDistrictIndex) || (districtSide != mLastDistrictSide))
     {
-        mLastDistrictIndex = currentDistrict->mSampleIndex;
-        mHUD.ShowDistrictNameMessage(mLastDistrictIndex);
+        mLastDistrictIndex = districtIndex;
+        mLastDistrictSide = districtSide;
+        ShowLastDistrictLocation();
     }
 }
 
@@ -1068,7 +1069,7 @@ void HumanPlayer::SetRespawnTimer()
 
 void HumanPlayer::ShowLastDistrictLocation()
 {
-    mHUD.ShowDistrictNameMessage(mLastDistrictIndex);
+    mHUD.ShowDistrictNameMessage(mLastDistrictIndex, mLastDistrictSide);
 }
 
 void HumanPlayer::ChangeRadioTrack()

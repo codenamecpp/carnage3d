@@ -375,7 +375,9 @@ public:
     void ShowCarNameMessage(eVehicleModel carModel);
     void ShowPickupMessage(const char* textID);
     // Show district name where player is located now
-    void ShowDistrictNameMessage(int districtIndex);
+    // @param districtIndex: -1 hides the name
+    // @param districtSide: Text ID of side, can be empty
+    void ShowDistrictNameMessage(int districtIndex, const std::string& districtSide);
     // Show points that player gets, text stays at world position
     void ShowScorePoints(int points, const glm::vec3& position);
 
