@@ -1327,6 +1327,21 @@ void Vehicle::HandleFallsOnGround(float fallDistance)
     DamageInfo damageInfo;
     damageInfo.SetFallDamage(fallDistance);
     ReceiveDamage(damageInfo);
+    CreateLandingSparks();
+}
+
+void Vehicle::CreateLandingSparks()
+{
+    glm::vec2 corners[4];
+    GetChassisCorners(corners);
+    for (const glm::vec2& corner: corners)
+    {
+        const glm::vec3 position (corner.x, mTransform.mPosition.y, corner.y);
+        const cxx::angle_t heading = cxx::angle_t::from_degrees(gCarnageGame.mGameRand.generate_float(0.0f, 360.0f));
+        Decoration* spark = gGameObjectsManager.CreateDecoration(position, heading, &gGameMap.mStyleData.mObjects[GameObjectType_Spark]);
+        spark->SetDrawOrder(eSpriteDrawOrder_CarRoof);
+        spark->SetLifeDuration(1);
+    }
 }
 
 bool Vehicle::IsBurn() const
