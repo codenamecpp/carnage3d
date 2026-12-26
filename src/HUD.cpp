@@ -417,6 +417,9 @@ void HUDSprite::Self_UpdateFrame()
 
 //////////////////////////////////////////////////////////////////////////
 
+// place of counter on icon for each weapon, pixels from the right and the bottom
+static const Point WeaponCounterOffsets[eWeapon_COUNT] = { {0, 0}, {26, 18}, {24, 20}, {32, 20}, {26, 14} };
+
 void HUDWeaponPanel::SetWeapon(Weapon& weaponState, int killFrenzyTicks)
 {
     if (weaponState.mIsUnlimited)
@@ -433,6 +436,11 @@ void HUDWeaponPanel::SetWeapon(Weapon& weaponState, int killFrenzyTicks)
     int spriteIndex = gGameMap.mStyleData.GetSpriteIndex(eSpriteType_Arrow, weaponInfo->mSpriteIndex);
 
     gSpriteManager.GetSpriteTexture(GAMEOBJECT_ID_NULL, spriteIndex, 0, mIcon.mSprite);
+
+    const Point iconSize(mIcon.mSprite.mTextureRegion.mRectangle.w, mIcon.mSprite.mTextureRegion.mRectangle.h);
+    const Point& counterOffset = WeaponCounterOffsets[weaponInfo->mWeaponID];
+    mCounter.SetPosition(Point(iconSize.x - counterOffset.x, iconSize.y - counterOffset.y));
+    SetSizeLimits(iconSize, iconSize);
 }
 
 void HUDWeaponPanel::DrawFrame(GuiDrawContext& guiContext)
@@ -449,13 +457,12 @@ void HUDWeaponPanel::Self_SetupHUD()
     mIcon.mSprite.mScale = HUD_SPRITE_SCALE;
     mIcon.mSprite.mOriginMode = eSpriteOrigin_TopLeft;
 
-    Font* counterFont = gFontManager.GetFont("SUB1.FON");
+    Font* counterFont = gFontManager.GetFont("SUB2.FON");
     debug_assert(counterFont);
     mCounter.SetTextFont(counterFont, FontRemap_Default);
 
     AttachPanel(&mIcon);
     AttachPanel(&mCounter);
-    mCounter.SetAlignMode(HUDPanel::eHorzAlignMode_Right, HUDPanel::eVertAlignMode_Bottom);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -556,7 +563,8 @@ void HUDCarNamePanel::Self_SetupHUD()
     mSprite.mOriginMode = eSpriteOrigin_TopLeft;
 
     AttachPanel(&mMessageText);
-    mMessageText.SetAlignMode(HUDPanel::eHorzAlignMode_Center, HUDPanel::eVertAlignMode_Center);
+    mMessageText.SetAlignMode(HUDPanel::eHorzAlignMode_Center, HUDPanel::eVertAlignMode_None);
+    mMessageText.SetPosition(Point(0, 6));
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -575,11 +583,12 @@ void HUDDistrictNamePanel::Self_SetupHUD()
     mBgContainer.AttachPanel(&mBgRightPart);
     AttachPanel(&mBgContainer);
 
-    Font* messageFont = gFontManager.GetFont("SUB2.FON");
+    Font* messageFont = gFontManager.GetFont("STREET2.FON");
     debug_assert(messageFont);
     mMessageText.SetTextFont(messageFont, FontRemap_Default);
     AttachPanel(&mMessageText);
-    mMessageText.SetAlignMode(HUDPanel::eHorzAlignMode_Center, HUDPanel::eVertAlignMode_Center);
+    mMessageText.SetAlignMode(HUDPanel::eHorzAlignMode_Center, HUDPanel::eVertAlignMode_None);
+    mMessageText.SetPosition(Point(0, 4));
 
     // setup left part sprite
     int spriteIndex = gGameMap.mStyleData.GetSpriteIndex(eSpriteType_Arrow, eSpriteID_Arrow_AreaDisplayLeft);
@@ -779,14 +788,19 @@ void HUDBonusPanel::SetBonus(bool hasJailCard, int armorCount, bool isSpeedUp)
 void HUDBonusPanel::Self_SetupHUD()
 {
     SetLayoutMode(HUDPanel::eLayoutMode_Horz);
+    SetInnerSpacing(1);
     SetupIcon(mKeyIcon, eSpriteID_Arrow_BonusKeyFrame1, eSpriteID_Arrow_BonusKeyFrame2);
     SetupIcon(mArmorIcon, eSpriteID_Arrow_BonusArmorFrame1, eSpriteID_Arrow_BonusArmorFrame2);
     SetupIcon(mSpeedIcon, eSpriteID_Arrow_BonusSpeedFrame1, eSpriteID_Arrow_BonusSpeedFrame2);
 
-    Font* font = gFontManager.GetFont("SUB1.FON");
+    Font* font = gFontManager.GetFont("SUB2.FON");
     debug_assert(font);
     mArmorCounter.SetTextFont(font, FontRemap_Red);
-    mArmorCounter.SetAlignMode(HUDPanel::eHorzAlignMode_Right, HUDPanel::eVertAlignMode_Bottom);
+
+    // counter hangs over the corner of icon
+    const Point iconSize(mArmorIcon.mSprite.mTextureRegion.mRectangle.w, mArmorIcon.mSprite.mTextureRegion.mRectangle.h);
+    mArmorCounter.SetPosition(Point(iconSize.x - 10, iconSize.y - 10));
+    mArmorIcon.SetSizeLimits(iconSize, iconSize);
     mArmorIcon.AttachPanel(&mArmorCounter);
 }
 
@@ -976,6 +990,7 @@ void HUD::InitHUD(HumanPlayer* humanPlayer)
     // setup hud panels
     mTopLeftContainer.SetAlignMode(HUDPanel::eHorzAlignMode_Left, HUDPanel::eVertAlignMode_Top);
     mTopLeftContainer.SetLayoutMode(HUDPanel::eLayoutMode_Vert);
+    mTopLeftContainer.SetInnerSpacing(1);
     mTopLeftContainer.AttachPanel(&mPagerPanel);
     mTopLeftContainer.AttachPanel(&mWeaponPanel);
     mTopLeftContainer.AttachPanel(&mBonusPanel);
@@ -988,7 +1003,7 @@ void HUD::InitHUD(HumanPlayer* humanPlayer)
 
     mTopMiddleContainer.SetAlignMode(HUDPanel::eHorzAlignMode_Center, HUDPanel::eVertAlignMode_Top);
     mTopMiddleContainer.SetLayoutMode(HUDPanel::eLayoutMode_Vert);
-    mTopMiddleContainer.SetInnerSpacing(5);
+    mTopMiddleContainer.SetInnerSpacing(2);
     mTopMiddleContainer.AttachPanel(&mWantedLevelPanel);
     mTopMiddleContainer.AttachPanel(&mDistrictNamePanel);
     mTopMiddleContainer.AttachPanel(&mCarNamePanel);

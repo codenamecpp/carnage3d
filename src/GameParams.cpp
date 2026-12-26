@@ -84,8 +84,8 @@ void GameParams::SetToDefaults()
     // ai
     mAiScareDistance = Convert::PixelsToMeters(64);
     // hud
-    mHudCarNameShowDuration = 3.0f;
-    mHudDistrictNameShowDuration = 3.0f;
+    mHudCarNameShowDuration = 45 / GTA_TICKS_PER_SECOND;
+    mHudDistrictNameShowDuration = 45 / GTA_TICKS_PER_SECOND;
     // collision
     mObjectsCollisionHeight = Convert::PixelsToMeters(32);
     mSparksOnCarsContactThreshold = 60.0f;
