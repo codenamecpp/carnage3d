@@ -105,13 +105,14 @@ private:
         bool mIsReversed = false;
         bool mIsWrecked = false;
         int mDistance = 0; // from start of track to front wheels, pixels
+        int mExitCarriage = 0; // where player gets off
         int mMoveDistance = 0; // in last tick, pixels, negative when reversed
         TrainCarriage mCarriages[CarriagesCount];
     };
 
     // Add track with its stations and trains
     void AddTrack(std::vector<TrackBlock> blocks);
-    void AddTrain(int trackIndex, int stationIndex, int distance);
+    void AddTrain(int trackIndex, int stationIndex, int distance, const glm::ivec2& direction);
     void UpdateTrain(Train& train);
     void FindPlatforms(Train& train);
     void MoveDoors(Train& train, int frame);

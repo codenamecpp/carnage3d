@@ -233,7 +233,7 @@ void TrainsManager::LeaveTrain(Pedestrian* pedestrian)
     if (train->mSpeed > 0)
         return;
 
-    Decoration* carriage = train->mCarriages[1].mBody; // all passengers get off here
+    Decoration* carriage = train->mCarriages[train->mExitCarriage].mBody;
     for (int idoor = 0; idoor < DoorsCount; ++idoor)
     {
         if (CanLeaveCarriage(carriage, idoor))
@@ -357,7 +357,7 @@ void TrainsManager::AddTrack(std::vector<TrackBlock> blocks)
             // track on road is for trams, trams do not drive
             if ((hint == eTrafficHint_TrainStationStart) && (blockInfo->mGroundType != eGroundType_Road))
             {
-                AddTrain((int) mTracks.size(), (int) track.mStations.size(), track.mLength + TrainStartDistance);
+                AddTrain((int) mTracks.size(), (int) track.mStations.size(), track.mLength + TrainStartDistance, block.mDirection);
                 station.mTrainsCount = 1;
             }
             track.mStations.push_back(station);
@@ -387,7 +387,7 @@ void TrainsManager::AddTrack(std::vector<TrackBlock> blocks)
     mTracks.push_back(track);
 }
 
-void TrainsManager::AddTrain(int trackIndex, int stationIndex, int distance)
+void TrainsManager::AddTrain(int trackIndex, int stationIndex, int distance, const glm::ivec2& direction)
 {
     auto create_sprite = [](int spriteID, eSpriteDrawOrder drawOrder)
     {
@@ -403,6 +403,7 @@ void TrainsManager::AddTrain(int trackIndex, int stationIndex, int distance)
     train.mTrackIndex = trackIndex;
     train.mStationIndex = stationIndex;
     train.mDistance = distance;
+    train.mExitCarriage = ((direction.x > 0) || (direction.y > 0)) ? 2 : 1; // depends on start direction
     train.mDoorsFrame = DoorsClosedFrame;
     for (int icarriage = 0; icarriage < CarriagesCount; ++icarriage)
     {
