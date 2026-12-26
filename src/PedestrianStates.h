@@ -38,6 +38,14 @@ public:
     ePedestrianDeathReason mDeathReason; // Die
 };
 
+// Place of pedestrian and door sprite in one step of car enter or exit
+struct CarDoorStep
+{
+    int mForward; // pixels, from door
+    int mSide; // pixels, positive is away from car
+    int mDoorFrame;
+};
+
 //////////////////////////////////////////////////////////////////////////
 
 class PedestrianStatesManager: public cxx::noncopyable
@@ -74,6 +82,8 @@ private:
     ePedestrianAnimID DetectIdleAnimation(bool isShooting) const;
 
     void SetInCarPositionToDoor();
+    void SetCarDoorStep(const CarDoorStep& step);
+    bool IsOnBike() const;
     void SetInCarPositionToSeat();
 
     bool TryProcessDamage(const DamageInfo& damageInfo);
@@ -106,6 +116,7 @@ private:
     // state enter car
     void StateEnterCar_ProcessFrame();
     void StateEnterCar_ProcessEnter(const PedestrianStateEvent& stateEvent);
+    void StateEnterCar_ProcessExit();
 
     // state slide on car
     void StateSlideCar_ProcessFrame();

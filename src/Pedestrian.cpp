@@ -933,6 +933,12 @@ bool Pedestrian::OnAnimFrameAction(SpriteAnimation* animation, int frameIndex, e
         }
     }
 
+    // ped opens car door
+    if ((actionID == eSpriteAnimAction_CarDoors) && mCurrentCar)
+    {
+        mCurrentCar->StartDoorSound(true);
+    }
+
     return true;
 }
 

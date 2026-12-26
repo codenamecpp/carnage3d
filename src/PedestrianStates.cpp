@@ -23,6 +23,23 @@ static const int RunStepFrame1 = 3;
 static const int RunStepFrame2 = 7;
 static const int ShotSlideSpeed = 3; // pixels per tick
 
+// one step for each frame of car enter and exit animations
+static const CarDoorStep EnterCarSteps[] =
+{
+    { 0, -4, 0 }, { -2, -2, 1 }, { -4, -2, 2 }, { -4, -2, 3 }, { -4, -2, 4 },
+    { -4, -2, 4 }, { 0, -4, 3 }, { 0, -8, 2 }, { 0, -12, 1 },
+};
+
+static const CarDoorStep ExitCarSteps[] =
+{
+    { 0, -8, 0 }, { -1, -4, 1 }, { -1, -4, 2 }, { -1, -4, 3 }, { -1, -3, 4 },
+    { -1, 2, 4 }, { -4, 0, 3 }, { -4, 0, 2 }, { -4, 0, 1 },
+};
+
+static const CarDoorStep ExitCarEndStep = { -4, 2, 0 };
+static const int EnterCarTurnFrame = 3; // ped turns to car from this frame
+static const cxx::angle_t CarDoorTurnAngle = cxx::angle_t::from_degrees(-45.0f);
+
 PedestrianStatesManager::PedestrianStatesManager(Pedestrian* pedestrian)
     : mPedestrian(pedestrian)
 {
@@ -93,7 +110,7 @@ void PedestrianStatesManager::InitFuncsTable()
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
     mFuncsTable[ePedestrianState_EnteringCar] = {&PedestrianStatesManager::StateEnterCar_ProcessEnter,
-        &PedestrianStatesManager::StateDummy_ProcessExit,
+        &PedestrianStatesManager::StateEnterCar_ProcessExit,
         &PedestrianStatesManager::StateEnterCar_ProcessFrame,
         &PedestrianStatesManager::StateDummy_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
@@ -282,6 +299,21 @@ void PedestrianStatesManager::SetInCarPositionToDoor()
     glm::vec2 pos2 {0.0f};
     mPedestrian->mCurrentCar->GetDoorPosLocal(doorIndex, pos2);
     mPedestrian->SetPosition2(pos2);
+}
+
+void PedestrianStatesManager::SetCarDoorStep(const CarDoorStep& step)
+{
+    Vehicle* currentCar = mPedestrian->mCurrentCar;
+    const int doorIndex = currentCar->GetDoorIndexForSeat(mPedestrian->mCurrentSeat);
+    glm::vec2 doorPosition;
+    currentCar->GetDoorPosLocal(doorIndex, doorPosition);
+    mPedestrian->SetPosition2(doorPosition + Convert::PixelsToMeters(glm::ivec2(step.mForward, -step.mSide)));
+    currentCar->SetDoorFrame(doorIndex, step.mDoorFrame);
+}
+
+bool PedestrianStatesManager::IsOnBike() const
+{
+    return mPedestrian->mCurrentCar->mCarInfo->mClassID == eVehicleClass_Motorcycle;
 }
 
 void PedestrianStatesManager::SetInCarPositionToSeat()
@@ -519,12 +551,9 @@ bool PedestrianStatesManager::StateDriveCar_ProcessEvent(const PedestrianStateEv
 
 void PedestrianStatesManager::StateExitCar_ProcessFrame()
 {
-    Vehicle* currentCar = mPedestrian->mCurrentCar;
-    int doorIndex = currentCar->GetDoorIndexForSeat(mPedestrian->mCurrentSeat);
-    if (currentCar->HasDoorAnimation(doorIndex) &&
-        currentCar->IsDoorOpened(doorIndex))
+    if (!IsOnBike())
     {
-        currentCar->CloseDoor(doorIndex);
+        SetCarDoorStep(ExitCarSteps[mPedestrian->mCurrentAnimState.mFrameCursor]);
     }
 
     if (!mPedestrian->mCurrentAnimState.IsActive())
@@ -542,21 +571,17 @@ void PedestrianStatesManager::StateExitCar_ProcessEnter(const PedestrianStateEve
         mPedestrian->mCurrentCar->StopAlarm();
     }
 
-    bool isBike = (mPedestrian->mCurrentCar->mCarInfo->mClassID == eVehicleClass_Motorcycle);
-    mPedestrian->SetAnimation(isBike ? ePedestrianAnim_ExitBike : ePedestrianAnim_ExitCar, eSpriteAnimLoop_None);
-    if (isBike)
+    if (IsOnBike())
     {
+        mPedestrian->SetAnimation(ePedestrianAnim_ExitBike, eSpriteAnimLoop_None);
         mPedestrian->mCurrentCar->ParkBike();
         mPedestrian->SetOrientation(cxx::angle_t::from_degrees(-90.0f)); // ped faces away from bike
+        SetInCarPositionToDoor();
+        return;
     }
 
-    int doorIndex = mPedestrian->mCurrentCar->GetDoorIndexForSeat(mPedestrian->mCurrentSeat);
-    if (mPedestrian->mCurrentCar->HasDoorAnimation(doorIndex))
-    {
-        mPedestrian->mCurrentCar->OpenDoor(doorIndex);
-    }
-
-    SetInCarPositionToDoor();
+    mPedestrian->SetAnimation(ePedestrianAnim_ExitCar, eSpriteAnimLoop_None);
+    SetCarDoorStep(ExitCarSteps[0]);
 }
 
 void PedestrianStatesManager::StateExitCar_ProcessExit()
@@ -564,9 +589,11 @@ void PedestrianStatesManager::StateExitCar_ProcessExit()
     if (mPedestrian->mCurrentCar == nullptr)
         return;
 
-    if (mPedestrian->mCurrentCar->mCarInfo->mClassID != eVehicleClass_Motorcycle)
+    if (!IsOnBike())
     {
-        mPedestrian->SetOrientation(cxx::angle_t::from_degrees(-30.0f));
+        SetCarDoorStep(ExitCarEndStep);
+        mPedestrian->mCurrentCar->StartDoorSound(false);
+        mPedestrian->SetOrientation(CarDoorTurnAngle);
     }
     mPedestrian->SetCarExited();
 }
@@ -575,14 +602,16 @@ void PedestrianStatesManager::StateExitCar_ProcessExit()
 
 void PedestrianStatesManager::StateEnterCar_ProcessFrame()
 {
-    int doorIndex = mPedestrian->mCurrentCar->GetDoorIndexForSeat(mPedestrian->mCurrentSeat);
-    if (mPedestrian->mCurrentCar->HasDoorAnimation(doorIndex) &&
-        mPedestrian->mCurrentCar->IsDoorOpened(doorIndex))
+    const int frameIndex = mPedestrian->mCurrentAnimState.mFrameCursor;
+    if (!IsOnBike())
     {
-        mPedestrian->mCurrentCar->CloseDoor(doorIndex);
+        SetCarDoorStep(EnterCarSteps[frameIndex]);
+        if (frameIndex >= EnterCarTurnFrame)
+        {
+            mPedestrian->SetOrientation(CarDoorTurnAngle);
+        }
     }
-
-    if (mPedestrian->mCurrentAnimState.IsLastFrame())
+    else if (mPedestrian->mCurrentAnimState.IsLastFrame())
     {
         SetInCarPositionToSeat();
     }
@@ -595,20 +624,31 @@ void PedestrianStatesManager::StateEnterCar_ProcessFrame()
     }
 }
 
+void PedestrianStatesManager::StateEnterCar_ProcessExit()
+{
+    if ((mPedestrian->mCurrentCar == nullptr) || IsOnBike())
+        return;
+
+    Vehicle* currentCar = mPedestrian->mCurrentCar;
+    currentCar->SetDoorFrame(currentCar->GetDoorIndexForSeat(mPedestrian->mCurrentSeat), 0);
+    currentCar->StartDoorSound(false);
+    mPedestrian->SetOrientation(cxx::angle_t());
+}
+
 void PedestrianStatesManager::StateEnterCar_ProcessEnter(const PedestrianStateEvent& stateEvent)
 {
     debug_assert(stateEvent.mTargetCar);
 
     mPedestrian->SetCarEntered(stateEvent.mTargetCar, stateEvent.mTargetSeat);
-    bool isBike = (mPedestrian->mCurrentCar->mCarInfo->mClassID == eVehicleClass_Motorcycle);
-    mPedestrian->SetAnimation(isBike ? ePedestrianAnim_EnterBike : ePedestrianAnim_EnterCar, eSpriteAnimLoop_None);
-
-    int doorIndex = mPedestrian->mCurrentCar->GetDoorIndexForSeat(mPedestrian->mCurrentSeat);
-    SetInCarPositionToDoor();
-
-    if (mPedestrian->mCurrentCar->HasDoorAnimation(doorIndex))
+    if (IsOnBike())
     {
-        mPedestrian->mCurrentCar->OpenDoor(doorIndex);
+        mPedestrian->SetAnimation(ePedestrianAnim_EnterBike, eSpriteAnimLoop_None);
+        SetInCarPositionToDoor();
+    }
+    else
+    {
+        mPedestrian->SetAnimation(ePedestrianAnim_EnterCar, eSpriteAnimLoop_None);
+        SetCarDoorStep(EnterCarSteps[0]);
     }
     mPedestrian->mCurrentCar->StartAlarm();
 
