@@ -1405,6 +1405,7 @@ void HUD::DrawArrow(GuiDrawContext& guiContext, const HUDArrow& arrow, int fontR
     arrowSprite.mPaletteIndex = gGameMap.mStyleData.GetFontPaletteIndex(fontRemap);
     arrowSprite.mScale = HUD_SPRITE_SCALE;
     arrowSprite.mDrawOrder = eSpriteDrawOrder_HUD_Arrow;
+    arrowSprite.mTranslucent = true;
     arrowSprite.mRotateAngle = arrowAngle + cxx::angle_t::from_degrees(SPRITE_ZERO_ANGLE);
     arrowSprite.mPosition = guiContext.ScreenToVirtualPoint(screenPosition);
     guiContext.DrawSprite(arrowSprite);
@@ -1532,6 +1533,7 @@ void HUD::DrawArrowAboveCharacter(GuiDrawContext& guiContext)
 
     arrowSprite.mScale = HUD_SPRITE_SCALE;
     arrowSprite.mDrawOrder = eSpriteDrawOrder_HUD_Arrow;
+    arrowSprite.mTranslucent = true;
     // set rotation
     arrowSprite.mRotateAngle = pedestrian->mTransformSmooth.mOrientation + cxx::angle_t::from_degrees(SPRITE_ZERO_ANGLE);
 

@@ -53,7 +53,8 @@ void GuiManager::RenderFrame()
 
         RenderStates guiRenderStates = RenderStates()
             .Disable(RenderStateFlags_FaceCulling)
-            .Disable(RenderStateFlags_DepthTest);
+            .Disable(RenderStateFlags_DepthTest)
+            .SetAlphaBlend(eBlendMode_Alpha);
         gGraphicsDevice.SetRenderStates(guiRenderStates);
 
         const float defaultUiScale = glm::max(gCvarUiScale.mValue, 0.1f);
