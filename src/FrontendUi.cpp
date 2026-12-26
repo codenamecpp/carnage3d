@@ -328,6 +328,11 @@ void FrontendUi::MenuPage_SelectPlayer::EnterMenuPage(FrontendUi& frontend)
     SetKeyPrompt(eKeyPromptAlign_Right, "rtn-key", "Play");
 }
 
+void FrontendUi::MenuPage_SelectPlayer::LeaveMenuPage(FrontendUi& frontend)
+{
+    gCarnageGame.SetCurrentPlayableCharacter(mPlayableCharacterId);
+}
+
 void FrontendUi::MenuPage_SelectPlayer::DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context)
 {
     MenuPage::DrawMenuPage(frontend, context);

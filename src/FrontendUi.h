@@ -128,6 +128,7 @@ protected:
     public:
         void StartMenuPage(FrontendUi& frontend) override;
         void EnterMenuPage(FrontendUi& frontend) override;
+        void LeaveMenuPage(FrontendUi& frontend) override;
         void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context) override;
         void UpdateMenuPage(FrontendUi& frontend, float deltaTime) override;
         void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent) override;
