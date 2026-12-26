@@ -1276,6 +1276,7 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             if (player->GetWantedLevel() < GAME_MAX_WANTED_LEVEL)
             {
                 player->SetWantedLevel(player->GetWantedLevel() + params[0]);
+                player->AddCrime(eCrime_HitCar);
             }
         break;
 

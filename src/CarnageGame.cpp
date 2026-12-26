@@ -1073,6 +1073,10 @@ void CarnageGame::ProcessRequest(const GameRequest_QuitMission& request)
         resultInfo.mTotalMissions = mMission.GetTotalMissionsCount();
         resultInfo.mPassedSecretMissions = mMission.GetPassedMissionsCount(eMissionObjectType_SecretMissionCounter);
         resultInfo.mTotalSecretMissions = mMission.GetTotalSecretMissionsCount();
+        for (int icrime = 0; icrime < eCrime_COUNT; ++icrime)
+        {
+            resultInfo.mCrimes[icrime] = mHumanPlayers[0]->GetCrimesCount((eCrime) icrime);
+        }
 
         ShutdownCurrentScenario();
         if (HasFrontendImplementation(gCvarGameVersion.mValue))

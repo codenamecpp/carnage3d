@@ -1221,6 +1221,7 @@ public:
     int mTotalMissions = 0;
     int mPassedSecretMissions = 0;
     int mTotalSecretMissions = 0;
+    int mCrimes[eCrime_COUNT] = {};
 };
 
 //////////////////////////////////////////////////////////////////////////

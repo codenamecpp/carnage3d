@@ -50,6 +50,7 @@ public:
     int GetWantedPoints() const { return mWantedPoints; }
     void AddWantedPoints(int points);
     void AddCrime(eCrime crime);
+    int GetCrimesCount(eCrime crime) const { return mCrimes[crime]; }
 
     // Next crime of this type in this car counts later, one player can have only one delayed crime
     void SetDelayedCrime(Vehicle* car, eCrime crime, int ticks);
@@ -217,6 +218,7 @@ private:
 
     int mWantedPoints = 0;
     int mCrimesSinceArrest[eCrime_COUNT] = {};
+    int mCrimes[eCrime_COUNT] = {}; // since start of level
 
     struct DelayedCrime
     {

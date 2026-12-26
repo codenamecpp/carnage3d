@@ -1164,6 +1164,7 @@ void FrontendUi::MenuPage_MissionResult::SetResult(FrontendUi& frontend, const M
     mHasCutscene = (resultInfo.mResult == eMissionResult_Success) && frontend.mMenuPage_Cutscene.SetMission(frontend, resultInfo.mSection);
     mMissionSection = resultInfo.mSection;
     mHighScorePlace = resultInfo.mHighScorePlace;
+    std::copy(std::begin(resultInfo.mCrimes), std::end(resultInfo.mCrimes), mCrimes);
     gGameTexts.GetTextF("sdcolon", mScoreText, gGameTexts.GetText("Score").c_str(), resultInfo.mScore);
     mMissionsText = gGameTexts.GetText("missions-comp") + cxx::va(" %d / %d", resultInfo.mPassedMissions, resultInfo.mTotalMissions);
     mSecretMissionsText = gGameTexts.GetText("secrets_found") + cxx::va(" %d / %d", resultInfo.mPassedSecretMissions, resultInfo.mTotalSecretMissions);
@@ -1199,6 +1200,7 @@ void FrontendUi::MenuPage_MissionResult::DrawMenuPage(FrontendUi& frontend, GuiD
         frontend.DrawFrontendPicture(mPicPortrait, context, {(screenWidth - mPicPortrait->mTextureRegion.mRectangle.w) >> 1, 110});
     }
 
+    DrawCrimes(context);
     DrawHighScores(context, {418, 112}, mMissionSection, mHighScorePlace);
 
     const auto drawCenteredText = [&context, screenWidth](Font* font, const std::string& text, int positionY, int offsetX = 0)
@@ -1219,6 +1221,28 @@ void FrontendUi::MenuPage_MissionResult::DrawMenuPage(FrontendUi& frontend, GuiD
     if (mFontMenuText)
     {
         mFontMenuText->DrawString(context, mResultText, {64, 312});
+    }
+}
+
+void FrontendUi::MenuPage_MissionResult::DrawCrimes(GuiDrawContext& context)
+{
+    if ((mFontMenuText == nullptr) || (mFontMenuMiss == nullptr))
+        return;
+
+    const int titleWidth = 120;
+    const int countOffset = 128;
+
+    const std::string& title = gGameTexts.GetText("crimes");
+    Point textDims;
+    mFontMenuText->MeasureString(title, textDims);
+    mFontMenuText->DrawString(context, title, {64 + ((titleWidth - textDims.x) >> 1), 120});
+
+    Point linePosition {64, 158};
+    for (int icrime = 0; icrime < eCrime_COUNT; ++icrime)
+    {
+        mFontMenuMiss->DrawString(context, gGameTexts.GetCrimeText((eCrime) icrime), linePosition);
+        mFontMenuMiss->DrawString(context, std::to_string(mCrimes[icrime]), linePosition + Point{countOffset, 0});
+        linePosition.y += mFontMenuMiss->GetLineHeight();
     }
 }
 

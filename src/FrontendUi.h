@@ -243,7 +243,10 @@ protected:
         bool GetNextMenuPage(eFrontendMenuPage& pageId) const override;
         bool GetPrevMenuPage(eFrontendMenuPage& pageId) const override;
     private:
+        void DrawCrimes(GuiDrawContext& context);
+    private:
         const FrontendPicture* mPicPortrait {};
+        int mCrimes[eCrime_COUNT] = {};
         bool mHasCutscene = false;
         int mMissionSection = 0;
         int mHighScorePlace = -1;
