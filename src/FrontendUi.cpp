@@ -411,7 +411,6 @@ void FrontendUi::MenuPage_SelectPlayer::HandleMenuPageInputEvent(FrontendUi& fro
 
     MenuPage::HandleMenuPageInputEvent(frontend, inputEvent);
 
-    // delete key of Mac keyboard is Backspace
     if (inputEvent.HasPressed(eKeycode_DELETE) || inputEvent.HasPressed(eKeycode_BACKSPACE))
     {
         inputEvent.SetConsumed();
