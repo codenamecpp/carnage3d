@@ -660,13 +660,7 @@ void TrainsManager::HitObjects(Train& train)
             gPhysics.QueryObjectsWithinBox(currPart->mTransform.mPosition, extents, queryResult, (CollisionGroup) (CollisionGroup_Car | CollisionGroup_Obstacle));
             for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
             {
-                PhysicsBody* physicsBody = queryResult.mElements[icurr].mPhysicsObject;
-
-                // skip objects on other levels, such as cars on the road above a tunnel
-                if (std::fabs(physicsBody->mPositionY - currPart->mTransform.mPosition.y) >= 0.5f * METERS_PER_MAP_UNIT)
-                    continue;
-
-                GameObject* gameObject = physicsBody->mGameObject;
+                GameObject* gameObject = queryResult.mElements[icurr].mPhysicsObject->mGameObject;
                 if (Vehicle* car = ToVehicle(gameObject))
                 {
                     HitCar(train, currCarriage, car, currPart->mTransform.GetPosition2());

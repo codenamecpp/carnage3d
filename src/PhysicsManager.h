@@ -33,14 +33,14 @@ public:
     void DestroyBody(PhysicsBody* physicsBody);
 
     // query physics objects
-    // note that depth is ignored so pointA and pointB has only 2 components
     // @param pointA, pointB: Line of intersect points
-    // @param aaboxCenter, aabboxExtents: AABBox area of intersections
+    // @param height: Height of line, objects on other levels are skipped
+    // @param aaboxCenter, aabboxExtents: AABBox area of intersections, all levels
     // @param outputResult: Output objects
-    void QueryObjectsLinecast(const glm::vec2& pointA, const glm::vec2& pointB, PhysicsQueryResult& outputResult, CollisionGroup collisionMask) const;
+    void QueryObjectsLinecast(const glm::vec2& pointA, const glm::vec2& pointB, float height, PhysicsQueryResult& outputResult, CollisionGroup collisionMask) const;
     void QueryObjectsWithinBox(const glm::vec2& center, const glm::vec2& extents, PhysicsQueryResult& outputResult, CollisionGroup collisionMask) const;
 
-    // Same but skips objects one block or more above or below center, and cars with chassis outside of box
+    // Same but skips objects on levels above or below center, and cars with chassis outside of box
     void QueryObjectsWithinBox(const glm::vec3& center, const glm::vec2& extents, PhysicsQueryResult& outputResult, CollisionGroup collisionMask) const;
 
     // Get objects that touch body, also those without collision response

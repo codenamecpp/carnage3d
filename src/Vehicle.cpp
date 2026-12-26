@@ -1582,7 +1582,7 @@ void Vehicle::UpdateWaterJet(bool isActive)
     }
 
     PhysicsQueryResult queryResults;
-    gPhysics.QueryObjectsLinecast(jetStart, jetEnd, queryResults, CollisionGroup_Car | CollisionGroup_Pedestrian);
+    gPhysics.QueryObjectsLinecast(jetStart, jetEnd, mTransform.mPosition.y, queryResults, CollisionGroup_Car | CollisionGroup_Pedestrian);
 
     Vehicle* hitCar = nullptr;
     for (int icurr = 0; icurr < queryResults.mElementsCount; ++icurr)

@@ -70,6 +70,11 @@ inline bool CheckCollisionGroup(const b2Fixture* fixture, CollisionGroup collisi
     return (filterData.categoryBits & collisionGroup) > 0;
 }
 
+static bool IsOnSameLevel(const PhysicsBody* physicsBody, float height)
+{
+    return std::fabs(physicsBody->mPositionY - height) < gGameParams.mObjectsCollisionHeight;
+}
+
 //////////////////////////////////////////////////////////////////////////
 
 PhysicsManager gPhysics;
@@ -713,7 +718,7 @@ int PhysicsManager::GetObjectMapLayer(GameObject* gameObject) const
     return (int) (Convert::MetersToMapUnits(height) + 0.5f);
 }
 
-void PhysicsManager::QueryObjectsLinecast(const glm::vec2& pointA, const glm::vec2& pointB, PhysicsQueryResult& outputResult, CollisionGroup collisionMask) const
+void PhysicsManager::QueryObjectsLinecast(const glm::vec2& pointA, const glm::vec2& pointB, float height, PhysicsQueryResult& outputResult, CollisionGroup collisionMask) const
 {
     outputResult.Clear();
 
@@ -724,8 +729,9 @@ void PhysicsManager::QueryObjectsLinecast(const glm::vec2& pointA, const glm::ve
     struct _raycast_callback: public b2RayCastCallback
     {
     public:
-        _raycast_callback(PhysicsQueryResult& out, CollisionGroup collisionMask)
+        _raycast_callback(PhysicsQueryResult& out, float height, CollisionGroup collisionMask)
             : mOutput(out)
+            , mHeight(height)
             , mCollisionMask(collisionMask)
         {
         }
@@ -739,7 +745,7 @@ void PhysicsManager::QueryObjectsLinecast(const glm::vec2& pointA, const glm::ve
             {
                 PhysicsQueryElement& currHit = mOutput.mElements[mOutput.mElementsCount];
                 currHit.mPhysicsObject = b2Fixture_get_physics_body(fixture);
-                if (currHit.mPhysicsObject)
+                if (currHit.mPhysicsObject && IsOnSameLevel(currHit.mPhysicsObject, mHeight))
                 {
                     ++mOutput.mElementsCount;
 
@@ -751,10 +757,11 @@ void PhysicsManager::QueryObjectsLinecast(const glm::vec2& pointA, const glm::ve
         }
     public:
         PhysicsQueryResult& mOutput;
+        float mHeight;
         CollisionGroup mCollisionMask;
     };
 
-    _raycast_callback raycast_callback {outputResult, collisionMask};
+    _raycast_callback raycast_callback {outputResult, height, collisionMask};
     b2Vec2 p1 = convert_vec2(pointA);
     b2Vec2 p2 = convert_vec2(pointB);
     mBox2World->RayCast(&raycast_callback, p1, p2);
@@ -817,7 +824,7 @@ void PhysicsManager::QueryObjectsWithinBox(const glm::vec3& center, const glm::v
     for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
     {
         PhysicsBody* physicsBody = queryResult.mElements[icurr].mPhysicsObject;
-        if (std::fabs(physicsBody->mPositionY - center.y) >= METERS_PER_MAP_UNIT)
+        if (!IsOnSameLevel(physicsBody, center.y))
             continue;
 
         Vehicle* carObject = ToVehicle(physicsBody->mGameObject);
@@ -963,9 +970,7 @@ bool PhysicsManager::ShouldCollide_Objects(b2Contact* box2contact, b2Fixture* fi
     if (gameObjectB->mPhysicsBody->CheckFlags(PhysicsBodyFlags_Disabled))
         return false;
 
-    float objectA_posY = gameObjectA->mPhysicsBody->mPositionY;
-    float objectB_posY = gameObjectB->mPhysicsBody->mPositionY;
-    if (fabs(objectA_posY - objectB_posY) >= gGameParams.mObjectsCollisionHeight)
+    if (!IsOnSameLevel(gameObjectA->mPhysicsBody, gameObjectB->mPhysicsBody->mPositionY))
         return false;
 
     if (gameObjectA->IsAttachedToObject() || gameObjectB->IsAttachedToObject())
