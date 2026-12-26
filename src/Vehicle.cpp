@@ -17,6 +17,7 @@
 #include "TrafficManager.h"
 #include "GameTextsManager.h"
 #include "Trains.h"
+#include "cvars.h"
 
 // original game physics constants
 static const float CarMassScale = 60.0f; // style data mass to kilograms
@@ -45,6 +46,7 @@ static const float WheelieRecoveryRate = 4.0f;
 static const float WheelieMinSpeed = Convert::PixelsPerTickToMetersPerSecond(3.0f);
 static const float WheelieSteerScale = 0.5f;
 static const float CarBarrierHitSpeedScale = 1.0f / 1.1f; // each game tick
+static const float CarMusicGain = 0.8f;
 static const int CarCrash2MinSpeed = 7; // pixels per tick
 static const int CarCrash3MinSpeed = 17; // pixels per tick
 static const int TrainHitDamage = 20;
@@ -2257,11 +2259,13 @@ void Vehicle::UpdateEngineSound()
     {
         mSfxEmitter->StopSound(eCarSfxChannelIndex_Engine);
         mSfxEmitter->StopSound(eCarSfxChannelIndex_Skid);
+        mSfxEmitter->StopSound(eCarSfxChannelIndex_Music);
         return;
     }
 
     int speed = GetSpeedPixels();
     UpdateSkidSound(speed);
+    UpdateMusicSound();
 
     SfxSampleIndex sfxIndex = SfxLevel_FirstCarEngineSound + mCarInfo->mEngine;
     int sampleRate = GetCarEngineSampleRate(mCarInfo, sfxIndex, speed);
@@ -2294,6 +2298,26 @@ void Vehicle::UpdateEngineSound()
     }
     SetCarSoundSampleRate(mSfxEmitter, eCarSfxChannelIndex_Engine, sfxIndex, sampleRate);
     mSfxEmitter->SetGain(eCarSfxChannelIndex_Engine, engineGain);
+}
+
+void Vehicle::UpdateMusicSound()
+{
+    // sound of each radio station, -1 for station without sound
+    static const int StationSounds[] = { 0, 1, -1, 2, 3, 4 };
+
+    if (!mCarInfo->mConvertible || (mCarInfo->mRadio >= CountOf(StationSounds)) || (StationSounds[mCarInfo->mRadio] == -1))
+        return;
+
+    // player hears radio of own car
+    Pedestrian* carDriver = GetCarDriver();
+    if (carDriver && carDriver->IsHumanPlayerCharacter() && (gCvarGameMusicMode.mValue != eGameMusicMode_Disabled))
+    {
+        mSfxEmitter->StopSound(eCarSfxChannelIndex_Music);
+        return;
+    }
+
+    PlayLoopSound(eCarSfxChannelIndex_Music, SfxLevel_CarMusic + StationSounds[mCarInfo->mRadio], 1.0f);
+    mSfxEmitter->SetGain(eCarSfxChannelIndex_Music, CarMusicGain);
 }
 
 void Vehicle::UpdateSkidSound(int speed)

@@ -105,6 +105,8 @@ enum : SfxSampleIndex
     SfxLevel_SpeechStart = 79, // first of 15
     SfxLevel_SpeechEnd = 109, // first of 15
 
+    SfxLevel_CarMusic = 126, // first of 5
+
     SfxLevel_COUNT
 };
 
@@ -162,6 +164,7 @@ enum eCarSfxChannelIndex
 {
     eCarSfxChannelIndex_Doors,
     eCarSfxChannelIndex_Engine,
+    eCarSfxChannelIndex_Music,
     eCarSfxChannelIndex_Misc, // horn, etc
     eCarSfxChannelIndex_Weapon,
     eCarSfxChannelIndex_Skid,
