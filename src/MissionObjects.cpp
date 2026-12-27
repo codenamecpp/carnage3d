@@ -13,6 +13,7 @@
 #include "TrafficManager.h"
 #include "Vehicle.h"
 
+static const int BikerRemapID = 33;
 static const int WallFireDistance = 8; // pixels
 static const int WallRubbleDistance = 4; // pixels
 
@@ -58,7 +59,7 @@ MissionObjects::MissionObjects(MissionFile& missionFile)
 {
 }
 
-Vehicle* MissionObjects::CreateCar(MissionObjectLine& objectLine)
+Vehicle* MissionObjects::CreateCar(MissionObjectLine& objectLine, int modelID)
 {
     glm::vec3 position = objectLine.GetPosition();
     const glm::vec2 mapPosition = Convert::MetersToMapUnits(glm::vec2(position.x, position.z));
@@ -74,13 +75,13 @@ Vehicle* MissionObjects::CreateCar(MissionObjectLine& objectLine)
 
     Vehicle* car = nullptr;
     eVehicleModel carModel;
-    if (cxx::parse_enum_int(objectLine.mParams[0], carModel))
+    if (cxx::parse_enum_int(modelID, carModel))
     {
         car = gGameObjectsManager.CreateVehicle(position, Convert::Fix16ToOrientation(objectLine.mParams[1]), carModel);
     }
     if (car == nullptr)
     {
-        gConsole.LogMessage(eLogMessage_Warning, "Cannot create mission car at line %d with model %d", objectLine.mLineNumber, objectLine.mParams[0]);
+        gConsole.LogMessage(eLogMessage_Warning, "Cannot create mission car at line %d with model %d", objectLine.mLineNumber, modelID);
         return nullptr;
     }
 
@@ -89,6 +90,17 @@ Vehicle* MissionObjects::CreateCar(MissionObjectLine& objectLine)
     car->mIsMissionCar = true;
     RegisterObject(objectLine, car);
     return car;
+}
+
+Vehicle* MissionObjects::CreateBiker(MissionObjectLine& objectLine, int modelID)
+{
+    Vehicle* bike = CreateCar(objectLine, modelID);
+    if (bike)
+    {
+        CreateDriver(bike);
+        bike->GetCarDriver()->SetRemap(GetPedestrianRemap(BikerRemapID));
+    }
+    return bike;
 }
 
 void MissionObjects::CreateDriver(Vehicle* car)

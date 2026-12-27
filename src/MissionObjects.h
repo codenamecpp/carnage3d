@@ -9,7 +9,12 @@ public:
     MissionObjects(MissionFile& missionFile);
 
     // @returns null when car cannot be created
-    Vehicle* CreateCar(MissionObjectLine& objectLine);
+    Vehicle* CreateCar(MissionObjectLine& objectLine) { return CreateCar(objectLine, objectLine.mParams[0]); }
+    Vehicle* CreateCar(MissionObjectLine& objectLine, int modelID);
+
+    // Create bike with gang member
+    // @returns null when bike cannot be created
+    Vehicle* CreateBiker(MissionObjectLine& objectLine, int modelID);
 
     // Create driver for car without driver
     void CreateDriver(Vehicle* car);
