@@ -1024,6 +1024,8 @@ enum eScoreEvent
     eScoreEvent_COUNT
 };
 
+decl_enum_strings(eScoreEvent);
+
 // crimes that give wanted points
 enum eCrime
 {
@@ -1036,6 +1038,8 @@ enum eCrime
     eCrime_RobBank,
     eCrime_COUNT
 };
+
+decl_enum_strings(eCrime);
 
 // pedestrian death cause
 enum ePedestrianDeathReason

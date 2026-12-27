@@ -1,0 +1,50 @@
+{
+    "scores":
+    {
+        // same events in a row give more points
+        "kill_pedestrian": 100,
+        "kill_police": 1000,
+        "kill_hare_krishna": 100,
+        "kill_player": 10000,
+        "kill_mission_enemy": 5000, // only stands
+        "kill_mission_car_shooter": 500, // stands and shoots at car
+        "destroy_car": 100,
+        "destroy_police_car": 300,
+        "destroy_ambulance": 300,
+        "destroy_fire_truck": 300,
+        "steal_car": 100,
+        "steal_bike": 100,
+        "steal_bus": 50,
+        "steal_coach": 100,
+        "steal_limousine": 250,
+        "steal_police_car": 250,
+        "steal_ambulance": 200,
+        "steal_fire_truck": 150,
+        // these events do not get more points in a row
+        "gouranga": 12300, // whole Hare Krishnas group
+        "shoot_car": 10, // bullet or flame
+        "shoot_damaged_car": 150,
+        "rocket_hit_tank": 100, // tank is not destroyed
+        "crash_car": 10,
+        // player loses these points for friend in mission
+        "kill_friend_loss": 10000
+    },
+    "wanted_points":
+    {
+        "crash_car": 2,
+        "run_over_pedestrian": 50,
+        "steal_train": 10,
+        "steal_car": 15,
+        "hit_car": 1, // bullet or explosion
+        "kill_pedestrian": 100,
+        "rob_bank": 100,
+        "rob_bank_mission": 1000, // command of mission script
+        "max": 2000
+    },
+    "shop_prices":
+    {
+        "respray_min": 500, // no damage and no wanted level
+        "respray_wanted_level": 1000, // first level, each next level doubles it
+        "bomb": 5000
+    }
+}

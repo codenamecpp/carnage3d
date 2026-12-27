@@ -93,44 +93,8 @@ void GameParams::SetToDefaults()
     mObjectsCollisionHeight = Convert::PixelsToMeters(32);
     mSparksOnCarsContactThreshold = 60.0f;
     // scores
-    mBonusScoreForGouranga = 12300;
-    mScoreForEvent[eScoreEvent_KillPedestrian] = 100;
-    mScoreForEvent[eScoreEvent_KillPolice] = 1000;
-    mScoreForEvent[eScoreEvent_KillHareKrishna] = 100;
-    mScoreForEvent[eScoreEvent_KillPlayer] = 10000;
-    mScoreForEvent[eScoreEvent_KillMissionEnemy] = 5000;
-    mScoreForEvent[eScoreEvent_KillMissionCarShooter] = 500;
-    mScoreForEvent[eScoreEvent_DestroyCar] = 100;
-    mScoreForEvent[eScoreEvent_DestroyPoliceCar] = 300;
-    mScoreForEvent[eScoreEvent_DestroyAmbulance] = 300;
-    mScoreForEvent[eScoreEvent_DestroyFireTruck] = 300;
-    mScoreForEvent[eScoreEvent_StealCar] = 100;
-    mScoreForEvent[eScoreEvent_StealBike] = 100;
-    mScoreForEvent[eScoreEvent_StealBus] = 50;
-    mScoreForEvent[eScoreEvent_StealCoach] = 100;
-    mScoreForEvent[eScoreEvent_StealLimousine] = 250;
-    mScoreForEvent[eScoreEvent_StealPoliceCar] = 250;
-    mScoreForEvent[eScoreEvent_StealAmbulance] = 200;
-    mScoreForEvent[eScoreEvent_StealFireTruck] = 150;
-    mScoreLossForKillFriend = 10000;
-    mScoreForShootCar = 10;
-    mScoreForShootDamagedCar = 150;
-    mScoreForRocketHitTank = 100;
-    mScoreForCrashCar = 10;
     mCrashScoreMinSpeed = 12;
     mCrashScoreMinReverseSpeed = 6;
-    mMaxWantedPoints = 2000;
-    mWantedPointsForCrime[eCrime_CrashCar] = 2;
-    mWantedPointsForCrime[eCrime_RunOverPedestrian] = 50;
-    mWantedPointsForCrime[eCrime_StealTrain] = 10;
-    mWantedPointsForCrime[eCrime_StealCar] = 15;
-    mWantedPointsForCrime[eCrime_HitCar] = 1;
-    mWantedPointsForCrime[eCrime_KillPedestrian] = 100;
-    mWantedPointsForCrime[eCrime_RobBank] = 100;
-    mWantedPointsForRobBank = 1000;
-    mResprayMinCost = 500;
-    mResprayWantedCost = 1000;
-    mBombShopCost = 5000;
     mCarBombTime = 5.36f; // 125 ticks
     mCarBombMinDamage = 10;
     mDoorRadius = 2;
@@ -138,4 +102,44 @@ void GameParams::SetToDefaults()
     mBarrierRadius = 1;
     mDoorInsideDistance = 3;
     mDoorFrameTicks = 15;
+}
+template<typename TEnum>
+static void ReadEnumValues(cxx::json_node_object configNode, int* outputValues)
+{
+    for (const enum_string_elem<TEnum>& currElement: enum_strings<TEnum>::mEnumValueStrings)
+    {
+        if (!cxx::json_get_attribute(configNode, currElement.mEnumString, outputValues[currElement.mEnumValue]))
+        {
+            gConsole.LogMessage(eLogMessage_Warning, "No points for '%s' in scores config", currElement.mEnumString);
+        }
+    }
+}
+
+bool GameParams::LoadScores()
+{
+    cxx::json_document configDocument;
+    if (!gFiles.ReadConfig("entities/scores.json", configDocument))
+        return false;
+
+    cxx::json_node_object rootNode = configDocument.get_root_node();
+
+    cxx::json_node_object scoresNode = rootNode["scores"];
+    ReadEnumValues<eScoreEvent>(scoresNode, mScoreForEvent);
+    cxx::json_get_attribute(scoresNode, "gouranga", mBonusScoreForGouranga);
+    cxx::json_get_attribute(scoresNode, "shoot_car", mScoreForShootCar);
+    cxx::json_get_attribute(scoresNode, "shoot_damaged_car", mScoreForShootDamagedCar);
+    cxx::json_get_attribute(scoresNode, "rocket_hit_tank", mScoreForRocketHitTank);
+    cxx::json_get_attribute(scoresNode, "crash_car", mScoreForCrashCar);
+    cxx::json_get_attribute(scoresNode, "kill_friend_loss", mScoreLossForKillFriend);
+
+    cxx::json_node_object wantedPointsNode = rootNode["wanted_points"];
+    ReadEnumValues<eCrime>(wantedPointsNode, mWantedPointsForCrime);
+    cxx::json_get_attribute(wantedPointsNode, "rob_bank_mission", mWantedPointsForRobBank);
+    cxx::json_get_attribute(wantedPointsNode, "max", mMaxWantedPoints);
+
+    cxx::json_node_object pricesNode = rootNode["shop_prices"];
+    cxx::json_get_attribute(pricesNode, "respray_min", mResprayMinCost);
+    cxx::json_get_attribute(pricesNode, "respray_wanted_level", mResprayWantedCost);
+    cxx::json_get_attribute(pricesNode, "bomb", mBombShopCost);
+    return true;
 }

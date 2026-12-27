@@ -11,6 +11,9 @@ public:
     // reset all rules to default values
     void SetToDefaults();
 
+    // read scores, wanted points and shop prices from config file
+    bool LoadScores();
+
 public:
     // game - commons
     float mGamePlayerRespawnTime; // respawn time, seconds
@@ -101,25 +104,25 @@ public:
     float mObjectsCollisionHeight; // objects collide and searches find them when heights differ by less than this, meters
     float mSparksOnCarsContactThreshold; // how strong should the collision be for sparks to appear
 
-    // scores
-    int mBonusScoreForGouranga; // base score points for killing Hare Krishnas group
-    int mScoreForEvent[eScoreEvent_COUNT];
-    int mScoreLossForKillFriend; // friend of player in mission
-    int mScoreForShootCar; // bullet or flame hits car
-    int mScoreForShootDamagedCar; // bullet hits car at or above mCarBulletWreckDamage
-    int mScoreForRocketHitTank; // rocket hits tank but does not destroy it
-    int mScoreForCrashCar;
+    // scores, wanted points and prices come from config file
+    int mBonusScoreForGouranga = 0; // base score points for killing Hare Krishnas group
+    int mScoreForEvent[eScoreEvent_COUNT] {}; // events in a row give more
+    int mScoreLossForKillFriend = 0; // friend of player in mission
+    int mScoreForShootCar = 0; // bullet or flame hits car
+    int mScoreForShootDamagedCar = 0; // bullet hits car at or above mCarBulletWreckDamage
+    int mScoreForRocketHitTank = 0; // rocket hits tank but does not destroy it
+    int mScoreForCrashCar = 0;
     int mCrashScoreMinSpeed; // slower crash gives no score and no wanted points, pixels per tick
     int mCrashScoreMinReverseSpeed;
 
-    int mMaxWantedPoints;
-    int mWantedPointsForCrime[eCrime_COUNT];
-    int mWantedPointsForRobBank; // more points for bank robbery command of mission script
+    int mMaxWantedPoints = 0;
+    int mWantedPointsForCrime[eCrime_COUNT] {};
+    int mWantedPointsForRobBank = 0; // more points for bank robbery command of mission script
 
     // respray shops
-    int mResprayMinCost; // no damage and no wanted level
-    int mResprayWantedCost; // first wanted level, each next level doubles it
-    int mBombShopCost;
+    int mResprayMinCost = 0; // no damage and no wanted level
+    int mResprayWantedCost = 0; // first wanted level, each next level doubles it
+    int mBombShopCost = 0;
     float mCarBombTime; // from start of timer to explosion, seconds
     int mCarBombMinDamage; // damage bomb explodes when car has more damage
 

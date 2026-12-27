@@ -60,6 +60,10 @@ bool CarnageGame::Initialize()
     mGameRand.set_seed((unsigned int) ms.count());
 
     gGameParams.SetToDefaults();
+    if (!gGameParams.LoadScores())
+    {
+        gConsole.LogMessage(eLogMessage_Warning, "Fail to read scores, wanted points and shop prices");
+    }
 
     if (!DetectGameVersion())
     {
