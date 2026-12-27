@@ -32,6 +32,7 @@ public:
     GameCamera mViewCamera;
     HUD mHUD;
     int mPhoneDelayTicks = 0; // mission phones do not ring for some time after player takes one
+    int mRemoteCarWantedPoints = 0; // wanted points at start of remote control
 
 public:
     HumanPlayer(Pedestrian* character);

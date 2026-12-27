@@ -1037,6 +1037,7 @@ bool HumanPlayer::StartRemoteCar()
         return false;
 
     ownCar->SetStatic(true);
+    ownCar->SetLocked(true);
     remoteCar->mGroundClearancePixels = 1;
     remoteCar->mRemoteDriver = mCharacter;
     mCharacter->mRemoteCar = remoteCar;
@@ -1066,6 +1067,7 @@ void HumanPlayer::ReturnRemoteControl()
         return;
 
     mCharacter->mCurrentCar->SetStatic(false);
+    mCharacter->mCurrentCar->SetLocked(false);
     if (remoteCar && !remoteCar->IsMarkedForDeletion() && !remoteCar->IsBurn())
     {
         remoteCar->MarkForDeletion();

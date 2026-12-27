@@ -829,7 +829,11 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
                 return eMissionCommandResult_Branch;
 
             process.mCommandLine->mParams[3] = params[4]; // number of remaining cars
-            return StartModelCar(player, *process.mCommandLine) ? eMissionCommandResult_Next : eMissionCommandResult_Wait;
+            if (!StartModelCar(player, *process.mCommandLine))
+                return eMissionCommandResult_Wait;
+
+            player->mRemoteCarWantedPoints = player->GetWantedPoints();
+            return eMissionCommandResult_Next;
 
         case eMissionCommand_DoModel:
             return WaitForModelCars(process);
@@ -837,6 +841,10 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         case eMissionCommand_ReturnControl:
             mMissionFile.GetCommandLine(params[0])->mParams[3] = 0;
             player->ReturnRemoteControl();
+            if (player->mCharacter->IsCarDriver())
+            {
+                player->AddWantedPoints(player->mRemoteCarWantedPoints);
+            }
         break;
 
         case eMissionCommand_MPhone:
