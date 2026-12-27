@@ -21,6 +21,9 @@ public:
     // Get junction and light color at map block, returns false when there are no lights
     bool GetLight(int mapx, int mapy, int& junction, eLightColor& color) const;
 
+    // Set all lights of junction at map block to red for short time, usual cycle continues after it
+    void StopJunction(int mapx, int mapy);
+
 private:
     // direction of line of light blocks
     enum eLineDirection
@@ -91,6 +94,7 @@ private:
     {
         int mPhase = 0;
         int mPhaseUpdates = 0;
+        int mStopUpdates = 0; // light is red until this gets to 0
         int mJunction = 0;
         bool mIsCycling = false; // false: light stays green, junction has one line
         Decoration* mLight = nullptr;
@@ -115,6 +119,8 @@ private:
     int GetLightLayer(int mapx, int mapy) const;
     bool IsJunctionBlock(int mapx, int mapy) const;
     int GetSpriteFrame(eLightColor color) const;
+
+    static eLightColor GetColor(const TrafficLight& light);
 
 private:
     std::vector<TrafficLight> mLights;
