@@ -167,7 +167,7 @@ private:
     void ShowLastDistrictLocation();
     void ChangeRadioTrack();
 
-    void AddScoreEvent(eScoreEvent scoreEvent, int basePoints, int weight, const glm::vec3& position);
+    void AddScoreEvent(eScoreEvent scoreEvent, int weight, const glm::vec3& position);
 
     void AddCrimeReport(eCrime crime);
     void UpdateCrimeReports();
