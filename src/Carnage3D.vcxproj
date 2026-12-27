@@ -207,13 +207,11 @@
     <ClInclude Include="macro.h" />
     <ClInclude Include="math_defs.h" />
     <ClInclude Include="math_utils.h" />
-    <ClInclude Include="MemoryManager.h" />
     <ClInclude Include="GameMission.h" />
     <ClInclude Include="MissionFile.h" />
     <ClInclude Include="MissionDoors.h" />
     <ClInclude Include="MissionObjects.h" />
     <ClInclude Include="MissionScript.h" />
-    <ClInclude Include="mem_allocators.h" />
     <ClInclude Include="noncopyable.h" />
     <ClInclude Include="CameraController.h" />
     <ClInclude Include="GameObject.h" />
@@ -337,13 +335,11 @@
     <ClCompile Include="CharacterController.cpp" />
     <ClCompile Include="HumanPlayer.cpp" />
     <ClCompile Include="InputActionsMapping.cpp" />
-    <ClCompile Include="MemoryManager.cpp" />
     <ClCompile Include="GameMission.cpp" />
     <ClCompile Include="MissionFile.cpp" />
     <ClCompile Include="MissionDoors.cpp" />
     <ClCompile Include="MissionObjects.cpp" />
     <ClCompile Include="MissionScript.cpp" />
-    <ClCompile Include="mem_allocators.cpp" />
     <ClCompile Include="Obstacle.cpp" />
     <ClCompile Include="path_utils.cpp" />
     <ClCompile Include="PedestrianInfo.cpp" />

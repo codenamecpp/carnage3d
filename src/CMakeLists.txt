@@ -55,7 +55,6 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/Main.cpp
 	${CMAKE_CURRENT_LIST_DIR}/MainMenuGamestate.cpp
 	${CMAKE_CURRENT_LIST_DIR}/MapRenderer.cpp
-	${CMAKE_CURRENT_LIST_DIR}/MemoryManager.cpp
 	${CMAKE_CURRENT_LIST_DIR}/MissionDoors.cpp
 	${CMAKE_CURRENT_LIST_DIR}/MissionFile.cpp
 	${CMAKE_CURRENT_LIST_DIR}/MissionObjects.cpp
@@ -98,7 +97,6 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/imgui_draw.cpp
 	${CMAKE_CURRENT_LIST_DIR}/imgui_widgets.cpp
 	${CMAKE_CURRENT_LIST_DIR}/json_document.cpp
-	${CMAKE_CURRENT_LIST_DIR}/mem_allocators.cpp
 	${CMAKE_CURRENT_LIST_DIR}/path_utils.cpp
 	${CMAKE_CURRENT_LIST_DIR}/stb_rect_pack.cpp
 	${CMAKE_CURRENT_LIST_DIR}/stdafx.cpp

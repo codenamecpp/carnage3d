@@ -2,7 +2,6 @@
 #include "System.h"
 #include "GraphicsDevice.h"
 #include "RenderingManager.h"
-#include "MemoryManager.h"
 #include "CarnageGame.h"
 #include "ImGuiManager.h"
 #include "TimeManager.h"
@@ -29,7 +28,6 @@ CvarBoolean gCvarGraphicsTexFiltering("r_texFiltering", false, "Is texture filte
 CvarFloat gCvarPhysicsFramerate("g_physicsFps", 60.0f, "Physical world update framerate", CvarFlags_Archive | CvarFlags_Init);
 
 // memory
-CvarBoolean gCvarMemEnableFrameHeapAllocator("mem_enableFrameHeapAllocator", true, "Enable frame heap allocator", CvarFlags_Archive | CvarFlags_Init);
 
 // audio
 CvarBoolean gCvarAudioActive("a_audioActive", true, "Enable audio system", CvarFlags_Archive | CvarFlags_Init);
@@ -63,12 +61,6 @@ void System::Initialize(int argc, char *argv[])
 
     LoadConfiguration();
     ParseStartupParams(argc, argv);
-
-    if (!gMemoryManager.Initialize())
-    {
-        gConsole.LogMessage(eLogMessage_Error, "Cannot initialize system memory manager");
-        Terminate();
-    }
 
     if (!gGraphicsDevice.Initialize())
     {
@@ -145,7 +137,6 @@ void System::Deinit(bool isTermination)
     }
     gRenderManager.Deinit();
     gGraphicsDevice.Deinit();
-    gMemoryManager.Deinit();
     gFiles.Deinit();
     gConsole.Deinit();
 }
@@ -255,7 +246,6 @@ bool System::ExecuteFrame()
 
     gInputs.UpdateFrame();
     gTimeManager.UpdateFrame();
-    gMemoryManager.FlushFrameHeapMemory();
     gImGuiManager.UpdateFrame();
     gGuiManager.UpdateFrame();
 

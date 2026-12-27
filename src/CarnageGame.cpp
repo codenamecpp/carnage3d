@@ -7,7 +7,6 @@
 #include "GuiManager.h"
 #include "PhysicsManager.h"
 #include "Pedestrian.h"
-#include "MemoryManager.h"
 #include "TimeManager.h"
 #include "TrafficManager.h"
 #include "TrafficLights.h"

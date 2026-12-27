@@ -110,6 +110,7 @@ private:
         TextureRegion mTextureRegion;
     };
     std::vector<SpriteCacheElement> mSpritesCache;
+    PixelsArray mDeltasBitmap; // same memory is used for each cached sprite
 };
 
 extern SpriteManager gSpriteManager;

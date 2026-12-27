@@ -6,7 +6,6 @@
 #include "CarnageGame.h"
 #include "stb_rect_pack.h"
 #include "GameCheatsWindow.h"
-#include "MemoryManager.h"
 
 const int ObjectsTextureSizeX = 2048;
 const int ObjectsTextureSizeY = 1024;
@@ -109,7 +108,7 @@ bool SpriteManager::InitObjectsSpritesheet()
 
     // allocate temporary bitmap
     PixelsArray spritesBitmap;
-    if (!spritesBitmap.Create(eTextureFormat_R8UI, ObjectsTextureSizeX, ObjectsTextureSizeY, gMemoryManager.mFrameHeapAllocator))
+    if (!spritesBitmap.Create(eTextureFormat_R8UI, ObjectsTextureSizeX, ObjectsTextureSizeY))
     {
         debug_assert(false);
         return false;
@@ -196,7 +195,7 @@ bool SpriteManager::InitBlocksTexture()
 
     // allocate temporary bitmap
     PixelsArray blockBitmap;
-    if (!blockBitmap.Create(eTextureFormat_R8, MAP_BLOCK_TEXTURE_DIMS, MAP_BLOCK_TEXTURE_DIMS, gMemoryManager.mFrameHeapAllocator))
+    if (!blockBitmap.Create(eTextureFormat_R8, MAP_BLOCK_TEXTURE_DIMS, MAP_BLOCK_TEXTURE_DIMS))
     {
         debug_assert(false);
         return false;
@@ -350,7 +349,7 @@ void SpriteManager::DumpBlocksTexture(const std::string& outputLocation)
     cxx::ensure_path_exists(outputLocation);
     // allocate temporary bitmap
     PixelsArray blockBitmap;
-    if (!blockBitmap.Create(eTextureFormat_RGBA8, MAP_BLOCK_TEXTURE_DIMS, MAP_BLOCK_TEXTURE_DIMS, gMemoryManager.mFrameHeapAllocator))
+    if (!blockBitmap.Create(eTextureFormat_RGBA8, MAP_BLOCK_TEXTURE_DIMS, MAP_BLOCK_TEXTURE_DIMS))
     {
         debug_assert(false);
         return;
@@ -396,7 +395,7 @@ void SpriteManager::DumpSpriteTextures(const std::string& outputLocation)
             PixelsArray spriteBitmap;
             spriteBitmap.Create(eTextureFormat_RGBA8, 
                 cityStyle.mSprites[sprite_index].mWidth, 
-                cityStyle.mSprites[sprite_index].mHeight, gMemoryManager.mFrameHeapAllocator);
+                cityStyle.mSprites[sprite_index].mHeight);
             cityStyle.GetSpriteTexture(sprite_index, &spriteBitmap, 0, 0);
             
             // dump to file
@@ -423,7 +422,7 @@ void SpriteManager::DumpCarsTextures(const std::string& outputLocation)
         PixelsArray spriteBitmap;
         spriteBitmap.Create(eTextureFormat_RGBA8, 
             cityStyle.mSprites[sprite_index].mWidth, 
-            cityStyle.mSprites[sprite_index].mHeight, gMemoryManager.mFrameHeapAllocator);
+            cityStyle.mSprites[sprite_index].mHeight);
         cityStyle.GetSpriteTexture(sprite_index, &spriteBitmap, 0, 0);
             
         // dump to file
@@ -451,7 +450,7 @@ void SpriteManager::DumpSpriteDeltas(const std::string& outputLocation)
         SpriteInfo& sprite = gGameMap.mStyleData.mSprites[isprite];
 
         PixelsArray spriteBitmap;
-        spriteBitmap.Create(eTextureFormat_RGBA8, sprite.mWidth, sprite.mHeight, gMemoryManager.mFrameHeapAllocator);
+        spriteBitmap.Create(eTextureFormat_RGBA8, sprite.mWidth, sprite.mHeight);
         for (int idelta = 0; idelta < sprite.mDeltaCount; ++idelta)
         {
             if (!cityStyle.GetSpriteTexture(isprite, BIT(idelta), &spriteBitmap, 0, 0))
@@ -480,7 +479,7 @@ void SpriteManager::DumpSpriteDeltas(const std::string& outputLocation, int spri
     SpriteInfo& sprite = cityStyle.mSprites[spriteIndex];
 
     PixelsArray spriteBitmap;
-    spriteBitmap.Create(eTextureFormat_RGBA8, sprite.mWidth, sprite.mHeight, gMemoryManager.mFrameHeapAllocator);
+    spriteBitmap.Create(eTextureFormat_RGBA8, sprite.mWidth, sprite.mHeight);
     for (int idelta = 0; idelta < sprite.mDeltaCount; ++idelta)
     {
         if (!cityStyle.GetSpriteTexture(spriteIndex, BIT(idelta), &spriteBitmap, 0, 0))
@@ -571,21 +570,20 @@ void SpriteManager::GetSpriteTexture(GameObjectID objectID, int spriteIndex, int
             currElement.mSpriteDeltaBits = deltaBits;
 
             // upload changes
-            PixelsArray pixels;
-            if (!pixels.Create(currElement.mTexture->mFormat, 
+            if (!mDeltasBitmap.Create(currElement.mTexture->mFormat, 
                 currElement.mTexture->mSize.x, 
-                currElement.mTexture->mSize.y, gMemoryManager.mFrameHeapAllocator))
+                currElement.mTexture->mSize.y))
             {
                 debug_assert(false);
             }
 
-            if (!gGameMap.mStyleData.GetSpriteTexture(spriteIndex, deltaBits, &pixels, 0, 0))
+            if (!gGameMap.mStyleData.GetSpriteTexture(spriteIndex, deltaBits, &mDeltasBitmap, 0, 0))
             {
                 debug_assert(false);
             }
             sourceSprite.mTextureRegion = currElement.mTextureRegion;
             sourceSprite.mTexture = currElement.mTexture;
-            sourceSprite.mTexture->Upload(pixels.mData);
+            sourceSprite.mTexture->Upload(mDeltasBitmap.mData);
             return;
         }
     }
@@ -601,23 +599,21 @@ void SpriteManager::GetSpriteTexture(GameObjectID objectID, int spriteIndex, int
         debug_assert(false);
     }
 
-    PixelsArray pixels;
-    if (!pixels.Create(eTextureFormat_R8UI, dimensions.x, dimensions.y, 
-        gMemoryManager.mFrameHeapAllocator))
+    if (!mDeltasBitmap.Create(eTextureFormat_R8UI, dimensions.x, dimensions.y))
     {
         debug_assert(false);
     }
 
-    pixels.FillWithCheckerBoard();
+    mDeltasBitmap.FillWithCheckerBoard();
 
     // combine soruce image with deltas
-    if (!gGameMap.mStyleData.GetSpriteTexture(spriteIndex, deltaBits, &pixels, 0, 0))
+    if (!gGameMap.mStyleData.GetSpriteTexture(spriteIndex, deltaBits, &mDeltasBitmap, 0, 0))
     {
         debug_assert(false);
     }
 
     // upload to texture
-    sourceSprite.mTexture->Upload(pixels.mData);
+    sourceSprite.mTexture->Upload(mDeltasBitmap.mData);
 
     Rect srcRect;
     srcRect.x = 0;
@@ -686,8 +682,7 @@ void SpriteManager::InitExplosionFrames()
     int textureSizey = sprite.mHeight * 2;
 
     PixelsArray pixels;
-    if (!pixels.Create(eTextureFormat_R8UI, textureSizex, textureSizey, 
-        gMemoryManager.mFrameHeapAllocator))
+    if (!pixels.Create(eTextureFormat_R8UI, textureSizex, textureSizey))
     {
         debug_assert(false);
         return;
