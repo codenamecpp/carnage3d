@@ -31,8 +31,7 @@ public:
     bool OpenBinaryFile(const std::string& objectName, std::ifstream& instream);
     bool OpenTextFile(const std::string& objectName, std::ifstream& instream);
 
-    // Create text or binary file stream for write operations
-    bool CreateBinaryFile(const std::string& objectName, std::ofstream& outstream);
+    // Create text file stream for write operations
     bool CreateTextFile(const std::string& objectName, std::ofstream& outstream);
 
     // Load whole text file content to std string

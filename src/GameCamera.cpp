@@ -21,16 +21,6 @@ void GameCamera::SetPerspectiveProjection(float aspect, float fovy, float nearPl
     mProjMatrixDirty = true;
 }
 
-void GameCamera::SetOrthographicProjection(float leftp, float rightp, float bottomp, float topp)
-{
-    mCurrentMode = eSceneCameraMode_Orthographic;
-    mOrthographicParams.mLeftP = leftp;
-    mOrthographicParams.mRightP = rightp;
-    mOrthographicParams.mBottomP = bottomp;
-    mOrthographicParams.mTopP = topp;
-    mProjMatrixDirty = true;
-}
-
 void GameCamera::ComputeMatricesAndFrustum()
 {
     bool computeViewProjectionMatrix = mProjMatrixDirty || mViewMatrixDirty;
@@ -84,31 +74,9 @@ void GameCamera::SetIdentity()
     mViewMatrixDirty = true;
 }
 
-void GameCamera::FocusAt(const glm::vec3& point, const glm::vec3& upward)
-{
-    mFrontDirection = glm::normalize(point - mPosition);
-    mRightDirection = glm::normalize(glm::cross(upward, mFrontDirection));
-    mUpDirection = glm::normalize(glm::cross(mFrontDirection, mRightDirection));
-    mViewMatrixDirty = true;
-}
-
 void GameCamera::SetPosition(const glm::vec3& position)
 {
     mPosition = position;
-    mViewMatrixDirty = true;
-}
-
-void GameCamera::SetRotationAngles(const glm::vec3& rotationAngles)
-{
-    const glm::mat4 rotationMatrix = glm::eulerAngleYXZ(
-        glm::radians(rotationAngles.y), 
-        glm::radians(rotationAngles.x), 
-        glm::radians(rotationAngles.z));
-
-    const glm::vec3 rotatedUp = glm::vec3(rotationMatrix * glm::vec4(SceneAxisY, 0.0f));
-    mFrontDirection = glm::vec3(rotationMatrix * glm::vec4(-SceneAxisZ, 0.0f));
-    mRightDirection = glm::normalize(glm::cross(rotatedUp, mFrontDirection)); 
-    mUpDirection = glm::normalize(glm::cross(mFrontDirection, mRightDirection));
     mViewMatrixDirty = true;
 }
 

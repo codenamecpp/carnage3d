@@ -99,17 +99,6 @@ bool AudioDevice::IsInitialized() const
     return mDevice != nullptr;
 }
 
-bool AudioDevice::SetMasterVolume(float gainValue)
-{
-    if (IsInitialized())
-    {
-        ::alListenerf(AL_GAIN, gainValue);
-        alCheckError();
-        return true;
-    }
-    return false;
-}
-
 AudioSampleBuffer* AudioDevice::CreateSampleBuffer()
 {
     AudioSampleBuffer* audioBuffer = nullptr;
@@ -295,17 +284,6 @@ AudioSampleBuffer* AudioDevice::GetSampleBufferWithID(unsigned int bufferID) con
     {
         if (currBuffer->mBufferID == bufferID)
             return currBuffer;
-    }
-    debug_assert(false);
-    return nullptr;
-}
-
-AudioSource* AudioDevice::GetAudioSourceWithID(unsigned int sourceID) const
-{
-    for (AudioSource* currSource: mAllSources)
-    {
-        if (currSource->mSourceID == sourceID)
-            return currSource;
     }
     debug_assert(false);
     return nullptr;

@@ -32,7 +32,6 @@ public:
     // Register or unregister console variable
     // @returns false on error
     bool RegisterVariable(Cvar* consoleVariable);
-    bool UnregisterVariable(Cvar* consoleVariable);
 };
 
 extern Console gConsole;

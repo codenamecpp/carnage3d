@@ -82,14 +82,6 @@ void SpriteAnimData::Clear()
     mFrames.clear();
 }
 
-void SpriteAnimData::ClearFrameActions()
-{
-    for (SpriteAnimFrame& currFrame: mFrames)
-    {
-        currFrame.mActionID = eSpriteAnimAction_None;
-    }
-}
-
 int SpriteAnimData::GetFramesCount() const
 {
     return (int) mFrames.size();
@@ -202,11 +194,6 @@ void SpriteAnimation::SetMaxRepeatCycles(int numCycles)
 void SpriteAnimation::SetCurrentLoop(eSpriteAnimLoop animLoop)
 {
     mLoopMode = animLoop;
-}
-
-void SpriteAnimation::SetCurrentMode(eSpriteAnimMode animMode)
-{
-    mPlayMode = animMode;
 }
 
 void SpriteAnimation::StopAnimation()

@@ -24,9 +24,6 @@ public:
     // Update active audio sources
     void UpdateFrame();
 
-    // Setup device params
-    bool SetMasterVolume(float gainValue);
-
     // Create virtual audio listener instance
     AudioListener* CreateAudioListener();
 
@@ -59,9 +56,6 @@ private:
 
     // Find sample buffer by internal identifier
     AudioSampleBuffer* GetSampleBufferWithID(unsigned int bufferID) const;
-
-    // Find source by internal identifier
-    AudioSource* GetAudioSourceWithID(unsigned int sourceID) const;
 
 private:
     ALCcontext* mContext = nullptr;

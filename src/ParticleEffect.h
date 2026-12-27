@@ -39,11 +39,9 @@ public:
     bool IsEffectActive() const;
 
     // Setup main particle effect parameters
-    void GetEffectParameters(ParticleEffectParams& effectParams) const;
     void SetEffectParameters(const ParticleEffectParams& effectParams);
 
     // Setup emitter shape parameters
-    void GetEmitterShape(ParticleEmitterShape& emitterShape) const;
     void SetEmitterShape(const ParticleEmitterShape& emitterShape);
 
 private:

@@ -430,15 +430,6 @@ bool GpuProgram::IsUniformExists(eRenderUniform constant) const
     return mConstants[constant] > GpuVariableNULL;
 }
 
-bool GpuProgram::QueryUniformLocation(const char* constantName, GpuVariableLocation& outLocation) const
-{
-    outLocation = ::glGetUniformLocation(mResourceHandle, constantName);
-    glCheckError();
-
-    bool constantExists = (outLocation != GpuVariableNULL);
-    return constantExists;
-}
-
 void GpuProgram::SetUnbound()
 {
     if (this == mGraphicsContext.mCurrentProgram)

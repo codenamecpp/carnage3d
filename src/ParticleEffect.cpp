@@ -71,20 +71,10 @@ void ParticleEffect::DebugDraw(DebugRenderer& debugRender)
     }
 }
 
-void ParticleEffect::GetEffectParameters(ParticleEffectParams& effectParams) const
-{
-    effectParams = mEffectParams;
-}
-
 void ParticleEffect::SetEffectParameters(const ParticleEffectParams& effectParams)
 {
     mEffectParams = effectParams;
     ResetParticles();
-}
-
-void ParticleEffect::GetEmitterShape(ParticleEmitterShape& emitterShape) const
-{
-    emitterShape = mEmitterShapeParams;
 }
 
 void ParticleEffect::SetEmitterShape(const ParticleEmitterShape& emitterShape)

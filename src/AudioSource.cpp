@@ -55,30 +55,9 @@ bool AudioSampleBuffer::IsBufferError() const
     return ::alIsBuffer(mBufferID) == AL_FALSE;
 }
 
-bool AudioSampleBuffer::IsMono() const
-{
-    return mChannelsCount == 1;
-}
-
-bool AudioSampleBuffer::IsStereo() const
-{
-    return mChannelsCount == 2;
-}
-
 int AudioSampleBuffer::GetSampleRate() const
 {
     return mSampleRate;
-}
-
-float AudioSampleBuffer::GetBufferDurationSeconds() const
-{
-    float durationSeconds = 0.0f;
-    if (ContainsData())
-    {
-        int samplesCount = mDataLength / (mChannelsCount * (mBitsPerSample / 8));
-        durationSeconds = (1.0f * samplesCount) / mSampleRate;
-    }
-    return durationSeconds;
 }
 
 bool AudioSampleBuffer::ContainsData() const
@@ -266,18 +245,6 @@ bool AudioSource::Resume()
     return false;
 }
 
-bool AudioSource::SetLoop(bool enableLoop)
-{
-    if (::alIsSource(mSourceID))
-    {
-        ::alSourcei(mSourceID, AL_LOOPING, enableLoop ? AL_TRUE : AL_FALSE);
-        alCheckError();
-
-        return true;
-    }
-    return false;
-}
-
 bool AudioSource::SetGain(float value)
 {
     if (::alIsSource(mSourceID))
@@ -318,11 +285,6 @@ bool AudioSource::SetPosition3D(float positionx, float positiony, float position
     return false;
 }
 
-bool AudioSource::IsSourceError() const
-{
-    return ::alIsSource(mSourceID) == AL_FALSE;
-}
-
 void AudioSource::SetMaxHearingDistance(float maxDistance)
 {
     mMaxHearingDistance = maxDistance;
@@ -336,18 +298,6 @@ void AudioSource::SetCovered(bool isCovered)
 void AudioSource::SetIgnoreDistance(bool ignoreDistance)
 {
     mIgnoreDistance = ignoreDistance;
-}
-
-bool AudioSource::SetVelocity3D(float velocityx, float velocityy, float velocityz)
-{
-    if (::alIsSource(mSourceID))
-    {
-        ::alSource3f(mSourceID, AL_VELOCITY, velocityx, velocityy, velocityz);
-        alCheckError();
-
-        return true;
-    }
-    return false;
 }
 
 eAudioSourceStatus AudioSource::GetSourceStatus() const
@@ -366,23 +316,6 @@ eAudioSourceStatus AudioSource::GetSourceStatus() const
     }
 
     return eAudioSourceStatus_Stopped;
-}
-
-eAudioSourceType AudioSource::GetSourceType() const
-{
-    if (::alIsSource(mSourceID))
-    {
-        ALint currentSourceType = AL_UNDETERMINED;
-        ::alGetSourcei(mSourceID, AL_SOURCE_TYPE, &currentSourceType);
-        alCheckError();
-
-        if (currentSourceType == AL_STREAMING)
-            return eAudioSourceType_Streaming;
-
-        return eAudioSourceType_Static;
-    }
-
-    return eAudioSourceType_Static;
 }
 
 AudioSampleBuffer* AudioSource::GetSampleBuffer() const

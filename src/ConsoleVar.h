@@ -250,9 +250,6 @@ protected:
 class CvarVoid: public Cvar
 {
 public:
-    std::string mCallingArgs;
-
-public:
     CvarVoid(const std::string& cvarName, const std::string& description, CvarFlags cvarFlags);
 
 protected:

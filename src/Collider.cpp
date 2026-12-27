@@ -63,53 +63,6 @@ Collider::Collider(PhysicsBody* physicsBody, const CollisionShape& shapeData, co
     debug_assert(mBox2Fixture);
 }
 
-void Collider::SetShapeMaterial(const PhysicsMaterial& shapeMaterial)
-{
-    mBox2Fixture->SetFriction(shapeMaterial.mFriction);
-    mBox2Fixture->SetRestitution(shapeMaterial.mRestitution);
-    mBox2Fixture->SetDensity(shapeMaterial.mDensity);
-}
-
-void Collider::SetShapeCollisionGroup(CollisionGroup collisionGroup, CollisionGroup collidesWith)
-{
-    b2Filter filterData;
-    filterData.categoryBits = collisionGroup;
-    filterData.maskBits = collidesWith;
-    mBox2Fixture->SetFilterData(filterData);
-}
-
-void Collider::GetShapeMaterial(PhysicsMaterial& shapeMaterial) const
-{
-    shapeMaterial.mFriction = mBox2Fixture->GetFriction();
-    shapeMaterial.mRestitution = mBox2Fixture->GetRestitution();
-    shapeMaterial.mDensity = mBox2Fixture->GetDensity();
-}
-
-void Collider::GetShapeCollisionGroup(CollisionGroup& collisionGroup, CollisionGroup& collidesWith) const
-{
-    const b2Filter& filterData = mBox2Fixture->GetFilterData();
-    collisionGroup = (CollisionGroup) filterData.categoryBits;
-    collidesWith = (CollisionGroup) filterData.maskBits;
-}
-
-void Collider::SetShapeCollisionFlags(ColliderFlags flags)
-{
-}
-
-void Collider::ChangeShapeCollisionFlags(ColliderFlags enableFlags, ColliderFlags disableFlags)
-{
-    ColliderFlags shapeFlags;
-    GetShapeCollisionFlags(shapeFlags);
-
-    shapeFlags = (shapeFlags | enableFlags) & ~disableFlags;
-    SetShapeCollisionFlags(shapeFlags);
-}
-
-void Collider::GetShapeCollisionFlags(ColliderFlags& flags) const
-{
-    flags = ColliderFlags_None;
-}
-
 void Collider::DestroyFixture()
 {
     if (mBox2Fixture)

@@ -29,7 +29,6 @@ public:
     bool IsLoaded() const;
 
     // Reading audio entries
-    bool GetEntryInfo(int entryIndex, SampleEntry& output) const;
     bool GetEntryData(int entryIndex, SampleEntry& output);
     // Read data of many entries as one block
     // @param endEntry: This entry is not included

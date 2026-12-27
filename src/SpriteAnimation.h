@@ -81,7 +81,6 @@ public:
     // Read animation data from json node, returns false on error
     bool Deserialize(cxx::json_document_node configNode);
     void Clear();
-    void ClearFrameActions();
 
     // Setup animation frames
     void SetFrames(int startSpriteIndex, int framesCount);
@@ -134,7 +133,6 @@ public:
     void SetMaxRepeatCycles(int numCycles);
 
     void SetCurrentLoop(eSpriteAnimLoop animLoop);
-    void SetCurrentMode(eSpriteAnimMode animMode);
 
     void RewindToStart();
     void RewindToEnd();

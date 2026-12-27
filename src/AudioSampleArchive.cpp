@@ -96,18 +96,6 @@ int AudioSampleArchive::GetEntriesCount() const
     return (int) mAudioEntries.size();
 }
 
-bool AudioSampleArchive::GetEntryInfo(int entryIndex, SampleEntry& output) const
-{
-    int MaxEntriesCount = GetEntriesCount();
-    if (entryIndex < MaxEntriesCount)
-    {
-        output = mAudioEntries[entryIndex];
-        return true;
-    }
-    debug_assert(false);
-    return false;
-}
-
 bool AudioSampleArchive::GetEntryData(int entryIndex, SampleEntry& output)
 {
     int MaxEntriesCount = GetEntriesCount();
