@@ -30,6 +30,7 @@ static const int CarWaitTicks = 65;
 static const int CarGiveWayTicks = 400; // for car that waits at give-way line
 static const int DropoffTimeTicks = 8; // number of ticks for one time unit of command
 static const int MovingTriggerCarSpeed = 5; // pixels per tick
+static const int ThrowSpeed = 16; // pixels per tick
 
 // Command goes to other line when its condition is false
 static bool HasBranch(eMissionCommand command)
@@ -785,6 +786,10 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_Answer:
             return objectLine && (objectLine->mType == eMissionObjectType_Telephone);
 
+        case eMissionCommand_Throw:
+            return objectLine && mMissionFile.GetObjectLine(commandLine.mParams[3]);
+
+        case eMissionCommand_Obtain:
         case eMissionCommand_MakeObj:
         case eMissionCommand_KillObj:
         case eMissionCommand_DropOn:
@@ -1299,6 +1304,16 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             return isDrivenByPlayer ? eMissionCommandResult_Next : eMissionCommandResult_Wait;
         }
 
+        case eMissionCommand_Obtain:
+            if (GameObject* object = mMissionObjects.CreateObject(*objectLine, objectLine->mParams[0], 0))
+            {
+                object->SetPosition(player->mCharacter->mTransform.mPosition);
+            }
+        break;
+
+        case eMissionCommand_Throw:
+            return WaitForThrow(process);
+
         case eMissionCommand_SendTo:
             if (car) // some lines have wrong object here
             {
@@ -1740,6 +1755,28 @@ eMissionCommandResult MissionScript::WaitForDriverExit(MissionProcess& process)
         driver->LeaveCar();
     }
     return eMissionCommandResult_Wait;
+}
+
+eMissionCommandResult MissionScript::WaitForThrow(const MissionProcess& process)
+{
+    const int* params = process.mCommandLine->mParams;
+    GameObject* object = GetMissionObject(params[0]);
+    GameObject* car = GetMissionObject(params[3]);
+    if (!object || !car)
+        return eMissionCommandResult_Next;
+
+    const glm::vec3 position = object->mTransform.mPosition;
+    const glm::vec3 toCar = car->mTransform.mPosition - position;
+    const float distance = glm::length(toCar);
+    const float step = Convert::PixelsToMeters(ThrowSpeed);
+    if (distance > step)
+    {
+        object->SetPosition(position + toCar * (step / distance));
+        return eMissionCommandResult_Wait;
+    }
+    object->SetPosition(car->mTransform.mPosition);
+    car->AttachObject(object);
+    return eMissionCommandResult_Next;
 }
 
 eMissionCommandResult MissionScript::WaitForAnswer(MissionProcess& process)

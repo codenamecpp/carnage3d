@@ -228,6 +228,8 @@ enum eMissionCommand
     eMissionCommand_SendTo,
     eMissionCommand_SetupRepo,
     eMissionCommand_DoRepo,
+    eMissionCommand_Obtain,
+    eMissionCommand_Throw,
     eMissionCommand_SetBomb,
     eMissionCommand_ArmedMess,
     eMissionCommand_DisarmMess,
