@@ -1244,6 +1244,7 @@ public:
     bool mHandBrake = false;
     bool mHorn = false;
     float mWheelie = 0.0f; // motorcycle lean, > 0 pulls the front wheel up, < 0 pushes it down
+    float mTurretDirection = 0.0f; // tank gun or fire hose rotation, < 0 turns left, > 0 turns right
 };
 
 // Divides frame time into game ticks

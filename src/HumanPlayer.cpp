@@ -1239,6 +1239,7 @@ void HumanPlayer::ProcessRepetitiveActions()
     if (mCharacter->IsCarPassenger())
     {
         mCtlState.mSteerDirection = GetActionValue(eInputAction_SteerLeft, eInputAction_SteerRight, leftStick.x);
+        mCtlState.mTurretDirection = rightStick.x;
 
         // triggers are the analog throttle and brake, the mapped buttons stay the fallback
         if ((throttleTrigger > 0.0f) || (brakeTrigger > 0.0f))
@@ -1252,6 +1253,11 @@ void HumanPlayer::ProcessRepetitiveActions()
 
         mCtlState.mHandBrake = GetActionState(eInputAction_HandBrake);
         mCtlState.mHorn = GetActionState(eInputAction_Horn);
+        if ((mCtlState.mTurretDirection == 0.0f) && mCtlState.mHorn)
+        {
+            // Horn is the turret modifier; it rotates only with the mapped digital steer actions
+            mCtlState.mTurretDirection = GetActionValue(eInputAction_SteerLeft, eInputAction_SteerRight, 0.0f);
+        }
         const bool fireCarWeapon = GetActionState(eInputAction_FireCarWeapon);
         mCtlState.mShoot = fireCarWeapon;
         // left stick Y leans (back lifts, forward lowers), button is the digital fallback

@@ -358,6 +358,10 @@ void Vehicle::SimulationStep()
         const PedestrianCtlState& ctlState = carDriver->GetCtlState();
         currCtlState.mDriveDirection = ctlState.mAcceleration;
         bool isTurretControl = (mTurret != nullptr) && ctlState.mHorn;
+        if (isTurretControl && carDriver->IsHumanPlayerCharacter() && (ctlState.mTurretDirection == 0.0f))
+        {
+            isTurretControl = false;
+        }
         currCtlState.mSteerDirection = isTurretControl ? 0.0f : ctlState.mSteerDirection;
         currCtlState.mHandBrake = ctlState.mHandBrake;
         if (mWheelieTime > 0.0f)
@@ -1490,10 +1494,15 @@ void Vehicle::UpdateTurret()
 
     const bool isTank = (mCarInfo->mClassID == eVehicleClass_Tank);
     const PedestrianCtlState& ctlState = carDriver->GetCtlState();
-    if (ctlState.mHorn && (ctlState.mSteerDirection != 0.0f) && !IsInAir())
+    float turretDirection = ctlState.mTurretDirection;
+    if ((turretDirection == 0.0f) && ctlState.mHorn && !carDriver->IsHumanPlayerCharacter())
+    {
+        turretDirection = ctlState.mSteerDirection;
+    }
+    if ((turretDirection != 0.0f) && !IsInAir())
     {
         float rotationSpeed = isTank ? gGameParams.mTankTurretRotationSpeed : gGameParams.mFireHoseRotationSpeed;
-        float rotationDegrees = ctlState.mSteerDirection * rotationSpeed * gTimeManager.mGameFrameDelta;
+        float rotationDegrees = turretDirection * rotationSpeed * gTimeManager.mGameFrameDelta;
         SetTurretAngle(mTurretAngle + cxx::angle_t::from_degrees(rotationDegrees));
     }
 
