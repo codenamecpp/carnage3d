@@ -30,6 +30,7 @@ public:
     void TryShout(eShoutType shoutType, const glm::vec3& position);
 
     Pedestrian* GenerateTrafficPedestrian(const glm::vec3& position, cxx::angle_t heading);
+    Pedestrian* GenerateRandomTrafficCarDriver(Vehicle* vehicle);
 
     int CountTrafficPedestrians() const;
     int CountTrafficCars() const;
@@ -58,7 +59,6 @@ private:
     void ScanCandidatePositions(GameCamera& view, int expandSize, bool (*isCandidate)(const MapBlockInfo& mapBlock));
 
     // traffic objects generation
-    Pedestrian* GenerateRandomTrafficCarDriver(Vehicle* vehicle);
     Pedestrian* GenerateRandomTrafficPedestrian(int posx, int posy, int posz);
     Pedestrian* GenerateHareKrishnas(int posx, int posy, int posz);
     // @returns null if place is not free

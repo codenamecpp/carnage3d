@@ -885,19 +885,7 @@ bool HumanPlayer::CanEnterCar(Vehicle* car, eCarSeat carSeat) const
     if ((carSpeed < -MaxEnterReverseSpeed) || (carSpeed > MaxEnterSpeed))
         return false;
 
-    return mCharacter->IsCarDoorFree(car, GetCarDoorPosition(car, carSeat));
-}
-
-glm::vec2 HumanPlayer::GetCarDoorPosition(const Vehicle* car, eCarSeat carSeat)
-{
-    // passenger goes to the side opposite to driver door
-    glm::vec2 doorPosition;
-    car->GetDoorPosLocal(car->GetDoorIndexForSeat(eCarSeat_Driver), doorPosition);
-    if (carSeat != eCarSeat_Driver)
-    {
-        doorPosition.y = -doorPosition.y;
-    }
-    return car->mPhysicsBody->GetWorldPoint(doorPosition);
+    return mCharacter->IsCarDoorFree(car, car->GetEnterPosition(carSeat));
 }
 
 glm::vec2 HumanPlayer::GetWayToCarDoor(const Vehicle* car, const glm::vec2& doorPosition) const
@@ -956,7 +944,7 @@ void HumanPlayer::EnterOrWalkToCar(Vehicle* car, eCarSeat carSeat)
     if (!CanEnterCar(car, carSeat))
         return;
 
-    const glm::vec2 doorPosition = GetCarDoorPosition(car, carSeat);
+    const glm::vec2 doorPosition = car->GetEnterPosition(carSeat);
     if (IsNearPoint(doorPosition, CarDoorReachDistance))
     {
         mCharacter->EnterCar(car, carSeat);
@@ -989,7 +977,7 @@ void HumanPlayer::UpdateWalkToCar()
     const int carSpeed = (int) Convert::MetersPerSecondToPixelsPerTick(mWalkCar->GetCurrentSpeed());
     if ((carSpeed == 0) && IsNearPoint(mWalkCar->mTransform.GetPosition2(), MaxWalkToCarDistance))
     {
-        mWalkCarDoor = GetCarDoorPosition(mWalkCar, mWalkCarSeat);
+        mWalkCarDoor = mWalkCar->GetEnterPosition(mWalkCarSeat);
         mWalkController.SetRunPoint(GetWayToCarDoor(mWalkCar, mWalkCarDoor));
     }
     else

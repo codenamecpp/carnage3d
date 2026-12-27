@@ -10,6 +10,7 @@
 #include "Obstacle.h"
 #include "Pedestrian.h"
 #include "PhysicsManager.h"
+#include "TrafficManager.h"
 #include "Vehicle.h"
 
 struct MissionAttackTask
@@ -85,6 +86,16 @@ Vehicle* MissionObjects::CreateCar(MissionObjectLine& objectLine)
     car->mIsMissionCar = true;
     RegisterObject(objectLine, car);
     return car;
+}
+
+void MissionObjects::CreateDriver(Vehicle* car)
+{
+    if (car->GetCarDriver())
+        return;
+
+    Pedestrian* driver = gTrafficManager.GenerateRandomTrafficCarDriver(car);
+    driver->mObjectFlags = (driver->mObjectFlags & ~GameObjectFlags_Traffic) | GameObjectFlags_Mission;
+    AiManager::GetAiController(driver)->WaitInCar();
 }
 
 GameObject* MissionObjects::CreateObject(MissionObjectLine& objectLine, int objectType, int direction)
@@ -171,9 +182,39 @@ void MissionObjects::SetPedestrianTask(Pedestrian* pedestrian, int task, const M
             controller->StartPanic();
         break;
 
+        case eMissionPedTask_EnterCar:
+            SendPedestrianToCar(pedestrian, ToVehicle(target), eCarSeat_Driver);
+        break;
+
         default:
             controller->StartWandering();
         break;
+    }
+}
+
+void MissionObjects::SendPedestrianToCar(const Pedestrian* pedestrian, Vehicle* car, eCarSeat carSeat)
+{
+    AiCharacterController* controller = AiManager::GetAiController(pedestrian);
+    if (controller && !pedestrian->IsDead() && car && car->IsSeatPresent(carSeat))
+    {
+        controller->EnterCar(car, carSeat);
+    }
+}
+
+void MissionObjects::SetObject(MissionObjectLine& objectLine, GameObject* object)
+{
+    const Pedestrian* pedestrian = ToPedestrian(object);
+    if (pedestrian && pedestrian->IsHumanPlayerCharacter())
+    {
+        objectLine.mObjectID = object->mObjectID;
+        return;
+    }
+
+    object->mObjectFlags = (object->mObjectFlags & ~GameObjectFlags_Traffic);
+    RegisterObject(objectLine, object);
+    if (AiCharacterController* controller = AiManager::GetAiController(pedestrian))
+    {
+        controller->ChangeAiFlags(PedestrianAiFlags_IgnoreThreats, PedestrianAiFlags_None);
     }
 }
 
@@ -202,6 +243,7 @@ bool MissionObjects::IsPedestrianTaskSupported(int task)
     switch (task)
     {
         case eMissionPedTask_Stand:
+        case eMissionPedTask_EnterCar:
         case eMissionPedTask_Walk:
         case eMissionPedTask_Follow:
         case eMissionPedTask_Walk2:
@@ -211,7 +253,7 @@ bool MissionObjects::IsPedestrianTaskSupported(int task)
         case eMissionPedTask_Follow2:
         case eMissionPedTask_Stand2:
             return true;
-        default: // todo: eMissionPedTask_EnterCar
+        default:
             return (FindAttackTask(task) != nullptr);
     }
 }

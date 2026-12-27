@@ -143,7 +143,6 @@ private:
     // Find nearest car, character looks around from its own direction
     Vehicle* FindCarNearby() const;
     bool CanEnterCar(Vehicle* car, eCarSeat carSeat) const;
-    static glm::vec2 GetCarDoorPosition(const Vehicle* car, eCarSeat carSeat);
     // Get next point on way to door, it is corner of car when door is on other side
     glm::vec2 GetWayToCarDoor(const Vehicle* car, const glm::vec2& doorPosition) const;
     bool IsWayBesideCarFree(const Vehicle* car, const glm::vec2& start, const glm::vec2& end) const;
