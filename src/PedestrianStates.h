@@ -18,6 +18,7 @@ enum ePedestrianStateEvent
     ePedestrianStateEvent_WeaponChange, 
     ePedestrianStateEvent_WaterContact,
     ePedestrianStateEvent_FallOffBike,
+    ePedestrianStateEvent_FallAtBikeExit,
 };
 
 // defines state event
@@ -203,6 +204,7 @@ private:
     int mDrowningAnimCounter = 0;
     float mStandUpTime = 0.0f; // stunned state time when ped stands up
     int mFallFrame = 0; // last frame of fall that is done
+    int mBikeExitSpeed = 0; // pixels per tick, not for player
     PedestrianHandle mShooter; // optional
     bool mIsTurnAtStandUp = false;
     VehicleHandle mPulledOutCar;
