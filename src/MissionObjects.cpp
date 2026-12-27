@@ -224,7 +224,9 @@ void MissionObjects::SendPedestrian(const Pedestrian* pedestrian, const MissionO
     if (controller && !pedestrian->IsDead())
     {
         const glm::vec3 position = GetPosition(placeLine);
-        controller->RunToPoint(glm::vec2(position.x, position.z));
+        const glm::vec2 place (position.x, position.z);
+        controller->mCharacter->SetOrientation(place - pedestrian->mTransform.GetPosition2());
+        controller->RunToPoint(place);
     }
 }
 
