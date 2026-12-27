@@ -72,6 +72,10 @@ public:
     // @param coordx, coordy, layer: Block location
     bool IsWalkableBlock(int coordx, int coordy, int layer) const;
 
+    // Whether block has no ground, slope or road direction
+    // @param coordx, coordy, layer: Block location
+    bool IsEmptyBlock(int coordx, int coordy, int layer) const;
+
     // Whether ground type of block at position is water
     // @param position: Current position on map, meters
     bool IsWaterAtPosition(const glm::vec3& position) const;

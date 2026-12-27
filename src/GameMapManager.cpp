@@ -305,6 +305,13 @@ bool GameMapManager::IsWalkableBlock(int coordx, int coordy, int layer) const
     return (groundType == eGroundType_Field) || (groundType == eGroundType_Pawement) || (groundType == eGroundType_Road);
 }
 
+bool GameMapManager::IsEmptyBlock(int coordx, int coordy, int layer) const
+{
+    const MapBlockInfo* blockInfo = GetBlockInfo(coordx, coordy, layer);
+    return (blockInfo->mGroundType == eGroundType_Air) && (blockInfo->mSlopeType == 0) &&
+        !blockInfo->mUpDirection && !blockInfo->mDownDirection && !blockInfo->mLeftDirection && !blockInfo->mRightDirection;
+}
+
 bool GameMapManager::IsWaterAtPosition(const glm::vec3& position) const
 {
     glm::ivec3 mapBlock = Convert::MetersToMapUnits(position);
