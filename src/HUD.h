@@ -299,6 +299,20 @@ private:
 
 //////////////////////////////////////////////////////////////////////////
 
+// Asks player before the game ends
+class HUDQuitPanel: public HUDPanel
+{
+protected:
+    // override HUDPanel
+    void Self_SetupHUD() override;
+private:
+    HUDText mQuestionText;
+    HUDText mConfirmText;
+    HUDText mCancelText;
+};
+
+//////////////////////////////////////////////////////////////////////////
+
 class HUDPagerMessage: public HUDPanel
 {
 public:
@@ -388,6 +402,8 @@ public:
     void ClearMissionMessages();
     bool HasTimedPagerMessage() const { return mPagerPanel.HasTimedText(); }
     void ShowPause(bool isPaused) { mPausePanel.ShowPause(isPaused); }
+    void ShowQuitQuestion(bool isVisible) { mQuitPanel.SetVisible(isVisible); }
+    bool IsQuitQuestionVisible() const { return mQuitPanel.IsVisible(); }
 
     void ShowBigFontMessage(eHUDBigFontMessage messageType);
     void ShowBigFontMessage(const std::string& messageText, int fontRemap);
@@ -480,4 +496,5 @@ private:
     HUDPagerMessage mPagerPanel;
     HUDMessageBox mMessageBox;
     HUDPausePanel mPausePanel;
+    HUDQuitPanel mQuitPanel;
 };

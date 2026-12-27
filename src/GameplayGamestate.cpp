@@ -48,10 +48,20 @@ void GameplayGamestate::OnGamestateFrame()
 
 void GameplayGamestate::OnGamestateInputEvent(KeyInputEvent& inputEvent)
 {
+    HUD& playerHUD = gCarnageGame.mHumanPlayers[0]->mHUD;
     if (inputEvent.HasPressed(eKeycode_ESCAPE))
     {
         inputEvent.SetConsumed();
+        gCarnageGame.SetPaused(false);
+        playerHUD.ShowQuitQuestion(!playerHUD.IsQuitQuestionVisible());
+    }
+
+    // game goes on until player confirms
+    if (inputEvent.HasPressed(eKeycode_ENTER) && playerHUD.IsQuitQuestionVisible())
+    {
+        inputEvent.SetConsumed();
         gCarnageGame.RequestMissionQuit();
+        return;
     }
 
     for (HumanPlayer* currPlayer: gCarnageGame.mHumanPlayers)
