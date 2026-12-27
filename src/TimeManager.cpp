@@ -1,6 +1,8 @@
 #include "stdafx.h"
 #include "TimeManager.h"
 
+static const double SleepReserveTime = 0.002; // seconds, sleep can take longer than requested
+
 TimeManager gTimeManager;
 
 //////////////////////////////////////////////////////////////////////////
@@ -64,7 +66,8 @@ void TimeManager::UpdateFrame()
     // limit fps 
     while (frameDelta < mMinFrameDelta)
     {
-        std::this_thread::sleep_for(std::chrono::seconds(0));
+        const double sleepTime = mMinFrameDelta - frameDelta - SleepReserveTime;
+        std::this_thread::sleep_for(std::chrono::duration<double>(std::max(sleepTime, 0.0)));
 
         double subFrameTimestamp = gSystem.GetSystemSeconds();
         double subFrameDelta = (subFrameTimestamp - frameTimestamp);
