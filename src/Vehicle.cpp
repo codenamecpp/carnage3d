@@ -896,6 +896,10 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         if ((mCurrentDamage > 50) && !IsCriticalDamageState())
         {
             mDamageDeltaBits = CAR_DAMAGE_SPRITE_DELTA_MASK; // set all damages
+            if (mCarInfo->mModelID == eVehicle_Tanker)
+            {
+                mDamageDeltaBits &= ~BIT(CAR_WINDSHIELD_CRACK_SPRITE_DELTA); // tanker has open door on this sprite
+            }
         }
         StartPositionalSound(SfxLevel_CarLanding);
         return true;
