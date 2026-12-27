@@ -7,13 +7,19 @@ class SfxEmitter;
 class MissionDoors;
 class MissionObjects;
 
-// Starts process or respray shop when player comes to its place or drives its car
+// Starts process or respray shop when its condition is true, for example player comes to its place
 struct MissionTrigger
 {
 public:
     const MissionObjectLine* mObjectLine = nullptr;
     bool mIsEnabled = true;
     bool mIsPhoneUsed = false; // phones ring again after player goes away from them
+    int mWaitTicks = 0; // mission car stands for this time
+    VehicleHandle mPlayerCar; // first car that player drives at this place, until it leaves
+
+    // process that stops when trigger starts its script, optional
+    int mKillLineNumber = 0;
+    int mKillNumber = 0;
 };
 
 struct MissionAlarm
@@ -64,6 +70,13 @@ public:
 private:
     void CreateTriggers();
     void UpdateTriggers();
+    // @returns car or pedestrian of this object line, null when it is not on map
+    GameObject* GetMissionObject(int objectLineNumber) const;
+    void UpdateCarWait(MissionTrigger& trigger) const;
+    bool IsCarWaitOver(const MissionTrigger& trigger) const;
+    // Trigger keeps car of player, player can be on foot when car is destroyed
+    bool IsPlayerCarDestroyed(MissionTrigger& trigger, HumanPlayer* player) const;
+    bool IsTriggered(MissionTrigger& trigger, HumanPlayer* player) const;
     bool IsPlayerAtTrigger(const MissionTrigger& trigger, HumanPlayer* player) const;
     void EnableTrigger(int objectLineNumber, bool isEnabled);
     // Used phones can ring again

@@ -268,6 +268,11 @@ void AiTrafficDriver::UpdateHorn()
     }
 }
 
+bool AiTrafficDriver::IsGivingWay() const
+{
+    return mJunctionWait == eJunctionWait_GiveWay;
+}
+
 bool AiTrafficDriver::IsHornOn() const
 {
     return (mHornTicks > 0) && (HornPatterns[mHornPattern][HornTicks - mHornTicks] == '#');

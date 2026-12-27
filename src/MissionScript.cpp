@@ -26,6 +26,8 @@ static const int PhonesDelayTicks = 250;
 static const int PhonesRingTicks = 25;
 static const int PhonesCycleTicks = 34;
 static const int AnswerRingTicks = 51;
+static const int CarWaitTicks = 65;
+static const int CarGiveWayTicks = 400; // for car that waits at give-way line
 
 // Command goes to other line when its condition is false
 static bool HasBranch(eMissionCommand command)
@@ -78,6 +80,7 @@ static bool HasReward(eMissionCommand command)
         case eMissionCommand_Kickstart:
         case eMissionCommand_NextKick:
         case eMissionCommand_MissionEnd:
+        case eMissionCommand_SetKillTrig:
         case eMissionCommand_Locate:
         case eMissionCommand_StartModel:
         case eMissionCommand_DoModel:
@@ -114,7 +117,59 @@ static bool IsShop(const MissionObjectLine& objectLine)
 
 static bool IsScriptTrigger(const MissionObjectLine& objectLine)
 {
-    return (objectLine.mType == eMissionObjectType_Trigger) || (objectLine.mType == eMissionObjectType_CarTrigger) || (objectLine.mType == eMissionObjectType_MPhones);
+    switch (objectLine.mType)
+    {
+        case eMissionObjectType_Trigger:
+        case eMissionObjectType_CarTrigger:
+        case eMissionObjectType_CorrectCarTrig:
+        case eMissionObjectType_CorrectModTrig:
+        case eMissionObjectType_DumMissionTrig:
+        case eMissionObjectType_DumPedBlockTrig:
+        case eMissionObjectType_CarDestroyTrig:
+        case eMissionObjectType_CarWaitTrig:
+        case eMissionObjectType_CarStuckTrig:
+        case eMissionObjectType_DamageTrig:
+        case eMissionObjectType_AltDamageTrig:
+        case eMissionObjectType_GunTrig:
+        case eMissionObjectType_GunScreenTrig:
+        case eMissionObjectType_PedCarTrig:
+        case eMissionObjectType_MPhones:
+            return true;
+        default:
+            return false;
+    }
+}
+
+// End of script does not enable this trigger again
+static bool IsSingleTrigger(const MissionObjectLine& objectLine)
+{
+    return (objectLine.mType == eMissionObjectType_DamageTrig) || (objectLine.mType == eMissionObjectType_AltDamageTrig) ||
+        (objectLine.mType == eMissionObjectType_PedCarTrig);
+}
+
+static bool IsDrivenByPlayer(const Vehicle* car)
+{
+    const Pedestrian* driver = car->GetCarDriver();
+    return driver && driver->IsHumanPlayerCharacter();
+}
+
+static bool IsOnTrafficLane(const Vehicle* car)
+{
+    const glm::ivec3 mapBlock = Convert::MetersToMapUnits(car->mTransform.mPosition);
+    const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(mapBlock.x, mapBlock.z, mapBlock.y);
+    return blockInfo->mUpDirection || blockInfo->mDownDirection || blockInfo->mLeftDirection || blockInfo->mRightDirection;
+}
+
+static bool IsInTriggerArea(const MissionObjectLine& objectLine, const GameObject* object)
+{
+    return objectLine.IsInRadius(Convert::MetersToMapUnits(object->mTransform.GetPosition2()), objectLine.mParams[1]);
+}
+
+// Player on foot holds fire key
+static bool IsPlayerShooting(const HumanPlayer* player)
+{
+    const Pedestrian* pedestrian = player->mCharacter;
+    return !pedestrian->mCurrentCar && pedestrian->GetCtlState().mShoot && (pedestrian->mCurrentWeapon != eWeapon_Fists);
 }
 
 // @param maxDistance: Pixels
@@ -277,9 +332,10 @@ void MissionScript::UpdateTriggers()
 {
     for (MissionTrigger& currTrigger: mTriggers)
     {
+        UpdateCarWait(currTrigger);
         for (HumanPlayer* currPlayer: gCarnageGame.mHumanPlayers)
         {
-            if ((currPlayer == nullptr) || !currTrigger.mIsEnabled || !IsPlayerAtTrigger(currTrigger, currPlayer))
+            if ((currPlayer == nullptr) || !currTrigger.mIsEnabled || !IsTriggered(currTrigger, currPlayer))
                 continue;
 
             if (currTrigger.mObjectLine->mType == eMissionObjectType_Spray)
@@ -304,9 +360,111 @@ void MissionScript::UpdateTriggers()
             currTrigger.mIsPhoneUsed = (currTrigger.mObjectLine->mType == eMissionObjectType_MPhones);
             if (MissionProcess* process = StartProcess(mMissionFile.GetCommandLine(currTrigger.mObjectLine->mParams[0]), currPlayer))
             {
-                process->mTrigger = &currTrigger;
+                process->mTrigger = IsSingleTrigger(*currTrigger.mObjectLine) ? nullptr : &currTrigger;
+            }
+            if (currTrigger.mKillLineNumber > 0)
+            {
+                EndGroupProcess(currTrigger.mKillLineNumber, currTrigger.mKillNumber);
             }
         }
+    }
+}
+
+GameObject* MissionScript::GetMissionObject(int objectLineNumber) const
+{
+    return mMissionObjects.GetObject(mMissionFile.GetObjectLine(objectLineNumber));
+}
+
+void MissionScript::UpdateCarWait(MissionTrigger& trigger) const
+{
+    const MissionObjectLine& objectLine = *trigger.mObjectLine;
+    const bool isStuckTest = (objectLine.mType == eMissionObjectType_CarStuckTrig);
+    if (!trigger.mIsEnabled || (!isStuckTest && (objectLine.mType != eMissionObjectType_CarWaitTrig)))
+        return;
+
+    const Vehicle* car = ToVehicle(GetMissionObject(objectLine.mParams[1]));
+    const bool isWaiting = car && !IsDrivenByPlayer(car) && (car->GetSpeedPixels() == 0) &&
+        gCarnageGame.IsWithinPlayerView(car->mTransform.GetPosition2(), isStuckTest) && !(isStuckTest && IsOnTrafficLane(car));
+    trigger.mWaitTicks = isWaiting ? (trigger.mWaitTicks + 1) : 0;
+}
+
+bool MissionScript::IsCarWaitOver(const MissionTrigger& trigger) const
+{
+    if (trigger.mWaitTicks < CarWaitTicks)
+        return false;
+
+    const Vehicle* car = ToVehicle(GetMissionObject(trigger.mObjectLine->mParams[1]));
+    const AiCharacterController* controller = car ? AiManager::GetAiController(car->GetCarDriver()) : nullptr;
+    return !controller || !controller->IsGivingWay() || (trigger.mWaitTicks >= CarGiveWayTicks);
+}
+
+bool MissionScript::IsPlayerCarDestroyed(MissionTrigger& trigger, HumanPlayer* player) const
+{
+    if (trigger.mPlayerCar && !IsInTriggerArea(*trigger.mObjectLine, trigger.mPlayerCar))
+    {
+        trigger.mPlayerCar.reset();
+    }
+    if (!trigger.mPlayerCar && player->mCharacter->IsCarDriver() && IsPlayerAtTrigger(trigger, player))
+    {
+        trigger.mPlayerCar = player->mCharacter->mCurrentCar;
+    }
+    return trigger.mPlayerCar && trigger.mPlayerCar->IsCriticalDamageState();
+}
+
+bool MissionScript::IsTriggered(MissionTrigger& trigger, HumanPlayer* player) const
+{
+    const MissionObjectLine& objectLine = *trigger.mObjectLine;
+    const int* params = objectLine.mParams;
+    const Vehicle* playerCar = player->mCharacter->IsCarDriver() ? player->mCharacter->mCurrentCar : nullptr;
+
+    switch (objectLine.mType)
+    {
+        case eMissionObjectType_CorrectCarTrig:
+            return playerCar && IsPlayerAtTrigger(trigger, player) && (playerCar == GetMissionObject(params[2]));
+
+        case eMissionObjectType_CorrectModTrig:
+            return playerCar && IsPlayerAtTrigger(trigger, player) && (playerCar->mCarInfo->mModelID == params[2]);
+
+        case eMissionObjectType_DumMissionTrig:
+        case eMissionObjectType_CarDestroyTrig:
+        {
+            const Vehicle* car = ToVehicle(GetMissionObject(params[2]));
+            const bool isDestroyTest = (objectLine.mType == eMissionObjectType_CarDestroyTrig);
+            return car && !IsDrivenByPlayer(car) && (car->IsCriticalDamageState() == isDestroyTest) && IsInTriggerArea(objectLine, car);
+        }
+
+        case eMissionObjectType_DumPedBlockTrig:
+        {
+            const Pedestrian* pedestrian = ToPedestrian(GetMissionObject(params[2]));
+            return pedestrian && !pedestrian->IsHumanPlayerCharacter() && IsInTriggerArea(objectLine, pedestrian);
+        }
+
+        case eMissionObjectType_CarWaitTrig:
+        case eMissionObjectType_CarStuckTrig:
+            return IsCarWaitOver(trigger);
+
+        case eMissionObjectType_DamageTrig:
+        case eMissionObjectType_AltDamageTrig:
+            return IsPlayerCarDestroyed(trigger, player);
+
+        case eMissionObjectType_GunTrig:
+            return IsPlayerShooting(player) && IsPlayerAtTrigger(trigger, player);
+
+        case eMissionObjectType_GunScreenTrig:
+        {
+            const GameObject* target = IsPlayerShooting(player) ? GetMissionObject(params[1]) : nullptr;
+            return target && gCarnageGame.IsWithinPlayerView(target->mTransform.GetPosition2(), false);
+        }
+
+        case eMissionObjectType_PedCarTrig:
+        {
+            const Pedestrian* pedestrian = ToPedestrian(GetMissionObject(params[1]));
+            return pedestrian && !pedestrian->IsHumanPlayerCharacter() && pedestrian->IsCarPassenger() &&
+                (pedestrian->mCurrentCar == GetMissionObject(params[2]));
+        }
+
+        default:
+            return IsPlayerAtTrigger(trigger, player);
     }
 }
 
@@ -509,6 +667,9 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
 
         case eMissionCommand_Enable:
             return !objectLine || objectLine->IsPermanent() || IsScriptTrigger(*objectLine) || (mMissionDoors.GetDoor(objectLine->mLineNumber) != nullptr);
+
+        case eMissionCommand_SetKillTrig:
+            return objectLine && IsScriptTrigger(*objectLine);
 
         case eMissionCommand_Destroy:
         case eMissionCommand_IsGoalDead:
@@ -755,6 +916,18 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         case eMissionCommand_Disable:
             EnableTrigger(params[0], false);
             process.mTrigger = nullptr; // from now only script can enable it
+        break;
+
+        case eMissionCommand_SetKillTrig:
+            for (MissionTrigger& currTrigger: mTriggers)
+            {
+                // this type stops nothing
+                if ((currTrigger.mObjectLine == objectLine) && (objectLine->mType != eMissionObjectType_AltDamageTrig))
+                {
+                    currTrigger.mKillLineNumber = params[3];
+                    currTrigger.mKillNumber = params[4];
+                }
+            }
         break;
 
         case eMissionCommand_Survive:

@@ -735,6 +735,7 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_DoNowt, "DONOWT"},
     {eMissionCommand_Enable, "ENABLE"},
     {eMissionCommand_Disable, "DISABLE"},
+    {eMissionCommand_SetKillTrig, "SET_KILLTRIG"},
     {eMissionCommand_Survive, "SURVIVE"},
     {eMissionCommand_IncCount, "INCCOUNT"},
     {eMissionCommand_DecCount, "DECCOUNT"},
