@@ -22,6 +22,7 @@ bool PedestrianInfo::SetupFromConfg(cxx::json_document_node configNode)
     }
 
     cxx::json_get_attribute(configNode, "remap_index", mRemapIndex);
+    cxx::json_get_attribute(configNode, "remaps", mRemaps);
 
     // read fears
     if (cxx::json_node_array fearsNode = configNode["fears"])
@@ -80,4 +81,5 @@ void PedestrianInfo::Clear()
     mTypeID = ePedestrianType_Civilian;
     mFearFlags = PedestrianFearFlags_None;
     mRemapIndex = NO_REMAP;
+    mRemaps.clear();
 }

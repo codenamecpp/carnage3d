@@ -79,4 +79,5 @@ public:
     ePedestrianType mTypeID = ePedestrianType_Civilian;
     PedestrianFearFlags mFearFlags = PedestrianFearFlags_None;
     int mRemapIndex = NO_REMAP;
+    std::vector<int> mRemaps; // civilians only, each new one gets next remap
 };

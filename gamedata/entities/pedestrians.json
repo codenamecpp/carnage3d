@@ -21,6 +21,7 @@
     },
     {
         "ped_type": "civilian",
+        "remaps": [ 5, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63 ], // each new pedestrian gets next remap
         "fears": ["gunShots", "explosions", "deadPeds", "carsOnPavement"]
     },
     {

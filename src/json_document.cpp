@@ -600,6 +600,20 @@ bool json_get_attribute(json_node_object json_node, const std::string& attribute
     return false;
 }
 
+bool json_get_attribute(json_node_object json_node, const std::string& attribute_name, std::vector<int>& output)
+{
+    if (json_node_array arrayNode = json_node[attribute_name])
+    {
+        output.clear();
+        for (json_node_numeric valueNode = arrayNode.first_child(); valueNode; valueNode = valueNode.next_sibling())
+        {
+            output.push_back(valueNode.get_value_integer());
+        }
+        return true;
+    }
+    return false;
+}
+
 bool json_get_attribute(json_node_array json_node, int item_index, bool& output)
 {
     if (json_node_boolean booleanNode = json_node[item_index])

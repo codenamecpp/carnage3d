@@ -159,19 +159,8 @@ static SkidMarkArea ScanSkidMarkArea(const glm::vec3& position)
 
 static bool IsDirtSkidMarkLid(int lid)
 {
-    static const std::vector<int> CityLids[] =
-    {
-        { 10, 58, 78, 79, 83, 107, 108, 116 },
-        { 10, 13, 59, 70, 78, 79, 83, 88, 93, 94, 98, 106, 107, 111, 128, 129, 130, 131, 132, 133, 141, 143, 162 },
-        { 10, 17, 18, 29, 30, 31, 32, 33, 35, 52, 53, 78, 79, 107, 108, 121, 122, 123, 124, 125, 132 },
-    };
-
-    int cityIndex = gGameMap.mStyleFileNumber - 1;
-    if ((cityIndex < 0) || (cityIndex >= (int) CountOf(CityLids)))
-        return false;
-
-    const std::vector<int>& lids = CityLids[cityIndex];
-    return std::find(lids.begin(), lids.end(), lid) != lids.end();
+    const GameCityInfo* cityInfo = gCarnageGame.GetCurrentCity();
+    return cityInfo && cxx::contains(cityInfo->mDirtLids, lid);
 }
 
 static void SetCarSoundSampleRate(SfxEmitter* sfxEmitter, int ichannel, SfxSampleIndex sfxIndex, int sampleRate)

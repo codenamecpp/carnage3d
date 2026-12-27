@@ -68,4 +68,5 @@ public:
     int mBaseMaxAmmo = 0; // max ammo, 0 is unlimited
     int mShotSound = -1; // level sfx
     int mSpriteIndex = 0;
+    glm::ivec2 mCounterOffset {}; // place of ammo counter on weapon icon, pixels from right and bottom
 };
