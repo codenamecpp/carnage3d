@@ -99,6 +99,7 @@ public:
     bool IsLongVehicle() const;
 
     bool IsLocked() const { return mIsLocked; }
+    void SetLocked(bool isLocked) { mIsLocked = isLocked; }
 
     // Static car does not move and gets no damage from hits
     void SetStatic(bool isStatic);
