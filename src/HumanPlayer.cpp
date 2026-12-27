@@ -1289,11 +1289,6 @@ void HumanPlayer::SetMouseAiming(bool isEnabled)
     }
 }
 
-bool HumanPlayer::IsMouseAmingEnabled() const
-{
-    return mMouseAimingEnabled;
-}
-
 void HumanPlayer::UpdateMouseAiming()
 {
     if (!mMouseAimingEnabled)

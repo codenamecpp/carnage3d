@@ -338,51 +338,6 @@ Obstacle* GameObjectsManager::GetObstacleByID(GameObjectID objectID) const
     return nullptr;
 }
 
-Vehicle* GameObjectsManager::GetVehicleByID(GameObjectID objectID) const
-{
-    for (GameObject* currentObject: mAllObjects)
-    {
-        if (currentObject->mObjectID != objectID)
-            continue;
-
-        if (currentObject->IsMarkedForDeletion() || !currentObject->IsVehicleClass())
-            return nullptr;
-
-        return static_cast<Vehicle*>(currentObject);
-    }
-    return nullptr;
-}
-
-Decoration* GameObjectsManager::GetDecorationByID(GameObjectID objectID) const
-{
-    for (GameObject* currentObject: mAllObjects)
-    {
-        if (currentObject->mObjectID != objectID)
-            continue;
-
-        if (currentObject->IsMarkedForDeletion() || !currentObject->IsDecorationClass())
-            return nullptr;
-
-        return static_cast<Decoration*>(currentObject);
-    }
-    return nullptr;
-}
-
-Pedestrian* GameObjectsManager::GetPedestrianByID(GameObjectID objectID) const
-{
-    for (GameObject* currentObject: mAllObjects)
-    {
-        if (currentObject->mObjectID != objectID)
-            continue;
-
-        if (currentObject->IsMarkedForDeletion() || !currentObject->IsPedestrianClass())
-            return nullptr;
-
-        return static_cast<Pedestrian*>(currentObject);
-    }
-    return nullptr;
-}
-
 GameObject* GameObjectsManager::GetGameObjectByID(GameObjectID objectID) const
 {
     for (GameObject* currentObject: mAllObjects)

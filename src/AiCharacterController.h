@@ -21,13 +21,6 @@ enum ePedestrianAiMode
     ePedestrianAiMode_WaitingInCar,
 };
 
-enum ePedestrianAiState
-{
-    ePedestrianAiState_Idle,
-    ePedestrianAiState_RunToLocation,
-    ePedestrianAiState_WalkToLocation,
-};
-
 enum PedestrianAiFlags
 {
     PedestrianAiFlags_None = 0,
@@ -193,7 +186,6 @@ private:
 
 private:
     ePedestrianAiMode mAiMode = ePedestrianAiMode_None;
-    ePedestrianAiState mAiState = ePedestrianAiState_Idle;
 
     glm::vec2 mDestinationPoint;
 

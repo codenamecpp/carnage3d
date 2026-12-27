@@ -43,7 +43,6 @@ public:
     void SetSizeLimits(const Point& minSize, const Point& maxSize);
 
     void SetAlignMode(eHorzAlignMode horzAlignMode, eVertAlignMode vertAlignMode);
-    void SetBorders(int borderL, int borderR, int borderT, int borderB);
 
     // set attached panels layout
     void SetLayoutMode(eLayoutMode layoutMode);
@@ -55,14 +54,12 @@ public:
     // manage attached panels
     void AttachPanel(HUDPanel* panel);
     void DetachPanel(HUDPanel* panel);
-    void DetachPanels();
 
     // Show or hide panel
     void SetVisible(bool isVisible);
     bool IsVisible() const;
 
     void SetClipChildren(bool isClipChildren);
-    bool IsClippingChildren() const;
 
 protected:
     // overridable methods
@@ -72,7 +69,6 @@ protected:
     virtual void Self_SetupHUD();
 
 protected:
-    void SetParentContainer(HUDPanel* parentContainer);
     void ComputeSize();
     void ComputePosition();
     void ComputeOwnScreenPosition();
@@ -83,10 +79,6 @@ protected:
 
     std::vector<HUDPanel*> mChildPanels; // all attached panels
     int mInnerSpacing = 0; // attached panels spacing
-    int mBorderL = 0; // child area offset from left
-    int mBorderR = 0; // child area offset from right
-    int mBorderT = 0; // child area offset from top
-    int mBorderB = 0; // child area offset from bottom
 };
 
 //////////////////////////////////////////////////////////////////////////
@@ -395,7 +387,6 @@ public:
     void CancelTimedPagerMessage(const std::string& messageText);
     void ClearMissionMessages();
     bool HasTimedPagerMessage() const { return mPagerPanel.HasTimedText(); }
-    void PushBombCostMessage();
     void ShowPause(bool isPaused) { mPausePanel.ShowPause(isPaused); }
 
     void ShowBigFontMessage(eHUDBigFontMessage messageType);
@@ -444,7 +435,6 @@ private:
 private:
     HumanPlayer* mHumanPlayer = nullptr;
 
-    std::deque<HUDMessageData> mTextMessagesQueue;
     std::string mWaitingMessageText;
     int mWaitingMessageIconID = 0;
     std::string mMissionMessageText; // last one

@@ -4,15 +4,6 @@ class GameCamera2D;
 class GuiDrawContext;
 class Font;
 
-enum eHUDMessageType
-{
-    eHUDMessageType_Pager,
-    eHUDMessageType_Help,
-    eHUDMessageType_Mission,
-    eHUDMessageType_BombCost,
-    eHUDMessageType_COUNT
-};
-
 enum eHUDBigFontMessage
 {
     eHUDBigFontMessage_MissionComplete,
@@ -36,11 +27,4 @@ enum eMissionTimer
     eMissionTimer_KillFrenzy, // car frenzy only, frenzy on foot uses weapon time
     eMissionTimer_General,
     eMissionTimer_COUNT
-};
-
-// HUD message data
-struct HUDMessageData
-{
-    eHUDMessageType mMessageType {};
-    std::string mMessageText;
 };

@@ -73,7 +73,6 @@ public:
     }
 
     void AddFears(PedestrianFearFlags fearFlags);
-    void RemoveFears(PedestrianFearFlags fearFlags);
 
 public:
     ePedestrianType mTypeID = ePedestrianType_Civilian;

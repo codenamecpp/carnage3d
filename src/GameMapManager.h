@@ -39,7 +39,6 @@ public:
     // @returns null if there is no district
     const DistrictInfo* GetDistrictAtPosition2(const glm::vec2& position) const;
     const DistrictInfo* GetDistrict(int coordx, int coordy) const;
-    const DistrictInfo* GetDistrictByIndex(int districtIndex) const;
 
     // Get side of district where position is, meters
     // @returns Text ID: n, s, e, w, ne, nw, se, sw or c, empty if district is small
@@ -130,7 +129,6 @@ private:
     bool ReadRoutes(std::istream& file, int dataSize);
     bool ReadServiceBaseLocations(std::ifstream& file);
     bool ReadNavData(std::ifstream& file, int dataSize);
-    void FixShiftedBits();
 
     std::string GetStyleFileName(int styleNumber) const;
 

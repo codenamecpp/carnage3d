@@ -22,9 +22,6 @@ public:
     bool IsMelee() const { return mFireTypeID == eWeaponFireType_Melee; }
     bool IsRange() const { return mFireTypeID == eWeaponFireType_Projectile; }
 
-    // causes death
-    bool IsLethal() const { return mWeaponID != eWeapon_Fists; }
-
     bool IsBulletDamage() const
     {
         return (mFireTypeID == eWeaponFireType_Projectile) && (mProjectileTypeID == eProjectileType_Bullet);

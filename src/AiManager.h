@@ -26,7 +26,6 @@ public:
 
     // Destroy ai character controller
     void ReleaseAiControllers();
-    void ReleaseAiController(AiCharacterController* controller);
 
 private:
     std::vector<AiCharacterController*> mCharacterControllers;

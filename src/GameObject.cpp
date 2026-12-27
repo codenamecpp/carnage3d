@@ -623,25 +623,9 @@ bool GameObject::IsSameHierarchy(GameObject* gameObject)
     return false;
 }
 
-bool GameObject::HasAttachedObjects()
-{
-    return !mAttachedObjects.empty();
-}
-
 GameObject* GameObject::GetParentObject() const
 {
     return mParentObject;
-}
-
-GameObject* GameObject::GetAttachedObject(int index) const
-{
-    GameObject* gameobject = nullptr;
-    debug_assert(index >= 0);
-    if (index < (int) mAttachedObjects.size())
-    {
-        gameobject = mAttachedObjects[index];
-    }
-    return gameobject;
 }
 
 bool GameObject::StartGameObjectSound(int ichannel, SfxSample* sfxSample, SfxFlags sfxFlags)

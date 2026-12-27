@@ -74,10 +74,7 @@ public:
 
     // Find gameobject by its unique identifier
     // @param objectID: Unique identifier
-    Vehicle* GetVehicleByID(GameObjectID objectID) const;
     Obstacle* GetObstacleByID(GameObjectID objectID) const;
-    Decoration* GetDecorationByID(GameObjectID objectID) const;
-    Pedestrian* GetPedestrianByID(GameObjectID objectID) const;
     GameObject* GetGameObjectByID(GameObjectID objectID) const;
 
     // Will immediately destroy gameobject, don't call this mehod during UpdateFrame

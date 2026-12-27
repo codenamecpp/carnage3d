@@ -79,7 +79,6 @@ public:
     Weapon& GetWeapon(eWeaponID weapon);
 
     void IncArmorMax();
-    void IncArmor();
     void DecArmor();
     void ClearAmmunition();
 
@@ -92,9 +91,6 @@ public:
 
     // Instant kill, pedestrian will remain in dead state until respawn, does nothing when pedestrian is invincible
     void DieFromDamage(const DamageInfo& damageInfo);
-
-    // Process push by other pedestrian
-    void PushByPedestrian(Pedestrian* otherPedestrian);
 
     // Gracefully enter or exit car
     // @param targetCar: Cannot be null

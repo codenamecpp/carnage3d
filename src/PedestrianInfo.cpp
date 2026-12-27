@@ -6,11 +6,6 @@ void PedestrianInfo::AddFears(PedestrianFearFlags fearFlags)
     mFearFlags = mFearFlags | fearFlags;
 }
 
-void PedestrianInfo::RemoveFears(PedestrianFearFlags fearFlags)
-{
-    mFearFlags = (mFearFlags & ~fearFlags);
-}
-
 bool PedestrianInfo::SetupFromConfg(cxx::json_document_node configNode)
 {
     Clear();

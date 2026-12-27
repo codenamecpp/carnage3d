@@ -64,13 +64,6 @@ public:
     // @param blockType: Block type
     // @param blockIndex: Source relative index
     int GetBlockTextureLinearIndex(eBlockType blockType, int blockIndex) const;
-    
-    // Read animation info for specified block or returns false if block does not have any
-    // @param blockType: Source block area type
-    // @param blockIndex: Target block index
-    // @param animationInfo: Output info
-    bool GetBlockAnimationInfo(eBlockType blockType, int blockIndex, BlockAnimationInfo* animationInfo);
-    bool HasBlockAnimation(eBlockType blockType, int blockIndex) const;
 
     // Read sprite bitmap to specific location at target texture
     // @param spriteIndex: Sprite index

@@ -22,8 +22,6 @@ void FrontendPictures::Deinit()
         }
     }
     mPictures.clear();
-    mCutscenes.clear();
-    mPortraits.clear();
     mLogoFrames.clear();
 }
 
@@ -52,22 +50,9 @@ void FrontendPictures::PreloadPictures(const FrontendConfig& config)
         if (picture == nullptr)
             continue;
 
-        if (roller.mCategory == eFrontendPictureCategory_Cutscene)
-        {
-            mCutscenes.push_back(picture);
-            continue;
-        }
-
         if (roller.mCategory == eFrontendPictureCategory_GameLogo)
         {
             mLogoFrames.push_back(picture);
-            continue;
-        }
-
-        if (roller.mCategory == eFrontendPictureCategory_Portrait)
-        {
-            mPortraits.push_back(picture);
-            continue;
         }
     }
 }
@@ -165,28 +150,6 @@ bool FrontendPictures::HasPicture(const std::string& pictureName) const
     return mPictures.find(pictureName) != mPictures.end();
 }
 
-const FrontendPicture* FrontendPictures::GetCutscene(int index) const
-{
-    const FrontendPicture* picture = nullptr;
-    if (index < GetCutsceneCount())
-    {
-        picture = mCutscenes[index];
-    }
-    cxx_assert(picture);
-    return picture;
-}
-
-const FrontendPicture* FrontendPictures::GetPortrait(int index) const
-{
-    const FrontendPicture* picture = nullptr;
-    if (index < GetPortraitCount())
-    {
-        picture = mPortraits[index];
-    }
-    cxx_assert(picture);
-    return picture;
-}
-
 const FrontendPicture* FrontendPictures::GetLogoFrame(int index) const
 {
     const FrontendPicture* picture = nullptr;
@@ -198,17 +161,7 @@ const FrontendPicture* FrontendPictures::GetLogoFrame(int index) const
     return picture;
 }
 
-int FrontendPictures::GetPortraitCount() const
-{
-    return static_cast<int>(mPortraits.size());
-}
-
 int FrontendPictures::GetLogoFrameCount() const
 {
     return static_cast<int>(mLogoFrames.size());
-}
-
-int FrontendPictures::GetCutsceneCount() const
-{
-    return static_cast<int>(mCutscenes.size());
 }

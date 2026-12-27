@@ -213,7 +213,6 @@ bool GameMapManager::ReadCompressedMapData(std::istream& file, int columnLength,
             mMapTiles[tilez][tiley][tilex] = blocksData[srcBlock];
         }
     }
-    //FixShiftedBits();
     return true;
 }
 
@@ -224,46 +223,6 @@ const MapBlockInfo* GameMapManager::GetBlockInfo(int coordx, int coordz, int lay
     coordz = glm::clamp(coordz, 0, MAP_DIMENSIONS - 1);
 
     return &mMapTiles[layer][coordz][coordx];
-}
-
-void GameMapManager::FixShiftedBits()
-{
-    // as CityScape Data Structure document says:
-
-    // The road, water, field, pavement, direction, railway & traffic light bits are set in the
-    // block above the one which actually stores the graphic for the feature. This means that the very top layer
-    // cannot be used for road, water, pavement, etc.
-
-    // so we have fix that
-
-    // one thing to keep in mind -
-    // slopes are still stored in block above since they used for mesh generation
-
-    for (int tiley = 0; tiley < MAP_DIMENSIONS; ++tiley)
-    for (int tilex = 0; tilex < MAP_DIMENSIONS; ++tilex)
-    {
-        for (int tilez = 0; tilez < MAP_LAYERS_COUNT - 2; ++tilez)
-        {
-            MapBlockInfo& currBlock = mMapTiles[tilez][tiley][tilex];
-            MapBlockInfo& aboveBlock = mMapTiles[tilez + 1][tiley][tilex];
-
-            currBlock.mLeftDirection = aboveBlock.mLeftDirection;
-            currBlock.mRightDirection = aboveBlock.mRightDirection;
-            currBlock.mDownDirection = aboveBlock.mDownDirection;
-            currBlock.mUpDirection = aboveBlock.mUpDirection;
-            currBlock.mGroundType = aboveBlock.mGroundType;
-            currBlock.mTrafficHint = aboveBlock.mTrafficHint;
-        }
-
-        // top most block set to air
-        MapBlockInfo& topBlock = mMapTiles[MAP_LAYERS_COUNT - 1][tiley][tilex];
-        topBlock.mLeftDirection = 0;
-        topBlock.mRightDirection = 0;
-        topBlock.mDownDirection = 0;
-        topBlock.mUpDirection = 0;
-        topBlock.mGroundType = eGroundType_Air;
-        topBlock.mTrafficHint = eTrafficHint_None;;
-    }
 }
 
 std::vector<glm::ivec3> GameMapManager::GetServiceBases(eAccidentServise service, const glm::vec3& position) const
@@ -518,17 +477,6 @@ const DistrictInfo* GameMapManager::GetDistrict(int coordx, int coordy) const
         if (currDistrict.mArea.PointWithin(point))
             return &currDistrict;
     }
-    return nullptr;
-}
-
-const DistrictInfo* GameMapManager::GetDistrictByIndex(int districtIndex) const
-{
-    for (const DistrictInfo& currInfo: mDistricts)
-    {
-        if (currInfo.mSampleIndex == districtIndex)
-            return &currInfo;
-    }
-    debug_assert(false);
     return nullptr;
 }
 

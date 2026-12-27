@@ -80,15 +80,3 @@ AiCharacterController* AiManager::GetAiController(const Pedestrian* pedestrian)
 
     return nullptr;
 }
-
-void AiManager::ReleaseAiController(AiCharacterController* controller)
-{
-    if (controller == nullptr)
-    {
-        debug_assert(false);
-        return;
-    }
-
-    cxx::erase_elements(mCharacterControllers, controller);
-    delete controller;
-}

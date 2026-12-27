@@ -195,12 +195,6 @@ bool Decoration::IsSkidMark() const
     return (mObjectType == GameObjectType_SkidMark) || (mObjectType == GameObjectType_BloodSkidMark) || (mObjectType == GameObjectType_DirtSkidMark);
 }
 
-void Decoration::SetScale(float scale)
-{
-    mDrawSprite.mScale = scale;
-    RefreshDrawSprite();
-}
-
 void Decoration::SetMoveVelocity(const glm::vec3& moveVelocity)
 {
     mMoveVelocity = moveVelocity;

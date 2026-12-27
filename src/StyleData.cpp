@@ -309,31 +309,6 @@ bool StyleData::IsLoaded() const
     return (mLidBlocksCount + mSideBlocksCount + mAuxBlocksCount) > 0;
 }
 
-bool StyleData::GetBlockAnimationInfo(eBlockType blockType, int blockIndex, BlockAnimationInfo* animationInfo)
-{
-    debug_assert(animationInfo);
-    for (const BlockAnimationInfo& currAnim: mBlocksAnimations)
-    {
-        if (currAnim.mBlock == blockIndex && currAnim.mWhich == blockType)
-        {
-            *animationInfo = currAnim;
-            return true;
-        }
-    }
-    // not an error
-    return false;
-}
-
-bool StyleData::HasBlockAnimation(eBlockType blockType, int blockIndex) const
-{
-    for (const BlockAnimationInfo& currAnim: mBlocksAnimations)
-    {
-        if (currAnim.mBlock == blockIndex && currAnim.mWhich == blockType)
-            return true;
-    }
-    return false;
-}
-
 int StyleData::GetBlockTexturePaletteIndex(eBlockType blockType, int blockIndex, int remap) const
 {
     const int blockLinearIndex = GetBlockTextureLinearIndex(blockType, blockIndex);

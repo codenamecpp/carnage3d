@@ -22,7 +22,6 @@ public:
     // One time weapon initialization
     void Setup(eWeaponID weaponID, int ammunition);
     void UpdateFrame();
-    void ClearLastFireTime();
     void ClearShotsCounter();
 
     // Try to make shot from weapon, depending on current state it might fail
@@ -43,7 +42,6 @@ public:
     // Current weapon state shortcuts
     bool IsOutOfAmmunition() const;
     bool IsReadyToFire() const;
-    bool IsReloading() const;
 
 private:
     bool IsReloadingTime() const;
