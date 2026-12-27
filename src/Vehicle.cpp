@@ -827,9 +827,13 @@ void Vehicle::Explode()
     for (Pedestrian* currentPed: mPassengers)
     {
         currentPed->DieFromDamage(damageInfo);
-        if (mCarInfo->mConvertible && currentPed->IsDead())
+        if (!HasHardTop() && currentPed->IsDead() && currentPed->IsAttachedToObject(this))
         {
-            currentPed->SetPosition2(glm::vec2(0.0f, 0.0f)); // under centre of wreck
+            if (mCarInfo->mConvertible)
+            {
+                currentPed->SetPosition2(glm::vec2(0.0f, 0.0f)); // under centre of wreck
+            }
+            DetachObject(currentPed); // body stays there when wreck moves
         }
     }
     mExplosionWaitTime = 0.0f;
