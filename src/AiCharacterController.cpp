@@ -1294,6 +1294,11 @@ bool AiCharacterController::IsGivingWay() const
     return (mAiMode == ePedestrianAiMode_DrivingCar) && mTrafficDriver.IsGivingWay();
 }
 
+bool AiCharacterController::IsOnRoute() const
+{
+    return (mAiMode == ePedestrianAiMode_DrivingCar) && mTrafficDriver.IsOnRoute();
+}
+
 void AiCharacterController::UpdateDrivingCar()
 {
     if (!mCharacter->IsCarDriver())

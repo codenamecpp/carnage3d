@@ -676,22 +676,8 @@ Vehicle* TrafficManager::GenerateRandomTrafficCar(int posx, int posy, int posz, 
   
     glm::vec3 positions = Convert::MapBlockToMeters(glm::ivec3(posx, posz, posy));
 
-    float turnAngle = 0.0f;
-    if (mapBlock->mUpDirection)
-    {
-        turnAngle = -90.0f;
-    }
-    else if (mapBlock->mDownDirection)
-    {
-        turnAngle = 90.0f;
-    }
-    else if (mapBlock->mLeftDirection)
-    {
-        turnAngle = 180.0f;
-    }
-
     // generate car
-    cxx::angle_t carHeading(turnAngle, cxx::angle_t::units::degrees);
+    const cxx::angle_t carHeading = GameMapHelpers::GetRoadHeading(mapBlock);
     positions.y = gGameMap.GetHeightAtPosition(positions);
 
     glm::vec2 extents = glm::vec2(model->mDimensions.x, model->mDimensions.z) * 0.5f + Convert::PixelsToMeters(gGameParams.mTrafficGenCarsClearance);

@@ -110,6 +110,7 @@ void GameMapManager::Cleanup()
         }
     }
     mStartupObjects.clear();
+    mPoliceRoutes.clear();
     mOpenDoors.clear();
     for (int ibase = 0; ibase < eAccidentServise_COUNT; ++ibase)
     {
@@ -736,7 +737,36 @@ bool GameMapManager::ReadStartupObjects(std::istream& file, int dataSize)
 
 bool GameMapManager::ReadRoutes(std::istream& file, int dataSize)
 {
-    file.seekg(dataSize, std::ios::cur);
+    const int PoliceRouteType = 255;
+
+    std::vector<unsigned char> routesData(dataSize);
+    if (!file.read((char*) routesData.data(), dataSize))
+        return false;
+
+    for (int offset = 0; offset + 2 <= dataSize; )
+    {
+        const int pointsCount = routesData[offset];
+        const int routeType = routesData[offset + 1];
+        const unsigned char* point = routesData.data() + offset + 2;
+        offset += 2 + pointsCount * 3;
+        if ((routeType != PoliceRouteType) || (offset > dataSize))
+            continue;
+
+        std::vector<glm::ivec3> route;
+        for (int ipoint = 0; ipoint < pointsCount; ++ipoint, point += 3)
+        {
+            const glm::ivec3 mapBlock (point[0], point[1], INVERT_MAP_LAYER(point[2]));
+            const bool isRepeated = !route.empty() && (route.back() == mapBlock);
+            if ((mapBlock.x > 0) && !isRepeated) // last point is empty
+            {
+                route.push_back(mapBlock);
+            }
+        }
+        if (!route.empty())
+        {
+            mPoliceRoutes.push_back(route);
+        }
+    }
     return true;
 }
 

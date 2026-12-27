@@ -25,6 +25,7 @@ class Vehicle final: public GameObject
     friend class MissionObjects;
     friend class MissionScript;
     friend class PhysicsManager;
+    friend class PoliceManager;
 
 public:
     // public for convenience, should not be modified directly

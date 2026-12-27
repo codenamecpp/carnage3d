@@ -39,6 +39,9 @@ public:
     // @return slope height specified in map units [0, 1]
     static float GetSlopeHeight(int slopeType, float x, float y);
 
+    // @returns heading of cars that drive on road block
+    static cxx::angle_t GetRoadHeading(const MapBlockInfo* blockInfo);
+
 private:
     // internals
     static void PutBlockFace(GameMapManager& city, CityMeshData& meshData, int x, int y, int z, eBlockFace face, const MapBlockInfo* blockInfo);
