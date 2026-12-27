@@ -74,6 +74,7 @@ public:
     void EnterCar(Vehicle* car, eCarSeat carSeat);
     void WaitInCar();
     void StartDrivingCar();
+    void DriveToBlock(const glm::ivec3& mapBlock, int maxSpeed = 0);
     bool IsGivingWay() const;
     void StartWandering();
     // Run away from pedestrian or its car, or straight ahead

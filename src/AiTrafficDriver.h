@@ -10,6 +10,10 @@ public:
     // Start drive from current car position and heading
     void Start(Vehicle* car);
 
+    // Driver takes shortest way to road near map block and stops there
+    // @param maxSpeed: Pixels per tick, optional
+    void SetRoute(const glm::ivec3& targetBlock, int maxSpeed = 0);
+
     // Process driver logic and move car
     // @param car: Car that driver drives
     void UpdateFrame(Vehicle* car);
@@ -25,6 +29,12 @@ private:
         eRoadAhead_BlockedNear,
     };
 
+    struct RouteStep
+    {
+        glm::ivec3 mMapBlock;
+        int mCompass; // road direction bit of car on this block
+    };
+
     // set position and heading from car body
     void SetPositionFromCar(Vehicle* car);
 
@@ -33,6 +43,11 @@ private:
     // game tick steps
     void UpdateTick(Vehicle* car);
     void ChooseTurn(Vehicle* car);
+    void FollowRoute(Vehicle* car);
+    void FindRoute(Vehicle* car);
+    // @returns false when there is no road near car
+    bool FindRouteStart(Vehicle* car, glm::ivec3& startBlock) const;
+    void SteerTo(const glm::ivec2& direction);
     eRoadAhead CheckRoadAhead(Vehicle* car);
     eRoadAhead CheckRoadFurtherAhead(Vehicle* car, int halfLength);
     bool IsBlockedAt(Vehicle* car, int distance) const;
@@ -99,6 +114,11 @@ private:
     bool mIsBraking = false; // honking driver brakes
     eJunctionWait mJunctionWait = eJunctionWait_None;
     int mLastJunction = -1; // junction of last traffic light that car tested
+    bool mHasRoute = false;
+    bool mIsRouteEnd = false; // car stands at target
+    glm::ivec3 mRouteTarget {0, 0, 0}; // map block
+    int mRouteMaxSpeed = 0; // pixels per tick, 0 when route has no own limit
+    std::vector<RouteStep> mRouteSteps; // next step is last
     GameTicksCounter mTicks;
     GameTicksCounter mHornTicksCounter;
     int mHornTicks = 0; // ticks until honk ends

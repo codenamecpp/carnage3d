@@ -797,6 +797,7 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_GetDriverInfo, "GET_DRIVER_INFO"},
     {eMissionCommand_GetCarInfo, "GET_CAR_INFO"},
     {eMissionCommand_PedBack, "PED_BACK"},
+    {eMissionCommand_SendTo, "SENDTO"},
     {eMissionCommand_SetBomb, "SETBOMB"},
     {eMissionCommand_ArmedMess, "ARMEDMESS"},
     {eMissionCommand_DisarmMess, "DISARMMESS"},
