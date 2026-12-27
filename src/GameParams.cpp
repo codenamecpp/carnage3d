@@ -69,7 +69,6 @@ void GameParams::SetToDefaults()
     mCarExplosionChainDelayTime = 0.43f; // 10 ticks
     mCarFallSpeed = Convert::PixelsPerTickToMetersPerSecond(8.0f);
     mCarFallStartHeight = Convert::PixelsToMeters(32);
-    mCarFallLookAheadTime = 0.043f; // 1 tick
     mCarFallHoldHeight = Convert::PixelsToMeters(16);
     mCarWallRestitution = 0.625f;
     mCarMinImpactSpeed = Convert::PixelsPerTickToMetersPerSecond(1.0f);
