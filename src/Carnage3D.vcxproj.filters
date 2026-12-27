@@ -492,9 +492,6 @@
     <ClInclude Include="GameplayGamestate.h">
       <Filter>Game\GameStates</Filter>
     </ClInclude>
-    <ClInclude Include="AiPedestrianBehavior.h">
-      <Filter>Game\Ai\AiBehavior</Filter>
-    </ClInclude>
     <ClInclude Include="GuiScreen.h">
       <Filter>Game\GUI</Filter>
     </ClInclude>
@@ -816,9 +813,6 @@
     </ClCompile>
     <ClCompile Include="GameplayGamestate.cpp">
       <Filter>Game\GameStates</Filter>
-    </ClCompile>
-    <ClCompile Include="AiPedestrianBehavior.cpp">
-      <Filter>Game\Ai\AiBehavior</Filter>
     </ClCompile>
     <ClCompile Include="FrontendPictures.cpp">
       <Filter>Game\Frontend</Filter>

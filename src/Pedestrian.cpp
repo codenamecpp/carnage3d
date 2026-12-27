@@ -895,11 +895,6 @@ void Pedestrian::IncArmorMax()
     mArmorHitPoints = gGameParams.mPedestrianMaxArmor;
 }
 
-void Pedestrian::IncArmor()
-{
-    mArmorHitPoints = std::min(mArmorHitPoints + 1, gGameParams.mPedestrianMaxArmor);
-}
-
 void Pedestrian::DecArmor()
 {
     mArmorHitPoints = std::max(mArmorHitPoints - 1, 0);
@@ -986,16 +981,6 @@ bool Pedestrian::OnAnimFrameAction(SpriteAnimation* animation, int frameIndex, e
 ePedestrianAnimID Pedestrian::GetCurrentAnimationID() const
 {
     return mCurrentAnimID;
-}
-
-void Pedestrian::PushByPedestrian(Pedestrian* otherPedestrian)
-{
-    debug_assert(otherPedestrian);
-    debug_assert(this != otherPedestrian);
-    if ((otherPedestrian == nullptr) || (mPhysicsBody == nullptr))
-        return;
-
-    // todo: implement
 }
 
 bool Pedestrian::CanRun() const

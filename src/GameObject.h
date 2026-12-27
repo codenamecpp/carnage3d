@@ -91,11 +91,9 @@ public:
     bool IsAttachedToObject() const;
     bool IsAttachedToObject(GameObject* gameObject) const;
     bool IsSameHierarchy(GameObject* gameObject);
-    bool HasAttachedObjects();
 
     // Inspect hierarchy
     GameObject* GetParentObject() const;
-    GameObject* GetAttachedObject(int index) const;
 
     // Get sprite height for depth test and sort
     inline float GetSortHeight() const { return mDrawSprite.mSortHeight; }
@@ -122,10 +120,8 @@ public:
 
     // Flag shortcuts
     inline bool IsInvisibleFlag() const { return (mObjectFlags & GameObjectFlags_Invisible) > 0; }
-    inline bool IsCarPartFlag() const { return (mObjectFlags & GameObjectFlags_CarPart) > 0; }
     inline bool IsTrafficFlag() const { return (mObjectFlags & GameObjectFlags_Traffic) > 0; }
     inline bool IsMissionFlag() const { return (mObjectFlags & GameObjectFlags_Mission) > 0; }
-    inline bool IsStartupFlag() const { return (mObjectFlags & GameObjectFlags_Startup) > 0; }
     inline bool IsVehicleHitFlag() const { return (mObjectFlags & GameObjectFlags_VehicleHit) > 0; }
 
 protected:

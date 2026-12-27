@@ -14,8 +14,6 @@ public:
     void DebugDraw(DebugRenderer& debugRender) override;
     void HandleSpawn() override;
 
-    // Setup current position and rotation
-    void SetScale(float scale);
     void SetLifeDuration(int numAnimationCycles);
 
     // Show animation frame, animation continues from it

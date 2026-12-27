@@ -71,11 +71,6 @@ void HUDPanel::Self_SetupHUD()
     // do nothing
 }
 
-void HUDPanel::SetParentContainer(HUDPanel* parentContainer)
-{
-    mParentContainer = parentContainer;
-}
-
 void HUDPanel::ComputeSize()
 {
     Point childSize_max {0, 0};
@@ -232,14 +227,6 @@ void HUDPanel::SetAlignMode(eHorzAlignMode horzAlignMode, eVertAlignMode vertAli
     mVertAlignMode = vertAlignMode;
 }
 
-void HUDPanel::SetBorders(int borderL, int borderR, int borderT, int borderB)
-{
-    mBorderL = borderL;
-    mBorderR = borderR;
-    mBorderT = borderT;
-    mBorderB = borderB;
-}
-
 void HUDPanel::SetVisible(bool isVisible)
 {
     mIsVisible = isVisible;
@@ -253,11 +240,6 @@ bool HUDPanel::IsVisible() const
 void HUDPanel::SetClipChildren(bool isClipChildren)
 {
     mClipChildren = isClipChildren;
-}
-
-bool HUDPanel::IsClippingChildren() const
-{
-    return mClipChildren;
 }
 
 void HUDPanel::SetLayoutMode(eLayoutMode layoutMode)
@@ -296,16 +278,6 @@ void HUDPanel::DetachPanel(HUDPanel* panel)
         panel->mParentContainer = nullptr;
         cxx::erase_elements(mChildPanels, panel);
     }
-}
-
-void HUDPanel::DetachPanels()
-{
-    for (HUDPanel* currPanel: mChildPanels)
-    {
-        debug_assert(currPanel->mParentContainer == this);
-        currPanel->mParentContainer = nullptr;
-    }
-    mChildPanels.clear();
 }
 
 void HUDPanel::SetupHUD()
@@ -1131,7 +1103,6 @@ void HUD::InitHUD(HumanPlayer* humanPlayer)
 void HUD::DeinitHUD()
 {
     mAutoHidePanels.clear();
-    mTextMessagesQueue.clear();
     mWaitingMessageText.clear();
     mScorePointsTexts.clear();
     gGuiManager.DetachScreen(this);
@@ -1225,11 +1196,6 @@ void HUD::ShowWaitingMessage()
 
     ShowMessage(mWaitingMessageText, mWaitingMessageIconID);
     mWaitingMessageText.clear();
-}
-
-void HUD::PushBombCostMessage()
-{
-    // todo
 }
 
 void HUD::ShowBigFontMessage(eHUDBigFontMessage messageType)

@@ -159,7 +159,6 @@
   <ItemGroup>
     <ClInclude Include="AiCharacterController.h" />
     <ClInclude Include="AiManager.h" />
-    <ClInclude Include="AiPedestrianBehavior.h" />
     <ClInclude Include="AiTrafficDriver.h" />
     <ClInclude Include="AudioDataStream.h" />
     <ClInclude Include="Collider.h" />
@@ -306,7 +305,6 @@
   <ItemGroup>
     <ClCompile Include="AiCharacterController.cpp" />
     <ClCompile Include="AiManager.cpp" />
-    <ClCompile Include="AiPedestrianBehavior.cpp" />
     <ClCompile Include="AiTrafficDriver.cpp" />
     <ClCompile Include="AudioDataStream.cpp" />
     <ClCompile Include="Collider.cpp" />

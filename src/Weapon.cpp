@@ -142,11 +142,6 @@ bool Weapon::IsReadyToFire() const
     return mWeaponState == eWeaponState_ReadyToFire;
 }
 
-bool Weapon::IsReloading() const
-{
-    return mWeaponState == eWeaponState_Reloading;
-}
-
 void Weapon::SetAmmunition(int ammunition)
 {
     if (!IsUsesAmmunition())
@@ -181,11 +176,6 @@ void Weapon::SetUnlimited()
 {
     SetAmmunition(1); // empty weapon cannot fire
     mIsUnlimited = true;
-}
-
-void Weapon::ClearLastFireTime()
-{
-    mLastFireTime = 0.0f;
 }
 
 void Weapon::ClearShotsCounter()

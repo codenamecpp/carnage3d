@@ -103,7 +103,6 @@ public:
 
     // Mouse aiming control
     void SetMouseAiming(bool isEnabled);
-    bool IsMouseAmingEnabled() const;
 
     void SetRespawnTimer();
     void SetScreenViewArea(const Rect& screenViewArea);
