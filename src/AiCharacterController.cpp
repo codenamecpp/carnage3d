@@ -67,6 +67,7 @@ static const int JumpFreeGroundDistance = 96; // pixels
 static const int CarDoorOffset = 4; // pixels, in front of front door
 static const float JumpMinSideAngle = 33.75f; // degrees
 static const float JumpMaxSideAngle = 149.0f; // degrees
+static const int PointReachDistance = 8; // pixels
 static const int BlockedFollowTurnTicks = 5; // blocked character tries to turn to its target once in this many ticks
 static const int FollowStopDistance = 8; // pixels
 static const int FollowSlowDistance = 12; // pixels
@@ -222,6 +223,16 @@ void AiCharacterController::OnCharacterUpdateFrame()
     {
         UpdateFollowTarget();
         return;
+    }
+
+    if (mAiMode == ePedestrianAiMode_RunToPoint)
+    {
+        if (glm::distance(mWalkTarget, mCharacter->mTransform.GetPosition2()) < Convert::PixelsToMeters(PointReachDistance))
+        {
+            StandStill();
+            return;
+        }
+        UpdateRunToPoint();
     }
 }
 
@@ -1310,9 +1321,18 @@ void AiCharacterController::UpdateFollowTick(const glm::vec2& toTarget, cxx::ang
     StopAtEdge();
 }
 
+void AiCharacterController::StandStill()
+{
+    mAiMode = ePedestrianAiMode_Standing;
+    mFollowPedestrian.reset();
+
+    mCtlState.Clear();
+}
+
 void AiCharacterController::RunToPoint(const glm::vec2& point, Vehicle* targetCar)
 {
     mAiMode = ePedestrianAiMode_RunToPoint;
+    mFollowPedestrian.reset();
     mWalkTarget = point;
     mTargetCar = targetCar;
     mRunToTarget = true;
@@ -1323,6 +1343,9 @@ void AiCharacterController::RunToPoint(const glm::vec2& point, Vehicle* targetCa
     mTurnTicks = 0;
     mCarSide = 0;
     mIsFollowBlocked = false;
+    mWalkSpeed = NormalWalkSpeed;
+    mIsWaitingAtRoad = false;
+    mIsCrossingRoad = false;
 
     mCtlState.Clear();
     GoToDirection(mCharacter->mTransform.mOrientation);

@@ -73,6 +73,14 @@ AiCharacterController* AiManager::CreateAiController(Pedestrian* pedestrian)
     return controller;
 }
 
+AiCharacterController* AiManager::GetAiController(const Pedestrian* pedestrian)
+{
+    if (pedestrian && pedestrian->mController && pedestrian->mController->IsControllerTypeAi())
+        return static_cast<AiCharacterController*>(pedestrian->mController);
+
+    return nullptr;
+}
+
 void AiManager::ReleaseAiController(AiCharacterController* controller)
 {
     if (controller == nullptr)

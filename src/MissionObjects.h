@@ -16,6 +16,15 @@ public:
     // @returns null when object cannot be created
     GameObject* CreateObject(MissionObjectLine& objectLine, int objectType, int direction);
 
+    // @param remapID: Color index of mission file
+    Pedestrian* CreatePedestrian(MissionObjectLine& objectLine, int remapID);
+
+    // Some tasks have target object
+    void SetPedestrianTask(Pedestrian* pedestrian, int task, const MissionObjectLine* targetLine);
+    void SendPedestrian(const Pedestrian* pedestrian, const MissionObjectLine& placeLine);
+    static bool IsPedestrianTaskSupported(int task);
+    static int GetPedestrianRemap(int remapID);
+
     // @returns null when object is not on map
     GameObject* GetObject(const MissionObjectLine* objectLine) const;
 
@@ -39,6 +48,7 @@ public:
     void RemoveTemporaryObjects();
 
 private:
+    void ReleasePedestrian(Pedestrian* pedestrian);
     void RegisterObject(MissionObjectLine& objectLine, GameObject* object);
     void RemoveCarsAtPlace(const Vehicle* car);
 

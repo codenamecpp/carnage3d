@@ -31,6 +31,7 @@ public:
     eCarSeat mCurrentSeat;
     VehicleHandle mRemoteCar;
 
+    int mMaxMoveSpeed = 0; // pixels per tick, zero means no limit
     int mOffscreenTicks = 0; // ticks outside all player views
 
     // properties
@@ -65,6 +66,8 @@ public:
 
     // set next weapon type
     void ChangeWeapon(eWeaponID weapon);
+    void ChangeToPolice();
+    void SetRemap(int remapIndex);
 
     // Get current weapon state
     // @param weapon: Weapon identifier
@@ -188,7 +191,6 @@ private:
 
     bool CanRun() const;
 
-    void SetRemap(int remapIndex);
     void SetAnimation(ePedestrianAnimID animation, eSpriteAnimLoop loopMode);
     void SetAnimationSprite(); // sprite of current animation frame from ped sprite set
     void SetDead(ePedestrianDeathReason deathReason);

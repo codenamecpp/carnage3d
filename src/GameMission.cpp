@@ -40,6 +40,12 @@ void GameMission::Start()
             case eMissionObjectType_ParkedPixels:
                 mMissionObjects.CreateCar(objectLine);
             break;
+            case eMissionObjectType_Ped:
+            {
+                Pedestrian* pedestrian = mMissionObjects.CreatePedestrian(objectLine, objectLine.mParams[2]);
+                mMissionObjects.SetPedestrianTask(pedestrian, objectLine.mParams[0], mMissionFile.GetObjectLine(objectLine.mParams[3]));
+            }
+            break;
             case eMissionObjectType_Telephone:
                 mMissionObjects.CreateObject(objectLine, GameObjectType_Phone, objectLine.mParams[1]);
             break;
