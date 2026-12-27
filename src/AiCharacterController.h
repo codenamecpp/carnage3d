@@ -68,6 +68,7 @@ public:
     void WaitInCar();
     void StartDrivingCar();
     void DriveToBlock(const glm::ivec3& mapBlock, int maxSpeed = 0);
+    void HuntPedestrian(Pedestrian* target);
     bool IsGivingWay() const;
     bool IsOnRoute() const;
     void StartWandering();

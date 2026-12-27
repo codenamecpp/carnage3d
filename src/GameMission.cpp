@@ -109,6 +109,7 @@ void GameMission::Clear()
 {
     mMissionScript.Clear();
     mMissionDoors.Clear();
+    mMissionObjects.Clear();
     mMissionFile.Clear();
     mPlayerStarts.clear();
     mSection = 0;

@@ -16,6 +16,9 @@ public:
     // @returns false at last block too, so driver can get next route before it stops
     bool IsOnRoute() const;
 
+    // Driver chases target and does not obey traffic lights
+    void SetHuntTarget(Pedestrian* target);
+
     // Process driver logic and move car
     // @param car: Car that driver drives
     void UpdateFrame(Vehicle* car);
@@ -50,9 +53,13 @@ private:
     // @returns false when there is no road near car
     bool FindRouteStart(Vehicle* car, glm::ivec3& startBlock) const;
     void SteerTo(const glm::ivec2& direction);
+    void HuntTarget(Vehicle* car);
+    void UpdateHuntSpeed(Vehicle* car);
+    // road direction that points best to target
+    RouteStep GetHuntStep(const RouteStep& prevStep, const glm::ivec2& targetBlock) const;
     eRoadAhead CheckRoadAhead(Vehicle* car);
     eRoadAhead CheckRoadFurtherAhead(Vehicle* car, int halfLength);
-    bool IsBlockedAt(Vehicle* car, int distance) const;
+    GameObject* FindObstacleAhead(Vehicle* car, int distance, CollisionGroup collisionMask = CollisionGroup_Car | CollisionGroup_Pedestrian) const;
     // driver that comes too fast to blocked road can honk and brake, or shout
     void ReactToBlockedRoad(Vehicle* car);
     void CheckJunctionAhead(Vehicle* car, int boxDistance);
@@ -121,6 +128,8 @@ private:
     glm::ivec3 mRouteTarget {0, 0, 0}; // map block
     int mRouteMaxSpeed = 0; // pixels per tick, 0 when route has no own limit
     std::vector<RouteStep> mRouteSteps; // next step is last
+    PedestrianHandle mHuntTarget;
+    int mHuntExplosionTicks = 0; // time since model car reached its target
     GameTicksCounter mTicks;
     GameTicksCounter mHornTicksCounter;
     int mHornTicks = 0; // ticks until honk ends

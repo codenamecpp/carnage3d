@@ -4,9 +4,11 @@
 #include "AiManager.h"
 #include "CarnageGame.h"
 #include "Decoration.h"
+#include "GameMapHelpers.h"
 #include "GameMapManager.h"
 #include "GameObjectHelpers.h"
 #include "GameObjectsManager.h"
+#include "HumanPlayer.h"
 #include "Obstacle.h"
 #include "Pedestrian.h"
 #include "PhysicsManager.h"
@@ -14,6 +16,7 @@
 #include "Vehicle.h"
 
 static const int BikerRemapID = 33;
+static const int BikersHuntDelayTicks = 30;
 static const int WallFireDistance = 8; // pixels
 static const int WallRubbleDistance = 4; // pixels
 
@@ -59,6 +62,12 @@ MissionObjects::MissionObjects(MissionFile& missionFile)
 {
 }
 
+void MissionObjects::Clear()
+{
+    mBikerBikes.clear();
+    mBikersHuntTicks = 0;
+}
+
 Vehicle* MissionObjects::CreateCar(MissionObjectLine& objectLine, int modelID)
 {
     glm::vec3 position = objectLine.GetPosition();
@@ -99,6 +108,7 @@ Vehicle* MissionObjects::CreateBiker(MissionObjectLine& objectLine, int modelID)
     {
         CreateDriver(bike);
         bike->GetCarDriver()->SetRemap(GetPedestrianRemap(BikerRemapID));
+        mBikerBikes.push_back(bike);
     }
     return bike;
 }
@@ -281,6 +291,47 @@ void MissionObjects::SendCar(Vehicle* car, const MissionObjectLine& placeLine, i
     if (AiCharacterController* controller = AiManager::GetAiController(car->GetCarDriver()))
     {
         controller->DriveToBlock(placeLine.GetMapBlock(), maxSpeed);
+    }
+}
+
+void MissionObjects::HuntPedestrian(Vehicle* car, Pedestrian* target)
+{
+    CreateDriver(car);
+    if (AiCharacterController* controller = AiManager::GetAiController(car->GetCarDriver()))
+    {
+        controller->HuntPedestrian(target);
+    }
+}
+
+void MissionObjects::UpdateBikers()
+{
+    for (HumanPlayer* currPlayer: gCarnageGame.mHumanPlayers)
+    {
+        Pedestrian* thief = currPlayer ? currPlayer->mCharacter : nullptr;
+        if (!thief || !thief->IsCarDriver() || (thief->mCurrentCar->mCarInfo->mModelID != eVehicle_Bike) || !cxx::contains(mBikerBikes, thief->mCurrentCar))
+            continue;
+
+        ++mBikersHuntTicks;
+        if (mBikersHuntTicks != BikersHuntDelayTicks + 1) // hunt starts only one time
+            continue;
+
+        for (Vehicle* bike: mBikerBikes)
+        {
+            if (bike && bike->GetCarDriver() && (bike->GetCarDriver() != thief))
+            {
+                HuntPedestrian(bike, thief);
+            }
+        }
+    }
+}
+
+void MissionObjects::CreateHunter(MissionObjectLine& objectLine, Pedestrian* target)
+{
+    if (Vehicle* car = CreateCar(objectLine, eVehicle_ModelCar))
+    {
+        const glm::ivec3 mapBlock = objectLine.GetMapBlock();
+        car->SetOrientation(GameMapHelpers::GetRoadHeading(gGameMap.GetBlockInfo(mapBlock)));
+        HuntPedestrian(car, target);
     }
 }
 
