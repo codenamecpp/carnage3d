@@ -44,21 +44,10 @@ bool FileSystem::OpenBinaryFile(const std::string& objectName, std::ifstream& in
 {
     instream.close();
 
-    if (cxx::is_file_exists(objectName))
+    std::string fullPath;
+    if (GetFullPathToFile(objectName, fullPath))
     {
-        instream.open(objectName, std::ios::in | std::ios::binary);
-        return instream.is_open();
-    }
-
-    std::string pathBuffer;
-    // search file in search places
-    for (const std::string& currPlace: mSearchPlaces)
-    {
-        pathBuffer = cxx::va("%s/%s", currPlace.c_str(), objectName.c_str());
-        if (cxx::is_file_exists(pathBuffer))
-        {
-            instream.open(pathBuffer, std::ios::in | std::ios::binary);
-        }
+        instream.open(fullPath, std::ios::in | std::ios::binary);
     }
     return instream.is_open();
 }
@@ -67,21 +56,10 @@ bool FileSystem::OpenTextFile(const std::string& objectName, std::ifstream& inst
 {
     instream.close();
 
-    if (cxx::is_file_exists(objectName))
+    std::string fullPath;
+    if (GetFullPathToFile(objectName, fullPath))
     {
-        instream.open(objectName, std::ios::in);
-        return instream.is_open();
-    }
-
-    std::string pathBuffer;
-    // search file in search places
-    for (const std::string& currPlace: mSearchPlaces)
-    {
-        pathBuffer = cxx::va("%s/%s", currPlace.c_str(), objectName.c_str());
-        if (cxx::is_file_exists(pathBuffer))
-        {
-            instream.open(pathBuffer, std::ios::in);
-        }
+        instream.open(fullPath, std::ios::in);
     }
     return instream.is_open();
 }
@@ -105,34 +83,14 @@ bool FileSystem::CreateTextFile(const std::string& objectName, std::ofstream& ou
 
 bool FileSystem::IsDirectoryExists(const std::string& objectName)
 {
-    if (cxx::is_directory_exists(objectName))
-        return true;
-
-    std::string pathBuffer;
-    // search directory in search places
-    for (const std::string& currPlace: mSearchPlaces)
-    {
-        pathBuffer = cxx::va("%s/%s", currPlace.c_str(), objectName.c_str());
-        if (cxx::is_directory_exists(pathBuffer))
-            return true;
-    }
-    return false;
+    std::string fullPath;
+    return GetFullPathToDirectory(objectName, fullPath);
 }
 
 bool FileSystem::IsFileExists(const std::string& objectName)
 {
-    if (cxx::is_file_exists(objectName))
-        return true;
-
-    std::string pathBuffer;
-    // search file in search places
-    for (const std::string& currPlace: mSearchPlaces)
-    {
-        pathBuffer = cxx::va("%s/%s", currPlace.c_str(), objectName.c_str());
-        if (cxx::is_file_exists(pathBuffer))
-            return true;
-    }
-    return false;
+    std::string fullPath;
+    return GetFullPathToFile(objectName, fullPath);
 }
 
 bool FileSystem::ReadTextFile(const std::string& objectName, std::string& output)
