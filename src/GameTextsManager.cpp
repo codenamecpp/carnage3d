@@ -158,6 +158,13 @@ const std::string& GameTextsManager::GetText(std::string_view textID) const
     return resultString ? *resultString : mErrorString;
 }
 
+const std::string& GameTextsManager::GetCrimeText(eCrime crime) const
+{
+    static const char* textIDs[] = { "crimeRTA", "crimeHAR", "crimeHIJ", "crimeCAR", "crimeSHO", "crimeMUR", "crimeBAN" };
+    static_assert(CountOf(textIDs) == eCrime_COUNT, "Crime texts count mismatch");
+    return GetText(textIDs[crime]);
+}
+
 bool GameTextsManager::LoadTexts(const std::string& fileName)
 {
     std::ifstream fileStream;
@@ -179,7 +186,7 @@ bool GameTextsManager::LoadTexts(const std::string& fileName)
         if (!fxtreader.get_next_key_value(key, value))
             break;
 
-        mStrings[key] = value;
+        mStrings.emplace(key, value); // first text is used when file has two texts with same key
     }
     
     return true;

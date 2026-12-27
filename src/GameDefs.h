@@ -195,6 +195,7 @@ enum
     eSpriteID_Arrow_SpeechMessage = 35,
     eSpriteID_Arrow_PhoneMessage = 36,
     eSpriteID_Arrow_MobileMessage = 37,
+    eSpriteID_Arrow_ArrestMessage = 38,
     eSpriteID_Arrow_HelpMessage = 39,
     eSpriteID_Arrow_KillFrenzy = 40,
     eSpriteID_Arrow_WantedFrame1 = 41,

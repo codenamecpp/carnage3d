@@ -153,6 +153,7 @@ private:
     bool IsNearPoint(const glm::vec2& point, int distance) const;
 
     void Respawn();
+    void ShowCrimesSinceArrest();
 
     // Find free pavement near base of service
     // @returns false when there is no such place
@@ -198,6 +199,7 @@ private:
     std::vector<CrimeReport> mCrimeReports;
 
     int mWantedPoints = 0;
+    int mCrimesSinceArrest[eCrime_COUNT] = {};
 
     int mScore = 0;
     int mScoreMultiplier = 1;
