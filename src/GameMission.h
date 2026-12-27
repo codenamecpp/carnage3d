@@ -20,18 +20,18 @@ public:
     // @returns 0 when the mission uses the style of the map
     int GetStyleNumber() const { return mMissionFile.mStyleNumber; }
 
-    int GetTargetScore() const { return GetObjectParam(eMissionObjectType_TargetScore, 0); }
-    int GetTotalMissionsCount() const { return GetObjectParam(eMissionObjectType_MissionTotal, 0); }
-    int GetTotalSecretMissionsCount() const { return GetObjectParam(eMissionObjectType_SecretMissionCounter, 1); }
+    int GetTargetScore() const { return GetLastObjectLine(eMissionObjectType_TargetScore).mStartValue; }
+    int GetTotalMissionsCount() const { return GetLastObjectLine(eMissionObjectType_MissionTotal).mStartValue; }
+    int GetTotalSecretMissionsCount() const { return GetLastObjectLine(eMissionObjectType_SecretMissionCounter).mStartValue; }
     // @param counterType: Counter of missions or secret missions
-    int GetPassedMissionsCount(eMissionObjectType counterType) const { return GetObjectParam(counterType, 1) - GetObjectParam(counterType, 0); }
+    int GetPassedMissionsCount(eMissionObjectType counterType) const;
 
 public:
     std::vector<GameMissionPlayerStart> mPlayerStarts;
 
 private:
-    // @returns parameter of last object line of this type, or 0
-    int GetObjectParam(eMissionObjectType objectType, int paramIndex) const;
+    // @returns empty line when mission has no line of this type
+    MissionObjectLine GetLastObjectLine(eMissionObjectType objectType) const;
 
 private:
     MissionFile mMissionFile;
