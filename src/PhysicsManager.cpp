@@ -884,7 +884,7 @@ bool PhysicsManager::ShouldCollide_ObjectWithMap(b2Contact* contact, b2Fixture* 
 
         glm::vec2 position = Convert::MetersToMapUnits(pedestrian->mPhysicsBody->GetPosition2());
         const MapBlockInfo* blockData = gGameMap.GetBlockInfo((int) std::floor(position.x), (int) std::floor(position.y), GetObjectMapLayer(gameObject));
-        if (blockData->mSlopeType && (!isWall || !pedestrian->IsHumanPlayerCharacter()))
+        if (blockData->mSlopeType && !isWall)
             return false;
     }
 
