@@ -827,6 +827,10 @@ void Vehicle::Explode()
     for (Pedestrian* currentPed: mPassengers)
     {
         currentPed->DieFromDamage(damageInfo);
+        if (mCarInfo->mConvertible && currentPed->IsDead())
+        {
+            currentPed->SetPosition2(glm::vec2(0.0f, 0.0f)); // under centre of wreck
+        }
     }
     mExplosionWaitTime = 0.0f;
 

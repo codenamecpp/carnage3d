@@ -261,7 +261,7 @@ void Pedestrian::UpdateDrawOrder()
 {
     eSpriteDrawOrder newDrawOrder = eSpriteDrawOrder_Pedestrian;
 
-    if (mCurrentCar)
+    if (mCurrentCar && !IsDead())
     {
         newDrawOrder = eSpriteDrawOrder_CarPassenger;
         if (mCurrentCar->IsWheelieWarning())
