@@ -71,6 +71,7 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/PhysicsBody.cpp
 	${CMAKE_CURRENT_LIST_DIR}/PhysicsManager.cpp
 	${CMAKE_CURRENT_LIST_DIR}/PixelsArray.cpp
+	${CMAKE_CURRENT_LIST_DIR}/PoliceManager.cpp
 	${CMAKE_CURRENT_LIST_DIR}/Powerup.cpp
 	${CMAKE_CURRENT_LIST_DIR}/Projectile.cpp
 	${CMAKE_CURRENT_LIST_DIR}/RenderProgram.cpp

@@ -11,6 +11,7 @@ public:
     StyleData mStyleData;
 
     std::vector<StartupObjectPosStruct> mStartupObjects;
+    std::vector<std::vector<glm::ivec3>> mPoliceRoutes; // map blocks of police patrols
 
     // audio bank and style numbers
     int mStyleFileNumber = 0;

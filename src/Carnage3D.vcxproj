@@ -230,6 +230,7 @@
     <ClInclude Include="MapRenderer.h" />
     <ClInclude Include="GameMapManager.h" />
     <ClInclude Include="Crate.h" />
+    <ClInclude Include="PoliceManager.h" />
     <ClInclude Include="Powerup.h" />
     <ClInclude Include="Projectile.h" />
     <ClInclude Include="rtti.h" />
@@ -356,6 +357,7 @@
     <ClCompile Include="GameMapHelpers.cpp" />
     <ClCompile Include="GameMapManager.cpp" />
     <ClCompile Include="Crate.cpp" />
+    <ClCompile Include="PoliceManager.cpp" />
     <ClCompile Include="Powerup.cpp" />
     <ClCompile Include="Projectile.cpp" />
     <ClCompile Include="Sprite2D.cpp" />

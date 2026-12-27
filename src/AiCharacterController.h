@@ -76,6 +76,7 @@ public:
     void StartDrivingCar();
     void DriveToBlock(const glm::ivec3& mapBlock, int maxSpeed = 0);
     bool IsGivingWay() const;
+    bool IsOnRoute() const;
     void StartWandering();
     // Run away from pedestrian or its car, or straight ahead
     void StartPanic(Pedestrian* dangerPedestrian = nullptr);

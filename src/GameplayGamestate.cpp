@@ -12,6 +12,7 @@
 #include "TrafficLights.h"
 #include "Trains.h"
 #include "AiManager.h"
+#include "PoliceManager.h"
 
 void GameplayGamestate::OnGamestateEnter()
 {
@@ -36,6 +37,7 @@ void GameplayGamestate::OnGamestateFrame()
     gParticleManager.UpdateFrame();
     gTrafficManager.UpdateFrame();
     gTrains.UpdateFrame();
+    gPolice.UpdateFrame();
     gTrafficLights.UpdateFrame();
     gAiManager.UpdateFrame();
     gBroadcastEvents.UpdateFrame();

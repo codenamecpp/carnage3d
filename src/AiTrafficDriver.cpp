@@ -320,6 +320,11 @@ bool AiTrafficDriver::FindRouteStart(Vehicle* car, glm::ivec3& startBlock) const
     return bestCost != INT_MAX;
 }
 
+bool AiTrafficDriver::IsOnRoute() const
+{
+    return mHasRoute && !mIsRouteEnd && (mRouteSteps.size() != 1);
+}
+
 void AiTrafficDriver::FindRoute(Vehicle* car)
 {
     glm::ivec3 startBlock;

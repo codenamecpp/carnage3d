@@ -313,3 +313,21 @@ float GameMapHelpers::GetSlopeHeight(int slopeType, float coord_x, float coord_y
     }
     return Convert::PixelsToMapUnits(heightPixels);
 }
+
+cxx::angle_t GameMapHelpers::GetRoadHeading(const MapBlockInfo* blockInfo)
+{
+    float heading = 0.0f;
+    if (blockInfo->mUpDirection)
+    {
+        heading = -90.0f;
+    }
+    else if (blockInfo->mDownDirection)
+    {
+        heading = 90.0f;
+    }
+    else if (blockInfo->mLeftDirection)
+    {
+        heading = 180.0f;
+    }
+    return cxx::angle_t::from_degrees(heading);
+}

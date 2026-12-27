@@ -13,6 +13,8 @@ public:
     // Driver takes shortest way to road near map block and stops there
     // @param maxSpeed: Pixels per tick, optional
     void SetRoute(const glm::ivec3& targetBlock, int maxSpeed = 0);
+    // @returns false at last block too, so driver can get next route before it stops
+    bool IsOnRoute() const;
 
     // Process driver logic and move car
     // @param car: Car that driver drives
