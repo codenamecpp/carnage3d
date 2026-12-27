@@ -61,7 +61,7 @@ void PoliceManager::CreateCar(PoliceUnit& unit)
     const glm::ivec3& mapBlock = unit.mRoute.front();
     glm::vec3 position = Convert::MapBlockToMeters(mapBlock);
     position.y = gGameMap.GetHeightAtPosition(position);
-    const cxx::angle_t heading = GameMapHelpers::GetRoadHeading(gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, mapBlock.z));
+    const cxx::angle_t heading = GameMapHelpers::GetRoadHeading(gGameMap.GetBlockInfo(mapBlock));
 
     Vehicle* car = gGameObjectsManager.CreateVehicle(position, heading, eVehicle_Police);
     if (car == nullptr)

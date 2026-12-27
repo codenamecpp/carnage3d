@@ -566,6 +566,9 @@ public:
 // define map block information
 struct MapBlockInfo
 {
+    // Whether block has any road direction
+    bool HasDirection() const { return mUpDirection || mDownDirection || mLeftDirection || mRightDirection; }
+
     unsigned char mRemap;
 
     eGroundType mGroundType = eGroundType_Air;

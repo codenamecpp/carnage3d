@@ -1123,12 +1123,12 @@ bool HumanPlayer::FindRespawnPlace(eAccidentServise service, glm::vec3& outPosit
     {
         // base is in building, its direction shows way out
         glm::ivec3 mapBlock = bases[ibase % bases.size()];
-        const MapBlockInfo* baseInfo = gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, mapBlock.z);
+        const MapBlockInfo* baseInfo = gGameMap.GetBlockInfo(mapBlock);
         const glm::ivec3 step (baseInfo->mRightDirection - baseInfo->mLeftDirection, baseInfo->mDownDirection - baseInfo->mUpDirection, 0);
         for (int idistance = 0; idistance < MaxDistance; ++idistance)
         {
             mapBlock += step;
-            if (gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, mapBlock.z)->mGroundType != eGroundType_Pawement)
+            if (gGameMap.GetBlockInfo(mapBlock)->mGroundType != eGroundType_Pawement)
                 continue;
 
             glm::vec3 position = Convert::MapBlockToMeters(mapBlock);

@@ -268,14 +268,23 @@ bool GameMapManager::IsWalkableBlock(int coordx, int coordy, int layer) const
 bool GameMapManager::IsEmptyBlock(int coordx, int coordy, int layer) const
 {
     const MapBlockInfo* blockInfo = GetBlockInfo(coordx, coordy, layer);
-    return (blockInfo->mGroundType == eGroundType_Air) && (blockInfo->mSlopeType == 0) &&
-        !blockInfo->mUpDirection && !blockInfo->mDownDirection && !blockInfo->mLeftDirection && !blockInfo->mRightDirection;
+    return (blockInfo->mGroundType == eGroundType_Air) && (blockInfo->mSlopeType == 0) && !blockInfo->HasDirection();
+}
+
+const MapBlockInfo* GameMapManager::GetBlockAtPosition(const glm::vec3& position) const
+{
+    const glm::ivec3 mapBlock = Convert::MetersToMapUnits(position);
+    return GetBlockInfo(mapBlock.x, mapBlock.z, mapBlock.y);
+}
+
+int GameMapManager::GetLayerAtPosition(const glm::vec3& position)
+{
+    return (int) Convert::MetersToMapUnits(position).y;
 }
 
 bool GameMapManager::IsWaterAtPosition(const glm::vec3& position) const
 {
-    glm::ivec3 mapBlock = Convert::MetersToMapUnits(position);
-    return GetBlockInfo(mapBlock.x, mapBlock.z, mapBlock.y)->mGroundType == eGroundType_Water;
+    return GetBlockAtPosition(position)->mGroundType == eGroundType_Water;
 }
 
 bool GameMapManager::IsSlopeSideOpen(int slopeType, eBlockFace face, bool canUseSteepSlopes, bool isAcrossLayers)
@@ -442,6 +451,16 @@ bool GameMapManager::IsSlopeSideInBox(const glm::vec2& center, const glm::vec2& 
     return false;
 }
 
+bool GameMapManager::IsBuildingInBox(const glm::vec2& center, const glm::vec2& extents, int layer) const
+{
+    for (const glm::vec2& corner: {glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1)})
+    {
+        if (GetBlockInfo(Convert::MetersToMapUnits(center + corner * extents), layer)->mGroundType == eGroundType_Building)
+            return true;
+    }
+    return false;
+}
+
 bool GameMapManager::IsUnderRoof(const glm::vec3& position) const
 {
     glm::ivec3 blockPosition = Convert::MetersToMapUnits(position);
@@ -536,12 +555,12 @@ float GameMapManager::GetGroundHeight(const glm::vec2& position, int layer, bool
     }
     for (; layer > 1; --layer)
     {
-        const MapBlockInfo* blockData = GetBlockInfo(mapBlock.x, mapBlock.y, layer);
+        const MapBlockInfo* blockData = GetBlockInfo(mapBlock, layer);
         if (blockData->mGroundType != eGroundType_Air && (blockData->mGroundType != eGroundType_Water || !excludeWater))
             break;
     }
 
-    const MapBlockInfo* blockData = GetBlockInfo(mapBlock.x, mapBlock.y, layer);
+    const MapBlockInfo* blockData = GetBlockInfo(mapBlock, layer);
     if (blockData->mSlopeType == 0)
     {
         // flat ground is 1 pixel above block
@@ -560,7 +579,7 @@ bool GameMapManager::TraceSegment2D(const glm::vec2& origin, const glm::vec2& de
 
     int mapcoord_z = (int) height;
 
-    if (GetBlockInfo(mapcoord_start.x, mapcoord_start.y, mapcoord_z)->mGroundType == eGroundType_Building)
+    if (GetBlockInfo(mapcoord_start, mapcoord_z)->mGroundType == eGroundType_Building)
     {
         outPoint = origin;
         return true;
@@ -633,7 +652,7 @@ bool GameMapManager::TraceSegment2D(const glm::vec2& origin, const glm::vec2& de
         }
 
         // detect hit
-        const MapBlockInfo* blockData = GetBlockInfo(mapcoord_curr.x, mapcoord_curr.y, mapcoord_z);
+        const MapBlockInfo* blockData = GetBlockInfo(mapcoord_curr, mapcoord_z);
         if (blockData->mGroundType == eGroundType_Building)
         {
             float perpWallDist;

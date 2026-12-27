@@ -980,8 +980,8 @@ glm::vec2 AiCharacterController::GetPositionAhead(cxx::angle_t direction, int di
 const MapBlockInfo* AiCharacterController::GetBlockAhead(cxx::angle_t direction, int distance, int drop) const
 {
     const glm::ivec2 mapBlock = Convert::MetersToMapUnits(GetPositionAhead(direction, distance));
-    const int layer = (int) Convert::MetersToMapUnits(mCharacter->mTransform.mPosition).y;
-    return gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, layer - drop);
+    const int layer = GameMapManager::GetLayerAtPosition(mCharacter->mTransform.mPosition);
+    return gGameMap.GetBlockInfo(mapBlock, layer - drop);
 }
 
 eGroundType AiCharacterController::GetGroundAhead(cxx::angle_t direction, int distance) const
@@ -1172,7 +1172,7 @@ bool AiCharacterController::TryJumpOverCar(Vehicle* carObject)
 
 bool AiCharacterController::IsFenceAhead(cxx::angle_t direction) const
 {
-    const int layer = (int) Convert::MetersToMapUnits(mCharacter->mTransform.mPosition).y;
+    const int layer = GameMapManager::GetLayerAtPosition(mCharacter->mTransform.mPosition);
     const glm::vec2 fenceExtents (Convert::PixelsToMeters(FenceBoxHalfSize));
     const glm::vec2 slopeSideExtents (Convert::PixelsToMeters(SlopeSideBoxHalfSize));
     return gGameMap.IsFenceInBox(GetPositionAhead(direction, FenceBoxHalfSize), fenceExtents, layer) ||
@@ -1184,7 +1184,7 @@ bool AiCharacterController::IsWayFree(cxx::angle_t direction, int distance, int 
     if (IsFenceAhead(direction))
         return false;
 
-    const int layer = (int) Convert::MetersToMapUnits(mCharacter->mTransform.mPosition).y;
+    const int layer = GameMapManager::GetLayerAtPosition(mCharacter->mTransform.mPosition);
     const glm::vec2 boxCenter = GetPositionAhead(direction, distance);
     const float boxExtent = Convert::PixelsToMeters(boxHalfSize);
     for (const glm::vec2& corner: {glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1)})
@@ -1193,7 +1193,7 @@ bool AiCharacterController::IsWayFree(cxx::angle_t direction, int distance, int 
         eGroundType groundType = eGroundType_Air;
         for (int idrop = 0; (idrop <= maxDrop) && (groundType == eGroundType_Air); ++idrop)
         {
-            groundType = gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, layer - idrop)->mGroundType;
+            groundType = gGameMap.GetBlockInfo(mapBlock, layer - idrop)->mGroundType;
         }
         if ((groundType == eGroundType_Building) || (groundType == eGroundType_Air))
             return false;
@@ -1206,16 +1206,9 @@ bool AiCharacterController::IsSentWayFree(cxx::angle_t direction) const
     if (IsFenceAhead(direction))
         return false;
 
-    const int layer = (int) Convert::MetersToMapUnits(mCharacter->mTransform.mPosition).y;
-    const glm::vec2 boxCenter = GetPositionAhead(direction, SentBlockedDistance);
-    const float boxExtent = Convert::PixelsToMeters(SentBlockedDistance);
-    for (const glm::vec2& corner: {glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1)})
-    {
-        const glm::ivec2 mapBlock = Convert::MetersToMapUnits(boxCenter + corner * boxExtent);
-        if (gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, layer)->mGroundType == eGroundType_Building)
-            return false;
-    }
-    return true;
+    const int layer = GameMapManager::GetLayerAtPosition(mCharacter->mTransform.mPosition);
+    const glm::vec2 boxExtents (Convert::PixelsToMeters(SentBlockedDistance));
+    return !gGameMap.IsBuildingInBox(GetPositionAhead(direction, SentBlockedDistance), boxExtents, layer);
 }
 
 bool AiCharacterController::IsWideWayFree(cxx::angle_t direction) const

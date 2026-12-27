@@ -33,6 +33,12 @@ public:
     // note that location coords should never exceed MAP_DIMENSIONS for x,y and MAP_LAYERS_COUNT for layer
     // @param coordx, coordy, layer: Block location
     const MapBlockInfo* GetBlockInfo(int coordx, int coordy, int layer) const;
+    const MapBlockInfo* GetBlockInfo(const glm::ivec2& block, int layer) const { return GetBlockInfo(block.x, block.y, layer); }
+    const MapBlockInfo* GetBlockInfo(const glm::ivec3& block) const { return GetBlockInfo(block.x, block.y, block.z); }
+
+    // @param position: Current position on map, meters
+    const MapBlockInfo* GetBlockAtPosition(const glm::vec3& position) const;
+    static int GetLayerAtPosition(const glm::vec3& position);
 
     // Get navigation data sector at specific map point
     // @param position: Current position on map, meters
@@ -105,6 +111,11 @@ public:
     // @param layer: Map layer of box
     // @param canUseSteepSlopes: Pedestrians and motorcycles can use steep slopes (usually stairs)
     bool IsSlopeSideInBox(const glm::vec2& center, const glm::vec2& extents, int layer, bool canUseSteepSlopes) const;
+
+    // Whether corner of box is in building block
+    // @param center, extents: Box, meters
+    // @param layer: Map layer of box
+    bool IsBuildingInBox(const glm::vec2& center, const glm::vec2& extents, int layer) const;
 
     // Whether object can go through side of slope block
     // @param canUseSteepSlopes: Pedestrians and motorcycles can use steep slopes (usually stairs)

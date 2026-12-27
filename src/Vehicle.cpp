@@ -1717,7 +1717,7 @@ void Vehicle::UpdateFlight()
             float minHeight = groundHeight;
             glm::ivec2 groundBlock = Convert::MetersToMapUnits(position);
             int groundLayer = (int) std::floor(Convert::MetersToMapUnits(groundHeight));
-            if (gGameMap.GetBlockInfo(groundBlock.x, groundBlock.y, groundLayer)->mGroundType == eGroundType_Building)
+            if (gGameMap.GetBlockInfo(groundBlock, groundLayer)->mGroundType == eGroundType_Building)
             {
                 // building block is solid up to its roof, helicopter cannot land on it
                 minHeight += Convert::MapUnitsToMeters(1);
@@ -2277,7 +2277,7 @@ int Vehicle::GetCornersInWallCount() const
     for (const glm::vec2& currCorner: corners)
     {
         const glm::ivec2 block = Convert::MetersToMapUnits(currCorner + nextMove);
-        if (gGameMap.GetBlockInfo(block.x, block.y, layer)->mGroundType == eGroundType_Building)
+        if (gGameMap.GetBlockInfo(block, layer)->mGroundType == eGroundType_Building)
         {
             ++cornersCount;
         }
@@ -2363,8 +2363,7 @@ bool Vehicle::IsScaringPedestrianAt(const glm::vec3& position) const
     }
 
     // car center must be on pavement
-    const glm::ivec3 logPosition = Convert::MetersToMapUnits(mTransform.mPosition);
-    if (gGameMap.GetBlockInfo(logPosition.x, logPosition.z, logPosition.y)->mGroundType != eGroundType_Pawement)
+    if (gGameMap.GetBlockAtPosition(mTransform.mPosition)->mGroundType != eGroundType_Pawement)
         return false;
 
     // center and front edge points, ai car also uses rear edge point, ai car front and rear points move ahead by speed
@@ -2975,8 +2974,7 @@ bool Vehicle::HasCornerOnSlope() const
         float groundHeight = gPhysics.GetGroundHeightUnder(currCorner, mPhysicsBody->mPositionY);
         int layer = (int) Convert::MetersToMapUnits(groundHeight);
         glm::ivec2 blockPosition = Convert::MetersToMapUnits(currCorner);
-        const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(blockPosition.x, blockPosition.y, layer);
-        if (blockInfo->mSlopeType > 0)
+        if (gGameMap.GetBlockInfo(blockPosition, layer)->mSlopeType > 0)
             return true;
     }
     return false;
@@ -3115,9 +3113,7 @@ void Vehicle::UpdateSteer(const DriveCtlState& currCtlState)
         // road assist turns player car to nearest road direction
         if (IsDrivenByPlayer() && (currCtlState.mDriveDirection >= 0.0f) && (GetSpeedPixels() > 6))
         {
-            glm::ivec3 logPosition = Convert::MetersToMapUnits(mTransform.mPosition);
-            const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(logPosition.x, logPosition.z, logPosition.y);
-            if (blockInfo->mGroundType == eGroundType_Road)
+            if (gGameMap.GetBlockAtPosition(mTransform.mPosition)->mGroundType == eGroundType_Road)
             {
                 float axisAngle = glm::round(bodyAngle / glm::half_pi<float>()) * glm::half_pi<float>();
                 float axisOffset = bodyAngle - axisAngle;

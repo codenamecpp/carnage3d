@@ -1023,12 +1023,7 @@ bool Pedestrian::IsCarDoorFree(const Vehicle* car, const glm::vec2& doorPosition
     if (GetCarInBox(doorPosition, boxExtents, car))
         return false;
 
-    const int layer = (int) Convert::MetersToMapUnits(car->mTransform.mPosition).y;
-    for (const glm::vec2& corner: {glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1)})
-    {
-        const glm::ivec2 mapBlock = Convert::MetersToMapUnits(doorPosition + corner * boxExtents);
-        if (gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, layer)->mGroundType == eGroundType_Building)
-            return false;
-    }
-    return !gGameMap.IsFenceInBox(doorPosition, glm::vec2(Convert::PixelsToMeters(CarDoorFenceBoxHalfSize)), layer);
+    const int layer = GameMapManager::GetLayerAtPosition(car->mTransform.mPosition);
+    return !gGameMap.IsBuildingInBox(doorPosition, boxExtents, layer) &&
+        !gGameMap.IsFenceInBox(doorPosition, glm::vec2(Convert::PixelsToMeters(CarDoorFenceBoxHalfSize)), layer);
 }

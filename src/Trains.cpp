@@ -41,14 +41,9 @@ static const int LongTurnBlocks = 3;
 static const float ShortTurnRadius = 0.5f; // map units
 static const float LongTurnRadius = 1.5f; // map units
 
-static const MapBlockInfo* GetBlockInfo(const glm::ivec3& block)
-{
-    return gGameMap.GetBlockInfo(block.x, block.y, block.z);
-}
-
 static bool IsRailway(const glm::ivec3& block)
 {
-    return gGameMap.IsInsideMap(block) && GetBlockInfo(block)->mIsRailway;
+    return gGameMap.IsInsideMap(block) && gGameMap.GetBlockInfo(block)->mIsRailway;
 }
 
 // @returns 1 for right side of carriage, -1 for left side
@@ -65,8 +60,8 @@ static glm::vec3 GetPointBesideCarriage(Decoration* carriage, int doorIndex, int
 static bool HasPlatform(Decoration* carriage, int doorIndex)
 {
     // platform is one block away from track
-    const glm::ivec3 block = Convert::MetersToMapUnits(GetPointBesideCarriage(carriage, doorIndex, PIXELS_PER_MAP_UNIT));
-    return gGameMap.GetBlockInfo(block.x, block.z, block.y)->mGroundType == eGroundType_Pawement;
+    const glm::vec3 position = GetPointBesideCarriage(carriage, doorIndex, PIXELS_PER_MAP_UNIT);
+    return gGameMap.GetBlockAtPosition(position)->mGroundType == eGroundType_Pawement;
 }
 
 // Pedestrian cannot walk through a fence at platform edge
@@ -75,7 +70,7 @@ static bool IsFenceBesideCarriage(Decoration* carriage, int doorIndex)
     const int edgeDistance = PIXELS_PER_MAP_UNIT / 2;
     const glm::vec3 edge = GetPointBesideCarriage(carriage, doorIndex, edgeDistance);
     const glm::vec2 edgeExtents { Convert::PixelsToMeters(edgeDistance - PassengerDistance) };
-    return gGameMap.IsFenceInBox(glm::vec2(edge.x, edge.z), edgeExtents, (int) Convert::MetersToMapUnits(edge).y);
+    return gGameMap.IsFenceInBox(glm::vec2(edge.x, edge.z), edgeExtents, GameMapManager::GetLayerAtPosition(edge));
 }
 
 static bool CanLeaveCarriage(Decoration* carriage, int doorIndex)
@@ -348,7 +343,7 @@ void TrainsManager::AddTrack(std::vector<TrackBlock> blocks)
 {
     auto firstStation = std::find_if(blocks.begin(), blocks.end(), [](const TrackBlock& block)
     {
-        return IsStation(GetBlockInfo(block.mBlock)->mTrafficHint);
+        return IsStation(gGameMap.GetBlockInfo(block.mBlock)->mTrafficHint);
     });
     if (firstStation == blocks.end())
         return;
@@ -361,7 +356,7 @@ void TrainsManager::AddTrack(std::vector<TrackBlock> blocks)
     for (int iblock = 0; iblock < blocksCount;)
     {
         const TrackBlock& block = blocks[iblock];
-        const MapBlockInfo* blockInfo = GetBlockInfo(block.mBlock);
+        const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(block.mBlock);
         const eTrafficHint hint = blockInfo->mTrafficHint;
         if (IsStation(hint))
         {
