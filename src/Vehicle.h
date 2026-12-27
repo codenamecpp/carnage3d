@@ -255,6 +255,15 @@ private:
     // Move car back from side of ledge that is too high for it
     void BounceFromLedge();
 
+    // @param wallNormal: Direction from wall to car
+    void BounceFromWall(const glm::vec2& wallNormal);
+
+    // Get reversed velocity without part that car loses at hit
+    glm::vec2 GetBounceVelocity(const glm::vec2& hitVelocity) const;
+
+    // Get number of chassis corners that go into building wall in next moment
+    int GetCornersInWallCount() const;
+
     void UpdateOutOfControl();
 
     // Bike falls on side and its driver falls off

@@ -1205,6 +1205,11 @@ void Vehicle::HandleCollision(const Collision& collision)
 
 void Vehicle::HandleCollisionWithMap(const MapCollision& collision)
 {
+    if (!mMapContact && !mPrevMapContact && collision.HasContactPoints())
+    {
+        BounceFromWall(collision.mContactPoints[0].mNormal);
+    }
+
     if (!mMapContact && !mPrevMapContact && !IsWrecked() && (GetSpeedPixels() > 1) && collision.HasContactPoints())
     {
         SetDamageDeltaAtPoint(collision.mContactPoints[0].mPosition);
@@ -2161,10 +2166,45 @@ void Vehicle::BounceFromLedge()
     mPhysicsBody->SetTransform(mPhysicsBody->GetPosition() - glm::vec3(moveBack.x, 0.0f, moveBack.y));
 
     // same bounce as from wall, but with half of speed
-    velocity *= 0.5f;
-    velocity *= glm::step(glm::vec2(gGameParams.mCarMinImpactSpeed), glm::abs(velocity));
-    mPhysicsBody->SetLinearVelocity(-velocity * gGameParams.mCarWallRestitution);
+    mPhysicsBody->SetLinearVelocity(GetBounceVelocity(velocity * 0.5f));
     mMapContact = true;
+}
+
+void Vehicle::BounceFromWall(const glm::vec2& wallNormal)
+{
+    // car slides along wall only if it hits it with one corner
+    glm::vec2 hitVelocity = mStepStartVelocity;
+    if (GetCornersInWallCount() < 2)
+    {
+        hitVelocity = wallNormal * std::min(glm::dot(mStepStartVelocity, wallNormal), 0.0f);
+    }
+    mPhysicsBody->SetLinearVelocity(mStepStartVelocity - hitVelocity + GetBounceVelocity(hitVelocity));
+}
+
+glm::vec2 Vehicle::GetBounceVelocity(const glm::vec2& hitVelocity) const
+{
+    const glm::vec2 velocity = hitVelocity * glm::step(glm::vec2(gGameParams.mCarMinImpactSpeed), glm::abs(hitVelocity));
+    return -velocity * gGameParams.mCarWallRestitution;
+}
+
+int Vehicle::GetCornersInWallCount() const
+{
+    glm::vec2 corners[4];
+    GetChassisCorners(corners);
+
+    // without wall car moves half of game tick further on average
+    const glm::vec2 nextMove = mStepStartVelocity * (0.5f / GTA_TICKS_PER_SECOND);
+    const int layer = (int) Convert::MetersToMapUnits(mPhysicsBody->mPositionY);
+    int cornersCount = 0;
+    for (const glm::vec2& currCorner: corners)
+    {
+        const glm::ivec2 block = Convert::MetersToMapUnits(currCorner + nextMove);
+        if (gGameMap.GetBlockInfo(block.x, block.y, layer)->mGroundType == eGroundType_Building)
+        {
+            ++cornersCount;
+        }
+    }
+    return cornersCount;
 }
 
 void Vehicle::UpdateFallDamage()
