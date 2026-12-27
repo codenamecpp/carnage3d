@@ -32,6 +32,7 @@ GameCheatsWindow::GameCheatsWindow()
     , mEnableTrafficPedsGeneration(true)
     , mEnableTrafficCarsGeneration(true)
     , mEnableResprayCarColors(false)
+    , mEnablePolice(true)
     , mEnableInvinciblePlayer(false)
 {
 }
@@ -245,6 +246,17 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
         ImGui::SliderFloat("Generation cooldown##car", &gGameParams.mTrafficGenCarsCooldownTime, 0.5f, 5.0f, "%.1f");
         ImGui::Checkbox("Generation enabled##car", &mEnableTrafficCarsGeneration);
         ImGui::Checkbox("Spray shop colors##car", &mEnableResprayCarColors);
+    }
+
+    if (ImGui::CollapsingHeader("Police"))
+    {
+        ImGui::Checkbox("Police enabled", &mEnablePolice);
+
+        int wantedLevel = gCarnageGame.mHumanPlayers[0]->GetWantedLevel();
+        if (ImGui::SliderInt("Wanted level", &wantedLevel, 0, GAME_MAX_WANTED_LEVEL))
+        {
+            gCarnageGame.mHumanPlayers[0]->SetWantedLevel(wantedLevel);
+        }
     }
 
     if (ImGui::CollapsingHeader("Powerup"))

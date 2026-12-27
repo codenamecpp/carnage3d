@@ -3,6 +3,7 @@
 #include "AiCharacterController.h"
 #include "AiManager.h"
 #include "CarnageGame.h"
+#include "GameCheatsWindow.h"
 #include "GameMapHelpers.h"
 #include "GameMapManager.h"
 #include "GameObjectsManager.h"
@@ -40,7 +41,11 @@ void PoliceManager::UpdateFrame()
     bool isRouteFound = false;
     for (PoliceUnit& currUnit: mUnits)
     {
-        if (IsUnitLost(currUnit))
+        if (!gGameCheatsWindow.mEnablePolice)
+        {
+            RemoveUnit(currUnit);
+        }
+        else if (IsUnitLost(currUnit))
         {
             ReplaceLostUnit(currUnit);
         }
@@ -98,17 +103,28 @@ void PoliceManager::ReplaceLostUnit(PoliceUnit& unit)
     if ((car && IsSeenByPlayer(car->mTransform.mPosition)) || (officer && IsSeenByPlayer(officer->mTransform.mPosition)))
         return;
 
+    if (RemoveUnit(unit))
+    {
+        CreateCar(unit);
+    }
+}
+
+bool PoliceManager::RemoveUnit(PoliceUnit& unit)
+{
+    Vehicle* car = unit.mCar;
+    Pedestrian* officer = unit.mOfficer;
+    if (officer)
+    {
+        officer->MarkForDeletion();
+    }
+
     const bool isCarStolen = car && cxx::contains_if(car->mPassengers, [officer](const Pedestrian* pedestrian) { return pedestrian != officer; });
     if (isCarStolen)
-        return;
+        return false;
 
     if (car && !car->mIsMissionCar)
     {
         car->MarkForDeletion();
     }
-    if (officer)
-    {
-        officer->MarkForDeletion();
-    }
-    CreateCar(unit);
+    return true;
 }
