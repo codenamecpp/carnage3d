@@ -1023,7 +1023,8 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         Pedestrian* carDriver = GetCarDriver();
         if (carDriver && !carDriver->IsHumanPlayerCharacter())
         {
-            const bool shouldLeaveShotCar = isBullet && (GetSpeedPixels() < 1) &&
+            // police and mission drivers stay in shot car
+            const bool shouldLeaveShotCar = isBullet && IsTrafficFlag() && (GetSpeedPixels() < 1) &&
                 gCarnageGame.mGameRand.random_chance(ShotDriverExitChance);
             const bool shouldLeaveBurningCar = (damageInfo.mDamageCause == eDamageCause_Flame) && damageInfo.mSourceObject && (mCarInfo->mModelID != eVehicle_Police) &&
                 (GetSpeedPixels() <= DriverExitMaxSpeed);
