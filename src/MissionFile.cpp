@@ -346,10 +346,7 @@ bool MissionFile::ReadObjectLine(MissionTextReader& reader, int lineNumber)
         if (!reader.ReadNumber(objectLine.mParams[iparam]))
             return false;
     }
-    if ((objectLine.mType == eMissionObjectType_MissionCounter) || (objectLine.mType == eMissionObjectType_SecretMissionCounter))
-    {
-        objectLine.mParams[1] = objectLine.mParams[0]; // script changes first param, second one keeps start count
-    }
+    objectLine.mStartValue = objectLine.mParams[0];
     mObjectLines.push_back(objectLine);
     return true;
 }

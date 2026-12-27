@@ -135,6 +135,7 @@ public:
     glm::ivec3 mPosition {0, 0, 0}; // blocks or pixels, z counts from the top of the map
     eMissionObjectType mType = eMissionObjectType_COUNT;
     int mParams[MISSION_OBJECT_MAX_PARAMS] {}; // script changes value of counters
+    int mStartValue = 0; // first parameter before script changes it
     GameObjectID mObjectID = GAMEOBJECT_ID_NULL; // set when object is on map
     int mOwnerLineNumber = 0; // pedestrian that comes back to stolen car, optional
 };

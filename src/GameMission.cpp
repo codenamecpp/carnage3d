@@ -73,17 +73,23 @@ void GameMission::Start()
     }
 }
 
-int GameMission::GetObjectParam(eMissionObjectType objectType, int paramIndex) const
+MissionObjectLine GameMission::GetLastObjectLine(eMissionObjectType objectType) const
 {
-    int value = 0;
+    MissionObjectLine lastLine;
     for (const MissionObjectLine& objectLine: mMissionFile.mObjectLines)
     {
         if (objectLine.mType == objectType)
         {
-            value = objectLine.mParams[paramIndex];
+            lastLine = objectLine;
         }
     }
-    return value;
+    return lastLine;
+}
+
+int GameMission::GetPassedMissionsCount(eMissionObjectType counterType) const
+{
+    const MissionObjectLine counterLine = GetLastObjectLine(counterType);
+    return counterLine.mStartValue - counterLine.mParams[0];
 }
 
 void GameMission::StartScript(HumanPlayer* player)
