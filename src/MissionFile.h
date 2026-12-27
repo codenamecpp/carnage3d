@@ -207,6 +207,7 @@ enum eMissionCommand
     eMissionCommand_ChangePedType,
     eMissionCommand_KillPed,
     eMissionCommand_ExplPed,
+    eMissionCommand_PedWeapon,
     eMissionCommand_PedPolice,
     eMissionCommand_IsPedArrested,
     eMissionCommand_SetPedSpeed,

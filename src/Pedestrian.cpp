@@ -863,6 +863,12 @@ bool Pedestrian::IsHumanPlayerCharacter() const
     return mController && mController->IsControllerTypeHuman();
 }
 
+bool Pedestrian::IsTeammate(const Pedestrian* otherPedestrian) const
+{
+    const ePedestrianTeam otherTeam = otherPedestrian->IsHumanPlayerCharacter() ? ePedestrianTeam_Friends : otherPedestrian->mTeam;
+    return (mTeam != ePedestrianTeam_None) && (mTeam == otherTeam);
+}
+
 HumanPlayer* Pedestrian::GetHumanPlayer() const
 {
     return IsHumanPlayerCharacter() ? static_cast<HumanPlayer*>(mController) : nullptr;

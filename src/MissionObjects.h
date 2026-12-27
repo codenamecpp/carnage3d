@@ -22,6 +22,7 @@ public:
     // Some tasks have target object
     void SetPedestrianTask(Pedestrian* pedestrian, int task, const MissionObjectLine* targetLine);
     void SendPedestrian(const Pedestrian* pedestrian, const MissionObjectLine& placeLine);
+    static void SetPedestrianWeapon(Pedestrian* pedestrian, int weaponID);
     static bool IsPedestrianTaskSupported(int task);
     static int GetPedestrianRemap(int remapID);
 
