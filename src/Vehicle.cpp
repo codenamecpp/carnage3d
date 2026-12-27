@@ -801,6 +801,12 @@ Pedestrian* Vehicle::GetFirstPassenger(eCarSeat carSeat) const
     return nullptr;
 }
 
+bool Vehicle::IsDrivenByPlayer() const
+{
+    const Pedestrian* carDriver = GetCarDriver();
+    return carDriver && carDriver->IsHumanPlayerCharacter();
+}
+
 void Vehicle::Explode()
 {
     glm::vec3 explosionPos = mPhysicsBody->GetPosition();
@@ -2085,9 +2091,7 @@ void Vehicle::IncThrust()
 int Vehicle::ComputeCollisionDamage(const Vehicle* otherCar) const
 {
     // only hits with player car do damage
-    Pedestrian* carDriver = GetCarDriver();
-    Pedestrian* otherCarDriver = otherCar->GetCarDriver();
-    bool isPlayerHit = (carDriver && carDriver->IsHumanPlayerCharacter()) || (otherCarDriver && otherCarDriver->IsHumanPlayerCharacter());
+    bool isPlayerHit = IsDrivenByPlayer() || otherCar->IsDrivenByPlayer();
     if (!isPlayerHit || (mCarInfo->mModelID == eVehicle_Tank))
         return 0;
 
@@ -2134,11 +2138,7 @@ void Vehicle::UpdateMapContactDamage()
 
 void Vehicle::UpdateOutOfControl()
 {
-    if (!mIsOutOfControl)
-        return;
-
-    Pedestrian* carDriver = GetCarDriver();
-    if (carDriver && carDriver->IsHumanPlayerCharacter())
+    if (!mIsOutOfControl || IsDrivenByPlayer())
         return;
 
     if (IsAtRest())
@@ -2424,8 +2424,7 @@ void Vehicle::UpdateEngineSound()
     }
 
     // player car engine keeps full gain when camera moves away
-    Pedestrian* carDriver = GetCarDriver();
-    mSfxEmitter->SetIgnoreDistance(eCarSfxChannelIndex_Engine, carDriver && carDriver->IsHumanPlayerCharacter());
+    mSfxEmitter->SetIgnoreDistance(eCarSfxChannelIndex_Engine, IsDrivenByPlayer());
 
     // engine runs faster when wheels are in air
     if (IsInAir())
@@ -2451,8 +2450,7 @@ void Vehicle::UpdateMusicSound()
         return;
 
     // player hears radio of own car
-    Pedestrian* carDriver = GetCarDriver();
-    if (carDriver && carDriver->IsHumanPlayerCharacter() && (gCvarGameMusicMode.mValue != eGameMusicMode_Disabled))
+    if (IsDrivenByPlayer() && (gCvarGameMusicMode.mValue != eGameMusicMode_Disabled))
     {
         mSfxEmitter->StopSound(eCarSfxChannelIndex_Music);
         return;
@@ -2924,8 +2922,7 @@ void Vehicle::HandleObstacleHit(Obstacle* obstacle)
 
 void Vehicle::HandleCrateHit(Crate* crate)
 {
-    Pedestrian* carDriver = GetCarDriver();
-    if (carDriver && carDriver->IsHumanPlayerCharacter())
+    if (IsDrivenByPlayer())
     {
         crate->Break();
     }
@@ -3108,8 +3105,7 @@ void Vehicle::UpdateSteer(const DriveCtlState& currCtlState)
         }
 
         // road assist turns player car to nearest road direction
-        Pedestrian* carDriver = GetCarDriver();
-        if (carDriver && carDriver->IsHumanPlayerCharacter() && (currCtlState.mDriveDirection >= 0.0f) && (GetSpeedPixels() > 6))
+        if (IsDrivenByPlayer() && (currCtlState.mDriveDirection >= 0.0f) && (GetSpeedPixels() > 6))
         {
             glm::ivec3 logPosition = Convert::MetersToMapUnits(mTransform.mPosition);
             const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(logPosition.x, logPosition.z, logPosition.y);

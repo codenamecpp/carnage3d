@@ -64,6 +64,7 @@ public:
     // get car passengers
     Pedestrian* GetCarDriver() const;
     Pedestrian* GetFirstPassenger(eCarSeat carSeat) const;
+    bool IsDrivenByPlayer() const;
     
     // Repair vehicle but only if it not wrecked
     void Repair();
