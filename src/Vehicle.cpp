@@ -1725,8 +1725,8 @@ void Vehicle::UpdateFlight()
     else
     {
         const PedestrianCtlState& ctlState = carDriver->GetCtlState();
-        int climbDirection = (ctlState.mHorn ? 1 : 0) - (ctlState.mShoot ? 1 : 0);
-        if (mIsFlying || (climbDirection > 0))
+        const float climbDirection = ctlState.mHelicopterClimb;
+        if (mIsFlying || (climbDirection > 0.0f))
         {
             glm::vec2 position = mPhysicsBody->GetPosition2();
             float groundHeight = gPhysics.GetGroundHeightUnder(position, mPhysicsBody->mPositionY);

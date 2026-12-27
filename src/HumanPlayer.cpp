@@ -1241,8 +1241,15 @@ void HumanPlayer::ProcessRepetitiveActions()
         mCtlState.mSteerDirection = GetActionValue(eInputAction_SteerLeft, eInputAction_SteerRight, leftStick.x);
         mCtlState.mTurretDirection = rightStick.x;
 
+        const bool isHelicopter = mCharacter->mCurrentCar->mCarInfo->mModelID == eVehicle_Helicopter;
+        if (isHelicopter)
+        {
+            // triggers move forward/back, left stick Y climbs/descends, the mapped buttons stay the fallback
+            mCtlState.mAcceleration = GetActionValue(eInputAction_Reverse, eInputAction_Accelerate, throttleTrigger - brakeTrigger);
+            mCtlState.mHelicopterClimb = GetActionValue(eInputAction_FireCarWeapon, eInputAction_Horn, -leftStick.y);
+        }
         // triggers are the analog throttle and brake, the mapped buttons stay the fallback
-        if ((throttleTrigger > 0.0f) || (brakeTrigger > 0.0f))
+        else if ((throttleTrigger > 0.0f) || (brakeTrigger > 0.0f))
         {
             mCtlState.mAcceleration = throttleTrigger - brakeTrigger;
         }
