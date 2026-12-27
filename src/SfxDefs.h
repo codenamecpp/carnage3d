@@ -111,6 +111,24 @@ enum : SfxSampleIndex
     SfxLevel_SpeechStart = 79, // first of 15
     SfxLevel_SpeechEnd = 109, // first of 15
 
+    // parts of crime report on police radio
+    SfxLevel_ReportEnd = 78,
+    SfxLevel_ReportStart = 79, // first of 3
+    SfxLevel_ReportCrime = 82,
+    SfxLevel_ReportCrashCar = 86,
+    SfxLevel_ReportRunOver = 87,
+    SfxLevel_ReportStealCar = 88,
+    SfxLevel_ReportHitCar = 90,
+    SfxLevel_ReportKill = 91,
+    SfxLevel_ReportRobBank = 92,
+    SfxLevel_ReportPlace = 97,
+    SfxLevel_ReportDistrict = 100, // first of 20
+    SfxLevel_ReportNorth = 121,
+    SfxLevel_ReportEast = 122,
+    SfxLevel_ReportSouth = 123,
+    SfxLevel_ReportWest = 124,
+    SfxLevel_ReportCentral = 125,
+
     SfxLevel_CarMusic = 126, // first of 5
 
     SfxLevel_COUNT

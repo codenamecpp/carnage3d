@@ -1018,6 +1018,19 @@ enum eScoreEvent
     eScoreEvent_StealFireTruck,
 };
 
+// crimes that give wanted points
+enum eCrime
+{
+    eCrime_CrashCar,
+    eCrime_RunOverPedestrian,
+    eCrime_StealTrain,
+    eCrime_StealCar,
+    eCrime_HitCar, // bullet or explosion
+    eCrime_KillPedestrian,
+    eCrime_RobBank,
+    eCrime_COUNT
+};
+
 // pedestrian death cause
 enum ePedestrianDeathReason
 {

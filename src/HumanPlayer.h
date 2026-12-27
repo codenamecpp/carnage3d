@@ -48,6 +48,7 @@ public:
     void SetWantedLevel(int wantedLevel);
     int GetWantedPoints() const { return mWantedPoints; }
     void AddWantedPoints(int points);
+    void AddCrime(eCrime crime);
 
     glm::ivec2 GetMapBlock() const;
 
@@ -169,6 +170,8 @@ private:
 
     void AddScoreEvent(eScoreEvent scoreEvent, int basePoints, int weight, const glm::vec3& position);
 
+    void AddCrimeReport(eCrime crime);
+    void UpdateCrimeReports();
     void UpdateDistrictLocation();
     void UpdateMouseAiming();
     void UpdateRespawnTimer();
@@ -183,6 +186,17 @@ private:
     float mRadioNoiseTime = 0.0f; // game time of next change of radio noise
     int mLastDistrictIndex = -1; // district index where character was last time, -1 if there is no district
     std::string mLastDistrictSide;
+
+    // report on police radio
+    struct CrimeReport
+    {
+        SfxSampleIndex mCrimeSound;
+        int mDistrictIndex;
+        std::string mDistrictSide;
+        float mTime; // game time when report starts
+    };
+    std::vector<CrimeReport> mCrimeReports;
+
     int mWantedPoints = 0;
 
     int mScore = 0;

@@ -197,12 +197,12 @@ static void AddPlayerScore(Pedestrian* pedestrian, int points, const GameObject*
     }
 }
 
-static void AddPlayerWantedPoints(Pedestrian* pedestrian, int points)
+static void AddPlayerCrime(Pedestrian* pedestrian, eCrime crime)
 {
     HumanPlayer* player = pedestrian ? pedestrian->GetHumanPlayer() : nullptr;
     if (player)
     {
-        player->AddWantedPoints(points);
+        player->AddCrime(crime);
     }
 }
 
@@ -941,7 +941,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         mAttacker = attacker;
         if (!IsModelCar())
         {
-            AddPlayerWantedPoints(attacker, gGameParams.mWantedPointsForHitCar);
+            AddPlayerCrime(attacker, eCrime_HitCar);
         }
         return true;
     }
@@ -969,7 +969,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
             AddDamage(GetMaxDamage());
             mAttacker = attacker;
             AddPlayerScore(attacker, gGameParams.mScoreForShootDamagedCar, this);
-            AddPlayerWantedPoints(attacker, gGameParams.mWantedPointsForHitCar);
+            AddPlayerCrime(attacker, eCrime_HitCar);
             return true;
         }
 
@@ -989,7 +989,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
             {
                 player->SetWantedLevel(1);
             }
-            player->AddWantedPoints(gGameParams.mWantedPointsForHitCar);
+            player->AddCrime(eCrime_HitCar);
         }
 
         Pedestrian* carDriver = GetCarDriver();
@@ -1189,7 +1189,7 @@ void Vehicle::HandleCollision(const Collision& collision)
             if (isCrash && isFirstHit && !IsWrecked() && !IsModelCar() && !otherCar->IsRailCar())
             {
                 AddPlayerScore(GetCarDriver(), gGameParams.mScoreForCrashCar, otherCar);
-                AddPlayerWantedPoints(GetCarDriver(), gGameParams.mWantedPointsForCrashCar);
+                AddPlayerCrime(GetCarDriver(), eCrime_CrashCar);
             }
             mCarCollision = true;
         }

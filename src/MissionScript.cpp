@@ -701,6 +701,10 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
 
         case eMissionCommand_BankRobbery:
             player->AddWantedPoints(gGameParams.mWantedPointsForRobBank);
+            if (isDrivenByPlayer)
+            {
+                player->AddCrime(eCrime_RobBank);
+            }
         break;
 
         case eMissionCommand_BankAlarmOn:

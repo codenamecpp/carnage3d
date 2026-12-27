@@ -347,14 +347,35 @@ SfxSample* AudioManager::CreateSpeechSound(int textLength)
     {
         speechLength = speechLength / 3 * 2;
     }
+    speechData.resize(speechLength);
+    return SetupSpeechSample(SpeechSampleRate, speechData);
+}
 
+SfxSample* AudioManager::CreateRadioSpeechSound(const std::vector<SfxSampleIndex>& levelSounds)
+{
+    const int RadioSpeechSampleRate = 6000;
+
+    std::vector<unsigned char> speechData;
+    for (SfxSampleIndex levelSound: levelSounds)
+    {
+        std::vector<unsigned char> soundData;
+        if (!mAudioSampleArchives[eSfxSampleType_Level].ReadEntriesData(levelSound, levelSound + 1, soundData))
+            return nullptr;
+
+        speechData.insert(speechData.end(), soundData.begin(), soundData.end());
+    }
+    return SetupSpeechSample(RadioSpeechSampleRate, speechData);
+}
+
+SfxSample* AudioManager::SetupSpeechSample(int sampleRate, const std::vector<unsigned char>& speechData)
+{
     if (mSpeechSample == nullptr)
     {
         AudioSampleBuffer* speechBuffer = gAudioDevice.CreateSampleBuffer();
         if (speechBuffer == nullptr)
             return nullptr;
 
-        mSpeechSample = new SfxSample(eSfxSampleType_Level, firstSound, speechBuffer);
+        mSpeechSample = new SfxSample(eSfxSampleType_Level, SfxLevel_SpeechStart, speechBuffer);
     }
 
     // data of buffer in use cannot change
@@ -366,7 +387,7 @@ SfxSample* AudioManager::CreateSpeechSound(int textLength)
             source->SetSampleBuffer(nullptr);
         }
     }
-    speechBuffer->SetupBufferData(SpeechSampleRate, 8, 1, (int) speechLength, speechData.data());
+    speechBuffer->SetupBufferData(sampleRate, 8, 1, (int) speechData.size(), speechData.data());
     return mSpeechSample;
 }
 

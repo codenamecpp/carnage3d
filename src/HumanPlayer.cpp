@@ -128,6 +128,7 @@ void HumanPlayer::OnCharacterUpdateFrame()
     UpdateSlideOverCar();
 
     UpdateDistrictLocation();
+    UpdateCrimeReports();
 
     // update audio listener location
     if (mAudioListener)
@@ -355,6 +356,81 @@ void HumanPlayer::AddWantedPoints(int points)
     mWantedPoints = std::min(mWantedPoints + points, gGameParams.mMaxWantedPoints);
 }
 
+void HumanPlayer::AddCrime(eCrime crime)
+{
+    AddWantedPoints(gGameParams.mWantedPointsForCrime[crime]);
+    AddCrimeReport(crime);
+}
+
+void HumanPlayer::AddCrimeReport(eCrime crime)
+{
+    static const SfxSampleIndex CrimeSounds[] =
+    {
+        SfxLevel_ReportCrashCar,
+        SfxLevel_ReportRunOver,
+        SfxLevel_ReportStealCar, // train
+        SfxLevel_ReportStealCar,
+        SfxLevel_ReportHitCar,
+        SfxLevel_ReportKill,
+        SfxLevel_ReportRobBank,
+    };
+    static_assert(CountOf(CrimeSounds) == eCrime_COUNT, "Crime sounds count mismatch");
+
+    const size_t MaxCrimeReports = 3;
+    const float CrimeReportDelay = 100.0f / GTA_TICKS_PER_SECOND;
+
+    const glm::vec2 position = mCharacter->mTransform.GetPosition2();
+    const DistrictInfo* district = gGameMap.GetDistrictAtPosition2(position);
+    const bool hasDistrictSound = district && (district->mSampleIndex > 0);
+    if (!hasDistrictSound || (gCarnageGame.GetHumanPlayersCount() > 1) || (mCrimeReports.size() == MaxCrimeReports))
+        return;
+
+    const CrimeReport newReport {CrimeSounds[crime], district->mSampleIndex, gGameMap.GetDistrictSide(*district, position),
+        gTimeManager.mGameTime + CrimeReportDelay};
+    for (const CrimeReport& currReport: mCrimeReports)
+    {
+        if ((currReport.mCrimeSound == newReport.mCrimeSound) && (currReport.mDistrictIndex == newReport.mDistrictIndex) &&
+            (currReport.mDistrictSide == newReport.mDistrictSide))
+        {
+            return;
+        }
+    }
+    mCrimeReports.push_back(newReport);
+}
+
+void HumanPlayer::UpdateCrimeReports()
+{
+    const int ReportStartsCount = 3;
+    const int ReportDistrictsCount = 20;
+
+    if (mCrimeReports.empty() || (gTimeManager.mGameTime < mCrimeReports.front().mTime))
+        return;
+
+    const CrimeReport report = mCrimeReports.front();
+    mCrimeReports.erase(mCrimeReports.begin());
+
+    std::vector<SfxSampleIndex> reportSounds {SfxLevel_ReportStart + gCarnageGame.mGameRand.generate_int(ReportStartsCount),
+        SfxLevel_ReportCrime, report.mCrimeSound, SfxLevel_ReportPlace};
+    for (char side: report.mDistrictSide)
+    {
+        switch (side)
+        {
+            case 'n': reportSounds.push_back(SfxLevel_ReportNorth); break;
+            case 's': reportSounds.push_back(SfxLevel_ReportSouth); break;
+            case 'w': reportSounds.push_back(SfxLevel_ReportWest); break;
+            case 'e': reportSounds.push_back(SfxLevel_ReportEast); break;
+            case 'c': reportSounds.push_back(SfxLevel_ReportCentral); break;
+        }
+    }
+    reportSounds.push_back(SfxLevel_ReportDistrict + (report.mDistrictIndex - 1) % ReportDistrictsCount);
+    reportSounds.push_back(SfxLevel_ReportEnd);
+
+    if (SfxSample* reportSound = gAudioManager.CreateRadioSpeechSound(reportSounds))
+    {
+        mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Speech, reportSound, SfxFlags_None);
+    }
+}
+
 glm::ivec2 HumanPlayer::GetMapBlock() const
 {
     const Vehicle* car = mCharacter->GetControlledCar();
@@ -479,11 +555,11 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian, const Pedestrian* att
     const bool isBurned = (deathReason == ePedestrianDeathReason_Fried) && !pedestrian->IsHumanPlayerCharacter();
     if (isBlownUpOnFoot || isBurned || (deathReason == ePedestrianDeathReason_Shot))
     {
-        AddWantedPoints(gGameParams.mWantedPointsForKillPedestrian);
+        AddCrime(eCrime_KillPedestrian);
     }
     else if (deathReason == ePedestrianDeathReason_Smashed)
     {
-        AddWantedPoints(gGameParams.mWantedPointsForRunOverPedestrian);
+        AddCrime(eCrime_RunOverPedestrian);
     }
 }
 
@@ -501,7 +577,7 @@ void HumanPlayer::OnDestroyCar(const Vehicle* car)
     }
     const int basePoints = (scoreEvent == eScoreEvent_DestroyCar) ? gGameParams.mScoreForDestroyCar : gGameParams.mScoreForDestroyEmergencyCar;
     AddScoreEvent(scoreEvent, basePoints, 1, car->mTransform.mPosition);
-    AddWantedPoints(gGameParams.mWantedPointsForHitCar);
+    AddCrime(eCrime_HitCar);
 }
 
 void HumanPlayer::OnStealCar(const Vehicle* car)
@@ -543,7 +619,7 @@ void HumanPlayer::OnStealCar(const Vehicle* car)
         break;
     }
     AddScoreEvent(scoreEvent, basePoints, 1, car->mTransform.mPosition);
-    AddWantedPoints(gGameParams.mWantedPointsForStealCar);
+    AddCrime(eCrime_StealCar);
 }
 
 void HumanPlayer::OnStealTrain()
@@ -553,7 +629,7 @@ void HumanPlayer::OnStealTrain()
 
     mIsTrainStolen = true;
     AddScoreEvent(eScoreEvent_StealCar, gGameParams.mScoreForStealCar, 1, mCharacter->mTrainCarriage->mTransform.mPosition);
-    AddWantedPoints(gGameParams.mWantedPointsForStealTrain);
+    AddCrime(eCrime_StealTrain);
 }
 
 void HumanPlayer::StartKillFrenzy(eWeaponID weaponID, int ticks)
