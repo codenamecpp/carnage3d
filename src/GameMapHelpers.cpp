@@ -3,34 +3,6 @@
 #include "SpriteManager.h"
 #include "GameMapManager.h"
 
-bool GameMapHelpers::BuildMapMesh(GameMapManager& cityScape, const Rect& area, int layerIndex, CityMeshData& meshData)
-{
-    debug_assert(layerIndex > -1 && layerIndex < MAP_LAYERS_COUNT);
-
-    // preallocate
-    meshData.mBlocksIndices.reserve(1 * 1024 * 1024);
-    meshData.mBlocksVertices.reserve(1 * 1024 * 1024);
-
-    // prepare
-    for (int tiley = 0; tiley < area.h; ++tiley)
-    for (int tilex = 0; tilex < area.w; ++tilex)
-    {
-        const MapBlockInfo* mapBlock = cityScape.GetBlockInfo(tilex + area.x, tiley + area.y, layerIndex);
-        if (mapBlock == nullptr)
-            continue;
-
-        for (int iface = 0; iface < eBlockFace_COUNT; ++iface)
-        {
-            if (mapBlock->mFaces[iface] == 0)
-                continue;
-
-            eBlockFace faceid = (eBlockFace) iface;
-            PutBlockFace(cityScape, meshData, tilex + area.x, tiley + area.y, layerIndex, faceid, mapBlock);
-        }
-    }
-    return true;
-}
-
 bool GameMapHelpers::BuildMapMesh(GameMapManager& cityScape, const Rect& area, CityMeshData& meshData)
 {
     // preallocate

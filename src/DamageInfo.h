@@ -42,8 +42,6 @@ public:
     void SetCarHitDamage(GameObject* carObject);
     void SetWaterJetDamage(GameObject* object);
 
-    void Clear();
-
     Pedestrian* GetDamageCauser() const;
 
 public:

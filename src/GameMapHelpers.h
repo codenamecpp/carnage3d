@@ -25,12 +25,10 @@ class GameMapManager;
 class GameMapHelpers final
 {
 public:
-    // construct mesh for specified city area and layer
+    // construct mesh for specified city area
     // @param cityScape: City scape data
     // @param area: Target map rect
-    // @param layerIndex: Target map layer, see MAP_LAYERS_COUNT
     // @param meshData: Output mesh data
-    static bool BuildMapMesh(GameMapManager& city, const Rect& area, int layerIndex, CityMeshData& meshData);
     static bool BuildMapMesh(GameMapManager& city, const Rect& area, CityMeshData& meshData);
 
     // compute height for specific block slope type

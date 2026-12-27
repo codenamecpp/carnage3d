@@ -109,66 +109,6 @@ bool GpuBuffer::Setup(eBufferUsage bufferUsage, unsigned int bufferLength, const
     return true;
 }
 
-bool GpuBuffer::Resize(unsigned int newLength)
-{
-    if (!IsBufferInited())
-    {
-        debug_assert(false);
-        return false;
-    }
-
-    if (newLength <= mBufferCapacity)
-    {
-        mBufferLength = newLength;
-        return true;
-    }
-
-    unsigned int newBufferCapacity = (newLength + 15U) & (~15U); // padded
-
-    // allocate new buffer and transfer data
-    bool wasBound = IsBufferBound();
-
-    GLenum bufferTargetGL = EnumToGL(mContent);
-    GLenum bufferUsageGL = EnumToGL(mUsageHint);
-
-    // generate new buffer object and do setup params
-    GLuint newVBO;
-    ::glGenBuffers(1, &newVBO);
-    glCheckError();
-    ::glBindBuffer(bufferTargetGL, newVBO);
-    glCheckError();
-    ::glBufferData(bufferTargetGL, newBufferCapacity, nullptr, bufferUsageGL);
-    glCheckError();
-
-    // bind source and destination buffers and do copy data
-    ::glBindBuffer(GL_COPY_READ_BUFFER, mResourceHandle);
-    glCheckError();
-    ::glCopyBufferSubData(GL_COPY_READ_BUFFER, bufferTargetGL, 0, 0, mBufferCapacity);
-    glCheckError();
-
-    // unbind source and destination buffers
-    ::glBindBuffer(GL_COPY_READ_BUFFER, 0);
-    glCheckError();
-
-    // destroy old buffer
-    ::glDeleteBuffers(1, &mResourceHandle);
-    glCheckError();
-
-    // set new params
-    mBufferCapacity = newBufferCapacity;
-    mBufferLength = newLength;
-    mResourceHandle = newVBO;
-
-    // restore state
-    if (!wasBound)
-    {
-        ::glBindBuffer(bufferTargetGL, 0);
-        glCheckError();
-    }
-
-    return true;
-}
-
 bool GpuBuffer::SubData(unsigned int dataOffset, unsigned int dataLength, const void* dataSource)
 {
     if (!IsBufferInited())
@@ -236,30 +176,6 @@ bool GpuBuffer::Unlock()
     GLboolean unmapResult = ::glUnmapBuffer(bufferTargetGL);
     glCheckError();
     return unmapResult == GL_TRUE;
-}
-
-void GpuBuffer::Invalidate()
-{
-    if (!IsBufferInited())
-    {
-        debug_assert(false);
-        return;
-    }
-
-    ScopedBufferBinder scopedBind (mGraphicsContext, this);
-    GLenum bufferTargetGL = EnumToGL(mContent);
-    GLenum bufferUsageGL = EnumToGL(mUsageHint);
-    ::glBufferData(bufferTargetGL, mBufferCapacity, nullptr, bufferUsageGL);
-    glCheckError();
-}
-
-bool GpuBuffer::IsBufferBound() const
-{
-    if (IsBufferInited())
-    {
-        return this == mGraphicsContext.mCurrentBuffers[mContent];
-    }
-    return false;
 }
 
 bool GpuBuffer::IsBufferInited() const

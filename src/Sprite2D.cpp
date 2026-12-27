@@ -1,25 +1,6 @@
 #include "stdafx.h"
 #include "Sprite2D.h"
 
-void Sprite2D::Clear()
-{
-    mTexture = nullptr;
-
-    mTextureRegion.Clear();
-
-    mOriginMode = eSpriteOrigin_Center;
-    mDrawOrder = eSpriteDrawOrder_Background;
-    mPosition.x = 0.0f;
-    mPosition.y = 0.0f;
-    mHeight = 0.0f;
-    mSortHeight = 0.0f;
-    mScale = MAP_SPRITE_SCALE;
-    mPaletteIndex = 0;
-    mTranslucent = false;
-
-    mRotateAngle.set_zero();
-}
-
 void Sprite2D::GetCorners(glm::vec2 positions[4]) const
 {
     glm::vec2 spriteSize = GetSpriteSize();

@@ -123,21 +123,6 @@ bool SpriteAnimation::IsActive() const
     return mState != eSpriteAnimState_Stopped;
 }
 
-bool SpriteAnimation::IsPaused() const
-{
-    return mState == eSpriteAnimState_Paused;
-}
-
-bool SpriteAnimation::IsStopped() const
-{
-    return mState == eSpriteAnimState_Stopped;
-}
-
-bool SpriteAnimation::IsFirstFrame() const
-{
-    return mFrameCursor == 0;
-}
-
 bool SpriteAnimation::IsLastFrame() const
 {
     int framesCount = mAnimDesc.GetFramesCount();
@@ -147,16 +132,6 @@ bool SpriteAnimation::IsLastFrame() const
 bool SpriteAnimation::IsNull() const
 {
     return mAnimDesc.GetFramesCount() == 0;
-}
-
-bool SpriteAnimation::IsRunsForwards() const
-{
-    return (mState == eSpriteAnimState_Play) && (mPlayMode == eSpriteAnimMode_Normal);
-}
-
-bool SpriteAnimation::IsRunsInReverse() const
-{
-    return (mState == eSpriteAnimState_Play) && (mPlayMode == eSpriteAnimMode_Reverse);
 }
 
 void SpriteAnimation::PlayAnimation(eSpriteAnimLoop animLoop, eSpriteAnimMode playMode)
@@ -220,16 +195,6 @@ void SpriteAnimation::PauseAnimation()
 void SpriteAnimation::RewindToStart()
 {
     mFrameCursor = 0;
-}
-
-void SpriteAnimation::RewindToEnd()
-{
-    mFrameCursor = 0;
-    int framesCount = mAnimDesc.GetFramesCount();
-    if (framesCount > 0)
-    {
-        mFrameCursor = framesCount - 1;
-    }
 }
 
 bool SpriteAnimation::UpdateFrame(float deltaTime)
@@ -405,17 +370,4 @@ int SpriteAnimation::GetSpriteIndex() const
         return animFrame.mSprite;
     }
     return 0;
-}
-
-void SpriteAnimation::SetFrameAction(int frameIndex, eSpriteAnimAction actionID)
-{
-    int framesCount = mAnimDesc.GetFramesCount();
-    if (frameIndex < framesCount)
-    {
-        mAnimDesc.mFrames[frameIndex].mActionID = actionID;
-    }
-    else
-    {
-        debug_assert(false);
-    }
 }

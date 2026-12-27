@@ -21,12 +21,6 @@ public:
     // Free allocated memory
     void Cleanup();
 
-    // Load bitmap from external file
-    // Note that filesystem must be initialized otherwise error occurs
-    // @param fileName: File name
-    // @param forceFormat: Explicit format conversion, optional
-    bool LoadFromFile(const std::string& fileName, eTextureFormat forceFormat = eTextureFormat_Null);
-
     // Save bitmap content to external file
     // Note that filesystem must be initialized otherwise error occurs
     // @param fileName: File name

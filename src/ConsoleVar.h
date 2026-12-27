@@ -7,8 +7,6 @@ enum CvarFlags: unsigned long
     CvarFlags_Readonly           = BIT(1), // cannot change either via console nor command line
     CvarFlags_Init               = BIT(2), // don't allow change from console at all, but can be set from the command line
     CvarFlags_Modified           = BIT(3), // was modified
-    CvarFlags_Cheat              = BIT(4), // treat as cheat cvar
-    CvarFlags_RequiresMapRestart = BIT(5), // requires current level restart to apply
     CvarFlags_RequiresAppRestart = BIT(6), // requires application restart to apply
     CvarFlags_Hidden             = BIT(7), // invisible to console, but can be set from the command line
     // cvar value type flags
@@ -16,9 +14,7 @@ enum CvarFlags: unsigned long
     CvarFlags_TypeInt            = BIT(9),
     CvarFlags_TypeFloat          = BIT(10),
     CvarFlags_TypeBool           = BIT(11), 
-    CvarFlags_TypeColor          = BIT(12), // rgba, 4 unsigned bytes
     CvarFlags_TypePoint          = BIT(13), // 2 ints
-    CvarFlags_TypeVec3           = BIT(14), // 3 floats
     CvarFlags_TypeEnum           = BIT(15), // int
     CvarFlags_TypeVoid           = BIT(16), // cvar contains to data and acts like command
 };
@@ -30,9 +26,6 @@ enum eCvarSetMethod
     eCvarSetMethod_CommandLine,
     eCvarSetMethod_Console,
 };
-
-class CvarCommand;
-using CvarCommandProc = std::function<void(const char*)>;
 
 // Base console variable class
 class Cvar: public cxx::noncopyable
@@ -73,10 +66,8 @@ public:
     bool IsArchive()    const { return (mCvarFlags & CvarFlags_Archive)  > 0; }
     bool IsReadonly()   const { return (mCvarFlags & CvarFlags_Readonly) > 0; }
     bool IsModified()   const { return (mCvarFlags & CvarFlags_Modified) > 0; }
-    bool IsCheat()      const { return (mCvarFlags & CvarFlags_Cheat)    > 0; }
     bool IsInit()       const { return (mCvarFlags & CvarFlags_Init)     > 0; }
     bool IsHidden()     const { return (mCvarFlags & CvarFlags_Hidden)   > 0; }
-    bool IsRequiresMapRestart() const { return (mCvarFlags & CvarFlags_RequiresMapRestart) > 0; }
     bool IsRequiresAppRestart() const { return (mCvarFlags & CvarFlags_RequiresAppRestart) > 0; }
     // cvar type shortcuts
     bool IsString()     const { return (mCvarFlags & CvarFlags_TypeString) > 0; }
@@ -84,9 +75,7 @@ public:
     bool IsEnum()       const { return (mCvarFlags & CvarFlags_TypeEnum)   > 0; }
     bool IsInt()        const { return (mCvarFlags & CvarFlags_TypeInt)    > 0; }
     bool IsFloat()      const { return (mCvarFlags & CvarFlags_TypeFloat)  > 0; }
-    bool IsColor()      const { return (mCvarFlags & CvarFlags_TypeColor)  > 0; }
     bool IsPoint()      const { return (mCvarFlags & CvarFlags_TypePoint)  > 0; }
-    bool IsVec3()       const { return (mCvarFlags & CvarFlags_TypeVec3)   > 0; }
     bool IsVoid()       const { return (mCvarFlags & CvarFlags_TypeVoid)   > 0; }
 
 protected:
@@ -187,26 +176,6 @@ protected:
 
 //////////////////////////////////////////////////////////////////////////
 
-class CvarColor: public Cvar
-{
-public:
-    Color32 mValue;
-    Color32 mDefaultValue;
-
-public:
-    CvarColor(const std::string& cvarName, Color32 cvarValue, const std::string& description, CvarFlags cvarFlags);
-
-protected:
-    // Get current value string representation
-    void GetPrintableValue(std::string& output) const override;
-    void GetPrintableDefaultValue(std::string& output) const override;
-
-    // Load new value from input string
-    bool DeserializeValue(const std::string& input, bool& valueChanged) override;
-};
-
-//////////////////////////////////////////////////////////////////////////
-
 class CvarPoint: public Cvar
 {
 public:
@@ -215,26 +184,6 @@ public:
 
 public:
     CvarPoint(const std::string& cvarName, const Point& cvarValue, const std::string& description, CvarFlags cvarFlags);
-
-protected:
-    // Get current value string representation
-    void GetPrintableValue(std::string& output) const override;
-    void GetPrintableDefaultValue(std::string& output) const override;
-
-    // Load new value from input string
-    bool DeserializeValue(const std::string& input, bool& valueChanged) override;
-};
-
-//////////////////////////////////////////////////////////////////////////
-
-class CvarVec3: public Cvar
-{
-public:
-    glm::vec3 mValue;
-    glm::vec3 mDefaultValue;
-
-public:
-    CvarVec3(const std::string& cvarName, const glm::vec3& cvarValue, const std::string& description, CvarFlags cvarFlags);
 
 protected:
     // Get current value string representation

@@ -275,12 +275,6 @@ glm::vec2 PhysicsBody::GetLinearVelocityFromLocalPoint(const glm::vec2& localPos
     return convert_vec2(b2vec);
 }
 
-cxx::angle_t PhysicsBody::GetAngularVelocity() const
-{
-    cxx::angle_t angularVelocity = cxx::angle_t::from_radians(mBox2Body->GetAngularVelocity());
-    return angularVelocity;
-}
-
 void PhysicsBody::SetAngularVelocity(cxx::angle_t angularVelocity)
 {
     mBox2Body->SetAngularVelocity(angularVelocity.to_radians());

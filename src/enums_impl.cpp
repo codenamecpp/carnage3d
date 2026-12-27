@@ -88,13 +88,6 @@ impl_enum_strings(eKeycode)
     {eKeycode_DOWN, "Down"},
 };
 
-impl_enum_strings(eMButton)
-{
-    {eMButton_LEFT, "Left"},
-    {eMButton_RIGHT, "Right"},
-    {eMButton_MIDDLE, "Middle"},
-};
-
 impl_enum_strings(eGamepadButton)
 {
     {eGamepadButton_A, "A"},
@@ -124,22 +117,6 @@ impl_enum_strings(eGamepadID)
     {eGamepadID_Gamepad4, "Gamepad4"},
 };
 
-impl_enum_strings(eLogMessage)
-{
-    {eLogMessage_Debug, "debug"},
-    {eLogMessage_Info, "info"},
-    {eLogMessage_Warning, "warning"},
-    {eLogMessage_Error, "error"},
-};
-
-impl_enum_strings(eLidRotation)
-{
-    {eLidRotation_0, "0"},
-    {eLidRotation_90, "90"},
-    {eLidRotation_180, "180"},
-    {eLidRotation_270, "270"},
-};
-
 impl_enum_strings(eTrafficHint)
 {
     {eTrafficHint_None, "none"},
@@ -148,47 +125,6 @@ impl_enum_strings(eTrafficHint)
     {eTrafficHint_TrainTurnEnd, "train_turn_end"},
     {eTrafficHint_TrainStationStart, "train_station_start"},
     {eTrafficHint_TrainStationEnd, "train_station_end"},
-};
-
-impl_enum_strings(eTextureWrapMode)
-{
-    {eTextureWrapMode_Repeat, "repeat"},
-    {eTextureWrapMode_ClampToEdge, "clamp_to_edge"},
-};
-
-impl_enum_strings(eTextureFilterMode)
-{
-    {eTextureFilterMode_Nearest, "nearest"},
-    {eTextureFilterMode_Bilinear, "bilinear"},
-    {eTextureFilterMode_Trilinear, "trilinear"},
-};
-
-impl_enum_strings(eTextureFormat)
-{
-    {eTextureFormat_Null, "null"},
-    {eTextureFormat_R8, "r8"},
-    {eTextureFormat_R8_G8, "r8_g8"},
-    {eTextureFormat_RGB8, "rgb8"},
-    {eTextureFormat_RGBA8, "rgba8"},
-    {eTextureFormat_R8UI, "r8ui"},
-    {eTextureFormat_RGBA8UI, "rgba8ui"},
-    {eTextureFormat_R16UI, "r16ui"},
-};
-
-impl_enum_strings(ePrimitiveType)
-{
-    {ePrimitiveType_Points, "points"},
-    {ePrimitiveType_Lines, "lines"},
-    {ePrimitiveType_LineLoop, "line_loop"},
-    {ePrimitiveType_Triangles, "triangles"},
-    {ePrimitiveType_TriangleStrip, "triangle_strip"},
-    {ePrimitiveType_TriangleFan, "triangle_fan"},
-};
-
-impl_enum_strings(eIndicesType)
-{
-    {eIndicesType_i16, "i16"},
-    {eIndicesType_i32, "i32"},
 };
 
 impl_enum_strings(eTextureUnit)
@@ -211,18 +147,6 @@ impl_enum_strings(eTextureUnit)
     {eTextureUnit_15, "tex_15"},
 };
 
-impl_enum_strings(eVertexAttributeFormat)
-{
-    {eVertexAttributeFormat_2F, "2f"},
-    {eVertexAttributeFormat_3F, "3f"},
-    {eVertexAttributeFormat_4F, "4f"},
-    {eVertexAttributeFormat_4UB, "4ub"},
-    {eVertexAttributeFormat_1US, "1us"},
-    {eVertexAttributeFormat_2US, "2us"},
-    {eVertexAttributeFormat_4US, "4us"},
-    {eVertexAttributeFormat_Unknown, "unknown"},
-};
-
 impl_enum_strings(eVertexAttribute)
 {
     {eVertexAttribute_Position0, "in_pos0"},
@@ -236,19 +160,6 @@ impl_enum_strings(eVertexAttribute)
     {eVertexAttribute_TextureSize, "in_textureSize"},
 };
 
-impl_enum_strings(eBufferContent)
-{
-    {eBufferContent_Vertices, "vertices"},
-    {eBufferContent_Indices, "indices"},
-};
-
-impl_enum_strings(eBufferUsage)
-{
-    {eBufferUsage_Static, "static"},
-    {eBufferUsage_Dynamic, "dynamic"},
-    {eBufferUsage_Stream, "stream"},
-};
-
 impl_enum_strings(eRenderUniform)
 {
     {eRenderUniform_ModelMatrix, "model_matrix"},
@@ -260,39 +171,6 @@ impl_enum_strings(eRenderUniform)
     {eRenderUniform_NormalMatrix, "normal_matrix"},
     {eRenderUniform_CameraPosition, "camera_position"},
     {eRenderUniform_EnableBiLinearFiltering, "enable_bilinear_filtering"},
-};
-
-impl_enum_strings(eBlendMode)
-{
-    {eBlendMode_Alpha, "alpha"},
-    {eBlendMode_Additive, "additive"},
-    {eBlendMode_Multiply, "multiply"},
-    {eBlendMode_Premultiplied, "premultiplied"},
-    {eBlendMode_Screen, "screen"},
-};
-
-impl_enum_strings(eDepthTestFunc)
-{
-    {eDepthTestFunc_Always, "always"},
-    {eDepthTestFunc_Equal, "equal"},
-    {eDepthTestFunc_NotEqual, "not_equal"},
-    {eDepthTestFunc_Less, "less"},
-    {eDepthTestFunc_Greater, "greater"},
-    {eDepthTestFunc_LessEqual, "less_equal"},
-    {eDepthTestFunc_GreaterEqual, "greater_equal"},
-};
-
-impl_enum_strings(eCullMode)
-{
-    {eCullMode_Front, "front"},
-    {eCullMode_Back, "back"},
-    {eCullMode_FrontAndBack, "front_and_back"},
-};
-
-impl_enum_strings(eFillMode)
-{
-    {eFillMode_Solid, "solid"},
-    {eFillMode_WireFrame, "wireframe"},
 };
 
 impl_enum_strings(eBlockType)
@@ -335,15 +213,6 @@ impl_enum_strings(eGroundType)
     {eGroundType_Pawement, "pawement"},
     {eGroundType_Field, "field"},
     {eGroundType_Building, "building"},
-};
-
-impl_enum_strings(eBlockFace)
-{
-    {eBlockFace_W, "w"},
-    {eBlockFace_E, "e"},
-    {eBlockFace_N, "n"},
-    {eBlockFace_S, "s"},
-    {eBlockFace_Lid, "lid"},
 };
 
 impl_enum_strings(eVehicleClass)
@@ -467,38 +336,6 @@ impl_enum_strings(ePedestrianState)
     {ePedestrianState_RidingTrain, "riding_train"},
 };
 
-impl_enum_strings(eConsoleLineType)
-{
-    {eConsoleLineType_Message, "message"},
-    {eConsoleLineType_Command, "command"},
-};
-
-impl_enum_strings(eSceneCameraMode)
-{
-    {eSceneCameraMode_Perspective, "perspective"},
-    {eSceneCameraMode_Orthographic, "orthographic"},
-};
-
-impl_enum_strings(eSpriteAnimMode)
-{
-    {eSpriteAnimMode_Normal, "normal"},
-    {eSpriteAnimMode_Reverse, "reverse"},
-};
-
-
-impl_enum_strings(eSpriteAnimState)
-{
-    {eSpriteAnimState_Stopped, "stopped"},
-    {eSpriteAnimState_Play, "play"},
-    {eSpriteAnimState_Paused, "paused"},
-};
-
-impl_enum_strings(eSpriteAnimLoop)
-{
-    {eSpriteAnimLoop_None, "none"},
-    {eSpriteAnimLoop_PingPong, "ping_pong"},
-    {eSpriteAnimLoop_FromStart, "from_start"},
-};
 
 impl_enum_strings(eSpriteAnimAction)
 {
@@ -573,14 +410,6 @@ impl_enum_strings(eVehicleModel)
     {eVehicle_Limousine_2, "limousine_2"},
     {eVehicle_Impaler_2, "impaler_2"},
     {eVehicle_Helicopter, "helicopter"},
-};
-
-impl_enum_strings(eCarSeat)
-{
-    {eCarSeat_Driver, "driver"},
-    {eCarSeat_Passenger, "passenger"},
-    {eCarSeat_PassengerExtra, "passenger_extra"},
-    {eCarSeat_Any, "any"},
 };
 
 impl_enum_strings(eGameObjectClass)

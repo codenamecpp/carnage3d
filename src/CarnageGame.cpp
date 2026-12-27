@@ -164,7 +164,6 @@ void CarnageGame::SetPaused(bool isPaused)
     mIsPaused = isPaused;
     const float timeScale = isPaused ? 0.0f : 1.0f;
     gTimeManager.SetGameTimeScale(timeScale);
-    gTimeManager.SetUiTimeScale(timeScale);
     mHumanPlayers[0]->mHUD.ShowPause(isPaused);
 
     if (isPaused)

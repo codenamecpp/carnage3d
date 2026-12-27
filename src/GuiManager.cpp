@@ -124,36 +124,6 @@ void GuiManager::UpdateFrame()
     }
 }
 
-void GuiManager::InputEvent(MouseMovedInputEvent& inputEvent)
-{
-    // do nothing
-}
-
-void GuiManager::InputEvent(MouseScrollInputEvent& inputEvent)
-{
-    // do nothing
-}
-
-void GuiManager::InputEvent(MouseButtonInputEvent& inputEvent)
-{
-    // do nothing
-}
-
-void GuiManager::InputEvent(KeyInputEvent& inputEvent)
-{
-    // do nothing
-}
-
-void GuiManager::InputEvent(KeyCharEvent& inputEvent)
-{
-    // do nothing
-}
-
-void GuiManager::InputEvent(GamepadInputEvent& inputEvent)
-{
-    // do nothing
-}
-
 void GuiManager::AttachScreen(GuiScreen* screen)
 {
     debug_assert(screen);

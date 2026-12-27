@@ -147,16 +147,12 @@ enum eTextureFilterMode
     eTextureFilterMode_COUNT
 };
 
-decl_enum_strings(eTextureFilterMode);
-
 enum eTextureWrapMode
 {
     eTextureWrapMode_Repeat, 
     eTextureWrapMode_ClampToEdge,
     eTextureWrapMode_COUNT
 };
-
-decl_enum_strings(eTextureWrapMode);
 
 enum eTextureFormat
 {
@@ -170,8 +166,6 @@ enum eTextureFormat
     eTextureFormat_R16UI,
     eTextureFormat_COUNT
 };
-
-decl_enum_strings(eTextureFormat);
 
 // Get number of bytes per pixel for specific texture format
 // @param format: Format identifier
@@ -203,16 +197,12 @@ enum ePrimitiveType
     ePrimitiveType_COUNT
 };
 
-decl_enum_strings(ePrimitiveType);
-
 enum eIndicesType
 {
     eIndicesType_i16, 
     eIndicesType_i32, 
     eIndicesType_COUNT
 };
-
-decl_enum_strings(eIndicesType);
 
 enum eTextureUnit
 {
@@ -249,8 +239,6 @@ enum eVertexAttributeFormat
     eVertexAttributeFormat_4US,     // 4 unsigned shorts
     eVertexAttributeFormat_Unknown
 };
-
-decl_enum_strings(eVertexAttributeFormat);
 
 enum eVertexAttribute
 {
@@ -416,8 +404,6 @@ enum eBufferContent
     eBufferContent_COUNT
 };
 
-decl_enum_strings(eBufferContent);
-
 enum eBufferUsage
 {
     eBufferUsage_Static, // The data store contents will be modified once and used many times
@@ -425,8 +411,6 @@ enum eBufferUsage
     eBufferUsage_Stream, // The data store contents will be modified once and used at most a few times
     eBufferUsage_COUNT
 };
-
-decl_enum_strings(eBufferUsage);
 
 using BufferAccessBits = unsigned int;
 
@@ -462,8 +446,6 @@ enum eBlendMode
     eBlendMode_Screen
 };
 
-decl_enum_strings(eBlendMode);
-
 enum eDepthTestFunc : unsigned short
 {
     eDepthTestFunc_Always,
@@ -475,8 +457,6 @@ enum eDepthTestFunc : unsigned short
     eDepthTestFunc_GreaterEqual
 };
 
-decl_enum_strings(eDepthTestFunc);
-
 enum eCullMode : unsigned short
 {
     eCullMode_Front,
@@ -484,15 +464,11 @@ enum eCullMode : unsigned short
     eCullMode_FrontAndBack,
 };
 
-decl_enum_strings(eCullMode);
-
 enum eFillMode : unsigned short
 {
     eFillMode_Solid,
     eFillMode_WireFrame,
 };
-
-decl_enum_strings(eFillMode);
 
 using RenderStateFlags = unsigned short;
 

@@ -18,8 +18,6 @@ enum eMButton
     eMButton_COUNT
 };
 
-decl_enum_strings(eMButton);
-
 // keys
 enum eKeycode
 {
@@ -192,8 +190,6 @@ enum eInputActionsGroup
 
     eInputActionsGroup_COUNT
 };
-
-decl_enum_strings(eInputActionsGroup);
 
 // gamepad state
 struct GamepadState

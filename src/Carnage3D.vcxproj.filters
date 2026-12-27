@@ -130,16 +130,10 @@
     <ClInclude Include="cJSON.h">
       <Filter>Third_Party\cjson</Filter>
     </ClInclude>
-    <ClInclude Include="std_image.h">
-      <Filter>Third_Party\stb</Filter>
-    </ClInclude>
     <ClInclude Include="stb_image_write.h">
       <Filter>Third_Party\stb</Filter>
     </ClInclude>
     <ClInclude Include="stb_rect_pack.h">
-      <Filter>Third_Party\stb</Filter>
-    </ClInclude>
-    <ClInclude Include="stb_sprintf.h">
       <Filter>Third_Party\stb</Filter>
     </ClInclude>
     <ClInclude Include="handle.h">
@@ -823,9 +817,6 @@
       <Filter>Data\shaders</Filter>
     </None>
     <None Include="..\gamedata\shaders\sprites.glsl">
-      <Filter>Data\shaders</Filter>
-    </None>
-    <None Include="..\gamedata\shaders\texture_color.glsl">
       <Filter>Data\shaders</Filter>
     </None>
     <None Include="..\gamedata\config\inputs.json.default">

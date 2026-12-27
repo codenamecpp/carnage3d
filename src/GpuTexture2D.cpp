@@ -80,46 +80,6 @@ bool GpuTexture2D::Setup(eTextureFormat textureFormat, int sizex, int sizey, con
     return true;
 }
 
-void GpuTexture2D::SetSamplerState(eTextureFilterMode filtering, eTextureWrapMode repeating)
-{
-    if (!IsTextureInited())
-    {
-        debug_assert(false);
-        return;
-    }
-
-    // already set
-    if (mFiltering == filtering && mRepeating == repeating)
-        return;
-
-    ScopedTexture2DBinder scopedBind(mGraphicsContext, this);
-
-    SetSamplerStateImpl(filtering, repeating);
-}
-
-bool GpuTexture2D::IsTextureBound(eTextureUnit textureUnit) const
-{
-    if (!IsTextureInited())
-        return false;
-
-    debug_assert(textureUnit < eTextureUnit_COUNT);
-    return this == mGraphicsContext.mCurrentTextures[textureUnit].mTexture2D;
-}
-
-bool GpuTexture2D::IsTextureBound() const
-{
-    if (!IsTextureInited())
-        return false;
-
-    for (int itexunit = 0; itexunit < eTextureUnit_COUNT; ++itexunit)
-    {
-        if (this == mGraphicsContext.mCurrentTextures[itexunit].mTexture2D)
-            return true;
-    }
-
-    return false;
-}
-
 bool GpuTexture2D::Upload(int mipLevel, int xoffset, int yoffset, int sizex, int sizey, const void* sourceData)
 {
     if (!IsTextureInited())

@@ -383,7 +383,7 @@ void HUDSprite::Self_DrawFrame(GuiDrawContext& guiContext)
 
 void HUDSprite::Self_UpdateFrame()
 {
-    if (mAnimationState.UpdateFrame(gTimeManager.mUiFrameDelta))
+    if (mAnimationState.UpdateFrame(gTimeManager.mGameFrameDelta))
     {
         int spriteIndex = gGameMap.mStyleData.GetSpriteIndex(eSpriteType_Arrow, mAnimationState.GetSpriteIndex());
         gSpriteManager.GetSpriteTexture(GAMEOBJECT_ID_NULL, spriteIndex, 0, mSprite);
@@ -996,9 +996,9 @@ void HUDPagerMessage::Self_SetupHUD()
 
 void HUDPagerMessage::Self_UpdateFrame()
 {
-    UpdatePagerFlash(gTimeManager.mUiFrameDelta);
-    UpdateTimedTexts(gTimeManager.mUiFrameDelta);
-    UpdateTextScroll(gTimeManager.mUiFrameDelta);
+    UpdatePagerFlash(gTimeManager.mGameFrameDelta);
+    UpdateTimedTexts(gTimeManager.mGameFrameDelta);
+    UpdateTextScroll(gTimeManager.mGameFrameDelta);
 }
 
 void HUDPagerMessage::UpdateTimedTexts(float dt)
@@ -1568,7 +1568,7 @@ void HUD::ShowAutoHidePanel(HUDPanel* panel, float showDuration)
     {
         if (currElement.mPointer == panel)
         {
-            currElement.mShowTime = gTimeManager.mUiTime;
+            currElement.mShowTime = gTimeManager.mGameTime;
             currElement.mShowDuration = showDuration;
             return;
         }
@@ -1577,7 +1577,7 @@ void HUD::ShowAutoHidePanel(HUDPanel* panel, float showDuration)
     mAutoHidePanels.emplace_back();
     AutoHidePanel& currElements = mAutoHidePanels.back();
     currElements.mPointer = panel;
-    currElements.mShowTime = gTimeManager.mUiTime;
+    currElements.mShowTime = gTimeManager.mGameTime;
     currElements.mShowDuration = showDuration;
 }
 
@@ -1592,7 +1592,7 @@ void HUD::TickAutoHidePanels()
         if (currElement.mPointer->IsVisible())
         {
             float showTimeEnd = (currElement.mShowTime + currElement.mShowDuration);
-            if (gTimeManager.mUiTime > showTimeEnd)
+            if (gTimeManager.mGameTime > showTimeEnd)
             {
                 currElement.mPointer->SetVisible(false);
                 removeFromList = true;

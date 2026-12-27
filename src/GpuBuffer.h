@@ -31,10 +31,6 @@ public:
     // @param dataSource: Source data
     bool SubData(unsigned int dataOffset, unsigned int dataLength, const void* dataSource);
 
-    // Resize buffer and save all uploaded data, works only for growth and does nothing if new size less then current capacity
-    // @param newLength: New buffer size
-    bool Resize(unsigned int newLength);
-
     // Map hardware buffer content to process memory
     // @param accessBits: Desired data access policy
     // @return Pointer to buffer data or null on fail
@@ -49,13 +45,6 @@ public:
     // Unmap buffer object data source
     // @return false on fail, indicates that buffer should be reload
     bool Unlock();
-
-    // Will drop buffer data and allocate new chunk of gpu memory of same size
-    // This is used in 'orphaning' technique 
-    void Invalidate();
-
-    // Test whether index or vertex attributes data is currently bound - depends on content
-    bool IsBufferBound() const;
 
     // Test whether buffer is created
     bool IsBufferInited() const;

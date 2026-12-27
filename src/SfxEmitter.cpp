@@ -101,28 +101,6 @@ void SfxEmitter::StopAllSounds()
     }
 }
 
-void SfxEmitter::PauseAllSounds()
-{
-    for (SfxChannel& currChannel: mAudioChannels)
-    {
-        if (currChannel.mHardwareSource)
-        {
-            currChannel.mHardwareSource->Pause();
-        }
-    }
-}
-
-void SfxEmitter::ResumeAllSounds()
-{
-    for (SfxChannel& currChannel: mAudioChannels)
-    {
-        if (currChannel.mHardwareSource)
-        {
-            currChannel.mHardwareSource->Resume();
-        }
-    }
-}
-
 bool SfxEmitter::StartSound(int ichannel, SfxSample* sfxSample, SfxFlags sfxFlags)
 {
     if ((ichannel < 0) || (sfxSample == nullptr))
@@ -240,20 +218,6 @@ bool SfxEmitter::IsActiveEmitter() const
         if (currChannel.mHardwareSource && currChannel.mHardwareSource)
             return true;
     }
-    return false;
-}
-
-bool SfxEmitter::IsPaused(int ichannel) const
-{
-    if ((ichannel < 0) || (ichannel >= (int) mAudioChannels.size()))
-        return false;
-
-    const SfxChannel& channel = mAudioChannels[ichannel];
-    if (channel.mHardwareSource)
-    {
-        return channel.mHardwareSource->IsPaused();
-    }
-
     return false;
 }
 
