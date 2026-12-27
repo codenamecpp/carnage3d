@@ -78,13 +78,11 @@
 
 // lib
 #include "common_utils.h"
-#include "rtti.h"
 #include "enum_utils.h"
 #include "math_defs.h"
 #include "math_utils.h"
 #include "handle.h"
 #include "intrusive_list.h"
-#include "memory_istream.h"
 #include "noncopyable.h"
 #include "object_pool.h"
 #include "randomizer.h"

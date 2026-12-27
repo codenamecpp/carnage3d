@@ -232,7 +232,6 @@
     <ClInclude Include="PoliceManager.h" />
     <ClInclude Include="Powerup.h" />
     <ClInclude Include="Projectile.h" />
-    <ClInclude Include="rtti.h" />
     <ClInclude Include="Sprite2D.h" />
     <ClInclude Include="SpriteBatch.h" />
     <ClInclude Include="StyleData.h" />
@@ -274,7 +273,6 @@
     <ClInclude Include="InputsManager.h" />
     <ClInclude Include="intrusive_list.h" />
     <ClInclude Include="json_document.h" />
-    <ClInclude Include="memory_istream.h" />
     <ClInclude Include="object_pool.h" />
     <ClInclude Include="OpenGLDefs.h" />
     <ClInclude Include="path_utils.h" />

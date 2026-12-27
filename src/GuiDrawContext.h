@@ -34,30 +34,6 @@ public:
         };
     }
 
-    inline glm::vec2 VirtualToScreenPoint(const glm::vec2& virtualPoint) const
-    {
-        return glm::vec2 {
-            static_cast<float>(mCamera->mViewportRect.x) + virtualPoint.x * mUiScale.x,
-            static_cast<float>(mCamera->mViewportRect.y) + virtualPoint.y * mUiScale.y
-        };
-    }
-
-    inline Point VirtualSizeToScreen(const glm::vec2& virtualSize) const
-    {
-        return Point {
-            static_cast<int>(std::lround(virtualSize.x * mUiScale.x)),
-            static_cast<int>(std::lround(virtualSize.y * mUiScale.y))
-        };
-    }
-
-    inline glm::vec2 ScreenSizeToVirtual(const Point& screenSize) const
-    {
-        return glm::vec2 {
-            static_cast<float>(screenSize.x) / mUiScale.x,
-            static_cast<float>(screenSize.y) / mUiScale.y
-        };
-    }
-
     bool EnterChildClipArea(const Rect& rcLocal);
     void LeaveChildClipArea();
 

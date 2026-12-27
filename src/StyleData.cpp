@@ -3,18 +3,6 @@
 
 //////////////////////////////////////////////////////////////////////////
 
-// read distance in map units and convert it to meters
-inline bool ParseMapUnits(cxx::json_document_node node, const std::string& attribute, float& output)
-{
-    cxx::json_document_node attribute_node = node[attribute];
-    if (cxx::json_node_numeric numeric_node = attribute_node)
-    {
-        output = Convert::MapUnitsToMeters(numeric_node.get_value_float());
-        return true;
-    }
-    return false;
-}
-
 // read gameobject flags
 inline bool ParseObjectFlags(cxx::json_document_node node, const std::string& attribute, GameObjectFlags& flags)
 {

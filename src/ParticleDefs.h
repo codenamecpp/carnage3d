@@ -13,10 +13,6 @@ public:
         mPositionSize.y = posy;
         mPositionSize.z = posz;
     }
-    inline void SetParticleSize(float particleSize)
-    {
-        mPositionSize.w = particleSize;
-    }
 public:
     glm::vec4 mPositionSize; // 16 bytes
     Color32 mColor; // 4 bytes

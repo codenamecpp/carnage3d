@@ -29,15 +29,6 @@ namespace cxx
 #define READ_I16(instream, destination) READ_DATA(instream, destination, unsigned short)
 #define READ_SI16(instream, destination) READ_DATA(instream, destination, short)
 #define READ_SI32(instream, destination) READ_DATA(instream, destination, int)
-#define READ_BOOL(instream, destination) \
-    { \
-        unsigned char _$data; \
-        if (!cxx::read_from_stream(instream, _$data)) \
-            return false; \
-        \
-        destination = _$data > 0; \
-    }
-
 #define READ_FIXEDF32(instream, destination) \
     { \
         int _$data; \

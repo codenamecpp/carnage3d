@@ -148,9 +148,6 @@
     <ClInclude Include="intrusive_list.h">
       <Filter>Lib</Filter>
     </ClInclude>
-    <ClInclude Include="memory_istream.h">
-      <Filter>Lib</Filter>
-    </ClInclude>
     <ClInclude Include="object_pool.h">
       <Filter>Lib</Filter>
     </ClInclude>
@@ -300,9 +297,6 @@
       <Filter>Lib</Filter>
     </ClInclude>
     <ClInclude Include="json_document.h">
-      <Filter>Lib</Filter>
-    </ClInclude>
-    <ClInclude Include="rtti.h">
       <Filter>Lib</Filter>
     </ClInclude>
     <ClInclude Include="InputsDefs.h">
