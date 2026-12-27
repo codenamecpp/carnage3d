@@ -800,6 +800,8 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_GetCarInfo, "GET_CAR_INFO"},
     {eMissionCommand_PedBack, "PED_BACK"},
     {eMissionCommand_SendTo, "SENDTO"},
+    {eMissionCommand_SetupRepo, "SETUP_REPO"},
+    {eMissionCommand_DoRepo, "DO_REPO"},
     {eMissionCommand_SetBomb, "SETBOMB"},
     {eMissionCommand_ArmedMess, "ARMEDMESS"},
     {eMissionCommand_DisarmMess, "DISARMMESS"},
