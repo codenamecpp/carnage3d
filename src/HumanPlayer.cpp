@@ -475,7 +475,7 @@ void HumanPlayer::AddScorePoints(long long points, const glm::vec3& position)
     mHUD.ShowScorePoints(score, position);
 }
 
-void HumanPlayer::AddScoreEvent(eScoreEvent scoreEvent, int basePoints, int weight, const glm::vec3& position)
+void HumanPlayer::AddScoreEvent(eScoreEvent scoreEvent, int weight, const glm::vec3& position)
 {
     const bool isComboContinued = (mScoreComboCount > 0) && (mLastScoreEvent == scoreEvent) &&
         ((mLastScoreEventTime + gGameParams.mGameScoreComboTime) >= gTimeManager.mGameTime);
@@ -490,7 +490,7 @@ void HumanPlayer::AddScoreEvent(eScoreEvent scoreEvent, int basePoints, int weig
     {
         combo = (long long) weight << std::min(mScoreComboCount - 1, 32);
     }
-    AddScorePoints(combo * basePoints, position);
+    AddScorePoints(combo * gGameParams.mScoreForEvent[scoreEvent], position);
 
     if ((scoreEvent == eScoreEvent_KillHareKrishna) && (mScoreComboCount == gGameParams.mTrafficHareKrishnasGroupSize))
     {
@@ -504,7 +504,6 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian, const Pedestrian* att
     debug_assert(pedestrian);
 
     eScoreEvent scoreEvent = eScoreEvent_KillPedestrian;
-    int basePoints = gGameParams.mScoreForKillPedestrian;
     switch (pedestrian->mPedestrianTypeID)
     {
         case ePedestrianType_Player1:
@@ -512,25 +511,15 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian, const Pedestrian* att
         case ePedestrianType_Player3:
         case ePedestrianType_Player4:
             scoreEvent = eScoreEvent_KillPlayer;
-            basePoints = gGameParams.mScoreForKillPlayer;
         break;
         case ePedestrianType_Police:
             scoreEvent = eScoreEvent_KillPolice;
-            basePoints = gGameParams.mScoreForKillPolice;
         break;
         case ePedestrianType_HareKrishnasGang:
             scoreEvent = eScoreEvent_KillHareKrishna;
         break;
         default:
             scoreEvent = pedestrian->mKillScoreEvent;
-            if (scoreEvent == eScoreEvent_KillMissionEnemy)
-            {
-                basePoints = gGameParams.mScoreForKillMissionEnemy;
-            }
-            else if (scoreEvent == eScoreEvent_KillMissionCarShooter)
-            {
-                basePoints = gGameParams.mScoreForKillMissionCarShooter;
-            }
         break;
     }
 
@@ -566,7 +555,7 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian, const Pedestrian* att
     }
     else
     {
-        AddScoreEvent(scoreEvent, basePoints, weight, pedestrian->mTransform.mPosition);
+        AddScoreEvent(scoreEvent, weight, pedestrian->mTransform.mPosition);
     }
 
     if (IsAnyKillFrenzy() && !mCharacter->CheckGameObjectSoundPlaying(ePedSfxChannelIndex_Voice))
@@ -602,8 +591,7 @@ void HumanPlayer::OnDestroyCar(const Vehicle* car)
         case eVehicle_FireTruck: scoreEvent = eScoreEvent_DestroyFireTruck; break;
         default: break;
     }
-    const int basePoints = (scoreEvent == eScoreEvent_DestroyCar) ? gGameParams.mScoreForDestroyCar : gGameParams.mScoreForDestroyEmergencyCar;
-    AddScoreEvent(scoreEvent, basePoints, 1, car->mTransform.mPosition);
+    AddScoreEvent(scoreEvent, 1, car->mTransform.mPosition);
     AddCrime(eCrime_HitCar);
 }
 
@@ -612,7 +600,6 @@ void HumanPlayer::OnStealCar(const Vehicle* car)
     debug_assert(car);
 
     eScoreEvent scoreEvent = eScoreEvent_StealCar;
-    int basePoints = gGameParams.mScoreForStealCar;
     switch (car->mCarInfo->mModelID)
     {
         case eVehicle_Bike:
@@ -624,28 +611,23 @@ void HumanPlayer::OnStealCar(const Vehicle* car)
         break;
         case eVehicle_Bus:
             scoreEvent = eScoreEvent_StealBus;
-            basePoints = gGameParams.mScoreForStealBus;
         break;
         case eVehicle_Limousine_1:
             scoreEvent = eScoreEvent_StealLimousine;
-            basePoints = gGameParams.mScoreForStealLimousine;
         break;
         case eVehicle_Police:
             scoreEvent = eScoreEvent_StealPoliceCar;
-            basePoints = gGameParams.mScoreForStealPoliceCar;
         break;
         case eVehicle_Ambulance:
             scoreEvent = eScoreEvent_StealAmbulance;
-            basePoints = gGameParams.mScoreForStealAmbulance;
         break;
         case eVehicle_FireTruck:
             scoreEvent = eScoreEvent_StealFireTruck;
-            basePoints = gGameParams.mScoreForStealFireTruck;
         break;
         default:
         break;
     }
-    AddScoreEvent(scoreEvent, basePoints, 1, car->mTransform.mPosition);
+    AddScoreEvent(scoreEvent, 1, car->mTransform.mPosition);
     AddCrime(eCrime_StealCar);
 }
 
@@ -655,7 +637,7 @@ void HumanPlayer::OnStealTrain()
         return;
 
     mIsTrainStolen = true;
-    AddScoreEvent(eScoreEvent_StealCar, gGameParams.mScoreForStealCar, 1, mCharacter->mTrainCarriage->mTransform.mPosition);
+    AddScoreEvent(eScoreEvent_StealCar, 1, mCharacter->mTrainCarriage->mTransform.mPosition);
     AddCrime(eCrime_StealTrain);
 }
 

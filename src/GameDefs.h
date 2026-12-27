@@ -1007,13 +1007,13 @@ enum eScoreEvent
     eScoreEvent_KillPolice,
     eScoreEvent_KillHareKrishna,
     eScoreEvent_KillPlayer,
-    eScoreEvent_KillMissionEnemy,
-    eScoreEvent_KillMissionCarShooter,
+    eScoreEvent_KillMissionEnemy, // enemy that only stands
+    eScoreEvent_KillMissionCarShooter, // enemy that stands and shoots at car
     eScoreEvent_DestroyCar,
     eScoreEvent_DestroyPoliceCar,
     eScoreEvent_DestroyAmbulance,
     eScoreEvent_DestroyFireTruck,
-    eScoreEvent_StealCar,
+    eScoreEvent_StealCar, // player pulls driver out of car
     eScoreEvent_StealBike,
     eScoreEvent_StealBus,
     eScoreEvent_StealCoach,
@@ -1021,6 +1021,7 @@ enum eScoreEvent
     eScoreEvent_StealPoliceCar,
     eScoreEvent_StealAmbulance,
     eScoreEvent_StealFireTruck,
+    eScoreEvent_COUNT
 };
 
 // crimes that give wanted points

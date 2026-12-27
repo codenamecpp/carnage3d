@@ -103,24 +103,12 @@ public:
 
     // scores
     int mBonusScoreForGouranga; // base score points for killing Hare Krishnas group
-    int mScoreForKillPedestrian;
-    int mScoreForKillPlayer;
-    int mScoreForKillPolice;
-    int mScoreForKillMissionEnemy; // enemy that only stands
-    int mScoreForKillMissionCarShooter; // enemy that stands and shoots at car
+    int mScoreForEvent[eScoreEvent_COUNT];
     int mScoreLossForKillFriend; // friend of player in mission
     int mScoreForShootCar; // bullet or flame hits car
     int mScoreForShootDamagedCar; // bullet hits car at or above mCarBulletWreckDamage
     int mScoreForRocketHitTank; // rocket hits tank but does not destroy it
     int mScoreForCrashCar;
-    int mScoreForDestroyCar;
-    int mScoreForDestroyEmergencyCar;
-    int mScoreForStealCar; // player pulls driver out of car
-    int mScoreForStealBus;
-    int mScoreForStealLimousine;
-    int mScoreForStealPoliceCar;
-    int mScoreForStealAmbulance;
-    int mScoreForStealFireTruck;
     int mCrashScoreMinSpeed; // slower crash gives no score and no wanted points, pixels per tick
     int mCrashScoreMinReverseSpeed;
 
