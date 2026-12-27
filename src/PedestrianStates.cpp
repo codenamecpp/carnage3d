@@ -653,6 +653,13 @@ void PedestrianStatesManager::StateEnterCar_ProcessFrame()
 
     if (!mPedestrian->mCurrentAnimState.IsActive())
     {
+        // engine of convertible stops when its driver is pulled out
+        const Vehicle* car = mPedestrian->mCurrentCar;
+        if ((mPedestrian->mCurrentAnimID == ePedestrianAnim_HijackCar) && !car->HasHardTop())
+        {
+            gAudioManager.StartPositionalSound(eSfxSampleType_Level, SfxLevel_CarEngineStart, SfxFlags_RandomPitch, car->mTransform.mPosition);
+        }
+
         PedestrianStateEvent evData { ePedestrianStateEvent_None };
         ChangeState(ePedestrianState_DrivingCar, evData);
         return;
