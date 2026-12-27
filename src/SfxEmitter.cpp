@@ -257,34 +257,6 @@ bool SfxEmitter::IsPaused(int ichannel) const
     return false;
 }
 
-bool SfxEmitter::PauseSound(int ichannel)
-{
-    if ((ichannel < 0) || (ichannel >= (int) mAudioChannels.size()))
-        return false;
-
-    SfxChannel& channel = mAudioChannels[ichannel];
-    if (channel.mHardwareSource)
-    {
-        return channel.mHardwareSource->Pause();
-    }
-
-    return false;
-}
-
-bool SfxEmitter::ResumeSound(int ichannel)
-{
-    if ((ichannel < 0) || (ichannel >= (int) mAudioChannels.size()))
-        return false;
-
-    SfxChannel& channel = mAudioChannels[ichannel];
-    if (channel.mHardwareSource)
-    {
-        return channel.mHardwareSource->Resume();
-    }
-
-    return false;
-}
-
 bool SfxEmitter::SetPitch(int ichannel, float pitchValue)
 {
     if ((ichannel < 0) || (ichannel >= (int) mAudioChannels.size()))

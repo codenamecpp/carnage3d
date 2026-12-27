@@ -53,10 +53,6 @@ public:
     // @param farPlane: Far clipping plane distance
     void SetPerspectiveProjection(float aspect, float fovy, float nearPlane, float farPlane);
 
-    // Setup orthographic projection matrix
-    // @param leftp, rightp, bottomp, topp
-    void SetOrthographicProjection(float leftp, float rightp, float bottomp, float topp);
-
     // Refresh view and projection matrices along with camera frustum
     // Will not do any unnecessary calculations if nothing changed
     void ComputeMatricesAndFrustum();
@@ -71,18 +67,9 @@ public:
     // @param dirForward, dirRight, dirUp: Axes, should be normalized 
     void SetOrientation(const glm::vec3& dirForward, const glm::vec3& dirRight, const glm::vec3& dirUp);
 
-    // Setup camera orientation, look at specified point
-    // @param point: Point world
-    // @param upward: Up vector, should be normalized
-    void FocusAt(const glm::vec3& point, const glm::vec3& upward);
-
     // Set camera position
     // @param position: Camera new position
     void SetPosition(const glm::vec3& position);
-
-    // Set camera rotation
-    // @param rotationAngles: Angles in degrees
-    void SetRotationAngles(const glm::vec3& rotationAngles);
 
     // Move camera position
     // @param direction: Move direction

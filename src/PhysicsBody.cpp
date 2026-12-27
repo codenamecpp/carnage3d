@@ -153,41 +153,6 @@ Collider* PhysicsBody::AddCollider(int colliderIndex, const CollisionShape& shap
     return mColliders[colliderIndex];
 }
 
-bool PhysicsBody::DeleteCollider(int colliderIndex)
-{
-    debug_assert(!gPhysics.IsSimulationStepInProgress());
-    Collider* collider = GetColliderWithIndex(colliderIndex);
-    if (collider == nullptr)
-        return false;
-
-    collider->DestroyFixture();
-    mColliders[colliderIndex] = nullptr;
-
-    gCollidersPool.destroy(collider);
-    return true;
-}
-
-bool PhysicsBody::DeleteCollider(Collider* collider)
-{
-    debug_assert(collider);
-    debug_assert(!gPhysics.IsSimulationStepInProgress());
-    int colliderIndex = 0;
-    for (Collider* currCollider: mColliders)
-    {
-        if (currCollider == collider)
-        {
-            currCollider->DestroyFixture();
-            mColliders[colliderIndex] = nullptr;
-
-            gCollidersPool.destroy(currCollider);
-            return true;
-        }
-        ++colliderIndex;
-    }
-    debug_assert(false);
-    return false;
-}
-
 void PhysicsBody::DeleteColliders()
 {
     debug_assert(!gPhysics.IsSimulationStepInProgress());
@@ -239,12 +204,6 @@ cxx::angle_t PhysicsBody::GetOrientation() const
 {
     cxx::angle_t rotationAngle = cxx::angle_t::from_radians(mBox2Body->GetAngle());
     return rotationAngle;
-}
-
-void PhysicsBody::SetSignVector(const glm::vec2& signDirection)
-{
-    float rotationAngleRadians = ::atan2f(signDirection.y, signDirection.x);
-    mBox2Body->SetTransform(mBox2Body->GetPosition(), rotationAngleRadians);
 }
 
 void PhysicsBody::AddForce(const glm::vec2& force)
@@ -322,14 +281,6 @@ cxx::angle_t PhysicsBody::GetAngularVelocity() const
     return angularVelocity;
 }
 
-void PhysicsBody::ApplyAngularImpulse(float impulse)
-{
-    if (cxx::equals_zero(impulse))
-        return;
-
-    mBox2Body->ApplyAngularImpulse(impulse, true);
-}
-
 void PhysicsBody::SetAngularVelocity(cxx::angle_t angularVelocity)
 {
     mBox2Body->SetAngularVelocity(angularVelocity.to_radians());
@@ -380,20 +331,6 @@ glm::vec2 PhysicsBody::GetWorldVector(const glm::vec2& localVector) const
     return convert_vec2(b2WorldVector);
 }
 
-glm::vec2 PhysicsBody::GetLocalVector(const glm::vec2& worldVector) const
-{
-    b2Vec2 b2WorldVector = convert_vec2(worldVector);
-    b2Vec2 b2LocalVector = mBox2Body->GetLocalVector(b2WorldVector);
-
-    return convert_vec2(b2LocalVector);
-}
-
-bool PhysicsBody::HasColliderWithIndex(int shapeIndex) const
-{
-    Collider* collisionShape = GetColliderWithIndex(shapeIndex);
-    return collisionShape != nullptr;
-}
-
 bool PhysicsBody::IsAwake() const
 {
     return mBox2Body->IsAwake();
@@ -409,11 +346,6 @@ bool PhysicsBody::IsMoving() const
 void PhysicsBody::SetAwake(bool isAwake)
 {
     mBox2Body->SetAwake(isAwake);
-}
-
-float PhysicsBody::GetMass() const
-{
-    return mBox2Body->GetMass();
 }
 
 void PhysicsBody::SetMassData(float mass, const glm::vec2& centerOfMass, float rotationalInertia)

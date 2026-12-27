@@ -55,11 +55,6 @@ public:
     // @param constant: Identifier
     bool IsUniformExists(eRenderUniform constant) const;
 
-    // custom constants support
-    // @param constantName: Uniform name
-    // @param outLocation: Out location index
-    bool QueryUniformLocation(const char* constantName, GpuVariableLocation& outLocation) const;
-
 private:
     // implementation details
     bool CompileSourceCode(GpuProgramHandle targetHandle, const char* programSrc);

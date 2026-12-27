@@ -102,17 +102,6 @@ bool Console::RegisterVariable(Cvar* consoleVariable)
     return true;
 }
 
-bool Console::UnregisterVariable(Cvar* consoleVariable)
-{
-    if (consoleVariable == nullptr)
-    {
-        debug_assert(false);
-        return false;
-    }
-    cxx::erase_elements(mCvarsList, consoleVariable);
-    return true;
-}
-
 void Console::RegisterGlobalVariables()
 {
     CvarsRegisterGlobal();

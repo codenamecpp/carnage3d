@@ -18,19 +18,6 @@ public:
         CollisionGroup shapeCollisionGroup,
         CollisionGroup shapeCollidesWith, ColliderFlags shapeFlags);
 
-    // Propertry setters
-    void SetShapeMaterial(const PhysicsMaterial& shapeMaterial);
-    void SetShapeCollisionGroup(CollisionGroup collisionGroup, CollisionGroup collidesWith);
-
-    // Properties getters
-    void GetShapeMaterial(PhysicsMaterial& shapeMaterial) const;
-    void GetShapeCollisionGroup(CollisionGroup& collisionGroup, CollisionGroup& collidesWith) const;
-
-    // Shape flags
-    void SetShapeCollisionFlags(ColliderFlags flags);
-    void ChangeShapeCollisionFlags(ColliderFlags enableFlags, ColliderFlags disableFlags);
-    void GetShapeCollisionFlags(ColliderFlags& flags) const;
-
 private:
     void DestroyFixture();
 

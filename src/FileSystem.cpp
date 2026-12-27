@@ -86,23 +86,6 @@ bool FileSystem::OpenTextFile(const std::string& objectName, std::ifstream& inst
     return instream.is_open();
 }
 
-bool FileSystem::CreateBinaryFile(const std::string& objectName, std::ofstream& outstream)
-{
-    outstream.close();
-
-    std::string path;
-    if (!mWorkingDirectoryPath.empty())
-    {
-        path = cxx::va("%s/%s", mWorkingDirectoryPath.c_str(), objectName.c_str());
-    }
-    else
-    {
-        path = objectName;
-    }
-    outstream.open(path, std::ios::out | std::ios::binary);
-    return outstream.is_open();
-}
-
 bool FileSystem::CreateTextFile(const std::string& objectName, std::ofstream& outstream)
 {
     outstream.close();

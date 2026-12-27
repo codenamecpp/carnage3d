@@ -72,8 +72,6 @@ public:
 
     bool StartSound(int ichannel, SfxSample* sfxSample, SfxFlags sfxFlags);
     bool StopSound(int ichannel);
-    bool PauseSound(int ichannel);
-    bool ResumeSound(int ichannel);
     bool SetPitch(int ichannel, float pitchValue);
     bool SetGain(int ichannel, float gainValue);
     bool SetIgnoreDistance(int ichannel, bool ignoreDistance);

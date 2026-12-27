@@ -45,11 +45,3 @@ Font* FontManager::GetFont(const std::string& fontName)
 
     return fontInstance;
 }
-
-void FontManager::FlushAllFonts()
-{
-    for (auto& currFont: mFontsCache)
-    {
-        currFont.second->Unload();
-    }
-}

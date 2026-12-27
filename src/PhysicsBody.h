@@ -38,12 +38,9 @@ public:
         CollisionGroup collisionGroup,
         CollisionGroup collidesWith, ColliderFlags colliderFlags);
     
-    bool DeleteCollider(int colliderIndex);
-    bool DeleteCollider(Collider* collider);
     void DeleteColliders();
 
     Collider* GetColliderWithIndex(int colliderIndex) const;
-    bool HasColliderWithIndex(int colliderIndex) const;
 
     // Set or get object's world position and rotation angle
     // @param position: Coordinate, meters
@@ -55,9 +52,6 @@ public:
     glm::vec2 GetPosition2() const;
     cxx::angle_t GetOrientation() const;
 
-    // Set sign direction
-    // @param signDirection: Sign direction vector, normalized
-    void SetSignVector(const glm::vec2& signDirection);
     glm::vec2 GetSignVector() const;
 
     // Set or get current angular velocity
@@ -72,8 +66,6 @@ public:
     glm::vec2 GetLinearVelocityFromWorldPoint(const glm::vec2& worldPosition) const;
     glm::vec2 GetLinearVelocityFromLocalPoint(const glm::vec2& localPosition) const;
 
-    float GetMass() const;
-
     // Override mass properties that are computed from colliders
     // @param centerOfMass: Local position, meters
     // @param rotationalInertia: About center of mass
@@ -86,7 +78,6 @@ public:
 
     // Convert vector from local to world space and vice versa
     glm::vec2 GetWorldVector(const glm::vec2& localVector) const;
-    glm::vec2 GetLocalVector(const glm::vec2& worldVector) const;
     
     // Apply an impulse to the center of mass
     // @param impulse: The world impulse vector, usually in N-seconds or kg-m/s
@@ -99,10 +90,6 @@ public:
     // @param position: World position, meters
     void AddForce(const glm::vec2& force);
     void AddForce(const glm::vec2& force, const glm::vec2& position);
-
-	// Apply an angular impulse
-	// @param impulse the angular impulse in units of kg*m*m/s
-    void ApplyAngularImpulse(float impulse);
 
     // Cancel currently active forces
     void ClearForces();

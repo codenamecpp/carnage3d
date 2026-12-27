@@ -471,7 +471,6 @@ void CvarVoid::GetPrintableDefaultValue(std::string& output) const
 
 bool CvarVoid::DeserializeValue(const std::string& input, bool& valueChanged)
 {
-    mCallingArgs = input;
     valueChanged = true;
     return true;
 }

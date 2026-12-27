@@ -12,9 +12,6 @@ public:
     // Flush all currently cached fonts
     void Deinit();
 
-    // Flush all currently loaded fonts
-    void FlushAllFonts();
-
     // Finds font instance within cache and force it to load
     // @param fontName: Font name
     // @returns font instance which might be not loaded in case of error
