@@ -153,6 +153,7 @@ enum eMissionCommand
     eMissionCommand_DoNowt,
     eMissionCommand_Enable,
     eMissionCommand_Disable,
+    eMissionCommand_SetKillTrig,
     eMissionCommand_Survive,
 
     eMissionCommand_IncCount,

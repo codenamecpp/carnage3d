@@ -74,6 +74,7 @@ public:
     void EnterCar(Vehicle* car, eCarSeat carSeat);
     void WaitInCar();
     void StartDrivingCar();
+    bool IsGivingWay() const;
     void StartWandering();
     // Run away from pedestrian or its car, or straight ahead
     void StartPanic(Pedestrian* dangerPedestrian = nullptr);

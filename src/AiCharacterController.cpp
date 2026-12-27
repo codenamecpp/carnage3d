@@ -1280,6 +1280,11 @@ void AiCharacterController::OnCarShot(Pedestrian* shooter)
     mDangerPedestrian = shooter;
 }
 
+bool AiCharacterController::IsGivingWay() const
+{
+    return (mAiMode == ePedestrianAiMode_DrivingCar) && mTrafficDriver.IsGivingWay();
+}
+
 void AiCharacterController::UpdateDrivingCar()
 {
     if (!mCharacter->IsCarDriver())

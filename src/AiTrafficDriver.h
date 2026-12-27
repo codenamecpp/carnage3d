@@ -15,6 +15,7 @@ public:
     void UpdateFrame(Vehicle* car);
 
     bool IsHornOn() const;
+    bool IsGivingWay() const;
 
 private:
     enum eRoadAhead
