@@ -280,6 +280,33 @@ private:
 
 //////////////////////////////////////////////////////////////////////////
 
+// Pause text and progress of the game
+class HUDPausePanel: public HUDPanel
+{
+public:
+    void ShowPause(bool isPaused);
+protected:
+    // override HUDPanel
+    void Self_SetupHUD() override;
+    void Self_UpdateFrame() override;
+private:
+    void UpdateProgressText();
+private:
+    enum eProgress
+    {
+        eProgress_TargetScore,
+        eProgress_Missions,
+        eProgress_SecretMissions,
+        eProgress_COUNT
+    };
+    HUDText mPauseText;
+    HUDText mProgressText;
+    int mProgress = eProgress_TargetScore;
+    float mProgressTime = 0.0f; // seconds since last change of progress text
+};
+
+//////////////////////////////////////////////////////////////////////////
+
 class HUDPagerMessage: public HUDPanel
 {
 public:
@@ -369,6 +396,7 @@ public:
     void ClearMissionMessages();
     bool HasTimedPagerMessage() const { return mPagerPanel.HasTimedText(); }
     void PushBombCostMessage();
+    void ShowPause(bool isPaused) { mPausePanel.ShowPause(isPaused); }
 
     void ShowBigFontMessage(eHUDBigFontMessage messageType);
     void ShowBigFontMessage(const std::string& messageText, int fontRemap);
@@ -461,4 +489,5 @@ private:
     HUDBonusPanel mBonusPanel;
     HUDPagerMessage mPagerPanel;
     HUDMessageBox mMessageBox;
+    HUDPausePanel mPausePanel;
 };

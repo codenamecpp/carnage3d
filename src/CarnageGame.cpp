@@ -153,6 +153,28 @@ bool CarnageGame::IsGameplayState() const
     return mCurrentGamestate == &mGameplayGamestate;
 }
 
+void CarnageGame::SetPaused(bool isPaused)
+{
+    if ((mIsPaused == isPaused) || (GetHumanPlayersCount() > 1))
+        return;
+
+    mIsPaused = isPaused;
+    const float timeScale = isPaused ? 0.0f : 1.0f;
+    gTimeManager.SetGameTimeScale(timeScale);
+    gTimeManager.SetUiTimeScale(timeScale);
+    mHumanPlayers[0]->mHUD.ShowPause(isPaused);
+
+    if (isPaused)
+    {
+        gAudioManager.PauseAllSounds();
+        gAudioManager.StartSound(eSfxSampleType_Level, SfxLevel_Pause, SfxFlags_None, mHumanPlayers[0]->mCharacter->mTransform.mPosition);
+    }
+    else
+    {
+        gAudioManager.ResumeAllSounds();
+    }
+}
+
 void CarnageGame::UpdateFrame()
 {
     ProcessPendingRequests();

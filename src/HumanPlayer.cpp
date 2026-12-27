@@ -222,6 +222,10 @@ void HumanPlayer::InputEventLost()
 
 void HumanPlayer::ProcessInputAction(eInputAction action, bool isActivated)
 {
+    // player can still release keys during pause
+    if (isActivated && gCarnageGame.IsPaused() && (action != eInputAction_PauseGame))
+        return;
+
     if (isActivated && mCharacter->IsTrainPassenger())
     {
         gTrains.ControlTrain(mCharacter, action);
@@ -308,6 +312,13 @@ void HumanPlayer::ProcessInputAction(eInputAction action, bool isActivated)
             if (isActivated)
             {
                 mHUD.RepeatMissionMessage();
+            }
+        break;
+
+        case eInputAction_PauseGame:
+            if (isActivated)
+            {
+                gCarnageGame.SetPaused(!gCarnageGame.IsPaused());
             }
         break;
 

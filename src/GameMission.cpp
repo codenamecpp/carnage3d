@@ -73,6 +73,19 @@ void GameMission::Start()
     }
 }
 
+int GameMission::GetObjectParam(eMissionObjectType objectType, int paramIndex) const
+{
+    int value = 0;
+    for (const MissionObjectLine& objectLine: mMissionFile.mObjectLines)
+    {
+        if (objectLine.mType == objectType)
+        {
+            value = objectLine.mParams[paramIndex];
+        }
+    }
+    return value;
+}
+
 void GameMission::StartScript(HumanPlayer* player)
 {
     int iplayer = 0;

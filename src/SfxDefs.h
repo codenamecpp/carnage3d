@@ -85,6 +85,7 @@ enum : SfxSampleIndex
     SfxLevel_CarAirBrake = 41,
     SfxLevel_Respray = 42,
     SfxLevel_BulletRicochet = 43,
+    SfxLevel_Pause = 44,
     SfxLevel_Special1 = 76,
     SfxLevel_Special2 = 77,
 

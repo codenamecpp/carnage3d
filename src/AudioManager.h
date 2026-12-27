@@ -65,6 +65,7 @@ public:
     void UpdateVolume();
 
     void StopAllSounds();
+    // Pause sounds and music, sounds that start later still play
     void PauseAllSounds();
     void ResumeAllSounds();
 
@@ -116,6 +117,7 @@ private:
     std::deque<AudioSampleBuffer*> mMusicSampleBuffers;
 
     AudioSampleArchive mAudioSampleArchives[eSfxSampleType_COUNT];
+    bool mIsPaused = false;
     bool mRandomPitchUp = true; // next random pitch goes up
 
     // music data
