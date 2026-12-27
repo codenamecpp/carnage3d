@@ -802,6 +802,8 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_SendTo, "SENDTO"},
     {eMissionCommand_SetupRepo, "SETUP_REPO"},
     {eMissionCommand_DoRepo, "DO_REPO"},
+    {eMissionCommand_Obtain, "OBTAIN"},
+    {eMissionCommand_Throw, "THROW"},
     {eMissionCommand_SetBomb, "SETBOMB"},
     {eMissionCommand_ArmedMess, "ARMEDMESS"},
     {eMissionCommand_DisarmMess, "DISARMMESS"},
