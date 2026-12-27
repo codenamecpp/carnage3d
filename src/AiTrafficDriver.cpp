@@ -37,6 +37,7 @@ static const int SpeedChangeTicks = 4; // speed changes once in this many ticks
 static const int MaxLookAhead = 3; // blocks
 static const int BusLookAhead = 8; // pixels, bus tests road further ahead
 static const int NoControlDamage = 98; // car with more damage does not speed up or steer
+static const int SirenLightBlocks = 5; // car with siren stops traffic at lights this far ahead
 static const int LongCarLightAhead = 32; // pixels, car with longer half length tests traffic light this much further ahead
 static const int JunctionMaxSpeed = 8; // pixels per tick, max speed while car stops at junction
 static const int GiveWayBrakeSpeed = 10; // pixels per tick, faster car brakes at give-way line
@@ -754,6 +755,11 @@ void AiTrafficDriver::UpdateTick(Vehicle* car)
     mPrevPosition = mPosition;
     mPrevHeading = mHeading;
 
+    if (car->IsEmergencyLightsEnabled())
+    {
+        StopJunctionAhead(car);
+    }
+
     if (mHuntTarget)
     {
         HuntTarget(car);
@@ -874,7 +880,10 @@ AiTrafficDriver::eRoadAhead AiTrafficDriver::CheckRoadAhead(Vehicle* car)
     }
 
     const eRoadAhead roadAhead = CheckRoadFurtherAhead(car, halfLength);
-    CheckJunctionAhead(car, halfLength);
+    if (!car->IsEmergencyLightsEnabled())
+    {
+        CheckJunctionAhead(car, halfLength);
+    }
     return roadAhead;
 }
 
@@ -976,6 +985,20 @@ void AiTrafficDriver::CheckJunctionAhead(Vehicle* car, int boxDistance)
     if (mJunctionWait != eJunctionWait_None)
     {
         mSpeed = (mSpeed < 1) ? 0 : std::min(mSpeed - 1, JunctionMaxSpeed);
+    }
+}
+
+void AiTrafficDriver::StopJunctionAhead(Vehicle* car) const
+{
+    for (int distance = 0; distance <= SirenLightBlocks; ++distance)
+    {
+        const glm::ivec2 position = mPosition + Convert::Fix16ToVector(mFrontDirection) * (distance * PIXELS_PER_MAP_UNIT);
+        if (GetGroundBlockAt(position, car)->mTrafficHint == eTrafficHint_TrafficLights)
+        {
+            const glm::ivec2 mapBlock = GetMapBlock(position);
+            gTrafficLights.StopJunction(mapBlock.x, mapBlock.y);
+            return;
+        }
     }
 }
 

@@ -18,6 +18,7 @@ const TrafficLightsManager::LightPhase TrafficLightsManager::Phases[] =
 };
 
 static const int LightUpdateTicks = 8;
+static const int JunctionStopUpdates = 3;
 static const int LightHeight = 30; // pixels above floor of light block
 static const int LineSearchBlocks = 9; // max distance to second line of junction with one line
 static const int FixedArmsCount = 3; // position fixes change max 3 arms
@@ -351,15 +352,13 @@ void TrafficLightsManager::UpdateLights()
     mIsFlashOn = !mIsFlashOn;
     for (TrafficLight& light: mLights)
     {
-        if (!light.mIsCycling)
-            continue;
-
-        if (++light.mPhaseUpdates >= Phases[light.mPhase].mUpdates)
+        light.mStopUpdates = std::max(light.mStopUpdates - 1, 0);
+        if (light.mIsCycling && (++light.mPhaseUpdates >= Phases[light.mPhase].mUpdates))
         {
             light.mPhase = (light.mPhase + 1) % CountOf(Phases);
             light.mPhaseUpdates = 0;
         }
-        light.mLight->ShowFrame(GetSpriteFrame(Phases[light.mPhase].mColor));
+        light.mLight->ShowFrame(GetSpriteFrame(GetColor(light)));
     }
 }
 
@@ -375,8 +374,29 @@ bool TrafficLightsManager::GetLight(int mapx, int mapy, int& junction, eLightCol
 
     const TrafficLight& light = mLights[lightIndex];
     junction = light.mJunction;
-    color = Phases[light.mPhase].mColor;
+    color = GetColor(light);
     return true;
+}
+
+void TrafficLightsManager::StopJunction(int mapx, int mapy)
+{
+    int junction = 0;
+    eLightColor color;
+    if (!GetLight(mapx, mapy, junction, color))
+        return;
+
+    for (TrafficLight& light: mLights)
+    {
+        if (light.mJunction == junction)
+        {
+            light.mStopUpdates = JunctionStopUpdates;
+        }
+    }
+}
+
+TrafficLightsManager::eLightColor TrafficLightsManager::GetColor(const TrafficLight& light)
+{
+    return (light.mStopUpdates > 0) ? eLightColor_Red : Phases[light.mPhase].mColor;
 }
 
 glm::ivec2 TrafficLightsManager::GetLineStep(eLineDirection direction)

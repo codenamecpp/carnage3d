@@ -67,6 +67,8 @@ private:
     // driver that comes too fast to blocked road can honk and brake, or shout
     void ReactToBlockedRoad(Vehicle* car);
     void CheckJunctionAhead(Vehicle* car, int boxDistance);
+    // other cars stop at junction that car with siren comes to
+    void StopJunctionAhead(Vehicle* car) const;
     void UpdateSpeed(Vehicle* car, eRoadAhead roadAhead);
     void MoveCar(Vehicle* car);
     void UpdateBrake();
