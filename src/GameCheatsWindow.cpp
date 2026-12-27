@@ -32,6 +32,7 @@ GameCheatsWindow::GameCheatsWindow()
     , mEnableTrafficPedsGeneration(true)
     , mEnableTrafficCarsGeneration(true)
     , mEnableResprayCarColors(false)
+    , mEnableInvinciblePlayer(false)
 {
 }
 
@@ -164,6 +165,7 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
             gCarnageGame.mHumanPlayers[0]->StartRemoteCar();
         }
 
+        ImGui::Checkbox("Invincible", &mEnableInvinciblePlayer);
         if (ImGui::Button("Give all weapons"))
         {
             gCarnageGame.mHumanPlayers[0]->Cheat_GiveAllAmmunitions();
