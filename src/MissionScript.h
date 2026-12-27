@@ -92,6 +92,8 @@ private:
 
     // @returns null when there is no free process
     MissionProcess* StartProcess(MissionCommandLine* commandLine, HumanPlayer* player);
+    // Run commands without ticks until script waits, so crates and doors are ready when game starts
+    void RunStartCommands(MissionProcess& process);
     void EndProcess(MissionProcess& process);
     void UpdateProcess(MissionProcess& process);
     void EndKillFrenzyProcesses(const MissionProcess& currentProcess);

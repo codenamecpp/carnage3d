@@ -284,7 +284,23 @@ void MissionScript::Start(HumanPlayer* player)
 
     if (MissionCommandLine* startLine = mMissionFile.GetStartCommandLine())
     {
-        StartProcess(startLine, player);
+        if (MissionProcess* startProcess = StartProcess(startLine, player))
+        {
+            RunStartCommands(*startProcess);
+        }
+    }
+}
+
+void MissionScript::RunStartCommands(MissionProcess& process)
+{
+    // limit is for scripts that go back to their own lines
+    for (size_t icommand = 0; icommand < mMissionFile.mCommandLines.size(); ++icommand)
+    {
+        const bool isDone = (process.mCommandLine == nullptr) || !process.mIsNewCommand || HasBranch(process.mCommandLine->mCommand);
+        if (isDone)
+            return;
+
+        UpdateProcess(process);
     }
 }
 
