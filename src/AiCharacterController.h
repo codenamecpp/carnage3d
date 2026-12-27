@@ -93,6 +93,11 @@ private:
     // Speed in meters per second, zero when character is near target
     float GetFollowSpeed(const glm::vec2& toTarget) const;
     void UpdateFollowTick(const glm::vec2& toTarget, cxx::angle_t direction);
+    // Mission pedestrian goes to point and keeps distance from corners
+    void UpdateSentTick(const glm::vec2& toTarget, cxx::angle_t direction);
+    void TurnToPoint(const glm::vec2& toTarget, cxx::angle_t direction);
+    // Get direction across heading, to the side of target
+    cxx::angle_t GetSideDirection(const glm::vec2& toTarget) const;
     void UpdateAttack();
     void UpdateAttackTick(const Pedestrian* targetPedestrian);
     void UpdateShooting(bool isCarTarget);
@@ -141,7 +146,15 @@ private:
     // @param distance, boxHalfSize: Box for buildings and drops, pixels
     // @param maxDrop: Blocks
     bool IsWayFree(cxx::angle_t direction, int distance, int boxHalfSize, int maxDrop) const;
+    // Same for sent character, but corners of its box can be over edge
+    bool IsSentWayFree(cxx::angle_t direction) const;
+    // Closed slope side is same as fence
+    bool IsFenceAhead(cxx::angle_t direction) const;
     bool CanTurnTo(cxx::angle_t direction) const;
+    // Same as CanTurnTo, but with more free space
+    bool IsWideWayFree(cxx::angle_t direction) const;
+    // Mission pedestrian goes to point, player character does not
+    bool IsSentToPoint() const;
 
     // @param drop: Blocks below character
     const MapBlockInfo* GetBlockAhead(cxx::angle_t direction, int distance, int drop = 0) const;
@@ -185,6 +198,7 @@ private:
 
     PedestrianHandle mFollowPedestrian;
     bool mIsFollowBlocked = false; // character goes around obstacle
+    int mKeepDirectionTicks = 0; // sent character goes straight
 
     GameObjectHandle mAttackTarget;
     PedestrianAttackParams mAttackParams = {};

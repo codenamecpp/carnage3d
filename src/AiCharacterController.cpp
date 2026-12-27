@@ -24,9 +24,14 @@ static const int PanicBlockedTicks = 5; // character runs along wall at least th
 static const float PanicKeepAxisAngle = 16.6f; // degrees, character on axis does not make smaller turns away from danger
 static const int FreeWayDistance = 16; // pixels, character turns to direction when this way is free
 static const int FreeWayBoxHalfSize = 8; // pixels
+static const int WideWayDistance = 32; // pixels
+static const int WideWayBoxHalfSize = 16; // pixels
+static const int WideWayFenceDistance = 24; // pixels
+static const int WideWayFenceBoxHalfSize = 12; // pixels
 static const int RailwayDistance = 6; // pixels
 static const int BlockedDistance = 4; // pixels
 static const int BlockedBoxHalfSize = 4; // pixels
+static const int SentBlockedDistance = 6; // pixels, also half size of box, for character that is sent to point
 static const int FenceBoxHalfSize = 6; // pixels
 static const int SlopeSideBoxHalfSize = 8; // pixels
 static const int BlockedMaxDrop = 2; // blocks
@@ -83,6 +88,11 @@ static const int BurstShootDelayTicks = 20; // between last shots of burst
 static const int ShootCarBoxHalfSize = 4; // pixels, attacker does not shoot when car is in this box in front of it
 static const int BlockedShootDelayTicks = 20;
 static const int BlockedFollowTurnTicks = 5; // blocked character tries to turn to its target once in this many ticks
+static const int SlopeTurnTicks = 4; // character on slope tries to turn to its target once in this many ticks
+static const int NarrowWayTicks = 4; // character with narrow way to its target keeps its direction
+static const int SideWalkTicks = 2; // character goes to the side of its target
+static const int KeepAxisDistance = 18; // pixels, character on axis does not turn when its target is less than this to the side
+static const int SlopeCarDistance = 32; // pixels, character does not follow slope when car is in this box
 static const int FollowStopDistance = 8; // pixels
 static const int FollowSlowDistance = 12; // pixels
 static const int FollowSameSpeedDistance = 32; // pixels, character runs when target is farther
@@ -321,7 +331,10 @@ bool AiCharacterController::TurnAtObstacle()
     --mCarCornerTicks;
 
     const cxx::angle_t direction = mCtlState.mDesiredRotationAngle;
-    if (!GetSlopeType() && (!IsWayFree(direction, BlockedDistance, BlockedBoxHalfSize, BlockedMaxDrop) || !IsWalkGroundAhead(direction)))
+    const bool isWayFree = IsSentToPoint() ?
+        IsSentWayFree(direction) :
+        IsWayFree(direction, BlockedDistance, BlockedBoxHalfSize, BlockedMaxDrop);
+    if (!GetSlopeType() && (!isWayFree || !IsWalkGroundAhead(direction)))
     {
         if ((mAiMode == ePedestrianAiMode_Wandering) && !mIsCrossingRoad)
         {
@@ -899,6 +912,10 @@ void AiCharacterController::TurnAlongWall()
     const bool isPanic = (mAiMode == ePedestrianAiMode_Panic);
     mTurnTicks = isPanic ? -PanicBlockedTicks : 0;
     mCarSide = 0;
+    if (IsSentToPoint())
+    {
+        mIsFollowBlocked = true;
+    }
 
     const cxx::angle_t wallAxis = GetNearestAxis(mCtlState.mDesiredRotationAngle);
     if (CanTurnTo(wallAxis))
@@ -1153,17 +1170,21 @@ bool AiCharacterController::TryJumpOverCar(Vehicle* carObject)
     return true;
 }
 
-bool AiCharacterController::IsWayFree(cxx::angle_t direction, int distance, int boxHalfSize, int maxDrop) const
+bool AiCharacterController::IsFenceAhead(cxx::angle_t direction) const
 {
     const int layer = (int) Convert::MetersToMapUnits(mCharacter->mTransform.mPosition).y;
     const glm::vec2 fenceExtents (Convert::PixelsToMeters(FenceBoxHalfSize));
     const glm::vec2 slopeSideExtents (Convert::PixelsToMeters(SlopeSideBoxHalfSize));
-    if (gGameMap.IsFenceInBox(GetPositionAhead(direction, FenceBoxHalfSize), fenceExtents, layer) ||
-        gGameMap.IsSlopeSideInBox(GetPositionAhead(direction, SlopeSideBoxHalfSize), slopeSideExtents, layer, true))
-    {
-        return false;
-    }
+    return gGameMap.IsFenceInBox(GetPositionAhead(direction, FenceBoxHalfSize), fenceExtents, layer) ||
+        gGameMap.IsSlopeSideInBox(GetPositionAhead(direction, SlopeSideBoxHalfSize), slopeSideExtents, layer, true);
+}
 
+bool AiCharacterController::IsWayFree(cxx::angle_t direction, int distance, int boxHalfSize, int maxDrop) const
+{
+    if (IsFenceAhead(direction))
+        return false;
+
+    const int layer = (int) Convert::MetersToMapUnits(mCharacter->mTransform.mPosition).y;
     const glm::vec2 boxCenter = GetPositionAhead(direction, distance);
     const float boxExtent = Convert::PixelsToMeters(boxHalfSize);
     for (const glm::vec2& corner: {glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1)})
@@ -1178,6 +1199,36 @@ bool AiCharacterController::IsWayFree(cxx::angle_t direction, int distance, int 
             return false;
     }
     return true;
+}
+
+bool AiCharacterController::IsSentWayFree(cxx::angle_t direction) const
+{
+    if (IsFenceAhead(direction))
+        return false;
+
+    const int layer = (int) Convert::MetersToMapUnits(mCharacter->mTransform.mPosition).y;
+    const glm::vec2 boxCenter = GetPositionAhead(direction, SentBlockedDistance);
+    const float boxExtent = Convert::PixelsToMeters(SentBlockedDistance);
+    for (const glm::vec2& corner: {glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1)})
+    {
+        const glm::ivec2 mapBlock = Convert::MetersToMapUnits(boxCenter + corner * boxExtent);
+        if (gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, layer)->mGroundType == eGroundType_Building)
+            return false;
+    }
+    return true;
+}
+
+bool AiCharacterController::IsWideWayFree(cxx::angle_t direction) const
+{
+    const int layer = (int) Convert::MetersToMapUnits(mCharacter->mTransform.mPosition.y);
+    const glm::vec2 fenceExtents (Convert::PixelsToMeters(WideWayFenceBoxHalfSize));
+    return IsWayFree(direction, WideWayDistance, WideWayBoxHalfSize, 0) &&
+        !gGameMap.IsFenceInBox(GetPositionAhead(direction, WideWayFenceDistance), fenceExtents, layer);
+}
+
+bool AiCharacterController::IsSentToPoint() const
+{
+    return (mAiMode == ePedestrianAiMode_RunToPoint) && !mCharacter->IsHumanPlayerCharacter();
 }
 
 void AiCharacterController::StartWandering()
@@ -1328,6 +1379,14 @@ float AiCharacterController::GetFollowSpeed(const glm::vec2& toTarget) const
     return (distancePx < FollowSlowDistance) ? followSpeed * FollowSlowFactor : followSpeed;
 }
 
+cxx::angle_t AiCharacterController::GetSideDirection(const glm::vec2& toTarget) const
+{
+    const glm::vec2 heading = mCharacter->mTransform.GetDirectionVector();
+    const bool isHeadingAlongX = std::fabs(heading.x) > std::fabs(heading.y);
+    const glm::vec2 side = isHeadingAlongX ? glm::vec2(0.0f, toTarget.y) : glm::vec2(toTarget.x, 0.0f);
+    return cxx::angle_t::from_radians(::atan2f(side.y, side.x));
+}
+
 void AiCharacterController::UpdateFollowTick(const glm::vec2& toTarget, cxx::angle_t direction)
 {
     if (!mCtlState.mRotateToDesiredAngle) // character stood still
@@ -1346,11 +1405,7 @@ void AiCharacterController::UpdateFollowTick(const glm::vec2& toTarget, cxx::ang
     {
         mTurnTicks = 0;
 
-        // turn along wall to the side of target
-        const glm::vec2 heading = mCharacter->mTransform.GetDirectionVector();
-        const bool isHeadingAlongX = std::fabs(heading.x) > std::fabs(heading.y);
-        const glm::vec2 side = isHeadingAlongX ? glm::vec2(0.0f, toTarget.y) : glm::vec2(toTarget.x, 0.0f);
-        const cxx::angle_t sideDirection = cxx::angle_t::from_radians(::atan2f(side.y, side.x));
+        const cxx::angle_t sideDirection = GetSideDirection(toTarget);
         if (CanTurnTo(sideDirection))
         {
             mIsFollowBlocked = false;
@@ -1433,6 +1488,7 @@ void AiCharacterController::RunToPoint(const glm::vec2& point, Vehicle* targetCa
     mTurnTicks = 0;
     mCarSide = 0;
     mIsFollowBlocked = false;
+    mKeepDirectionTicks = 0;
     mWalkSpeed = NormalWalkSpeed;
     mIsWaitingAtRoad = false;
     mIsCrossingRoad = false;
@@ -1441,12 +1497,91 @@ void AiCharacterController::RunToPoint(const glm::vec2& point, Vehicle* targetCa
     GoToDirection(mCharacter->mTransform.mOrientation);
 }
 
+void AiCharacterController::UpdateSentTick(const glm::vec2& toTarget, cxx::angle_t direction)
+{
+    const int slopeType = GetSlopeType();
+    const bool isOnSlope = slopeType && !IsOnRoad() && !IsCarInBox(mCharacter->mTransform.GetPosition2(), SlopeCarDistance, SlopeCarDistance);
+    if (isOnSlope)
+    {
+        GoToDirection(GetSlopeDirection(slopeType, mCtlState.mDesiredRotationAngle));
+    }
+
+    const bool isBlocked = mIsFollowBlocked || (mKeepDirectionTicks > 0);
+    const bool isTurnTick = (mTurnTicks == (isBlocked ? BlockedFollowTurnTicks : SlopeTurnTicks));
+    mTurnTicks = isTurnTick ? 1 : (mTurnTicks + 1);
+    if (mTurnTicks > BlockedFollowTurnTicks)
+    {
+        mTurnTicks = 0;
+    }
+
+    const cxx::angle_t sideDirection = GetSideDirection(toTarget);
+    if (!isBlocked)
+    {
+        if (!isOnSlope || isTurnTick)
+        {
+            TurnToPoint(toTarget, direction);
+        }
+    }
+    else if (isTurnTick && CanTurnTo(sideDirection))
+    {
+        GoToDirection(sideDirection);
+        mIsFollowBlocked = false;
+        mKeepDirectionTicks = SideWalkTicks;
+    }
+    else if (mKeepDirectionTicks > 0)
+    {
+        --mKeepDirectionTicks;
+    }
+
+    if (TurnAtObstacle())
+    {
+        mIsFollowBlocked = true;
+    }
+    mCharacter->SetOrientation(mCtlState.mDesiredRotationAngle); // no step in old direction
+    StopAtEdge();
+}
+
+void AiCharacterController::TurnToPoint(const glm::vec2& toTarget, cxx::angle_t direction)
+{
+    const cxx::angle_t heading = mCtlState.mDesiredRotationAngle;
+    const float keepAxisDistance = Convert::PixelsToMeters(KeepAxisDistance);
+    const bool isNearX = std::fabs(toTarget.x) < keepAxisDistance;
+    const bool isNearY = std::fabs(toTarget.y) < keepAxisDistance;
+    const bool isOnTargetAxis = Convert::OrientationToFix16(heading) == Convert::OrientationToFix16(GetNearestAxis(direction));
+    if ((isNearX && isNearY) || ((isNearX || isNearY) && isOnTargetAxis))
+        return;
+
+    if (TryGoAroundCar(direction, Convert::MetersToPixels(glm::length(toTarget))) || !CanTurnTo(direction))
+        return;
+
+    const cxx::angle_t halfTurn = cxx::angle_t::from_degrees(45.0f);
+    if (!IsWideWayFree(heading + halfTurn))
+        return;
+
+    if (IsWideWayFree(heading - halfTurn) && IsWideWayFree(direction))
+    {
+        GoToDirection(direction);
+    }
+    else
+    {
+        mKeepDirectionTicks = NarrowWayTicks;
+    }
+}
+
 void AiCharacterController::UpdateRunToPoint()
 {
     mMoveTicks.AddTime(gTimeManager.mGameFrameDelta);
     while (mMoveTicks.NextTick())
     {
-        UpdateFollowTick(mWalkTarget - mCharacter->mTransform.GetPosition2(), GetTargetDirection());
+        const glm::vec2 toTarget = mWalkTarget - mCharacter->mTransform.GetPosition2();
+        if (IsSentToPoint())
+        {
+            UpdateSentTick(toTarget, GetTargetDirection());
+        }
+        else
+        {
+            UpdateFollowTick(toTarget, GetTargetDirection());
+        }
     }
 }
 
