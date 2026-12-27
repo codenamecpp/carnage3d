@@ -26,6 +26,8 @@ private:
 
     // Unit that lost its car or driver starts again when players do not see it
     void ReplaceLostUnit(PoliceUnit& unit);
+    // @returns false when other pedestrian is in car, then car stays
+    bool RemoveUnit(PoliceUnit& unit);
     static bool IsUnitLost(const PoliceUnit& unit);
 
 private:

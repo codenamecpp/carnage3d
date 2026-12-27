@@ -21,6 +21,7 @@ public:
     bool mEnableTrafficPedsGeneration;
     bool mEnableTrafficCarsGeneration;
     bool mEnableResprayCarColors;
+    bool mEnablePolice;
     bool mEnableInvinciblePlayer;
 
 public:
