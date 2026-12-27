@@ -295,7 +295,7 @@ private:
     // @param worldPoint: Position, meters
     void SetDamageDeltaAtPoint(const glm::vec2& worldPoint);
 
-    // Whether some chassis corner is on slope block
+    // Whether ground under some chassis corner is slope
     bool HasCornerOnSlope() const;
 
     SpriteDeltaBits GetSpriteDeltas() const;

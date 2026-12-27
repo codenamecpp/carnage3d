@@ -1230,8 +1230,9 @@ void Vehicle::HandleCollisionWithMap(const MapCollision& collision)
 
 void Vehicle::HandleFallingStarts()
 {
-    // faster car stays in air longer
-    mPhysicsBody->mFallHoverTime = (GetSpeedPixels() / 4) / GTA_TICKS_PER_SECOND;
+    // faster car stays in air longer, slow car falls at once
+    const int hoverTicks = std::max(GetSpeedPixels() / 4 - 2, 0);
+    mPhysicsBody->mFallHoverTime = hoverTicks / GTA_TICKS_PER_SECOND;
 
     // car jumps up from ramp
     if (HasCornerOnSlope())
@@ -2834,9 +2835,11 @@ bool Vehicle::HasCornerOnSlope() const
     glm::vec2 corners[4];
     GetChassisCorners(corners);
 
-    int layer = (int) (Convert::MetersToMapUnits(mPhysicsBody->mPositionY) + 0.01f);
     for (const glm::vec2& currCorner: corners)
     {
+        // car in air can be higher than slope block
+        float groundHeight = gPhysics.GetGroundHeightUnder(currCorner, mPhysicsBody->mPositionY);
+        int layer = (int) Convert::MetersToMapUnits(groundHeight);
         glm::ivec2 blockPosition = Convert::MetersToMapUnits(currCorner);
         const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(blockPosition.x, blockPosition.y, layer);
         if (blockInfo->mSlopeType > 0)

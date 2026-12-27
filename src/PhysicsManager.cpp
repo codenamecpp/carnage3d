@@ -608,9 +608,7 @@ void PhysicsManager::UpdateHeightPosition(PhysicsBody* physicsBody)
         if (isCar)
         {
             // car follows ground that goes down a little
-            glm::vec2 nextPosition = physicsBody->GetPosition2() + (physicsBody->GetLinearVelocity() * gGameParams.mCarFallLookAheadTime);
-            float nextGroundHeight = GetGroundHeightUnder(nextPosition, physicsBody->mPositionY);
-            onTheGround = (physicsBody->mPositionY - std::min(groundHeight, nextGroundHeight)) <= gGameParams.mCarFallStartHeight;
+            onTheGround = (physicsBody->mPositionY - groundHeight) <= gGameParams.mCarFallStartHeight;
         }
         if (onTheGround)
         {
