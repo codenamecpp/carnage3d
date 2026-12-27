@@ -1044,7 +1044,7 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             return next_if(objectLine->mParams[0] == params[3]);
 
         case eMissionCommand_DeadArrested:
-            return next_if(mMissionObjects.IsDestroyed(*objectLine));
+            return next_if(mMissionObjects.IsDestroyed(*objectLine) || (pedestrian && pedestrian->IsArrested()));
 
         case eMissionCommand_IsPedInCar:
         {
@@ -1092,7 +1092,10 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             return eMissionCommandResult_Wait;
 
         case eMissionCommand_DropWantedLevel:
-            player->SetWantedLevel(0);
+            if (!player->mCharacter->IsArrested())
+            {
+                player->SetWantedLevel(0);
+            }
         break;
 
         case eMissionCommand_AddALife:
@@ -1193,8 +1196,8 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             }
         break;
 
-        case eMissionCommand_IsPedArrested: // todo: police does not arrest yet
-            return eMissionCommandResult_Branch;
+        case eMissionCommand_IsPedArrested:
+            return next_if(pedestrian && pedestrian->IsArrested());
 
         case eMissionCommand_IsPedStunned:
             return next_if(pedestrian && pedestrian->IsStunned());

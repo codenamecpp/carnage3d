@@ -80,7 +80,8 @@ public:
 
     void IncArmorMax();
     void DecArmor();
-    void ClearAmmunition();
+    // Remove weapons, armor and speed-up
+    void ClearItems();
 
     // Run faster for some time, time in car does not count
     void StartSpeedUp();
@@ -103,6 +104,10 @@ public:
     void PutOnFoot();
 
     void FallOffBike();
+
+    // Police catches pedestrian, player loses control until respawn
+    // @returns false when pedestrian does something that cannot stop now
+    bool Arrest();
 
     // Get RC car when pedestrian controls it, otherwise current car, null when on foot
     Vehicle* GetControlledCar() const;
@@ -130,6 +135,8 @@ public:
     bool IsDrowning() const;
     bool IsSlidingOverCar() const;
     bool IsDead() const;
+    bool IsArrested() const;
+    bool IsDeadOrArrested() const { return IsDead() || IsArrested(); }
     bool IsDies() const;
     bool IsBurn() const;
     bool IsOnTheGround() const;

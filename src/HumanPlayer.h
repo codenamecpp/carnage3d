@@ -75,6 +75,7 @@ public:
     void OnStealCar(const Vehicle* car);
     // Player starts to drive a train, theft counts once per ride
     void OnStealTrain();
+    void OnArrested();
 
     // Give weapon without ammunition limit, player cannot change it until time is over
     void StartKillFrenzy(eWeaponID weaponID, int ticks);
@@ -202,7 +203,7 @@ private:
     int mScoreMultiplier = 1;
     int mLives = 4;
     bool mHasUnlimitedLives = false;
-    bool mHasJailCard = false; // todo: arrest takes it
+    bool mHasJailCard = false;
     eScoreEvent mLastScoreEvent = eScoreEvent_KillPedestrian;
     int mScoreComboCount = 0; // score events of same kind in a row
     float mLastScoreEventTime = 0.0f;

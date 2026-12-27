@@ -22,6 +22,7 @@ static const int TrainDoorHalfWidth = 4;
 static const int RunStepFrame1 = 3;
 static const int RunStepFrame2 = 7;
 static const int ShotSlideSpeed = 3; // pixels per tick
+static const int OpenDoorFrame = 4;
 
 // one step for each frame of car enter and exit animations
 static const CarDoorStep EnterCarSteps[] =
@@ -171,6 +172,12 @@ void PedestrianStatesManager::InitFuncsTable()
     mFuncsTable[ePedestrianState_Dead] = {&PedestrianStatesManager::StateDead_ProcessEnter,
         &PedestrianStatesManager::StateDummy_ProcessExit,
         &PedestrianStatesManager::StateDummy_ProcessFrame,
+        &PedestrianStatesManager::StateDummy_ProcessEvent,
+        &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
+
+    mFuncsTable[ePedestrianState_Arrested] = {&PedestrianStatesManager::StateArrested_ProcessEnter,
+        &PedestrianStatesManager::StateDummy_ProcessExit,
+        &PedestrianStatesManager::StateArrested_ProcessFrame,
         &PedestrianStatesManager::StateDummy_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
@@ -1031,6 +1038,32 @@ bool PedestrianStatesManager::StateStunned_ProcessEvent(const PedestrianStateEve
     }
 
     return false;
+}
+
+//////////////////////////////////////////////////////////////////////////
+
+void PedestrianStatesManager::StateArrested_ProcessFrame()
+{
+    if (!mPedestrian->mCurrentAnimState.IsActive())
+    {
+        mPedestrian->SetAnimation(ePedestrianAnim_LiesOnFloor, eSpriteAnimLoop_FromStart);
+    }
+}
+
+void PedestrianStatesManager::StateArrested_ProcessEnter(const PedestrianStateEvent& stateEvent)
+{
+    if (Vehicle* car = mPedestrian->mCurrentCar)
+    {
+        if (!IsOnBike())
+        {
+            car->SetDoorFrame(car->GetDoorIndexForSeat(mPedestrian->mCurrentSeat), OpenDoorFrame);
+            car->StartDoorSound(true);
+        }
+        SetInCarPositionToDoor();
+        mPedestrian->SetCarExited();
+    }
+    mPedestrian->mPhysicsBody->ClearForces();
+    mPedestrian->SetAnimation(ePedestrianAnim_FallShort, eSpriteAnimLoop_None);
 }
 
 //////////////////////////////////////////////////////////////////////////

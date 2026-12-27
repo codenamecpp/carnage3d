@@ -32,6 +32,7 @@ Pedestrian::Pedestrian(GameObjectID id, ePedestrianType typeIdentifier)
 {
     debug_assert(mPedestrianTypeID < ePedestrianType_COUNT);
     mCurrentAnimState.SetListener(this);
+    ClearItems();
 }
 
 Pedestrian::~Pedestrian()
@@ -57,18 +58,9 @@ void Pedestrian::HandleSpawn()
 
     mCurrentStateTime = 0.0f;
 
-    for (int currWeapon = 0; currWeapon < eWeapon_COUNT; ++currWeapon)
-    {
-        mWeapons[currWeapon].Setup((eWeaponID) currWeapon, 0);
-    }
-
     mBurnStartTime = 0.0f;
     mStandingOnRailwaysTimer = 0.0f;
-    mSpeedUpTime = 0.0f;
     mRunSpeed = gGameParams.mPedestrianRunSpeed;
-
-    mCurrentWeapon = eWeapon_Fists;
-    mChangeWeapon = eWeapon_Fists;
 
     // create physical body
     CollisionShape collisionShape;
@@ -93,9 +85,6 @@ void Pedestrian::HandleDespawn()
 {
     SetBurnEffectActive(false);
     SetCarExited();
-
-    // reset weapon
-    ClearAmmunition();
 
     GameObject::HandleDespawn();
 }
@@ -499,6 +488,20 @@ void Pedestrian::LeaveCar()
     }
 }
 
+bool Pedestrian::Arrest()
+{
+    if (!IsIdle() && !IsCarPassenger())
+        return false;
+
+    PedestrianStateEvent evData { ePedestrianStateEvent_None };
+    mStatesManager.ChangeState(ePedestrianState_Arrested, evData);
+    if (HumanPlayer* player = GetHumanPlayer())
+    {
+        player->OnArrested();
+    }
+    return true;
+}
+
 bool Pedestrian::ReceiveDamage(const DamageInfo& damageInfo)
 {
     PedestrianStateEvent evData { ePedestrianStateEvent_ReceiveDamage };
@@ -669,6 +672,11 @@ bool Pedestrian::IsStunned() const
 {
     ePedestrianState currState = GetCurrentStateID();
     return currState == ePedestrianState_Stunned;
+}
+
+bool Pedestrian::IsArrested() const
+{
+    return GetCurrentStateID() == ePedestrianState_Arrested;
 }
 
 bool Pedestrian::IsDead() const
@@ -900,13 +908,16 @@ void Pedestrian::DecArmor()
     mArmorHitPoints = std::max(mArmorHitPoints - 1, 0);
 }
 
-void Pedestrian::ClearAmmunition()
+void Pedestrian::ClearItems()
 {
-    for (int icurrent = 0; icurrent < eWeapon_COUNT; ++icurrent)
+    for (int currWeapon = 0; currWeapon < eWeapon_COUNT; ++currWeapon)
     {
-        mWeapons[icurrent].SetAmmunition(0);
+        mWeapons[currWeapon].Setup((eWeaponID) currWeapon, 0);
     }
+    mCurrentWeapon = eWeapon_Fists;
+    mChangeWeapon = eWeapon_Fists;
     mArmorHitPoints = 0;
+    mSpeedUpTime = 0.0f;
 }
 
 void Pedestrian::StartSpeedUp()
