@@ -10,6 +10,8 @@
 #include "TrafficLights.h"
 #include "TrafficManager.h"
 #include "CarnageGame.h"
+#include "AiCharacterController.h"
+#include "AiManager.h"
 #include <climits>
 
 //////////////////////////// HERE BE DRAGONS ////////////////////////////
@@ -61,6 +63,10 @@ static const int HuntSpeedBonus = 10; // pixels per tick, car is this much faste
 static const int HuntModelCarAcceleration = 3; // pixels per tick
 static const int HuntModelCarSpeedLoss = 20; // pixels per tick, difference from max speed of model car
 static const int HuntExplosionTicks = 30;
+static const int PursuitRouteDistance = 15; // blocks, police car finds route to farther target
+static const int PursuitNearDistance = 5; // blocks, police car drives slower when target is nearer
+static const int PursuitStopSpeed = 4; // pixels per tick, police car stops near slower target
+static const int PursuitBrakeStep = 2; // pixels per tick
 static const int BlockedRoadHonkChance = 49; // percent
 static const int BlockedRoadShoutChance = 25; // percent
 
@@ -502,9 +508,10 @@ void AiTrafficDriver::SteerTo(const glm::ivec2& direction)
     }
 }
 
-void AiTrafficDriver::SetHuntTarget(Pedestrian* target)
+void AiTrafficDriver::SetHuntTarget(Pedestrian* target, int maxSpeed)
 {
     mHuntTarget = target;
+    mHuntMaxSpeed = maxSpeed;
 }
 
 void AiTrafficDriver::HuntTarget(Vehicle* car)
@@ -521,12 +528,38 @@ void AiTrafficDriver::HuntTarget(Vehicle* car)
         car->ReceiveDamage(damageInfo);
     }
 
-    UpdateHuntSpeed(car);
+    UpdateHuntSpeed(car, targetDistance);
     if (targetDistance < HuntNearDistance)
     {
         mRouteSteps.clear();
         SteerTo(targetPosition - mPosition);
         return;
+    }
+
+    if ((mHuntMaxSpeed > 0) && (targetDistance >= PursuitRouteDistance))
+    {
+        // search of route is slow, so route to farther target stays longer
+        const glm::ivec2 targetOffset = glm::abs(targetBlock - glm::ivec2(mRouteTarget));
+        if (!mHasRoute || (std::max(targetOffset.x, targetOffset.y) > targetDistance / 4))
+        {
+            SetRoute(glm::ivec3(targetBlock, GameMapManager::GetLayerAtPosition(mHuntTarget->mTransform.mPosition)));
+        }
+
+        if (mIsRouteEnd)
+        {
+            mSpeed = 0;
+        }
+        else
+        {
+            FollowRoute(car);
+        }
+        return;
+    }
+
+    if (mHasRoute)
+    {
+        mHasRoute = false;
+        mRouteSteps.clear();
     }
 
     glm::ivec3 startBlock;
@@ -566,7 +599,7 @@ AiTrafficDriver::RouteStep AiTrafficDriver::GetHuntStep(const RouteStep& prevSte
     return {nextBlock, nextCompass};
 }
 
-void AiTrafficDriver::UpdateHuntSpeed(Vehicle* car)
+void AiTrafficDriver::UpdateHuntSpeed(Vehicle* car, int targetDistance)
 {
     if (IsAlmostWrecked(car))
     {
@@ -577,7 +610,11 @@ void AiTrafficDriver::UpdateHuntSpeed(Vehicle* car)
     const Vehicle* targetCar = mHuntTarget->mCurrentCar;
     const int carMaxSpeed = car->mCarInfo->mMaxSpeed;
     int maxSpeed = HuntOnFootSpeed;
-    if (targetCar && car->IsModelCar())
+    if (mHuntMaxSpeed > 0)
+    {
+        maxSpeed = GetPursuitSpeed(targetDistance);
+    }
+    else if (targetCar && car->IsModelCar())
     {
         maxSpeed = carMaxSpeed - HuntModelCarSpeedLoss;
     }
@@ -589,7 +626,7 @@ void AiTrafficDriver::UpdateHuntSpeed(Vehicle* car)
 
     if (mSpeed > maxSpeed)
     {
-        --mSpeed;
+        mSpeed = std::max(mSpeed - (mHuntMaxSpeed ? PursuitBrakeStep : 1), maxSpeed);
     }
     else if (!car->IsInAir())
     {
@@ -601,10 +638,53 @@ void AiTrafficDriver::UpdateHuntSpeed(Vehicle* car)
         return;
 
     const int aheadDistance = std::min(GetLengthPixels(car) / 2 + mSpeed, PIXELS_PER_MAP_UNIT);
-    if (const Vehicle* aheadCar = ToVehicle(FindObstacleAhead(car, aheadDistance, CollisionGroup_Car)))
+    if (Vehicle* aheadCar = ToVehicle(FindObstacleAhead(car, aheadDistance, CollisionGroup_Car)))
     {
         mSpeed = std::min(mSpeed, aheadCar->GetSpeedPixels());
+        if (mHuntMaxSpeed > 0)
+        {
+            PassCar(car, aheadCar);
+        }
     }
+}
+
+int AiTrafficDriver::GetPursuitSpeed(int targetDistance) const
+{
+    if (targetDistance >= PursuitNearDistance)
+        return mHuntMaxSpeed;
+
+    const Vehicle* targetCar = mHuntTarget->mCurrentCar;
+    if (targetCar == nullptr)
+        return 0;
+
+    const int targetSpeed = targetCar->GetSpeedPixels();
+    if ((targetDistance < HuntNearDistance) && (targetSpeed < PursuitStopSpeed))
+        return 0;
+
+    return std::min(mHuntMaxSpeed, targetSpeed + HuntSpeedBonus);
+}
+
+void AiTrafficDriver::PassCar(Vehicle* car, Vehicle* otherCar)
+{
+    if (otherCar->mIsMissionCar || otherCar->IsLongVehicle() || otherCar->IsEmergencyLightsEnabled())
+        return;
+
+    AiCharacterController* otherController = AiManager::GetAiController(otherCar->GetCarDriver());
+    if (otherCar->HasPassengers() && !otherController)
+        return;
+
+    if (gCarnageGame.IsWithinPlayerView(car->mTransform.GetPosition2(), true) || gCarnageGame.IsWithinPlayerView(otherCar->mTransform.GetPosition2(), true))
+        return;
+
+    const Transform transform = car->mTransform;
+    car->SetTransform(otherCar->mTransform.mPosition, otherCar->mTransform.mOrientation);
+    otherCar->SetTransform(transform.mPosition, transform.mOrientation);
+    if (otherController)
+    {
+        otherController->StartDrivingCar();
+    }
+    SetPositionFromCar(car);
+    mFrontDirection = mHeading;
 }
 
 void AiTrafficDriver::SetPositionFromCar(Vehicle* car)
