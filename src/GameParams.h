@@ -106,6 +106,9 @@ public:
     int mScoreForKillPedestrian;
     int mScoreForKillPlayer;
     int mScoreForKillPolice;
+    int mScoreForKillMissionEnemy; // enemy that only stands
+    int mScoreForKillMissionCarShooter; // enemy that stands and shoots at car
+    int mScoreLossForKillFriend; // friend of player in mission
     int mScoreForShootCar; // bullet or flame hits car
     int mScoreForShootDamagedCar; // bullet hits car at or above mCarBulletWreckDamage
     int mScoreForRocketHitTank; // rocket hits tank but does not destroy it

@@ -131,6 +131,16 @@ void MissionObjects::SetPedestrianTask(Pedestrian* pedestrian, int task, const M
     if ((controller == nullptr) || pedestrian->IsDead())
         return;
 
+    pedestrian->mKillScoreEvent = eScoreEvent_KillPedestrian;
+    if (task == eMissionPedTask_StandEnemy)
+    {
+        pedestrian->mKillScoreEvent = eScoreEvent_KillMissionEnemy;
+    }
+    else if (task == eMissionPedTask_ShootCar)
+    {
+        pedestrian->mKillScoreEvent = eScoreEvent_KillMissionCarShooter;
+    }
+
     GameObject* target = GetObject(targetLine);
     if (const MissionAttackTask* attackTask = FindAttackTask(task))
     {
@@ -318,6 +328,7 @@ void MissionObjects::ReleasePedestrian(Pedestrian* pedestrian)
 {
     pedestrian->mObjectFlags = (pedestrian->mObjectFlags & ~GameObjectFlags_Mission) | GameObjectFlags_Traffic;
     pedestrian->mTeam = ePedestrianTeam_None;
+    pedestrian->mKillScoreEvent = eScoreEvent_KillPedestrian;
 
     AiCharacterController* controller = AiManager::GetAiController(pedestrian);
     if (controller && !pedestrian->IsDead() && !pedestrian->mCurrentCar)
