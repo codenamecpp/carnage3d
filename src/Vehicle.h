@@ -251,6 +251,9 @@ private:
     // @returns false when car can fall
     bool HoldOnLedge();
 
+    // Move car back from side of ledge that is too high for it
+    void BounceFromLedge();
+
     void UpdateOutOfControl();
 
     // Bike falls on side and its driver falls off

@@ -2117,8 +2117,14 @@ bool Vehicle::HoldOnLedge()
     if (mLedgeHoldTime > CarLedgeMaxHoldTime)
         return false;
 
+    int speed = GetSpeedPixels();
+    if ((ledgeHeight - mPhysicsBody->mPositionY) > gGameParams.mCarFallHoldHeight)
+    {
+        BounceFromLedge();
+        speed = 0;
+    }
+
     // fast car flies over edge without push
-    const int speed = GetSpeedPixels();
     if ((speed >= CarLedgePushMaxSpeed) && !IsDrivenByAi())
         return true;
 
@@ -2146,6 +2152,19 @@ bool Vehicle::HoldOnLedge()
         mPhysicsBody->AddForce(glm::vec2(direction) * pushForce, corners[icorner]);
     }
     return true;
+}
+
+void Vehicle::BounceFromLedge()
+{
+    glm::vec2 velocity = mPhysicsBody->GetLinearVelocity();
+    const glm::vec2 moveBack = velocity * gPhysics.GetSimulationStepTime();
+    mPhysicsBody->SetTransform(mPhysicsBody->GetPosition() - glm::vec3(moveBack.x, 0.0f, moveBack.y));
+
+    // same bounce as from wall, but with half of speed
+    velocity *= 0.5f;
+    velocity *= glm::step(glm::vec2(gGameParams.mCarMinImpactSpeed), glm::abs(velocity));
+    mPhysicsBody->SetLinearVelocity(-velocity * gGameParams.mCarWallRestitution);
+    mMapContact = true;
 }
 
 void Vehicle::UpdateFallDamage()
