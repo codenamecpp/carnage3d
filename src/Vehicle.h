@@ -148,6 +148,8 @@ public:
     // Get vehicle damage level at which vehicle explodes
     int GetMaxDamage() const;
 
+    bool HasInvinciblePassenger() const;
+
     void IncThrust();
 
     bool IsInAir() const;
@@ -277,6 +279,7 @@ private:
     // Damage from hit or fall, static or damage proof car does not get it
     void AddCollisionDamage(int damage);
 
+    // Car of invincible player does not get more damage
     void SetCurrentDamage(int damage);
 
     int ComputeCollisionDamage(const Vehicle* otherCar) const;

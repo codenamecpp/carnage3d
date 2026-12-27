@@ -896,7 +896,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         {
             AddCollisionDamage(mCurrentDamage);
         }
-        if ((mCurrentDamage > 50) && !IsCriticalDamageState())
+        if ((mCurrentDamage > 50) && !IsCriticalDamageState() && !HasInvinciblePassenger())
         {
             mDamageDeltaBits = CAR_DAMAGE_SPRITE_DELTA_MASK; // set all damages
             if (mCarInfo->mModelID == eVehicle_Tanker)
@@ -912,7 +912,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
     if ((damageInfo.mDamageCause == eDamageCause_Explosion) ||
         (damageInfo.mDamageCause == eDamageCause_ExplosionChain))
     {
-        if (IsCriticalDamageState())
+        if (IsCriticalDamageState() || HasInvinciblePassenger())
             return false; // ignore explosions
 
         if (mCarInfo->mModelID == eVehicle_Tank)
@@ -1074,6 +1074,9 @@ bool Vehicle::ReceiveCarHitDamage(Vehicle* otherCar, const glm::vec2& hitPoint)
 
 void Vehicle::SetDamageDeltaAtPoint(const glm::vec2& worldPoint)
 {
+    if (HasInvinciblePassenger())
+        return;
+
     glm::vec2 localPoint = mPhysicsBody->GetLocalPoint(worldPoint);
 
     // clockwise from top left corner
@@ -1262,8 +1265,16 @@ void Vehicle::HandleFallsOnWater(float fallDistance)
 
     DamageInfo damageInfo;
     damageInfo.SetWaterDamage();
-    for (Pedestrian* currentPed: mPassengers)
+    const std::vector<Pedestrian*> passengers = mPassengers;
+    for (Pedestrian* currentPed: passengers)
     {
+        // player swims, car sinks
+        if (currentPed->IsInvincible())
+        {
+            currentPed->PutOnFoot();
+            continue;
+        }
+
         if (!currentPed->IsDead())
         {
             currentPed->DieFromDamage(damageInfo);
@@ -1995,8 +2006,21 @@ void Vehicle::ExplodeBomb()
     }
 }
 
+bool Vehicle::HasInvinciblePassenger() const
+{
+    for (const Pedestrian* currentPed: mPassengers)
+    {
+        if (currentPed->IsInvincible())
+            return true;
+    }
+    return false;
+}
+
 void Vehicle::SetCurrentDamage(int damage)
 {
+    if ((damage > mCurrentDamage) && HasInvinciblePassenger())
+        return;
+
     mCurrentDamage = damage;
     if (mCurrentDamage > 25)
     {

@@ -13,6 +13,7 @@
 #include "Collision.h"
 #include "GameObjectHelpers.h"
 #include "Trains.h"
+#include "GameCheatsWindow.h"
 
 static const int UniformSpriteSet = 1;
 static const int UniformElectrocutedShift = 73; // frames, uniform set has electrocuted frames earlier
@@ -713,6 +714,10 @@ void Pedestrian::SetDead(ePedestrianDeathReason deathReason)
 
 void Pedestrian::DieFromDamage(const DamageInfo& damageInfo)
 {
+    // death that started before cheat was enabled must end
+    if (IsInvincible() && !IsDies())
+        return;
+
     PedestrianStateEvent evData { ePedestrianStateEvent_Die };
     evData.mDeathReason = ePedestrianDeathReason_Unknown;
     evData.mDamageInfo = damageInfo;
@@ -787,6 +792,12 @@ void Pedestrian::UpdateBurnEffect()
     if (IsDead() || !IsOnTheGround())
         return;
 
+    if (IsInvincible())
+    {
+        SetBurnEffectActive(false);
+        return;
+    }
+
     if (gTimeManager.mGameTime > (mBurnStartTime + gGameParams.mPedestrianBurnDuration))
     {
         DamageInfo damageInfo;
@@ -804,6 +815,11 @@ bool Pedestrian::IsBurn() const
 bool Pedestrian::IsOnTheGround() const
 {
     return !mPhysicsBody->mFalling;
+}
+
+bool Pedestrian::IsInvincible() const
+{
+    return gGameCheatsWindow.mEnableInvinciblePlayer && IsHumanPlayerCharacter();
 }
 
 bool Pedestrian::IsInWater() const
@@ -847,7 +863,7 @@ void Pedestrian::PutInsideCar(Vehicle* car, eCarSeat carSeat)
 
 void Pedestrian::PutOnFoot()
 {
-    if (mCurrentCar == nullptr)
+    if ((mCurrentCar == nullptr) && (mTrainCarriage == nullptr))
         return;
 
     if (!IsDead())

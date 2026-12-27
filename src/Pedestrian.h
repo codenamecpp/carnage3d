@@ -89,7 +89,7 @@ public:
     // Run slower for short time after bump into other pedestrian
     void SlowDownAtBump();
 
-    // Instant kill, pedestrian will remain in dead state until respawn
+    // Instant kill, pedestrian will remain in dead state until respawn, does nothing when pedestrian is invincible
     void DieFromDamage(const DamageInfo& damageInfo);
 
     // Process push by other pedestrian
@@ -136,6 +136,7 @@ public:
     bool IsDies() const;
     bool IsBurn() const;
     bool IsOnTheGround() const;
+    bool IsInvincible() const;
 
     // Whether pedestrian is fall in water
     bool IsInWater() const;

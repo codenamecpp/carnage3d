@@ -376,6 +376,10 @@ bool PedestrianStatesManager::TryProcessDamage(const DamageInfo& damageInfo)
         return true;
     }
 
+    // invincible player still slides over slow cars
+    if (mPedestrian->IsInvincible() && (damageInfo.mDamageCause != eDamageCause_CarHit))
+        return true;
+
     // handle fall from height
     if (damageInfo.mDamageCause == eDamageCause_Gravity)
     {
@@ -472,7 +476,7 @@ bool PedestrianStatesManager::TryProcessDamage(const DamageInfo& damageInfo)
         if (isRunOver)
         {
             // motorcycle does not kill pedestrian
-            if (carClass == eVehicleClass_Motorcycle)
+            if ((carClass == eVehicleClass_Motorcycle) || mPedestrian->IsInvincible())
                 return true;
 
             mPedestrian->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Level, SfxLevel_Squashed, SfxFlags_RandomPitch);
@@ -1168,7 +1172,7 @@ void PedestrianStatesManager::StateDrowning_ProcessFrame()
     }
 
     float drowningTime = mPedestrian->IsHumanPlayerCharacter() ? gGameParams.mPedestrianDrowningTime : 0.0f;
-    if (mPedestrian->mCurrentStateTime >= drowningTime)
+    if (!mPedestrian->IsInvincible() && (mPedestrian->mCurrentStateTime >= drowningTime))
     {
         DamageInfo damageInfo;
         damageInfo.SetWaterDamage();

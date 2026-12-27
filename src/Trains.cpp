@@ -756,7 +756,17 @@ void TrainsManager::DestroyTrain(Train& train)
     {
         for (Pedestrian* currPedestrian: gGameObjectsManager.mPedestriansList)
         {
-            if (currPedestrian->mTrainCarriage == currCarriage.mBody)
+            if (currPedestrian->mTrainCarriage != currCarriage.mBody)
+                continue;
+
+            if (currPedestrian->IsInvincible())
+            {
+                // player slides out from under side of wreck
+                const int doorIndex = IsFenceBesideCarriage(currCarriage.mBody, 0) ? 1 : 0;
+                currPedestrian->PutOnFoot();
+                currPedestrian->SetOrientation(GetExitDirection(currCarriage.mBody, doorIndex));
+            }
+            else
             {
                 currPedestrian->DieFromDamage(damageInfo);
             }
