@@ -17,7 +17,8 @@ public:
     bool IsOnRoute() const;
 
     // Driver chases target and does not obey traffic lights
-    void SetHuntTarget(Pedestrian* target);
+    // @param maxSpeed: Pixels per tick, optional, driver with this limit finds route to far target and stops near slow target
+    void SetHuntTarget(Pedestrian* target, int maxSpeed = 0);
 
     // Process driver logic and move car
     // @param car: Car that driver drives
@@ -54,7 +55,10 @@ private:
     bool FindRouteStart(Vehicle* car, glm::ivec3& startBlock) const;
     void SteerTo(const glm::ivec2& direction);
     void HuntTarget(Vehicle* car);
-    void UpdateHuntSpeed(Vehicle* car);
+    void UpdateHuntSpeed(Vehicle* car, int targetDistance);
+    int GetPursuitSpeed(int targetDistance) const;
+    // change places with other car when players see none of them
+    void PassCar(Vehicle* car, Vehicle* otherCar);
     // road direction that points best to target
     RouteStep GetHuntStep(const RouteStep& prevStep, const glm::ivec2& targetBlock) const;
     eRoadAhead CheckRoadAhead(Vehicle* car);
@@ -129,6 +133,7 @@ private:
     int mRouteMaxSpeed = 0; // pixels per tick, 0 when route has no own limit
     std::vector<RouteStep> mRouteSteps; // next step is last
     PedestrianHandle mHuntTarget;
+    int mHuntMaxSpeed = 0; // pixels per tick, 0 when driver does not stop near target
     int mHuntExplosionTicks = 0; // time since model car reached its target
     GameTicksCounter mTicks;
     GameTicksCounter mHornTicksCounter;

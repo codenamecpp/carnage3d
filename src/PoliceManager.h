@@ -2,7 +2,7 @@
 
 #include "GameDefs.h"
 
-// Police cars that patrol city
+// Police cars that patrol city and chase wanted players
 class PoliceManager final: public cxx::noncopyable
 {
 public:
@@ -18,11 +18,20 @@ private:
         int mRoutePoint = 0; // unit drives to this point
         VehicleHandle mCar;
         PedestrianHandle mOfficer;
+        PedestrianHandle mTarget; // chased player character
+        int mWantedLevel = 0; // of target
+        bool mIsChasing = false; // unit is selected in current frame
     };
 
     void CreateCar(PoliceUnit& unit);
     // @returns true when unit gets new route
     bool UpdatePatrol(PoliceUnit& unit);
+
+    // Nearest units chase wanted players, their number is wanted level
+    void UpdateChases();
+    PoliceUnit* FindNearestFreeUnit(const glm::vec2& position);
+    void Chase(PoliceUnit& unit, Pedestrian* target, int wantedLevel);
+    void StopChase(PoliceUnit& unit);
 
     // Unit that lost its car or driver starts again when players do not see it
     void ReplaceLostUnit(PoliceUnit& unit);

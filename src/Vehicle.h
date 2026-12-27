@@ -19,6 +19,7 @@ enum eCarTire
 // defines vehicle instance
 class Vehicle final: public GameObject
 {
+    friend class AiTrafficDriver;
     friend class GameObjectsManager;
     friend class GameCheatsWindow;
     friend class MissionDoors;

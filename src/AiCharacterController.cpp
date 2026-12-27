@@ -1282,10 +1282,10 @@ void AiCharacterController::DriveToBlock(const glm::ivec3& mapBlock, int maxSpee
     mTrafficDriver.SetRoute(mapBlock, maxSpeed);
 }
 
-void AiCharacterController::HuntPedestrian(Pedestrian* target)
+void AiCharacterController::HuntPedestrian(Pedestrian* target, int maxSpeed)
 {
     StartDrivingCar();
-    mTrafficDriver.SetHuntTarget(target);
+    mTrafficDriver.SetHuntTarget(target, maxSpeed);
 }
 
 bool AiCharacterController::IsGivingWay() const
