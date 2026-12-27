@@ -456,9 +456,7 @@ bool PedestrianStatesManager::TryProcessDamage(const DamageInfo& damageInfo)
         const bool isTank = (carClass == eVehicleClass_Tank);
 
         // player car speed has no sign, other car speed is negative in reverse
-        const Pedestrian* carDriver = carObject->GetCarDriver();
-        const bool isPlayerCar = carDriver && carDriver->IsHumanPlayerCharacter();
-        const int carSpeed = isPlayerCar ? carObject->GetSpeedPixels() : (int) Convert::MetersPerSecondToPixelsPerTick(carObject->GetCurrentSpeed());
+        const int carSpeed = carObject->IsDrivenByPlayer() ? carObject->GetSpeedPixels() : (int) Convert::MetersPerSecondToPixelsPerTick(carObject->GetCurrentSpeed());
         const float carHeight = carObject->mCarInfo->mDimensions.y;
         bool isRunOver = false;
         bool isSlideUnder = false;

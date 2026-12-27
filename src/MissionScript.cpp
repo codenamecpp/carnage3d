@@ -165,12 +165,6 @@ static bool IsSingleTrigger(const MissionObjectLine& objectLine)
         (objectLine.mType == eMissionObjectType_PedCarTrig) || (objectLine.mType == eMissionObjectType_CarBombTrig);
 }
 
-static bool IsDrivenByPlayer(const Vehicle* car)
-{
-    const Pedestrian* driver = car->GetCarDriver();
-    return driver && driver->IsHumanPlayerCharacter();
-}
-
 static bool IsOnTrafficLane(const Vehicle* car)
 {
     const glm::ivec3 mapBlock = Convert::MetersToMapUnits(car->mTransform.mPosition);
@@ -409,7 +403,7 @@ void MissionScript::UpdateCarWait(MissionTrigger& trigger) const
         return;
 
     const Vehicle* car = ToVehicle(GetMissionObject(objectLine.mParams[1]));
-    const bool isWaiting = car && !IsDrivenByPlayer(car) && (car->GetSpeedPixels() == 0) &&
+    const bool isWaiting = car && !car->IsDrivenByPlayer() && (car->GetSpeedPixels() == 0) &&
         gCarnageGame.IsWithinPlayerView(car->mTransform.GetPosition2(), isStuckTest) && !(isStuckTest && IsOnTrafficLane(car));
     trigger.mWaitTicks = isWaiting ? (trigger.mWaitTicks + 1) : 0;
 }
@@ -456,7 +450,7 @@ bool MissionScript::IsTriggered(MissionTrigger& trigger, HumanPlayer* player) co
         {
             const Vehicle* car = ToVehicle(GetMissionObject(params[2]));
             const bool isDestroyTest = (objectLine.mType == eMissionObjectType_CarDestroyTrig);
-            return car && !IsDrivenByPlayer(car) && (car->IsCriticalDamageState() == isDestroyTest) && IsInTriggerArea(objectLine, car);
+            return car && !car->IsDrivenByPlayer() && (car->IsCriticalDamageState() == isDestroyTest) && IsInTriggerArea(objectLine, car);
         }
 
         case eMissionObjectType_DumPedBlockTrig:

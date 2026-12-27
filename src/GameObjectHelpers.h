@@ -14,85 +14,20 @@
 // Safe cast base to derived game object class
 //////////////////////////////////////////////////////////////////////////
 
-inline Crate* ToCrate(GameObject* gameObject)
+template<typename TObject>
+inline TObject* CastGameObject(GameObject* gameObject, eGameObjectClass objectClass)
 {
-    Crate* objectPointer = nullptr;
-    if (gameObject && gameObject->IsCrateClass())
-    {
-        objectPointer = static_cast<Crate*>(gameObject);
-    }
-    return objectPointer;
+    return (gameObject && (gameObject->mClassID == objectClass)) ? static_cast<TObject*>(gameObject) : nullptr;
 }
 
-inline Decoration* ToDecoration(GameObject* gameObject)
-{
-    Decoration* objectPointer = nullptr;
-    if (gameObject && gameObject->IsDecorationClass())
-    {
-        objectPointer = static_cast<Decoration*>(gameObject);
-    }
-    return objectPointer;
-}
-
-inline Pedestrian* ToPedestrian(GameObject* gameObject)
-{
-    Pedestrian* objectPointer = nullptr;
-    if (gameObject && gameObject->IsPedestrianClass())
-    {
-        objectPointer = static_cast<Pedestrian*>(gameObject);
-    }
-    return objectPointer;
-}
-
-inline Explosion* ToExplosion(GameObject* gameObject)
-{
-    Explosion* objectPointer = nullptr;
-    if (gameObject && gameObject->IsExplosionClass())
-    {
-        objectPointer = static_cast<Explosion*>(gameObject);
-    }
-    return objectPointer;
-}
-
-inline Obstacle* ToObstacle(GameObject* gameObject)
-{
-    Obstacle* objectPointer = nullptr;
-    if (gameObject && gameObject->IsObstacleClass())
-    {
-        objectPointer = static_cast<Obstacle*>(gameObject);
-    }
-    return objectPointer;
-}
-
-inline Powerup* ToPowerup(GameObject* gameObject)
-{
-    Powerup* objectPointer = nullptr;
-    if (gameObject && gameObject->IsPowerupClass())
-    {
-        objectPointer = static_cast<Powerup*>(gameObject);
-    }
-    return objectPointer;
-}
-
-inline Projectile* ToProjectile(GameObject* gameObject)
-{
-    Projectile* objectPointer = nullptr;
-    if (gameObject && gameObject->IsProjectileClass())
-    {
-        objectPointer = static_cast<Projectile*>(gameObject);
-    }
-    return objectPointer;
-}
-
-inline Vehicle* ToVehicle(GameObject* gameObject)
-{
-    Vehicle* objectPointer = nullptr;
-    if (gameObject && gameObject->IsVehicleClass())
-    {
-        objectPointer = static_cast<Vehicle*>(gameObject);
-    }
-    return objectPointer;
-}
+inline Crate* ToCrate(GameObject* gameObject) { return CastGameObject<Crate>(gameObject, eGameObjectClass_Crate); }
+inline Decoration* ToDecoration(GameObject* gameObject) { return CastGameObject<Decoration>(gameObject, eGameObjectClass_Decoration); }
+inline Pedestrian* ToPedestrian(GameObject* gameObject) { return CastGameObject<Pedestrian>(gameObject, eGameObjectClass_Pedestrian); }
+inline Explosion* ToExplosion(GameObject* gameObject) { return CastGameObject<Explosion>(gameObject, eGameObjectClass_Explosion); }
+inline Obstacle* ToObstacle(GameObject* gameObject) { return CastGameObject<Obstacle>(gameObject, eGameObjectClass_Obstacle); }
+inline Powerup* ToPowerup(GameObject* gameObject) { return CastGameObject<Powerup>(gameObject, eGameObjectClass_Powerup); }
+inline Projectile* ToProjectile(GameObject* gameObject) { return CastGameObject<Projectile>(gameObject, eGameObjectClass_Projectile); }
+inline Vehicle* ToVehicle(GameObject* gameObject) { return CastGameObject<Vehicle>(gameObject, eGameObjectClass_Car); }
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -102,17 +37,6 @@ inline bool IsSameClass(GameObject* gameObjectA, GameObject* gameObjectB, eGameO
     {
         return (gameObjectA->mClassID == gameObjectB->mClassID) && 
             (gameObjectA->mClassID == gameObjectsClass);
-    }
-    return false;
-}
-
-inline bool IsSameClass(GameObject* objectA, GameObject* objectB, GameObject* objectC, eGameObjectClass gameObjectsClass)
-{
-    if (objectA && objectB && objectC)
-    {
-        return (objectA->mClassID == objectB->mClassID) && 
-            (objectA->mClassID == objectC->mClassID) && 
-            (objectA->mClassID == gameObjectsClass);
     }
     return false;
 }
