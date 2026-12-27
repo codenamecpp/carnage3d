@@ -374,8 +374,27 @@ void HumanPlayer::AddWantedPoints(int points)
     mWantedPoints = std::min(mWantedPoints + points, gGameParams.mMaxWantedPoints);
 }
 
+void HumanPlayer::ShowCrimesSinceArrest()
+{
+    std::string crimesList;
+    for (int icrime = 0; icrime < eCrime_COUNT; ++icrime)
+    {
+        if (mCrimesSinceArrest[icrime] > 0)
+        {
+            crimesList += cxx::va(" %d %s,", mCrimesSinceArrest[icrime], gGameTexts.GetCrimeText((eCrime) icrime).c_str());
+            mCrimesSinceArrest[icrime] = 0;
+        }
+    }
+    if (!crimesList.empty())
+    {
+        crimesList.back() = '.';
+        mHUD.PushArrestMessage(gGameTexts.GetText("crimes") + crimesList);
+    }
+}
+
 void HumanPlayer::AddCrime(eCrime crime)
 {
+    ++mCrimesSinceArrest[crime];
     AddWantedPoints(gGameParams.mWantedPointsForCrime[crime]);
     AddCrimeReport(crime);
 }
@@ -1133,6 +1152,10 @@ void HumanPlayer::Respawn()
     mCharacter->mObjectFlags = (mCharacter->mObjectFlags & ~GameObjectFlags_Invisible); // drowned player is hidden
     mCharacter->SetTransform(respawnPosition, respawnHeading);
     mCharacter->HandleSpawn();
+    if (isArrested)
+    {
+        ShowCrimesSinceArrest();
+    }
 }
 
 bool HumanPlayer::FindRespawnPlace(eAccidentServise service, glm::vec3& outPosition, cxx::angle_t& outHeading) const

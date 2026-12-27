@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameDefs.h"
+
 // Class is responsible for reading and storing game messages
 class GameTextsManager final: public cxx::noncopyable
 {
@@ -13,6 +15,7 @@ public:
     // Find game text by text identifier
     // @returns default error message on nothing found
     const std::string& GetText(std::string_view textID) const;
+    const std::string& GetCrimeText(eCrime crime) const;
 
     // get game text by id with formatting
     template<typename... TArgs>

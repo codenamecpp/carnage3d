@@ -1131,6 +1131,11 @@ bool HUD::PushPagerMessage(const std::string& messageText)
     return mPagerPanel.AddText(messageText);
 }
 
+void HUD::PushArrestMessage(const std::string& messageText)
+{
+    PushMessage(messageText, eSpriteID_Arrow_ArrestMessage);
+}
+
 void HUD::PushHelpMessage(const std::string& textID)
 {
     PushMessage(gGameTexts.GetText(textID), eSpriteID_Arrow_HelpMessage);

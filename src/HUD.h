@@ -390,6 +390,7 @@ public:
     // @returns false when pager already shows this text
     bool PushPagerMessage(const std::string& messageText);
     // Only one message can wait until message box is free
+    void PushArrestMessage(const std::string& messageText);
     void PushHelpMessage(const std::string& textID);
     void PushKillFrenzyMessage(const std::string& textID);
     // Mission message replaces other messages
