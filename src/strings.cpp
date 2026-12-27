@@ -4,42 +4,6 @@
 namespace cxx
 {
 
-int count_common_prefix_length(const char* string_a, const char* string_b)
-{
-    if (string_a == nullptr || string_b == nullptr)
-        return 0;
-
-    int current_length = 0;
-    for (int icursor = 0;; ++icursor, ++current_length)
-    {
-        if (string_a[icursor] == 0 || string_b[icursor] == 0 ||
-            string_a[icursor] != string_b[icursor])
-        {
-            break;
-        }
-    }
-    return current_length;
-}
-
-bool has_prefix(const char* string_a, const char* prefix_string)
-{
-    if (string_a == nullptr || *string_a == 0 || 
-        prefix_string == nullptr ||  *prefix_string == 0)
-    {
-        return false;
-    }
-
-    for (;; ++string_a, ++prefix_string)
-    {
-        char currc = *string_a;
-        char currp = *prefix_string;
-
-        if (currp != currc)
-            return currp == 0;
-    }
-    return false;
-}
-
 bool has_suffix(const char* string_a, const char* suffix_string)
 {
     if (string_a == nullptr || *string_a == 0 || 
@@ -53,33 +17,6 @@ bool has_suffix(const char* string_a, const char* suffix_string)
         if (strcmp(string_a, suffix_string) == 0)
             return true;
     }
-    return false;
-}
-
-bool has_prefix_icase(const char* string_a, const char* prefix_string)
-{
-    if (string_a == nullptr || *string_a == 0 || 
-        prefix_string == nullptr ||  *prefix_string == 0)
-    {
-        return false;
-    }
-    for (;; ++string_a, ++prefix_string)
-    {
-        char currc = ::toupper(*string_a);
-        char currp = ::toupper(*prefix_string);
-
-        if (currp != currc)
-            return currp == 0;
-    }
-    return false;
-}
-
-bool has_suffix_icase(const char* string_a, const char* suffix_string)
-{
-    if (string_a == nullptr || suffix_string == nullptr)
-        return false;
-
-    debug_assert(!"not implemented");// todo
     return false;
 }
 
@@ -233,12 +170,6 @@ bool arguments_parser::parse_next(bool& output)
         return numscan == 1;
     }
     return false;
-}
-
-bool arguments_parser::parse_next_string()
-{
-    mArgsCursor = eat_argument(mArgsCursor, mContent);
-    return mArgsCursor != nullptr;
 }
 
 } // namespace cxx

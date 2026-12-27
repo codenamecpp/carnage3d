@@ -8,14 +8,6 @@ namespace cxx
     // @param sourcePath: Path
     std::string get_parent_directory(std::string pathto);
 
-    // extract file name without extension
-    // @param sourcePath: Path
-    std::string get_name_without_extension(std::string pathto);
-
-    // extract file name with extension
-    // @param sourcePath: Path
-    std::string get_file_name(std::string pathto);
-
     // extract file extension
     // @param sourcePath: Path
     std::string get_file_extension(std::string pathto);
@@ -38,6 +30,5 @@ namespace cxx
     // @param pathto: Location
     // @param enumproc: Enumeration callback
     void enum_files(std::string pathto, enum_files_proc enumproc);
-    void enum_files_recursive(std::string pathto, enum_files_proc enumproc);
 
 } // namespace cxx

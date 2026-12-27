@@ -56,15 +56,6 @@ json_document_node json_document_node::next_sibling() const
     return json_document_node { element };
 }
 
-json_document_node json_document_node::prev_sibling() const
-{
-    if (mJsonElement == nullptr)
-        return json_document_node { nullptr };
-
-    cJSON* element = mJsonElement->prev;
-    return json_document_node { element };
-}
-
 json_document_node json_document_node::first_child() const
 {
     if (mJsonElement == nullptr)
@@ -130,34 +121,6 @@ json_document_node json_document_node::create_string_node(const std::string& nod
     return json_document_node { jsonObject };
 }
 
-json_document_node json_document_node::create_boolean_node(const std::string& nodeName, bool value)
-{
-    if (mJsonElement == nullptr)
-    {
-        debug_assert(false);
-        return json_document_node { nullptr };
-    }
-
-    bool validType = (mJsonElement->type == cJSON_Object) || (mJsonElement->type == cJSON_Array);
-    if (!validType)
-    {
-        debug_assert(false);
-        return json_document_node { nullptr };
-    }
-
-    // find if exists
-    if (json_document_node result_node = operator[](nodeName))
-    {
-        debug_assert(false);
-        return result_node;
-    }
-
-    cJSON* jsonObject = cJSON_CreateBool(value);
-
-    cJSON_AddItemToObject(mJsonElement, nodeName.c_str(), jsonObject);
-    return json_document_node { jsonObject };
-}
-
 json_document_node json_document_node::create_numeric_node(const std::string& nodeName, int value)
 {
     if (mJsonElement == nullptr)
@@ -214,34 +177,6 @@ json_document_node json_document_node::create_numeric_node(const std::string& no
     return json_document_node { jsonObject };
 }
 
-json_document_node json_document_node::create_array_node(const std::string& nodeName)
-{
-    if (mJsonElement == nullptr)
-    {
-        debug_assert(false);
-        return json_document_node { nullptr };
-    }
-
-    bool validType = (mJsonElement->type == cJSON_Object) || (mJsonElement->type == cJSON_Array);
-    if (!validType)
-    {
-        debug_assert(false);
-        return json_document_node { nullptr };
-    }
-
-    // find if exists
-    if (json_document_node result_node = operator[](nodeName))
-    {
-        debug_assert(false);
-        return result_node;
-    }
-
-    cJSON* jsonObject = cJSON_CreateArray();
-
-    cJSON_AddItemToObject(mJsonElement, nodeName.c_str(), jsonObject);
-    return json_document_node { jsonObject };
-}
-
 json_document_node json_document_node::operator[](int elementIndex) const
 {
     if (mJsonElement == nullptr)
@@ -289,14 +224,6 @@ int json_document_node::get_elements_count() const
         return cJSON_GetArraySize(mJsonElement);
     }
     return 0;
-}
-
-bool json_document_node::is_child_exists(const std::string& name) const
-{
-    if (mJsonElement == nullptr)
-        return false;
-
-    return cJSON_HasObjectItem(mJsonElement, name.c_str()) > 0;
 }
 
 std::string json_document_node::get_element_name() const

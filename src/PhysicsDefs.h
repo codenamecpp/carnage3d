@@ -85,13 +85,6 @@ public:
         mBox.mHalfExtents = halfExtents;
         mBox.mCenter = center;
     }
-    // setup edge shape
-    void SetAsEdge(const glm::vec2& edgePoint0, const glm::vec2& edgePoint1)
-    {
-        mType = eCollisionShape_Edge;
-        mEdge.mEdgePoint0 = edgePoint0;
-        mEdge.mEdgePoint1 = edgePoint1;
-    }
     void Clear()
     {
         mType = eCollisionShape_Null;

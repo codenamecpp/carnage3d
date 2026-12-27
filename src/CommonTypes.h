@@ -136,21 +136,6 @@ public:
 
         return true;
     }
-    // get union area of two rectangles
-    inline Rect GetUnion(const Rect& rc) const
-    {
-        Rect rcOutput;
-
-        int maxx = glm::max(x + w, rc.x + rc.w);
-        int maxy = glm::max(y + h, rc.y + rc.h);
-
-        rcOutput.x = glm::min(x, rc.x);
-        rcOutput.y = glm::min(y, rc.y);
-        rcOutput.w = glm::max(maxx - rcOutput.x, 0);
-        rcOutput.h = glm::max(maxy - rcOutput.y, 0);
-
-        return rcOutput;
-    }
     // get intersection area of two rectangles
     inline Rect GetIntersection(const Rect& rc) const
     {        
@@ -242,22 +227,6 @@ public:
         for (int icolor = 0; icolor < CountOf(mColors); ++icolor)
         {
             mColors[icolor] = fillColor;
-        }
-    }
-    inline void FillWithFadeOut()
-    {
-        for (int icolor = 0; icolor < CountOf(mColors); ++icolor)
-        {
-            mColors[icolor].mR = mColors[icolor].mG = mColors[icolor].mB = (255 - icolor);
-            mColors[icolor].mA = 255;
-        }
-    }
-    inline void FillWithFadeIn()
-    {
-        for (int icolor = 0; icolor < CountOf(mColors); ++icolor)
-        {
-            mColors[icolor].mR = mColors[icolor].mG = mColors[icolor].mB = (icolor);
-            mColors[icolor].mA = 255;
         }
     }
 public:

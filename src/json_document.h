@@ -18,7 +18,6 @@ namespace cxx
 
         // get next / previous sibling element
         json_document_node next_sibling() const;
-        json_document_node prev_sibling() const;
 
         // get first child element of object or array element
         json_document_node first_child() const;
@@ -36,13 +35,6 @@ namespace cxx
         // @returns null if node with same name already exists
         json_document_node create_string_node(const std::string& nodeName, const std::string& value);
 
-        // add child boolean node
-        // @param parent: Parent node, must be non null, must be object type or array type
-        // @param nodeName: New node name
-        // @param value: Initial value
-        // @returns null if node with same name already exists
-        json_document_node create_boolean_node(const std::string& nodeName, bool value);
-
         // add child numeric node
         // @param parent: Parent node, must be non null, must be object type or array type
         // @param nodeName: New node name
@@ -57,12 +49,6 @@ namespace cxx
         // @returns null if node with same name already exists
         json_document_node create_numeric_node(const std::string& nodeName, float value);
 
-        // add child array node
-        // @param parent: Parent node, must be non null, must be object type or array type
-        // @param nodeName: New node name
-        // @returns null if node with same name already exists
-        json_document_node create_array_node(const std::string& nodeName);
-
         // get child node element by name
         // @param name: Node name
         json_document_node operator [] (const std::string& name) const;
@@ -76,10 +62,6 @@ namespace cxx
         // get number of elements in array
         // get number of child elements if object
         int get_elements_count() const;
-
-        // test whether child node element is exists
-        // @param name: Name
-        bool is_child_exists(const std::string& name) const;
 
         // get name of element
         std::string get_element_name() const;

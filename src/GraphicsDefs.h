@@ -139,84 +139,6 @@ public:
 
 const unsigned int Sizeof_Vertex3D_Debug = sizeof(Vertex3D_Debug);
 
-// Build simple quad vertices
-// @param textureSize: Width and Height of texture
-// @param rcSrc, rcDest: Source and destination rectangles
-// @param color: Quad vertices color
-// @param vertices: Output 4 vertices in order TOP LEFT, BOTTOM LEFT, BOTTOM RIGHT, TOP RIGHT
-inline void MakeQuad2D(const Point& textureSize, const Rect& rcSrc, const Rect& rcDest, Color32 color, Vertex2D* vertices)
-{
-    const float invx = 1.0f / textureSize.x;
-    const float invy = 1.0f / textureSize.y;
-
-    // TOP LEFT
-    vertices[0].mColor       = color.mRGBA;
-    vertices[0].mTexcoord[0] = rcSrc.x * invx;
-    vertices[0].mTexcoord[1] = rcSrc.y * invy;
-    vertices[0].mPosition.x  = rcDest.x * 1.0f;
-    vertices[0].mPosition.y  = rcDest.y * 1.0f;
-
-    // BOTTOM LEFT
-    vertices[1].mColor       = color.mRGBA;
-    vertices[1].mTexcoord[0] = vertices[0].mTexcoord[0];
-    vertices[1].mTexcoord[1] = (rcSrc.y + rcSrc.h) * invy;
-    vertices[1].mPosition.x  = vertices[0].mPosition.x;
-    vertices[1].mPosition.y  = (rcDest.y + rcDest.h) * 1.0f;
-
-    // BOTTOM RIGHT
-    vertices[2].mColor       = color.mRGBA;
-    vertices[2].mTexcoord[0] = (rcSrc.x + rcSrc.w) * invx;
-    vertices[2].mTexcoord[1] = vertices[1].mTexcoord[1];
-    vertices[2].mPosition.x  = (rcDest.x + rcDest.w) * 1.0f;
-    vertices[2].mPosition.y  = vertices[1].mPosition.y;
-
-    // TOP RIGHT
-    vertices[3].mColor       = color.mRGBA;
-    vertices[3].mTexcoord[0] = vertices[2].mTexcoord[0];
-    vertices[3].mTexcoord[1] = vertices[0].mTexcoord[1];
-    vertices[3].mPosition.x  = vertices[2].mPosition.x;
-    vertices[3].mPosition.y  = vertices[0].mPosition.y;
-}
-
-// same as MakeQuad2D but with 3rd dimension
-inline void MakeQuad3D(const Point& textureSize, const Rect& rcSrc, const Rect& rcDest, Color32 color, Vertex3D* vertices)
-{
-    const float invx = 1.0f / textureSize.x;
-    const float invy = 1.0f / textureSize.y;
-
-    // TOP LEFT
-    vertices[0].mColor       = color.mRGBA;
-    vertices[0].mTexcoord[0] = rcSrc.x * invx;
-    vertices[0].mTexcoord[1] = rcSrc.y * invy;
-    vertices[0].mPosition.x  = rcDest.x * 1.0f;
-    vertices[0].mPosition.y  = rcDest.y * 1.0f;
-    vertices[0].mPosition.z  = 0.0f;
-
-    // BOTTOM LEFT
-    vertices[1].mColor       = color.mRGBA;
-    vertices[1].mTexcoord[0] = vertices[0].mTexcoord[0];
-    vertices[1].mTexcoord[1] = (rcSrc.y + rcSrc.h) * invy;
-    vertices[1].mPosition.x  = vertices[0].mPosition.x;
-    vertices[1].mPosition.y  = (rcDest.y + rcDest.h) * 1.0f;
-    vertices[1].mPosition.z  = 0.0f;
-
-    // BOTTOM RIGHT
-    vertices[2].mColor       = color.mRGBA;
-    vertices[2].mTexcoord[0] = (rcSrc.x + rcSrc.w) * invx;
-    vertices[2].mTexcoord[1] = vertices[1].mTexcoord[1];
-    vertices[2].mPosition.x  = (rcDest.x + rcDest.w) * 1.0f;
-    vertices[2].mPosition.y  = vertices[1].mPosition.y;
-    vertices[2].mPosition.z  = 0.0f;
-
-    // TOP RIGHT
-    vertices[3].mColor       = color.mRGBA;
-    vertices[3].mTexcoord[0] = vertices[2].mTexcoord[0];
-    vertices[3].mTexcoord[1] = vertices[0].mTexcoord[1];
-    vertices[3].mPosition.x  = vertices[2].mPosition.x;
-    vertices[3].mPosition.y  = vertices[0].mPosition.y;
-    vertices[3].mPosition.z  = 0.0f;
-}
-
 enum eTextureFilterMode
 {
     eTextureFilterMode_Nearest,
@@ -268,14 +190,6 @@ inline int NumBytesPerPixel(eTextureFormat format)
         default: break;
     }
     return 0;
-}
-
-// Get number of bits per pixel for specific pixel format
-// @param format: Format identifier
-inline int NumBitsPerPixel(eTextureFormat format) 
-{
-    int numBytes = NumBytesPerPixel(format);
-    return numBytes * 8;
 }
 
 enum ePrimitiveType
@@ -368,25 +282,6 @@ inline unsigned int GetAttributeComponentCount(eVertexAttributeFormat attributeF
         case eVertexAttributeFormat_1US: return 1;
         case eVertexAttributeFormat_2US: return 2;
         case eVertexAttributeFormat_4US: return 4;
-        default: break;
-    }
-    debug_assert(false);
-    return 0;
-}
-
-// Get vertex attribute size in bytes
-// @param attributeFormat: Format identifier
-inline unsigned int GetAttributeSizeBytes(eVertexAttributeFormat attributeFormat)
-{
-    switch (attributeFormat)
-    {
-        case eVertexAttributeFormat_2F: return 2 * sizeof(float);
-        case eVertexAttributeFormat_3F: return 3 * sizeof(float);
-        case eVertexAttributeFormat_4F: return 4 * sizeof(float);
-        case eVertexAttributeFormat_4UB: return 4 * sizeof(unsigned char);
-        case eVertexAttributeFormat_1US: return 1 * sizeof(unsigned short);
-        case eVertexAttributeFormat_2US: return 2 * sizeof(unsigned short);
-        case eVertexAttributeFormat_4US: return 4 * sizeof(unsigned short);
         default: break;
     }
     debug_assert(false);
@@ -638,22 +533,6 @@ public:
         mBlendMode = alphaBlendMode;
         return *this;
     }
-    // enable depth testing feature and set specific func
-    // @param depthTestFunc: Func
-    RenderStates& SetDepthTest(eDepthTestFunc depthTestFunc)
-    {
-        Enable(RenderStateFlags_DepthTest);
-        mDepthFunc = depthTestFunc;
-        return *this;
-    }
-    // enable face culling feature and set specific mode
-    // @param faceCullMode: Mode
-    RenderStates& SetFaceCulling(eCullMode faceCullMode)
-    {
-        Enable(RenderStateFlags_FaceCulling);
-        mCullMode = faceCullMode;
-        return *this;
-    }
     // test whether render state flags is enabled
     inline bool IsEnabled(RenderStateFlags renderStateFlags) const
     {
@@ -688,18 +567,6 @@ public:
     inline void IncludeAttribute(eVertexAttribute attributeStream) 
     {
         if (attributeStream < eVertexAttribute_COUNT) mEnabledAttributes |= (1 << attributeStream);
-    }
-    // Disable vertex attribute
-    // @param attributeStream: Attribute stream
-    inline void ExcludeAttribute(eVertexAttribute attributeStream) 
-    {
-        if (attributeStream < eVertexAttribute_COUNT) mEnabledAttributes &= ~(1 << attributeStream);
-    }
-    // Test whether vertex attribute enabled
-    // @param attributeStream: Attribute stream
-    inline bool HasAttribute(eVertexAttribute attributeStream) const 
-    {
-        return (attributeStream < eVertexAttribute_COUNT) && (mEnabledAttributes & (1 << attributeStream)) > 0;
     }
     unsigned int mEnabledAttributes = 0;
 };

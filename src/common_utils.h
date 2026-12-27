@@ -2,12 +2,6 @@
 
 // small c++ std templates library extensions
 
-template <typename Array> struct ArrayType;
-template <typename TElement, int NumElements> 
-struct ArrayType<TElement[NumElements]>
-{
-    enum { Countof = NumElements };
-};
 template <typename TElement, int NumElements>
 constexpr int CountOf(const TElement(&)[NumElements])
 {
@@ -112,20 +106,6 @@ namespace cxx
             return false;
 
         container.push_back(element);
-        return true;
-    }
-
-    template<typename TContainer>
-    inline bool collections_equals(const TContainer& lhs, const TContainer& rhs)
-    {
-        if (lhs.size() != rhs.size())
-            return false;
-
-        for (const auto& currElement: lhs)
-        {
-            if (!contains(rhs, currElement))
-                return false;
-        }
         return true;
     }
 

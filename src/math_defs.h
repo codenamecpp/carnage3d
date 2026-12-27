@@ -74,28 +74,6 @@ namespace cxx
             return true;
 	    }
 
-	    //! stores all 4 edges of the box into a array
-        inline void get_corners(glm::vec2 edges[4]) const
-	    {
-		    /*
-			    Edges are stored in this way:
-
-                  1--------2
-                  |        |
-                  |        |
-                  0--------3
-		    */
-
-		    edges[0] = mMin;
-            edges[2] = mMax;
-
-		    edges[1].x = mMin.x;
-            edges[1].y = mMax.y;
-
-		    edges[3].x = mMax.x;
-            edges[3].y = mMin.y;
-	    }
-
         // get box center point
         inline glm::vec2 get_center() const 
         {
@@ -187,35 +165,6 @@ namespace cxx
 			    other.mMax.z <= mMax.z;
 	    }
 
-	    //! stores all 8 edges of the box into a array
-	    //! \param edges: Pointer to array of 8 edges
-        inline void get_edges(glm::vec3* edges) const
-	    {
-		    glm::vec3 center = get_center();
-		    glm::vec3 corner_delta = (mMax - center);
-
-		    /*
-			    Edges are stored in this way:
-                  /1--------/3
-                 /  |      / |
-                /   |     /  |
-                5---------7  |
-                |   0- - -| -2
-                |  /      |  /
-                |/        | /
-                4---------6/ 
-		    */
-
-		    edges[0] = {center.x - corner_delta.x, center.y - corner_delta.y, center.z - corner_delta.z};
-		    edges[1] = {center.x - corner_delta.x, center.y + corner_delta.y, center.z - corner_delta.z};
-		    edges[2] = {center.x + corner_delta.x, center.y - corner_delta.y, center.z - corner_delta.z};
-		    edges[3] = {center.x + corner_delta.x, center.y + corner_delta.y, center.z - corner_delta.z};
-		    edges[4] = {center.x - corner_delta.x, center.y - corner_delta.y, center.z + corner_delta.z};
-		    edges[5] = {center.x - corner_delta.x, center.y + corner_delta.y, center.z + corner_delta.z};
-		    edges[6] = {center.x + corner_delta.x, center.y - corner_delta.y, center.z + corner_delta.z};
-		    edges[7] = {center.x + corner_delta.x, center.y + corner_delta.y, center.z + corner_delta.z};
-	    }
-
         // get box center point
         inline glm::vec3 get_center() const 
         {
@@ -226,11 +175,6 @@ namespace cxx
 	    inline float get_height() const { return mMax.y - mMin.y; }
 	    inline float get_width() const { return mMax.x - mMin.x; }
 	    inline float get_depth() const { return mMax.z - mMin.z; }
-        inline float get_surface_area() const 
-        { 
-            const float multiplication = get_width() * get_height() + get_width() * get_depth() + get_height() * get_depth();
-            return 2.0f * multiplication; 
-        }
 
     public:
         glm::vec3 mMin;
@@ -289,19 +233,6 @@ namespace cxx
             : mDistance(argDistance)
             , mNormal(argNormal)
         {
-        }
-        // create plane from triangle points
-        // @param ptA, ptB, ptC: Points of triangle
-        static plane3d_t from_points(const glm::vec3& ptA, const glm::vec3& ptB, const glm::vec3& ptC)
-        {
-            const glm::vec3 aNormal = glm::cross(ptB - ptA, ptC - ptA);
-            plane3d_t resultPlane 
-            { 
-                aNormal, -glm::dot(aNormal, ptA) 
-            };
-
-            resultPlane.normalize();
-            return resultPlane;
         }
 
         // set normal and distance
@@ -550,9 +481,6 @@ namespace cxx
         {
             mDegrees = 0.0f;
         }
-
-        // test whether angle is nearly zero
-        inline bool is_zero() const { return cxx::equals_zero(mDegrees); }
         inline operator bool () const
         {
             return !cxx::equals_zero(mDegrees);
@@ -591,54 +519,6 @@ namespace cxx
         float difference = fmod(rhs.mDegrees - lhs.mDegrees, MaxAngleDegrees);
         float shortAngleDistance = fmod(2.0f * difference, MaxAngleDegrees) - difference;
         return angle_t::from_degrees(lhs.mDegrees + shortAngleDistance * alpha);
-    }
-
-    // create a new interpolated bounding box
-    // @param interpolation: value between 0.0f and 1.0f.
-    inline aabbox_t interpolate_aabbox(const aabbox_t& aaboxA, const aabbox_t& aaboxB, float interpolation)
-    {
-	    float inv = 1.0f - interpolation;
-	    return {
-            (aaboxB.mMin * inv) + (aaboxA.mMin * interpolation),
-		    (aaboxB.mMax * inv) + (aaboxA.mMax * interpolation)};
-    }
-
-    // transform aabox
-    // @param aabox: Source aabox
-    // @param transformation: Transformation matrix
-    inline aabbox_t transform_aabbox(const aabbox_t& aabox, const glm::mat4& tmat)
-    {
- 	    // Efficient algorithm for transforming an AABB, taken from Graphics Gems
-		
-        aabbox_t transformedAabb;
-
-	    for (int i = 0; i < 3; ++i)
-	    {
-		    transformedAabb.mMin[i] = tmat[3][i];
-		    transformedAabb.mMax[i] = tmat[3][i];
-			
-		    for (int j = 0; j < 3; ++j)
-		    {
-			    float x = aabox.mMin[j] * tmat[j][i];
-			    float y = aabox.mMax[j] * tmat[j][i];
-			    transformedAabb.mMin[i] += fminf(x, y);
-			    transformedAabb.mMax[i] += fmaxf(x, y);
-		    }
-	    }
-        return transformedAabb;
-    }
-
-    // Create bounding sphere from aabbox
-    // @param aabb: Bounding box
-    inline bounding_sphere_t compute_bounding_sphere(const aabbox_t& aabb)
-    {
-        bounding_sphere_t sphere {
-            // origin
-            (aabb.mMin + aabb.mMax) * 0.5f,
-            // radius
-            (aabb.mMax - aabb.mMin).length() * 0.5f
-        };
-        return sphere;
     }
 
     // test intersection between two aabboxes

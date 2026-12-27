@@ -49,12 +49,6 @@ public:
         };
     }
 
-    inline glm::vec2 GetRightVector() const
-    {
-        glm::vec2 directionVector = GetDirectionVector();
-        return glm::vec2(-directionVector.y, directionVector.x);
-    }
-
     // @param transformSpace: Target space transformation
     inline glm::vec2 GetPoint2(const glm::vec2& point2, eTransformSpace transformSpace)
     {
