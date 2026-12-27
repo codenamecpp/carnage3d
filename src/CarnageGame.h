@@ -59,6 +59,9 @@ public:
     int GetHumanPlayerIndex(Pedestrian* pedestrian) const;
     int GetHumanPlayersCount() const;
 
+    // Get player that gets points for death of pedestrian, or null
+    HumanPlayer* GetKillScorePlayer(const Pedestrian* pedestrian, const Pedestrian* attacker, ePedestrianDeathReason deathReason) const;
+
     // Whether position is on screen of any player
     // @param position: Position on map, meters
     // @param expandByHalfWidth: Make screen area larger by half of its width on each side

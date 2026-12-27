@@ -67,7 +67,8 @@ public:
     bool HasJailCard() const { return mHasJailCard; }
     void GiveJailCard() { mHasJailCard = true; }
 
-    void OnKillPedestrian(Pedestrian* pedestrian, ePedestrianDeathReason deathReason);
+    // @param attacker: Can be other pedestrian or null
+    void OnKillPedestrian(Pedestrian* pedestrian, const Pedestrian* attacker, ePedestrianDeathReason deathReason);
     void OnDestroyCar(const Vehicle* car);
     void OnStealCar(const Vehicle* car);
     // Player starts to drive a train, theft counts once per ride
