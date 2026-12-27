@@ -11,7 +11,6 @@
 #include "TrafficManager.h"
 #include "CarnageGame.h"
 #include <climits>
-#include <queue>
 
 //////////////////////////// HERE BE DRAGONS ////////////////////////////
 
@@ -58,7 +57,7 @@ static const int RouteMaxTurnAngle = 170; // 60 degrees
 static const int BlockedRoadHonkChance = 49; // percent
 static const int BlockedRoadShoutChance = 25; // percent
 
-// one character is one tick, horn sounds at #
+                                              // one character is one tick, horn sounds at #
 static const char* const HornPatterns[] =
 {
     "###############################.........",
@@ -116,9 +115,9 @@ static int GetCompass(int direction)
 {
     switch (Convert::SnapFix16ToAxis(direction))
     {
-        case FIX16_EAST: return RoadDirection_East;
-        case FIX16_NORTH: return RoadDirection_North;
-        case FIX16_WEST: return RoadDirection_West;
+    case FIX16_EAST: return RoadDirection_East;
+    case FIX16_NORTH: return RoadDirection_North;
+    case FIX16_WEST: return RoadDirection_West;
     }
     return RoadDirection_South;
 }
@@ -127,10 +126,10 @@ static glm::ivec2 GetCompassVector(int compass)
 {
     switch (compass)
     {
-        case RoadDirection_North: return {0, -1};
-        case RoadDirection_South: return {0, 1};
-        case RoadDirection_West: return {-1, 0};
-        case RoadDirection_East: return {1, 0};
+    case RoadDirection_North: return {0, -1};
+    case RoadDirection_South: return {0, 1};
+    case RoadDirection_West: return {-1, 0};
+    case RoadDirection_East: return {1, 0};
     }
     return {0, 0};
 }
@@ -144,10 +143,10 @@ static int GetRightCompass(int compass)
 {
     switch (compass)
     {
-        case RoadDirection_North: return RoadDirection_East;
-        case RoadDirection_East: return RoadDirection_South;
-        case RoadDirection_South: return RoadDirection_West;
-        case RoadDirection_West: return RoadDirection_North;
+    case RoadDirection_North: return RoadDirection_East;
+    case RoadDirection_East: return RoadDirection_South;
+    case RoadDirection_South: return RoadDirection_West;
+    case RoadDirection_West: return RoadDirection_North;
     }
     return 0;
 }
@@ -156,10 +155,10 @@ static int GetLeftCompass(int compass)
 {
     switch (compass)
     {
-        case RoadDirection_North: return RoadDirection_West;
-        case RoadDirection_West: return RoadDirection_South;
-        case RoadDirection_South: return RoadDirection_East;
-        case RoadDirection_East: return RoadDirection_North;
+    case RoadDirection_North: return RoadDirection_West;
+    case RoadDirection_West: return RoadDirection_South;
+    case RoadDirection_South: return RoadDirection_East;
+    case RoadDirection_East: return RoadDirection_North;
     }
     return 0;
 }
@@ -223,14 +222,14 @@ static bool GetNextRoadBlock(const glm::ivec3& mapBlock, int compass, glm::ivec3
 {
     // last block of bridge slope can have no direction
     for (int distance = 1; distance <= RouteMaxStep; ++distance)
-    // road can go one layer up or down on slope
-    for (int layer: {mapBlock.z, mapBlock.z + 1, mapBlock.z - 1})
-    {
-        nextBlock = glm::ivec3(glm::ivec2(mapBlock) + GetCompassVector(compass) * distance, layer);
-        const int directions = GetRoadDirections(nextBlock);
-        if ((distance == 1) ? (directions != 0) : (directions == compass))
-            return true;
-    }
+        // road can go one layer up or down on slope
+        for (int layer: {mapBlock.z, mapBlock.z + 1, mapBlock.z - 1})
+        {
+            nextBlock = glm::ivec3(glm::ivec2(mapBlock) + GetCompassVector(compass) * distance, layer);
+            const int directions = GetRoadDirections(nextBlock);
+            if ((distance == 1) ? (directions != 0) : (directions == compass))
+                return true;
+        }
     return false;
 }
 
@@ -261,6 +260,31 @@ static bool IsMovingCarInBlock(Vehicle* car, const glm::ivec2& mapBlock)
     const glm::vec2 center = Convert::MapUnitsToMeters(glm::vec2(mapBlock) + 0.5f);
     return IsBlockedInBox(car, center, glm::vec2(0.0f), CollisionGroup_Car, true);
 }
+
+//////////////////////////////////////////////////////////////////////////
+
+struct RouteSearchNode
+{
+    glm::ivec3 mMapBlock;
+    int mCompass;
+    int mPrevNode;
+};
+
+struct RouteSearch
+{
+    struct BlockState
+    {
+        unsigned int mSearchId; // cost is valid only for current search
+        int mCost;
+    };
+
+    std::vector<BlockState> mBlocks;
+    std::vector<RouteSearchNode> mNodes;
+    std::vector<std::pair<int, int>> mQueue; // heap of cost / node index
+    unsigned int mSearchId = 0;
+};
+
+static RouteSearch gRouteSearch;
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -305,18 +329,18 @@ bool AiTrafficDriver::FindRouteStart(Vehicle* car, glm::ivec3& startBlock) const
     const glm::ivec3 carBlock (GetMapBlock(mPosition), GetGroundLayerAt(mPosition, car));
     int bestCost = INT_MAX;
     for (int offsetY = -RouteStartRadius; offsetY <= RouteStartRadius; ++offsetY)
-    for (int offsetX = -RouteStartRadius; offsetX <= RouteStartRadius; ++offsetX)
-    {
-        const glm::ivec3 roadBlock = carBlock + glm::ivec3(offsetX, offsetY, 0);
-        const int directions = GetRoadDirections(roadBlock);
-        // lane that goes same direction as car is better
-        const int cost = offsetX * offsetX + offsetY * offsetY + ((directions & GetCompass(mHeading)) ? 0 : RouteStartRadius);
-        if ((directions != 0) && (cost < bestCost))
+        for (int offsetX = -RouteStartRadius; offsetX <= RouteStartRadius; ++offsetX)
         {
-            bestCost = cost;
-            startBlock = roadBlock;
+            const glm::ivec3 roadBlock = carBlock + glm::ivec3(offsetX, offsetY, 0);
+            const int directions = GetRoadDirections(roadBlock);
+            // lane that goes same direction as car is better
+            const int cost = offsetX * offsetX + offsetY * offsetY + ((directions & GetCompass(mHeading)) ? 0 : RouteStartRadius);
+            if ((directions != 0) && (cost < bestCost))
+            {
+                bestCost = cost;
+                startBlock = roadBlock;
+            }
         }
-    }
     return bestCost != INT_MAX;
 }
 
@@ -331,27 +355,32 @@ void AiTrafficDriver::FindRoute(Vehicle* car)
     if (!FindRouteStart(car, startBlock))
         return;
 
-    struct RouteNode
-    {
-        RouteStep mStep;
-        int mPrevNode;
-    };
-    using NodeCost = std::pair<int, int>; // cost and node index
-    std::vector<RouteNode> nodes;
-    std::vector<int> blockCosts (MAP_LAYERS_COUNT * MAP_DIMENSIONS * MAP_DIMENSIONS, INT_MAX);
-    std::priority_queue<NodeCost, std::vector<NodeCost>, std::greater<NodeCost>> queue;
+    RouteSearch& search = gRouteSearch;
+    search.mBlocks.resize(MAP_LAYERS_COUNT * MAP_DIMENSIONS * MAP_DIMENSIONS);
+    search.mNodes.clear();
+    search.mQueue.clear();
+    ++search.mSearchId;
+
+    const std::greater<std::pair<int, int>> queueOrder;
 
     auto get_block_cost = [&](const glm::ivec3& mapBlock) -> int&
     {
-        return blockCosts[(mapBlock.z * MAP_DIMENSIONS + mapBlock.y) * MAP_DIMENSIONS + mapBlock.x];
+        RouteSearch::BlockState& state = search.mBlocks[(mapBlock.z * MAP_DIMENSIONS + mapBlock.y) * MAP_DIMENSIONS + mapBlock.x];
+        if (state.mSearchId != search.mSearchId)
+        {
+            state = {search.mSearchId, INT_MAX};
+        }
+        return state.mCost;
     };
     auto add_node = [&](const glm::ivec3& mapBlock, int compass, int prevNode, int cost)
     {
-        if (cost < get_block_cost(mapBlock))
+        int& blockCost = get_block_cost(mapBlock);
+        if (cost < blockCost)
         {
-            get_block_cost(mapBlock) = cost;
-            queue.emplace(cost, (int) nodes.size());
-            nodes.push_back({{mapBlock, compass}, prevNode});
+            blockCost = cost;
+            search.mQueue.emplace_back(cost, (int) search.mNodes.size());
+            std::push_heap(search.mQueue.begin(), search.mQueue.end(), queueOrder);
+            search.mNodes.push_back({mapBlock, compass, prevNode});
         }
     };
 
@@ -360,13 +389,14 @@ void AiTrafficDriver::FindRoute(Vehicle* car)
     // target can be off road, so route goes to nearest block that car can reach
     int lastNode = -1;
     int lastDistance = INT_MAX;
-    while (!queue.empty() && (lastDistance > 0))
+    while (!search.mQueue.empty() && (lastDistance > 0))
     {
-        const int cost = queue.top().first;
-        const int inode = queue.top().second;
-        queue.pop();
+        std::pop_heap(search.mQueue.begin(), search.mQueue.end(), queueOrder);
+        const int cost = search.mQueue.back().first;
+        const int inode = search.mQueue.back().second;
+        search.mQueue.pop_back();
 
-        const RouteStep step = nodes[inode].mStep;
+        const RouteSearchNode step = search.mNodes[inode]; // copy, nodes grow below
         const glm::ivec3 mapBlock = step.mMapBlock;
         if (cost > get_block_cost(mapBlock))
             continue;
@@ -401,9 +431,9 @@ void AiTrafficDriver::FindRoute(Vehicle* car)
         }
     }
 
-    for (int inode = lastNode; inode != -1; inode = nodes[inode].mPrevNode)
+    for (int inode = lastNode; inode != -1; inode = search.mNodes[inode].mPrevNode)
     {
-        mRouteSteps.push_back(nodes[inode].mStep);
+        mRouteSteps.push_back({search.mNodes[inode].mMapBlock, search.mNodes[inode].mCompass});
     }
 }
 
