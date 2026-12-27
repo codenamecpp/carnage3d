@@ -117,8 +117,16 @@ void Explosion::DamagePedsNearby()
         if (!IsInArea(offset, PedBurnArea))
             continue;
 
+        const bool isKilled = IsInArea(offset, PedKillArea);
+        if (!pedestrian->IsAttachedToObject())
+        {
+            // pedestrian turns away from explosion, only fire start uses exact direction
+            const bool isFireStart = !isKilled && !pedestrian->IsBurn();
+            pedestrian->SetOrientation(glm::vec2(isFireStart ? offset : glm::sign(offset)));
+        }
+
         DamageInfo damageInfo;
-        if (IsInArea(offset, PedKillArea))
+        if (isKilled)
         {
             damageInfo.SetExplosionDamage(this);
         }
