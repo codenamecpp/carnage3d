@@ -63,6 +63,9 @@ static const CarDoorStep ExitCarSteps[] =
 static const CarDoorStep ExitCarEndStep = { -4, 2, 0 };
 static const int EnterCarTurnFrame = 3; // ped turns to car from this frame
 static const int HijackPullOutFrame = 7; // old driver falls out of car at this frame
+static const int BikeExitFallSpeed = 3; // pixels per tick
+static const int BikeExitMaxSpeed = 6; // pixels per tick, rider gets half of higher speed
+
 static const float LieOnFloorTime = 42.0f / GTA_TICKS_PER_SECOND; // after fall from bike or car
 static const cxx::angle_t CarDoorTurnAngle = cxx::angle_t::from_degrees(-45.0f);
 
@@ -588,6 +591,12 @@ void PedestrianStatesManager::StateExitCar_ProcessFrame()
 
     if (!mPedestrian->mCurrentAnimState.IsActive())
     {
+        if (IsOnBike() && (mBikeExitSpeed >= BikeExitFallSpeed))
+        {
+            PedestrianStateEvent evData { ePedestrianStateEvent_FallAtBikeExit };
+            ChangeState(ePedestrianState_Stunned, evData);
+            return;
+        }
         PedestrianStateEvent evData { ePedestrianStateEvent_None };
         ChangeState(ePedestrianState_StandingStill, evData);
         return;
@@ -603,6 +612,15 @@ void PedestrianStatesManager::StateExitCar_ProcessEnter(const PedestrianStateEve
 
     if (IsOnBike())
     {
+        mBikeExitSpeed = 0;
+        if (!mPedestrian->IsHumanPlayerCharacter())
+        {
+            mBikeExitSpeed = (int) Convert::MetersPerSecondToPixelsPerTick(mPedestrian->mCurrentCar->GetCurrentSpeed());
+            if (mBikeExitSpeed > BikeExitMaxSpeed)
+            {
+                mBikeExitSpeed /= 2;
+            }
+        }
         mPedestrian->SetAnimation(ePedestrianAnim_ExitBike, eSpriteAnimLoop_None);
         mPedestrian->mCurrentCar->ParkBike();
         mPedestrian->SetOrientation(cxx::angle_t::from_degrees(-90.0f)); // ped faces away from bike
@@ -910,6 +928,15 @@ void PedestrianStatesManager::StateStunned_ProcessEnter(const PedestrianStateEve
         mPedestrian->SetOrientation(cxx::angle_t());
         mPedestrian->SetCarExited();
         mPedestrian->mFallSlideSpeed = 8;
+        mFallFrame = 0;
+        mPedestrian->SetAnimation(ePedestrianAnim_FallOffBike, eSpriteAnimLoop_None);
+        return;
+    }
+
+    if (stateEvent.mID == ePedestrianStateEvent_FallAtBikeExit)
+    {
+        mIsTurnAtStandUp = true;
+        mPedestrian->mFallSlideSpeed = mBikeExitSpeed;
         mFallFrame = 0;
         mPedestrian->SetAnimation(ePedestrianAnim_FallOffBike, eSpriteAnimLoop_None);
         return;
