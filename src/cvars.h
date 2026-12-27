@@ -23,7 +23,6 @@ extern CvarBoolean gCvarGraphicsTransparency; // are smoke, water and arrows hal
 extern CvarFloat gCvarPhysicsFramerate; // physical world update framerate
 
 // memory
-extern CvarBoolean gCvarMemEnableFrameHeapAllocator; // enable frame heap allocator
 
 // audio
 extern CvarBoolean gCvarAudioActive; // enable audio system
@@ -71,7 +70,6 @@ inline void CvarsRegisterGlobal()
     gConsole.RegisterVariable(&gCvarGraphicsTexFiltering);
     gConsole.RegisterVariable(&gCvarGraphicsTransparency);
     gConsole.RegisterVariable(&gCvarPhysicsFramerate);
-    gConsole.RegisterVariable(&gCvarMemEnableFrameHeapAllocator);
     gConsole.RegisterVariable(&gCvarAudioActive);
     gConsole.RegisterVariable(&gCvarGtaDataPath);
     gConsole.RegisterVariable(&gCvarCity);

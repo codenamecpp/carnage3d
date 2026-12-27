@@ -13,11 +13,10 @@ public:
 public:
     ~PixelsArray();
 
-    // Allocates array of pixels of specified format and dimensions
+    // Allocates array of pixels of specified format and dimensions, reuses memory when it is large enough
     // @param format: Format
     // @param sizex, sizey: Dimensions
-    // @param allocator: Custom memory allocator, optional
-    bool Create(eTextureFormat format, int sizex, int sizey, cxx::memory_allocator* allocator = nullptr);
+    bool Create(eTextureFormat format, int sizex, int sizey);
 
     // Free allocated memory
     void Cleanup();
@@ -26,8 +25,7 @@ public:
     // Note that filesystem must be initialized otherwise error occurs
     // @param fileName: File name
     // @param forceFormat: Explicit format conversion, optional
-    // @param allocator: Custom memory allocator, optional
-    bool LoadFromFile(const std::string& fileName, eTextureFormat forceFormat = eTextureFormat_Null, cxx::memory_allocator* allocator = nullptr);
+    bool LoadFromFile(const std::string& fileName, eTextureFormat forceFormat = eTextureFormat_Null);
 
     // Save bitmap content to external file
     // Note that filesystem must be initialized otherwise error occurs
@@ -53,8 +51,5 @@ public:
     static bool SaveToFile(const std::string& fileName, eTextureFormat format, int sizex, int sizey, unsigned char* pixels);
 
 private:
-    void SetPixelsAllocator(cxx::memory_allocator* allocator);
-
-private:
-    cxx::memory_allocator* mPixelsAllocator = nullptr;
+    int mCapacity = 0; // allocated bytes
 };

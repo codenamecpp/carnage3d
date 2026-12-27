@@ -1,6 +1,5 @@
 #include "stdafx.h"
 #include "PixelsArray.h"
-#include "MemoryManager.h"
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -12,49 +11,10 @@
 #define STBI_NO_PIC
 #define STBI_NO_PNM
 
-static cxx::memory_allocator* gPixelsArrayAllocator = nullptr;
-
-inline void* stbi_malloc_proxy(size_t dataLength)
-{
-    debug_assert(gPixelsArrayAllocator);
-    return gPixelsArrayAllocator->allocate(dataLength);
-}
-
-inline void* stbi_mrealloc_proxy(void* dataPointer, size_t dataLength)
-{
-    debug_assert(gPixelsArrayAllocator);
-    return gPixelsArrayAllocator->reallocate(dataPointer, dataLength);
-}
-
-inline void stbi_mfree_proxy(void *dataPointer)
-{
-    debug_assert(gPixelsArrayAllocator);
-    gPixelsArrayAllocator->deallocate(dataPointer);
-}
-
-#define STBI_MALLOC(s) stbi_malloc_proxy(s)
-#define STBI_REALLOC(p, s) stbi_mrealloc_proxy(p, s)
-#define STBI_FREE(p) stbi_mfree_proxy(p)
-
 #define STB_IMAGE_IMPLEMENTATION
 #include "std_image.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
-
-struct PixelsAllocatorScope
-{
-public:
-    PixelsAllocatorScope(cxx::memory_allocator* memAllocator)
-    {
-        debug_assert(gPixelsArrayAllocator == nullptr);
-        debug_assert(memAllocator);
-        gPixelsArrayAllocator = memAllocator;
-    }
-    ~PixelsAllocatorScope()
-    {
-        gPixelsArrayAllocator = nullptr;
-    }
-};
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -63,17 +23,13 @@ PixelsArray::~PixelsArray()
     Cleanup();
 }
 
-bool PixelsArray::Create(eTextureFormat format, int sizex, int sizey, cxx::memory_allocator* allocator)
+bool PixelsArray::Create(eTextureFormat format, int sizex, int sizey)
 {
     if (format == eTextureFormat_Null || sizex < 1 || sizey < 1)
     {
         debug_assert(false);
         return false;
     }
-
-    // try to reuse allocated memory
-    if (mFormat == format && mSizex == sizex && mSizey == sizey)
-        return true;
 
     int bytesPerPixel = NumBytesPerPixel(format);
     if (bytesPerPixel == 0)
@@ -82,16 +38,19 @@ bool PixelsArray::Create(eTextureFormat format, int sizex, int sizey, cxx::memor
         return false;
     }
 
-    Cleanup();
-    SetPixelsAllocator(allocator);
+    const int dataLength = sizex * sizey * bytesPerPixel;
+    if (dataLength > mCapacity)
+    {
+        Cleanup();
 
-    PixelsAllocatorScope setupAllocator {mPixelsAllocator};
+        mData = static_cast<unsigned char*>(stbi__malloc(dataLength));
+        debug_assert(mData);
 
-    mData = static_cast<unsigned char*>(stbi__malloc(sizex * sizey * bytesPerPixel));
-    debug_assert(mData);
+        if (mData == nullptr)
+            return false;
 
-    if (mData == nullptr)
-        return false;
+        mCapacity = dataLength;
+    }
 
     mSizex = sizex;
     mSizey = sizey;
@@ -100,7 +59,7 @@ bool PixelsArray::Create(eTextureFormat format, int sizex, int sizey, cxx::memor
     return true;
 }
 
-bool PixelsArray::LoadFromFile(const std::string& fileName, eTextureFormat forceFormat, cxx::memory_allocator* allocator)
+bool PixelsArray::LoadFromFile(const std::string& fileName, eTextureFormat forceFormat)
 {
     Cleanup();
 
@@ -152,9 +111,6 @@ bool PixelsArray::LoadFromFile(const std::string& fileName, eTextureFormat force
         }
     };
 
-    SetPixelsAllocator(allocator);
-
-    PixelsAllocatorScope setupAllocator {mPixelsAllocator};
     stbi_uc* pImageContent = stbi_load_from_callbacks(&stbi_cb, &fileStream, &mSizex, &mSizey, &imagecomponents, forcecomponents);
     if (pImageContent == nullptr)
         return false;
@@ -177,6 +133,7 @@ bool PixelsArray::LoadFromFile(const std::string& fileName, eTextureFormat force
     };
     mFormat = formats[imagecomponents];
     mData = pImageContent;
+    mCapacity = mSizex * mSizey * imagecomponents;
     return true;
 }
 
@@ -273,8 +230,6 @@ void PixelsArray::Cleanup()
     debug_assert(mData);
     if (mData)
     {
-        PixelsAllocatorScope setupAllocator {mPixelsAllocator};
-
         stbi_image_free(mData);
         mData = nullptr;
     }
@@ -282,20 +237,10 @@ void PixelsArray::Cleanup()
     mFormat = eTextureFormat_Null;
     mSizex = 0;
     mSizey = 0;
-    mPixelsAllocator = nullptr;
+    mCapacity = 0;
 }
 
 bool PixelsArray::HasContent() const
 {
     return mFormat != eTextureFormat_Null;
-}
-
-void PixelsArray::SetPixelsAllocator(cxx::memory_allocator* allocator)
-{
-    debug_assert(mPixelsAllocator == nullptr);
-    if (allocator == nullptr)
-    {
-        allocator = gMemoryManager.mHeapAllocator;
-    }
-    mPixelsAllocator = allocator;
 }

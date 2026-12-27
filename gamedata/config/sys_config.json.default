@@ -5,7 +5,6 @@
 	"r_vsync":	"true",
 	"r_texFiltering":	"false",
 	"g_physicsFps":	"60.000",
-	"mem_enableFrameHeapAllocator":	"true",
 	"a_audioActive":	"true",
 	"g_gtadata":	""
 }
