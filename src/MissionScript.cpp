@@ -31,6 +31,7 @@ static const int CarGiveWayTicks = 400; // for car that waits at give-way line
 static const int DropoffTimeTicks = 8; // number of ticks for one time unit of command
 static const int MovingTriggerCarSpeed = 5; // pixels per tick
 static const int ThrowSpeed = 16; // pixels per tick
+static const int FailedLevelEndTicks = 90;
 
 // Command goes to other line when its condition is false
 static bool HasBranch(eMissionCommand command)
@@ -313,6 +314,7 @@ void MissionScript::Clear()
         currProcess = MissionProcess();
     }
     mTicksCounter.Reset();
+    mLevelEndTicks = 0;
 }
 
 void MissionScript::UpdateFrame()
@@ -338,6 +340,11 @@ void MissionScript::UpdateFrame()
             {
                 currPlayer->UpdateMissionTimers();
             }
+        }
+
+        if ((mLevelEndTicks > 0) && (--mLevelEndTicks == 0))
+        {
+            gCarnageGame.RequestMissionQuit(mLevelResult);
         }
     }
 }
@@ -1086,7 +1093,9 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         case eMissionCommand_FreezeTimed: // has no effect
         break;
 
-        case eMissionCommand_End: // todo: go to next city
+        case eMissionCommand_End:
+            mLevelResult = (params[0] == eMissionResult_Success) ? eMissionResult_Success : eMissionResult_Failed;
+            mLevelEndTicks = (mLevelResult == eMissionResult_Success) ? 1 : FailedLevelEndTicks;
             process.mTrigger = nullptr;
             EndProcess(process);
             return eMissionCommandResult_Wait;
