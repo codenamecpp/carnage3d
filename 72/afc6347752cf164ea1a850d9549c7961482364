@@ -1,0 +1,33 @@
+src/GameCheatsWindow.cpp
+  s_4bd6eb5adcb6c9::t_74176251dd40af 35,168
+src/GameCheatsWindow.h
+  s_4bd6eb5adcb6c9::t_666bb7cac56b45 24
+src/Pedestrian.cpp
+  s_4bd6eb5adcb6c9::t_114bc18215d17e 16,717-720,795-800,820-824,866
+src/Pedestrian.h
+  s_4bd6eb5adcb6c9::t_6230a888d4bdf6 92,139
+src/PedestrianStates.cpp
+  s_4bd6eb5adcb6c9::t_9d8517d9626933 379-382,479,1175
+src/Trains.cpp
+  s_4bd6eb5adcb6c9::t_6a5f866b10da22 759-769
+src/Vehicle.cpp
+  s_4bd6eb5adcb6c9::t_bcf77d60f792fc 899,915,1077-1079,1268-1269,1271-1277,2009-2018,2021-2023
+src/Vehicle.h
+  s_4bd6eb5adcb6c9::t_7f6781269ae8e3 151-152,282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "72afc6347752cf164ea1a850d9549c7961482364",
+  "prompts": {},
+  "sessions": {
+    "s_4bd6eb5adcb6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4290ea3-82fb-4086-bef8-74ffabdbee43",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Marcin Michalski <evulmastah@gmail.com>"
+    }
+  }
+}
