@@ -1004,6 +1004,8 @@ enum eScoreEvent
     eScoreEvent_KillPolice,
     eScoreEvent_KillHareKrishna,
     eScoreEvent_KillPlayer,
+    eScoreEvent_KillMissionEnemy,
+    eScoreEvent_KillMissionCarShooter,
     eScoreEvent_DestroyCar,
     eScoreEvent_DestroyPoliceCar,
     eScoreEvent_DestroyAmbulance,

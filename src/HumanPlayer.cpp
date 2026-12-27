@@ -511,6 +511,15 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian, const Pedestrian* att
             scoreEvent = eScoreEvent_KillHareKrishna;
         break;
         default:
+            scoreEvent = pedestrian->mKillScoreEvent;
+            if (scoreEvent == eScoreEvent_KillMissionEnemy)
+            {
+                basePoints = gGameParams.mScoreForKillMissionEnemy;
+            }
+            else if (scoreEvent == eScoreEvent_KillMissionCarShooter)
+            {
+                basePoints = gGameParams.mScoreForKillMissionCarShooter;
+            }
         break;
     }
 
@@ -540,7 +549,14 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian, const Pedestrian* att
     {
         weight = 10;
     }
-    AddScoreEvent(scoreEvent, basePoints, weight, pedestrian->mTransform.mPosition);
+    if (pedestrian->mTeam == ePedestrianTeam_Friends)
+    {
+        AddScore(-gGameParams.mScoreLossForKillFriend);
+    }
+    else
+    {
+        AddScoreEvent(scoreEvent, basePoints, weight, pedestrian->mTransform.mPosition);
+    }
 
     if (IsAnyKillFrenzy() && !mCharacter->CheckGameObjectSoundPlaying(ePedSfxChannelIndex_Voice))
     {

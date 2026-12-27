@@ -35,6 +35,7 @@ public:
     int mOffscreenTicks = 0; // ticks outside all player views
 
     ePedestrianTeam mTeam = ePedestrianTeam_None;
+    eScoreEvent mKillScoreEvent = eScoreEvent_KillPedestrian; // set for mission pedestrians
     GameObjectID mKillerID = GAMEOBJECT_ID_NULL;
 
     // properties

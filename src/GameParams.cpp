@@ -97,6 +97,9 @@ void GameParams::SetToDefaults()
     mScoreForKillPedestrian = 100;
     mScoreForKillPlayer = 10000;
     mScoreForKillPolice = 1000;
+    mScoreForKillMissionEnemy = 5000;
+    mScoreForKillMissionCarShooter = 500;
+    mScoreLossForKillFriend = 10000;
     mScoreForShootCar = 10;
     mScoreForShootDamagedCar = 150;
     mScoreForRocketHitTank = 100;
