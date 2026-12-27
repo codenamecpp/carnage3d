@@ -1165,6 +1165,7 @@ public:
     std::string mMapName;
     std::vector<GameMissionInfo> mMissions;
     std::vector<GameMissionInfo> mMultiplayerMissions;
+    std::vector<int> mDirtLids; // cars leave dirt skid marks on these lid tiles
     std::vector<int> mFenceTiles;
     std::vector<int> mPostTiles;
     int mWantedLevelPoints[GAME_MAX_WANTED_LEVEL] { 100, 175, 250, 350 }; // player with more points gets this level

@@ -83,6 +83,7 @@ bool WeaponInfo::SetupFromConfg(cxx::json_document_node configNode)
     cxx::json_get_attribute(configNode, "base_fire_rate", mBaseFireRate);
     cxx::json_get_attribute(configNode, "base_ammo_limit", mBaseMaxAmmo);
     cxx::json_get_attribute(configNode, "hud_sprite", mSpriteIndex);
+    cxx::json_get_attribute(configNode, "hud_counter_offset", mCounterOffset);
     cxx::json_get_attribute(configNode, "shot_sfx", mShotSound);
     cxx::json_get_attribute(configNode, "shots_per_clip", mShotsPerClip);
     debug_assert(mShotsPerClip >= 1);
@@ -118,6 +119,7 @@ void WeaponInfo::Clear()
     mProjectileObject = GameObjectType_BulletProjectile;
     mBaseMaxAmmo = 0;
     mSpriteIndex = 0;
+    mCounterOffset = {};
     mShotSound = 0;
     mShotsPerClip = 1;
     mVehicleDamage = 0;

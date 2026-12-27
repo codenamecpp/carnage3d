@@ -392,9 +392,6 @@ void HUDSprite::Self_UpdateFrame()
 
 //////////////////////////////////////////////////////////////////////////
 
-// place of counter on icon for each weapon, pixels from the right and the bottom
-static const Point WeaponCounterOffsets[eWeapon_COUNT] = { {0, 0}, {26, 18}, {24, 20}, {32, 20}, {26, 14} };
-
 void HUDWeaponPanel::SetWeapon(Weapon& weaponState, int killFrenzyTicks)
 {
     if (weaponState.mIsUnlimited)
@@ -413,8 +410,7 @@ void HUDWeaponPanel::SetWeapon(Weapon& weaponState, int killFrenzyTicks)
     gSpriteManager.GetSpriteTexture(GAMEOBJECT_ID_NULL, spriteIndex, 0, mIcon.mSprite);
 
     const Point iconSize(mIcon.mSprite.mTextureRegion.mRectangle.w, mIcon.mSprite.mTextureRegion.mRectangle.h);
-    const Point& counterOffset = WeaponCounterOffsets[weaponInfo->mWeaponID];
-    mCounter.SetPosition(Point(iconSize.x - counterOffset.x, iconSize.y - counterOffset.y));
+    mCounter.SetPosition(Point(iconSize.x - weaponInfo->mCounterOffset.x, iconSize.y - weaponInfo->mCounterOffset.y));
     SetSizeLimits(iconSize, iconSize);
 }
 

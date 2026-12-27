@@ -13,7 +13,6 @@
 static const int ResprayRemapsCount = 6; // some colors are used only by spray shops
 static const int MaxDelayedExplosions = 25;
 static const int DelayedExplosionTicks = 5;
-static const int CivilianRemaps[] = { 5, 6, 7, 9, 10, 11, 13, 14, 15, 16, 17, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63 };
 
 GameObjectsManager gGameObjectsManager;
 
@@ -102,10 +101,11 @@ Pedestrian* GameObjectsManager::CreatePedestrian(const glm::vec3& position, cxx:
     instance->HandleSpawn();
 
     // civilians take colors in turn
-    if (pedestrianType == ePedestrianType_Civilian)
+    const std::vector<int>& civilianRemaps = gGameMap.mStyleData.mPedestrianTypes[ePedestrianType_Civilian].mRemaps;
+    if ((pedestrianType == ePedestrianType_Civilian) && !civilianRemaps.empty())
     {
-        instance->SetRemap(CivilianRemaps[mNextCivilianRemap]);
-        mNextCivilianRemap = (mNextCivilianRemap + 1) % CountOf(CivilianRemaps);
+        instance->SetRemap(civilianRemaps[mNextCivilianRemap]);
+        mNextCivilianRemap = (mNextCivilianRemap + 1) % (int) civilianRemaps.size();
     }
     return instance;
 }

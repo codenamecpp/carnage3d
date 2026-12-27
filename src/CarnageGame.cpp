@@ -850,25 +850,9 @@ bool CarnageGame::ReadCities(eGtaGameVersion gameVersion)
         if (!gFiles.IsFileExists(cityInfo.mMapName))
             continue;
 
-        if (cxx::json_node_array fencesNode = cityNode["fences"])
-        {
-            for (cxx::json_node_numeric fenceNode = fencesNode.first_child();
-                fenceNode;
-                fenceNode = fenceNode.next_sibling())
-            {
-                cityInfo.mFenceTiles.push_back(fenceNode.get_value_integer());
-            }
-        }
-
-        if (cxx::json_node_array postsNode = cityNode["posts"])
-        {
-            for (cxx::json_node_numeric postNode = postsNode.first_child();
-                postNode;
-                postNode = postNode.next_sibling())
-            {
-                cityInfo.mPostTiles.push_back(postNode.get_value_integer());
-            }
-        }
+        cxx::json_get_attribute(cityNode, "fences", cityInfo.mFenceTiles);
+        cxx::json_get_attribute(cityNode, "posts", cityInfo.mPostTiles);
+        cxx::json_get_attribute(cityNode, "dirt_lids", cityInfo.mDirtLids);
 
         if (cxx::json_node_array levelPointsNode = cityNode["wanted_level_points"])
         {
