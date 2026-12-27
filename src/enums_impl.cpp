@@ -927,3 +927,35 @@ impl_enum_strings(eMissionObjectType)
     {eMissionObjectType_BasicBarrier, "BASIC_BARRIER"},
     {eMissionObjectType_AltDamageTrig, "ALT_DAMAGE_TRIG"},
 };
+impl_enum_strings(eScoreEvent)
+{
+    {eScoreEvent_KillPedestrian, "kill_pedestrian"},
+    {eScoreEvent_KillPolice, "kill_police"},
+    {eScoreEvent_KillHareKrishna, "kill_hare_krishna"},
+    {eScoreEvent_KillPlayer, "kill_player"},
+    {eScoreEvent_KillMissionEnemy, "kill_mission_enemy"},
+    {eScoreEvent_KillMissionCarShooter, "kill_mission_car_shooter"},
+    {eScoreEvent_DestroyCar, "destroy_car"},
+    {eScoreEvent_DestroyPoliceCar, "destroy_police_car"},
+    {eScoreEvent_DestroyAmbulance, "destroy_ambulance"},
+    {eScoreEvent_DestroyFireTruck, "destroy_fire_truck"},
+    {eScoreEvent_StealCar, "steal_car"},
+    {eScoreEvent_StealBike, "steal_bike"},
+    {eScoreEvent_StealBus, "steal_bus"},
+    {eScoreEvent_StealCoach, "steal_coach"},
+    {eScoreEvent_StealLimousine, "steal_limousine"},
+    {eScoreEvent_StealPoliceCar, "steal_police_car"},
+    {eScoreEvent_StealAmbulance, "steal_ambulance"},
+    {eScoreEvent_StealFireTruck, "steal_fire_truck"},
+};
+
+impl_enum_strings(eCrime)
+{
+    {eCrime_CrashCar, "crash_car"},
+    {eCrime_RunOverPedestrian, "run_over_pedestrian"},
+    {eCrime_StealTrain, "steal_train"},
+    {eCrime_StealCar, "steal_car"},
+    {eCrime_HitCar, "hit_car"},
+    {eCrime_KillPedestrian, "kill_pedestrian"},
+    {eCrime_RobBank, "rob_bank"},
+};
