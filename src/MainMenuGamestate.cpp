@@ -84,6 +84,11 @@ void MainMenuGamestate::OnMissionStartFailed(const std::string& cityId)
     mFrontendUi->ShowLoadError(city ? city->mMapName : cityId);
 }
 
+void MainMenuGamestate::OnMissionFinished(const MissionResultInfo& resultInfo)
+{
+    mFrontendUi->ShowMissionResult(resultInfo);
+}
+
 void MainMenuGamestate::OnPlayerSelectMission(std::string_view cityId, int missionSection)
 {
     if (gCarnageGame.RequestMissionStart(cityId, missionSection))

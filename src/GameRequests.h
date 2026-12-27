@@ -10,6 +10,7 @@ struct GameRequest_StartMission
 
 struct GameRequest_QuitMission
 {
+    eMissionResult mResult = eMissionResult_Quit;
 };
 
 //////////////////////////////////////////////////////////////////////////

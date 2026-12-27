@@ -206,6 +206,24 @@ protected:
 
     //////////////////////////////////////////////////////////////////////////
 
+    class MenuPage_MissionResult: public MenuPage
+    {
+    public:
+        void SetResult(FrontendUi& frontend, const MissionResultInfo& resultInfo);
+        void EnterMenuPage(FrontendUi& frontend) override;
+        void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context) override;
+        bool GetNextMenuPage(eFrontendMenuPage& pageId) const override;
+        bool GetPrevMenuPage(eFrontendMenuPage& pageId) const override;
+    private:
+        const FrontendPicture* mPicPortrait {};
+        std::string mScoreText;
+        std::string mMissionsText;
+        std::string mSecretMissionsText;
+        std::string mResultText;
+    };
+
+    //////////////////////////////////////////////////////////////////////////
+
     class MenuPage_EndCredits: public MenuPage
     {
     public:
@@ -226,6 +244,7 @@ public:
 
     void ChangeMenuPage(eFrontendMenuPage pageId);
     void ShowLoadError(const std::string& mapName) { mMenuPage_Loading.ShowError(mapName); }
+    void ShowMissionResult(const MissionResultInfo& resultInfo);
 
     // override GuiScreen
     void UpdateScreen() override;
@@ -263,6 +282,7 @@ protected:
     MenuPage_SelectPlayer mMenuPage_SelectPlayer;
     MenuPage_SelectMission mMenuPage_SelectMission;
     MenuPage_Loading mMenuPage_Loading;
+    MenuPage_MissionResult mMenuPage_MissionResult;
     MenuPage_EndCredits mMenuPage_EndCredits;
 
     MenuPage* mMenuPages[eFrontendMenuPage_COUNT];

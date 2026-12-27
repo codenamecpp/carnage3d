@@ -1001,7 +1001,7 @@ bool CarnageGame::RequestMissionStart(std::string_view cityId, int missionSectio
     return true;
 }
 
-bool CarnageGame::RequestMissionQuit()
+bool CarnageGame::RequestMissionQuit(eMissionResult result)
 {
     if (!IsGameplayState())
         return false;
@@ -1013,7 +1013,7 @@ bool CarnageGame::RequestMissionQuit()
     
     if (!wasRequested)
     {
-        mRequestsQueue.emplace_back().emplace<GameRequest_QuitMission>();
+        mRequestsQueue.emplace_back().emplace<GameRequest_QuitMission>().mResult = result;
     }
     return true;
 }
@@ -1046,10 +1046,23 @@ void CarnageGame::ProcessRequest(const GameRequest_QuitMission& request)
 {
     if (IsGameplayState())
     {
+        const bool isSinglePlayer = (GetHumanPlayersCount() == 1);
+        MissionResultInfo resultInfo;
+        resultInfo.mResult = request.mResult;
+        resultInfo.mScore = mHumanPlayers[0]->GetScore();
+        resultInfo.mPassedMissions = mMission.GetPassedMissionsCount(eMissionObjectType_MissionCounter);
+        resultInfo.mTotalMissions = mMission.GetTotalMissionsCount();
+        resultInfo.mPassedSecretMissions = mMission.GetPassedMissionsCount(eMissionObjectType_SecretMissionCounter);
+        resultInfo.mTotalSecretMissions = mMission.GetTotalSecretMissionsCount();
+
         ShutdownCurrentScenario();
         if (HasFrontendImplementation(gCvarGameVersion.mValue))
         {
             ChangeGamestate(&mFrontendGamestate);
+            if (isSinglePlayer)
+            {
+                mFrontendGamestate.OnMissionFinished(resultInfo);
+            }
         }
         else
         {

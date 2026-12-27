@@ -24,6 +24,7 @@ enum eFrontendMenuPage
     eFrontendMenuPage_SelectPlayer,
     eFrontendMenuPage_SelectMission,
     eFrontendMenuPage_Loading,
+    eFrontendMenuPage_MissionResult,
     eFrontendMenuPage_EndCredits,
     eFrontendMenuPage_COUNT
 };

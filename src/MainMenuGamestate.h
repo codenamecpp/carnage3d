@@ -31,6 +31,7 @@ public:
     const FrontendConfig& GetFrontendConfig() const { return mFrontendConfig; }
 
     void OnMissionStartFailed(const std::string& cityId);
+    void OnMissionFinished(const MissionResultInfo& resultInfo);
 
     // frontendui notifications
     void OnPlayerSelectMission(std::string_view cityId, int missionSection);
