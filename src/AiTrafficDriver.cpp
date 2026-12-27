@@ -57,6 +57,7 @@ static const int RouteForcedTurnCost = 7; // blocks
 static const int RouteStopTicks = 4; // car slows down before last block, wall can be close behind it
 static const int RouteLostDistance = 320; // pixels
 static const int RouteMaxTurnAngle = 170; // 60 degrees
+static const float PassLongCarMinDot = 0.7f; // between directions of long car and other car
 static const int QueueJumpBlocks = 10; // car in queue finds free place this far ahead
 static const int HuntStepsCount = 3; // blocks that hunter plans ahead
 static const int HuntNearDistance = 3; // blocks, car drives straight to near target
@@ -726,9 +727,20 @@ void AiTrafficDriver::PassCar(Vehicle* car, Vehicle* otherCar)
     if (gCarnageGame.IsWithinPlayerView(car->mTransform.GetPosition2(), true) || gCarnageGame.IsWithinPlayerView(otherCar->mTransform.GetPosition2(), true))
         return;
 
+    // long car takes place of car in same lane only
     const Transform transform = car->mTransform;
-    car->SetTransform(otherCar->mTransform.mPosition, otherCar->mTransform.mOrientation);
+    const Transform otherTransform = otherCar->mTransform;
+    const glm::vec2 direction = transform.GetDirectionVector();
+    const glm::vec2 otherDirection = otherTransform.GetDirectionVector();
+    if (car->IsLongVehicle() && (glm::dot(direction, otherDirection) < PassLongCarMinDot))
+        return;
+
+    // front of first car and rear of last car stay where they are
+    const float lengthOffset = (car->mCarInfo->mDimensions.z - otherCar->mCarInfo->mDimensions.z) * 0.5f;
+    car->SetTransform(otherTransform.mPosition, otherTransform.mOrientation);
+    car->SetPosition2(otherTransform.GetPosition2() - otherDirection * lengthOffset);
     otherCar->SetTransform(transform.mPosition, transform.mOrientation);
+    otherCar->SetPosition2(transform.GetPosition2() - direction * lengthOffset);
     if (otherController)
     {
         otherController->StartDrivingCar();
@@ -1282,9 +1294,15 @@ void AiTrafficDriver::MoveCar(Vehicle* car)
     {
         ShiftToLaneCenter(car, front, rear);
     }
+    const bool isLongVehicle = car->IsLongVehicle();
+    if (isLongVehicle && !mRouteSteps.empty())
+    {
+        // rear goes to outer side of turn, so it does not cut corner
+        const int turnAngle = Convert::WrapFix16(mFrontDirection - mHeading + FIX16_HALF_TURN) - FIX16_HALF_TURN;
+        rearDirection = Convert::WrapFix16(mHeading - turnAngle * 3 / 4);
+    }
     if (steer != 0)
     {
-        const bool isLongVehicle = car->IsLongVehicle();
         if ((mTurnOffset == 0) || !Convert::IsFix16OnAxis(mFrontDirection))
         {
             mFrontDirection = Convert::WrapFix16(mHeading + steer * (isLongVehicle ? 4 : 3));
