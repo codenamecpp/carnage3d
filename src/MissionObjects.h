@@ -19,6 +19,9 @@ public:
     // @returns null when object cannot be created
     GameObject* CreateObject(MissionObjectLine& objectLine, int objectType, int direction);
 
+    // Create explosion at wall of map block
+    void ExplodeWall(Pedestrian* causer, const glm::ivec3& mapBlock, eBlockFace wall, bool hasFire, bool hasRubble);
+
     // @param remapID: Color index of mission file
     Pedestrian* CreatePedestrian(MissionObjectLine& objectLine, int remapID);
 

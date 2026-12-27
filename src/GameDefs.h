@@ -984,6 +984,9 @@ enum eCarBomb
     eCarBomb_None = 0,
     eCarBomb_Timer = 1, // driver can start it
     eCarBomb_Armed = 2, // explodes after some time
+    eCarBomb_Damage = 4, // explodes when car gets damage
+    eCarBomb_SpeedWait = 5, // becomes speed bomb when car is fast
+    eCarBomb_Speed = 6, // explodes when car is slow
 };
 
 // cat seat identifier

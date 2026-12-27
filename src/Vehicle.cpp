@@ -1999,13 +1999,39 @@ void Vehicle::StartBombTimer()
 
 void Vehicle::UpdateBomb()
 {
-    if (mBombType != eCarBomb_Armed)
-        return;
-
-    mBombTimeLeft -= gTimeManager.mGameFrameDelta;
-    if (mBombTimeLeft <= 0.0f)
+    switch (mBombType)
     {
-        ExplodeBomb();
+        case eCarBomb_Armed:
+            mBombTimeLeft -= gTimeManager.mGameFrameDelta;
+            if (mBombTimeLeft <= 0.0f)
+            {
+                ExplodeBomb();
+            }
+        break;
+
+        case eCarBomb_Damage:
+            if (mCurrentDamage > gGameParams.mCarBombMinDamage)
+            {
+                ExplodeBomb();
+            }
+        break;
+
+        case eCarBomb_SpeedWait:
+            if (GetSpeedPixels() > mCarInfo->mMaxSpeed * 3 / 4)
+            {
+                mBombType = eCarBomb_Speed;
+            }
+        break;
+
+        case eCarBomb_Speed:
+            if (GetSpeedPixels() < mCarInfo->mMaxSpeed / 2)
+            {
+                ExplodeBomb();
+            }
+        break;
+
+        default:
+        break;
     }
 }
 

@@ -133,6 +133,7 @@ public:
     int mResprayWantedCost; // first wanted level, each next level doubles it
     int mBombShopCost;
     float mCarBombTime; // from start of timer to explosion, seconds
+    int mCarBombMinDamage; // damage bomb explodes when car has more damage
 
     // mission doors, distances are in blocks
     int mDoorRadius;
