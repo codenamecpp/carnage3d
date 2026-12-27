@@ -209,6 +209,7 @@ private:
     bool mIsTurnAtStandUp = false;
     VehicleHandle mPulledOutCar;
     ePedestrianState mCurrentStateID = ePedestrianState_Unspecified;
+    ePedestrianState mPrevStateID = ePedestrianState_Unspecified;
     StateFuncs mFuncsTable[ePedestrianState_COUNT];
 };
 

@@ -81,7 +81,7 @@ void PedestrianStatesManager::ChangeState(ePedestrianState nextState, const Pede
     if (nextState == mCurrentStateID)
         return;
 
-    ePedestrianState prevState = mCurrentStateID;
+    mPrevStateID = mCurrentStateID;
     mPedestrian->mCurrentStateTime = 0;
     debug_assert(nextState > ePedestrianState_Unspecified && nextState < ePedestrianState_COUNT);
     // process exit current state
@@ -517,10 +517,16 @@ void PedestrianStatesManager::StateDead_ProcessEnter(const PedestrianStateEvent&
     }
     mPedestrian->SetAnimation(animID, eSpriteAnimLoop_FromStart);
 
+    const bool isInCar = (mPrevStateID == ePedestrianState_DrivingCar);
+    if (isInCar && mPedestrian->mCurrentCar->HasHardTop())
+    {
+        mPedestrian->mObjectFlags = (mPedestrian->mObjectFlags | GameObjectFlags_Invisible);
+    }
+
     const bool hasScream = (stateEvent.mDeathReason == ePedestrianDeathReason_Fried) ||
         (stateEvent.mDeathReason == ePedestrianDeathReason_BlownUp) ||
         (stateEvent.mDeathReason == ePedestrianDeathReason_FallFromHeight);
-    if (hasScream && !mPedestrian->IsCarPassenger())
+    if (hasScream && !isInCar)
     {
         mPedestrian->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Level, SfxLevel_DieScream2, SfxFlags_RandomPitch);
     }
@@ -528,7 +534,7 @@ void PedestrianStatesManager::StateDead_ProcessEnter(const PedestrianStateEvent&
     // create effects
     bool createBlood = (stateEvent.mDeathReason != ePedestrianDeathReason_Drowned) &&
         (stateEvent.mDeathReason != ePedestrianDeathReason_Electrocuted) &&
-        (stateEvent.mDeathReason != ePedestrianDeathReason_null) && !mPedestrian->IsCarPassenger() && !mPedestrian->IsInWater();
+        (stateEvent.mDeathReason != ePedestrianDeathReason_null) && !isInCar && !mPedestrian->IsInWater();
 
     if (createBlood)
     {
