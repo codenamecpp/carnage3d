@@ -1219,6 +1219,13 @@ void Vehicle::HandleCollision(const Collision& collision)
             }
             if (isCrash && isFirstHit && !IsWrecked() && !IsModelCar() && !otherCar->IsRailCar())
             {
+                const Pedestrian* driver = GetCarDriver();
+                const Pedestrian* otherDriver = otherCar->GetCarDriver();
+                HumanPlayer* player = driver ? driver->GetHumanPlayer() : nullptr;
+                if (player && otherDriver && (otherDriver->mPedestrianTypeID == ePedestrianType_Police) && (player->GetWantedLevel() == 0))
+                {
+                    player->SetWantedLevel(1);
+                }
                 AddPlayerScore(GetCarDriver(), gGameParams.mScoreForCrashCar, otherCar);
                 AddPlayerCrime(GetCarDriver(), eCrime_CrashCar);
             }
