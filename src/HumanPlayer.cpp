@@ -1289,6 +1289,13 @@ void HumanPlayer::ProcessRepetitiveActions()
         {
             mCtlState.mForwardPace = forwardPace;
         }
+        if (mCharacter->IsTrainPassenger())
+        {
+            if (mCtlState.mRun || mCtlState.mWalkForward)
+                gTrains.ControlTrain(mCharacter, eInputAction_Run);
+            else if (mCtlState.mWalkBackward)
+                gTrains.ControlTrain(mCharacter, eInputAction_WalkBackward);
+        }
         mCtlState.mJump = GetActionState(eInputAction_Jump);
         mCtlState.mShoot = GetActionState(eInputAction_Shoot);
         mCtlState.mSpecial = GetActionState(eInputAction_Special);
