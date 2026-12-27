@@ -192,7 +192,7 @@ void GameObject::RefreshDrawSprite()
         // sprite on slope is sorted one pixel above slope block
         const glm::ivec2 groundBlock = Convert::MetersToMapUnits(glm::vec2(groundPoint.x, groundPoint.z));
         const int groundLayer = (int) std::floor(Convert::MetersToMapUnits(groundPoint.y));
-        if (gGameMap.GetBlockInfo(groundBlock.x, groundBlock.y, groundLayer)->mSlopeType)
+        if (gGameMap.GetBlockInfo(groundBlock, groundLayer)->mSlopeType)
         {
             mDrawSprite.mSortHeight = Convert::MapUnitsToMeters(groundLayer + 1.0f) + Convert::PixelsToMeters(1);
         }

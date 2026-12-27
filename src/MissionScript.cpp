@@ -167,9 +167,7 @@ static bool IsSingleTrigger(const MissionObjectLine& objectLine)
 
 static bool IsOnTrafficLane(const Vehicle* car)
 {
-    const glm::ivec3 mapBlock = Convert::MetersToMapUnits(car->mTransform.mPosition);
-    const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(mapBlock.x, mapBlock.z, mapBlock.y);
-    return blockInfo->mUpDirection || blockInfo->mDownDirection || blockInfo->mLeftDirection || blockInfo->mRightDirection;
+    return gGameMap.GetBlockAtPosition(car->mTransform.mPosition)->HasDirection();
 }
 
 static bool IsInTriggerArea(const MissionObjectLine& objectLine, const GameObject* object)

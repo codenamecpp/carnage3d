@@ -301,8 +301,7 @@ Decoration* GameObjectsManager::CreateSmoke(const glm::vec3& position, cxx::angl
     const int MaxSmokeInArea = 3;
     const int SmokeAreaSize = 2; // blocks
 
-    const glm::ivec3 mapBlock = Convert::MetersToMapUnits(position);
-    if (gGameMap.GetBlockInfo(mapBlock.x, mapBlock.z, mapBlock.y)->mGroundType != eGroundType_Road)
+    if (gGameMap.GetBlockAtPosition(position)->mGroundType != eGroundType_Road)
         return nullptr;
 
     int smokeCount = 0;

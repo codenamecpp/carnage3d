@@ -93,11 +93,6 @@ static glm::ivec2 GetMapBlock(const glm::ivec2& position)
     return {Convert::FixedToBlocks(position.x), Convert::FixedToBlocks(position.y)};
 }
 
-static const MapBlockInfo* GetBlockInfo(const glm::ivec2& mapBlock, int layer)
-{
-    return gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, layer);
-}
-
 static int GetRoadDirections(const MapBlockInfo* mapBlock)
 {
     return (mapBlock->mUpDirection ? RoadDirection_North : 0) |
@@ -108,7 +103,7 @@ static int GetRoadDirections(const MapBlockInfo* mapBlock)
 
 static int GetRoadDirections(const glm::ivec3& mapBlock)
 {
-    return gGameMap.IsInsideMap(mapBlock) ? GetRoadDirections(GetBlockInfo(glm::ivec2(mapBlock), mapBlock.z)) : 0;
+    return gGameMap.IsInsideMap(mapBlock) ? GetRoadDirections(gGameMap.GetBlockInfo(mapBlock)) : 0;
 }
 
 static int GetCompass(int direction)
@@ -187,7 +182,7 @@ static bool IsAlmostWrecked(Vehicle* car)
 static int GetGroundLayer(const glm::ivec2& mapBlock, int layer)
 {
     layer = glm::clamp(layer, 1, MAP_LAYERS_COUNT - 1);
-    while ((layer > 1) && (GetBlockInfo(mapBlock, layer)->mGroundType == eGroundType_Air))
+    while ((layer > 1) && (gGameMap.GetBlockInfo(mapBlock, layer)->mGroundType == eGroundType_Air))
     {
         --layer;
     }
@@ -202,13 +197,13 @@ static int GetGroundLayerAt(const glm::ivec2& position, Vehicle* car)
 
 static const MapBlockInfo* GetGroundBlockAt(const glm::ivec2& position, Vehicle* car)
 {
-    return GetBlockInfo(GetMapBlock(position), GetGroundLayerAt(position, car));
+    return gGameMap.GetBlockInfo(GetMapBlock(position), GetGroundLayerAt(position, car));
 }
 
 // lid of road surface is in block below ground block
 static bool IsGiveWayLine(const glm::ivec2& mapBlock, int groundLayer)
 {
-    const int lid = GetBlockInfo(mapBlock, groundLayer - 1)->mFaces[eBlockFace_Lid];
+    const int lid = gGameMap.GetBlockInfo(mapBlock, groundLayer - 1)->mFaces[eBlockFace_Lid];
     return std::find(std::begin(GiveWayLids), std::end(GiveWayLids), lid) != std::end(GiveWayLids);
 }
 
@@ -635,8 +630,8 @@ void AiTrafficDriver::ChooseTurn(Vehicle* car)
             const int layer = GetLayer(car);
             const glm::ivec2 rightBlock = GetMapBlock(mPosition) + GetCompassVector(rightCompass);
             const glm::ivec2 cornerBlock = rightBlock + GetCompassVector(mCompass);
-            if ((GetRoadDirections(GetBlockInfo(rightBlock, layer)) == 0) &&
-                (GetBlockInfo(cornerBlock, layer)->mGroundType == eGroundType_Road))
+            if ((GetRoadDirections(gGameMap.GetBlockInfo(rightBlock, layer)) == 0) &&
+                (gGameMap.GetBlockInfo(cornerBlock, layer)->mGroundType == eGroundType_Road))
             {
                 turnCompass = rightCompass;
             }
@@ -887,7 +882,7 @@ int AiTrafficDriver::FindJunctionBehind(Vehicle* car) const
         if ((mapBlock.x < 1) || (mapBlock.x >= MAP_DIMENSIONS) || (mapBlock.y < 1) || (mapBlock.y >= MAP_DIMENSIONS))
             break;
 
-        const MapBlockInfo* blockInfo = GetBlockInfo(mapBlock, layer);
+        const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(mapBlock, layer);
         if (GetRoadDirections(blockInfo) == 0)
             break;
 
@@ -904,7 +899,7 @@ bool AiTrafficDriver::CanPassTrafficLight(Vehicle* car)
 {
     const glm::ivec2 mapBlock = GetMapBlock(mPosition);
     int junction = -1;
-    if (GetBlockInfo(mapBlock, GetLayer(car))->mTrafficHint == eTrafficHint_TrafficLights)
+    if (gGameMap.GetBlockInfo(mapBlock, GetLayer(car))->mTrafficHint == eTrafficHint_TrafficLights)
     {
         TrafficLightsManager::eLightColor color = TrafficLightsManager::eLightColor_Green;
         gTrafficLights.GetLight(mapBlock.x, mapBlock.y, junction, color);
@@ -926,7 +921,7 @@ bool AiTrafficDriver::IsGiveWayFree(Vehicle* car) const
 
     // block behind car on north and south lanes, block ahead on west and east lanes
     const glm::ivec2 testBlock = GetMapBlock(mPosition) + GetCompassVector(IsNorthOrSouth(mCompass) ? GetOppositeCompass(mCompass) : mCompass);
-    if ((car->mObjectID & mCompass) && (GetRoadDirections(GetBlockInfo(testBlock, layer)) == rightCompass))
+    if ((car->mObjectID & mCompass) && (GetRoadDirections(gGameMap.GetBlockInfo(testBlock, layer)) == rightCompass))
         return IsRightTurnFree(car);
 
     // near lanes go to right, far lanes go to left
@@ -935,7 +930,7 @@ bool AiTrafficDriver::IsGiveWayFree(Vehicle* car) const
     for (int iahead = 0; iahead < CrossLaneBlocks; ++iahead)
     {
         aheadBlock += GetCompassVector(mCompass);
-        const MapBlockInfo* aheadInfo = GetBlockInfo(aheadBlock, layer);
+        const MapBlockInfo* aheadInfo = gGameMap.GetBlockInfo(aheadBlock, layer);
         if (aheadInfo->mGroundType != eGroundType_Road)
             continue;
 
@@ -946,7 +941,7 @@ bool AiTrafficDriver::IsGiveWayFree(Vehicle* car) const
         for (int iside = 0; iside < CrossLaneBlocks; ++iside)
         {
             laneBlock -= GetCompassVector(laneCompass);
-            if (IsLaneBlock(GetBlockInfo(laneBlock, layer), laneCompass) && IsMovingCarInBlock(car, laneBlock))
+            if (IsLaneBlock(gGameMap.GetBlockInfo(laneBlock, layer), laneCompass) && IsMovingCarInBlock(car, laneBlock))
                 return false;
         }
 
@@ -964,13 +959,13 @@ bool AiTrafficDriver::IsRightTurnFree(Vehicle* car) const
     for (int iahead = 0; iahead < MergeAheadBlocks; ++iahead)
     {
         aheadBlock += GetCompassVector(mCompass);
-        if (!IsLaneBlock(GetBlockInfo(aheadBlock, layer), laneCompass))
+        if (!IsLaneBlock(gGameMap.GetBlockInfo(aheadBlock, layer), laneCompass))
             continue;
 
         glm::ivec2 laneBlock = aheadBlock;
         for (int ilane = 0; ilane < MergeLaneBlocks; ++ilane, laneBlock += GetCompassVector(laneCompass))
         {
-            if (IsLaneBlock(GetBlockInfo(laneBlock, layer), laneCompass) && IsMovingCarInBlock(car, laneBlock))
+            if (IsLaneBlock(gGameMap.GetBlockInfo(laneBlock, layer), laneCompass) && IsMovingCarInBlock(car, laneBlock))
                 return false;
         }
         return true;
@@ -1091,7 +1086,7 @@ void AiTrafficDriver::ShiftToLaneCenter(Vehicle* car, glm::ivec2& front, const g
     const int sideDirection = GetSideDirection(mFrontDirection, isRight);
     const glm::ivec2 sidePosition = (front + rear) / 2 + Convert::Fix16ToVector(sideDirection) * LaneSideTest;
     const glm::ivec2 sideMapBlock = GetMapBlock(sidePosition);
-    const MapBlockInfo* sideBlock = GetBlockInfo(sideMapBlock, GetLayer(car));
+    const MapBlockInfo* sideBlock = gGameMap.GetBlockInfo(sideMapBlock, GetLayer(car));
     const bool isSideRoad = (sideBlock->mGroundType == eGroundType_Road);
     const bool isSameBlock = (sideMapBlock == GetMapBlock(mPosition));
     if (!isSideRoad)

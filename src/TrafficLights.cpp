@@ -274,7 +274,7 @@ int TrafficLightsManager::AddArm(eLineDirection direction, const glm::ivec2& sta
         lastLayer = layer;
         mBlockLights[mapBlock.y * MAP_DIMENSIONS + mapBlock.x] = lightIndex;
 
-        const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, layer);
+        const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(mapBlock, layer);
         if (IsRoadBlock(blockInfo))
         {
             if (laneBlock == nullptr)
@@ -328,7 +328,7 @@ void TrafficLightsManager::CreateLight(const glm::ivec3& lightBlock, eLightSide 
 
     // light on slope is one block higher
     float lightHeight = lightBlock.z + Convert::PixelsToMapUnits(LightHeight);
-    if (gGameMap.GetBlockInfo(lightBlock.x, lightBlock.y, lightBlock.z)->mSlopeType)
+    if (gGameMap.GetBlockInfo(lightBlock)->mSlopeType)
     {
         lightHeight += 1.0f;
     }
