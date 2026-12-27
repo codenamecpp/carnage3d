@@ -772,6 +772,15 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_GetCarInfo:
             return objectLine && IsPedestrianLine(*objectLine) && mMissionFile.GetObjectLine(commandLine.mParams[3]);
 
+        case eMissionCommand_SetupRepo:
+        {
+            const MissionObjectLine* ownerLine = mMissionFile.GetObjectLine(commandLine.mParams[3]);
+            return objectLine && IsCarLine(*objectLine) && ownerLine && IsPedestrianLine(*ownerLine);
+        }
+
+        case eMissionCommand_DoRepo:
+            return objectLine && IsCarLine(*objectLine);
+
         case eMissionCommand_MPhone:
         case eMissionCommand_Answer:
             return objectLine && (objectLine->mType == eMissionObjectType_Telephone);
@@ -1274,6 +1283,21 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
                 mMissionObjects.ReleaseCar(car);
             }
         break;
+
+        case eMissionCommand_SetupRepo:
+            objectLine->mOwnerLineNumber = params[3];
+        break;
+
+        case eMissionCommand_DoRepo:
+        {
+            const bool isTimeOver = (WaitForGoal(process, isDrivenByPlayer) == eMissionCommandResult_Branch);
+            MissionObjectLine* ownerLine = mMissionFile.GetObjectLine(objectLine->mOwnerLineNumber);
+            if (isTimeOver && car && ownerLine)
+            {
+                mMissionObjects.SendPedestrianToCar(mMissionObjects.CreatePedestrian(*ownerLine, 0), car, eCarSeat_Driver);
+            }
+            return isDrivenByPlayer ? eMissionCommandResult_Next : eMissionCommandResult_Wait;
+        }
 
         case eMissionCommand_SendTo:
             if (car) // some lines have wrong object here

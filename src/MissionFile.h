@@ -136,6 +136,7 @@ public:
     eMissionObjectType mType = eMissionObjectType_COUNT;
     int mParams[MISSION_OBJECT_MAX_PARAMS] {}; // script changes value of counters
     GameObjectID mObjectID = GAMEOBJECT_ID_NULL; // set when object is on map
+    int mOwnerLineNumber = 0; // pedestrian that comes back to stolen car, optional
 };
 
 enum eMissionCommand
@@ -225,6 +226,8 @@ enum eMissionCommand
     eMissionCommand_GetCarInfo,
     eMissionCommand_PedBack,
     eMissionCommand_SendTo,
+    eMissionCommand_SetupRepo,
+    eMissionCommand_DoRepo,
     eMissionCommand_SetBomb,
     eMissionCommand_ArmedMess,
     eMissionCommand_DisarmMess,
