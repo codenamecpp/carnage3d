@@ -57,6 +57,10 @@ private:
     void HuntTarget(Vehicle* car);
     void UpdateHuntSpeed(Vehicle* car, int targetDistance);
     int GetPursuitSpeed(int targetDistance) const;
+    // car that players do not see jumps out of queue or changes places with car ahead
+    void PassQueue(Vehicle* car, Vehicle* aheadCar);
+    // @returns false when there is no free place on route
+    bool JumpToFreePlace(Vehicle* car);
     // change places with other car when players see none of them
     void PassCar(Vehicle* car, Vehicle* otherCar);
     // road direction that points best to target

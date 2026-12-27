@@ -57,6 +57,7 @@ static const int RouteForcedTurnCost = 7; // blocks
 static const int RouteStopTicks = 4; // car slows down before last block, wall can be close behind it
 static const int RouteLostDistance = 320; // pixels
 static const int RouteMaxTurnAngle = 170; // 60 degrees
+static const int QueueJumpBlocks = 10; // car in queue finds free place this far ahead
 static const int HuntStepsCount = 3; // blocks that hunter plans ahead
 static const int HuntNearDistance = 3; // blocks, car drives straight to near target
 static const int HuntOnFootSpeed = 7; // pixels per tick, max speed when target is on foot
@@ -262,6 +263,12 @@ static GameObject* FindObstacleInBox(Vehicle* car, const glm::vec2& center, cons
         }
     }
     return nullptr;
+}
+
+static glm::vec2 GetBoxExtents(Vehicle* car, int compass)
+{
+    const glm::vec2 halfSize = glm::vec2(car->mCarInfo->mDimensions.x, car->mCarInfo->mDimensions.z) * 0.5f;
+    return IsNorthOrSouth(compass) ? halfSize : glm::vec2(halfSize.y, halfSize.x);
 }
 
 static bool IsMovingCarInBlock(Vehicle* car, const glm::ivec2& mapBlock)
@@ -644,7 +651,7 @@ void AiTrafficDriver::UpdateHuntSpeed(Vehicle* car, int targetDistance)
         mSpeed = std::min(mSpeed, aheadCar->GetSpeedPixels());
         if (mHuntMaxSpeed > 0)
         {
-            PassCar(car, aheadCar);
+            PassQueue(car, aheadCar);
         }
     }
 }
@@ -663,6 +670,48 @@ int AiTrafficDriver::GetPursuitSpeed(int targetDistance) const
         return 0;
 
     return std::min(mHuntMaxSpeed, targetSpeed + HuntSpeedBonus);
+}
+
+void AiTrafficDriver::PassQueue(Vehicle* car, Vehicle* aheadCar)
+{
+    if ((mSpeed > 0) || !JumpToFreePlace(car))
+    {
+        PassCar(car, aheadCar);
+    }
+}
+
+bool AiTrafficDriver::JumpToFreePlace(Vehicle* car)
+{
+    if (gCarnageGame.IsWithinPlayerView(car->mTransform.GetPosition2(), true))
+        return false;
+
+    bool isFound = false;
+    glm::vec3 freePosition;
+    const int lastStep = std::max((int) mRouteSteps.size() - QueueJumpBlocks, 0);
+    for (int istep = (int) mRouteSteps.size() - 1; istep >= lastStep; --istep)
+    {
+        const RouteStep& step = mRouteSteps[istep];
+        const glm::vec3 position = Convert::MapBlockToMeters(step.mMapBlock);
+        const glm::vec2 center (position.x, position.z);
+        if ((step.mCompass != mCompass) || gCarnageGame.IsWithinPlayerView(center, true))
+            break;
+
+        if (!FindObstacleInBox(car, center, GetBoxExtents(car, mCompass), CollisionGroup_Car))
+        {
+            freePosition = position;
+            isFound = true;
+        }
+    }
+
+    if (isFound)
+    {
+        freePosition.y = gGameMap.GetHeightAtPosition(freePosition);
+        const int heading = Convert::VectorToFix16(GetCompassVector(mCompass) * (PIXELS_PER_MAP_UNIT * FIXED_ONE));
+        car->SetTransform(freePosition, Convert::Fix16ToOrientation(heading));
+        SetPositionFromCar(car);
+        mFrontDirection = mHeading;
+    }
+    return isFound;
 }
 
 void AiTrafficDriver::PassCar(Vehicle* car, Vehicle* otherCar)
@@ -782,6 +831,13 @@ void AiTrafficDriver::UpdateTick(Vehicle* car)
         ChooseTurn(car);
     }
     UpdateSpeed(car, CheckRoadAhead(car));
+    if (mHasRoute && (mSpeed == 0))
+    {
+        if (Vehicle* aheadCar = ToVehicle(FindObstacleAhead(car, std::min(GetLengthPixels(car) / 2, PIXELS_PER_MAP_UNIT), CollisionGroup_Car)))
+        {
+            PassQueue(car, aheadCar);
+        }
+    }
     MoveCar(car);
 }
 
@@ -937,9 +993,7 @@ void AiTrafficDriver::ReactToBlockedRoad(Vehicle* car)
 GameObject* AiTrafficDriver::FindObstacleAhead(Vehicle* car, int distance, CollisionGroup collisionMask) const
 {
     const glm::vec2 center = Convert::FixedToMeters(mPosition + Convert::Fix16ToVector(mFrontDirection) * distance);
-    const glm::vec2 halfSize = glm::vec2(car->mCarInfo->mDimensions.x, car->mCarInfo->mDimensions.z) * 0.5f;
-    const glm::vec2 extents = IsNorthOrSouth(mCompass) ? halfSize : glm::vec2(halfSize.y, halfSize.x);
-    return FindObstacleInBox(car, center, extents, collisionMask);
+    return FindObstacleInBox(car, center, GetBoxExtents(car, mCompass), collisionMask);
 }
 
 void AiTrafficDriver::CheckJunctionAhead(Vehicle* car, int boxDistance)
