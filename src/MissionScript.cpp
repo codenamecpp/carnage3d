@@ -123,7 +123,7 @@ static bool IsShop(const MissionObjectLine& objectLine)
 
 static bool IsMovingTrigger(const MissionObjectLine& objectLine)
 {
-    return objectLine.mType == eMissionObjectType_MovingTrigHired;
+    return (objectLine.mType == eMissionObjectType_MovingTrig) || (objectLine.mType == eMissionObjectType_MovingTrigHired);
 }
 
 static bool IsScriptTrigger(const MissionObjectLine& objectLine)
@@ -307,6 +307,7 @@ void MissionScript::UpdateFrame()
         mMissionDoors.UpdateTick();
         UpdateAlarms();
         UpdateTriggers();
+        mMissionObjects.UpdateBikers();
         for (MissionProcess& currProcess: mProcesses)
         {
             if (currProcess.mCommandLine)
@@ -457,6 +458,7 @@ bool MissionScript::IsTriggered(MissionTrigger& trigger, HumanPlayer* player) co
             return pedestrian && !pedestrian->IsHumanPlayerCharacter() && IsInTriggerArea(objectLine, pedestrian);
         }
 
+        case eMissionObjectType_MovingTrig:
         case eMissionObjectType_MovingTrigHired:
         {
             const Vehicle* car = ToVehicle(GetMissionObject(params[0]));
@@ -736,6 +738,7 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_DummyDriveOn:
         case eMissionCommand_PedOutOfCar:
         case eMissionCommand_SetBomb:
+        case eMissionCommand_HuntOff:
             return objectLine && IsCarLine(*objectLine);
 
         case eMissionCommand_DoModel:
@@ -744,6 +747,21 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
             const MissionCommandLine* startLine = mMissionFile.GetCommandLine(commandLine.mParams[0]);
             return startLine && (startLine->mCommand == eMissionCommand_StartModel);
         }
+
+        case eMissionCommand_HuntOn:
+        {
+            const MissionObjectLine* targetLine = mMissionFile.GetObjectLine(commandLine.mParams[3]);
+            return objectLine && IsCarLine(*objectLine) && targetLine && IsPedestrianLine(*targetLine);
+        }
+
+        case eMissionCommand_ModelHunt:
+            for (int icar = 0; icar < commandLine.mParams[3]; ++icar)
+            {
+                const MissionObjectLine* carLine = mMissionFile.GetObjectLine(commandLine.mParams[0] + icar);
+                if (!carLine || !IsCarLine(*carLine))
+                    return false;
+            }
+            return true;
 
         case eMissionCommand_SendTo:
             return objectLine && mMissionFile.GetObjectLine(commandLine.mParams[3]);
@@ -1310,6 +1328,28 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             if (car) // some lines have wrong object here
             {
                 mMissionObjects.SendCar(car, *mMissionFile.GetObjectLine(params[3]));
+            }
+        break;
+
+        case eMissionCommand_HuntOn:
+            pedestrian = ToPedestrian(GetMissionObject(params[3]));
+            if (car && pedestrian)
+            {
+                mMissionObjects.HuntPedestrian(car, pedestrian);
+            }
+        break;
+
+        case eMissionCommand_HuntOff:
+            if (car)
+            {
+                SetCarDriving(car, false);
+            }
+        break;
+
+        case eMissionCommand_ModelHunt:
+            for (int icar = 0; icar < params[3]; ++icar)
+            {
+                mMissionObjects.CreateHunter(*mMissionFile.GetObjectLine(params[0] + icar), player->mCharacter);
             }
         break;
 

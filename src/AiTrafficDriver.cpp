@@ -54,6 +54,13 @@ static const int RouteForcedTurnCost = 7; // blocks
 static const int RouteStopTicks = 4; // car slows down before last block, wall can be close behind it
 static const int RouteLostDistance = 320; // pixels
 static const int RouteMaxTurnAngle = 170; // 60 degrees
+static const int HuntStepsCount = 3; // blocks that hunter plans ahead
+static const int HuntNearDistance = 3; // blocks, car drives straight to near target
+static const int HuntOnFootSpeed = 7; // pixels per tick, max speed when target is on foot
+static const int HuntSpeedBonus = 10; // pixels per tick, car is this much faster than car of target
+static const int HuntModelCarAcceleration = 3; // pixels per tick
+static const int HuntModelCarSpeedLoss = 20; // pixels per tick, difference from max speed of model car
+static const int HuntExplosionTicks = 30;
 static const int BlockedRoadHonkChance = 49; // percent
 static const int BlockedRoadShoutChance = 25; // percent
 
@@ -228,8 +235,8 @@ static bool GetNextRoadBlock(const glm::ivec3& mapBlock, int compass, glm::ivec3
     return false;
 }
 
-// other car or pedestrian on foot is in box
-static bool IsBlockedInBox(Vehicle* car, const glm::vec2& center, const glm::vec2& extents, CollisionGroup collisionMask, bool isMovingCarsOnly = false)
+// other car or pedestrian on foot in box
+static GameObject* FindObstacleInBox(Vehicle* car, const glm::vec2& center, const glm::vec2& extents, CollisionGroup collisionMask, bool isMovingCarsOnly = false)
 {
     PhysicsQueryResult queryResult;
     gPhysics.QueryObjectsWithinBox(glm::vec3(center.x, car->mPhysicsBody->mPositionY, center.y), extents, queryResult, collisionMask);
@@ -239,21 +246,21 @@ static bool IsBlockedInBox(Vehicle* car, const glm::vec2& center, const glm::vec
         if (Vehicle* otherCar = ToVehicle(gameObject))
         {
             if ((otherCar != car) && (!isMovingCarsOnly || (otherCar->GetSpeedPixels() != 0)))
-                return true;
+                return gameObject;
         }
         else if (Pedestrian* pedestrian = ToPedestrian(gameObject))
         {
             if (!pedestrian->IsDead() && (pedestrian->mCurrentCar == nullptr))
-                return true;
+                return gameObject;
         }
     }
-    return false;
+    return nullptr;
 }
 
 static bool IsMovingCarInBlock(Vehicle* car, const glm::ivec2& mapBlock)
 {
     const glm::vec2 center = Convert::MapUnitsToMeters(glm::vec2(mapBlock) + 0.5f);
-    return IsBlockedInBox(car, center, glm::vec2(0.0f), CollisionGroup_Car, true);
+    return FindObstacleInBox(car, center, glm::vec2(0.0f), CollisionGroup_Car, true) != nullptr;
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -307,6 +314,8 @@ void AiTrafficDriver::Start(Vehicle* car)
     mIsRouteEnd = false;
     mRouteMaxSpeed = 0;
     mRouteSteps.clear();
+    mHuntTarget.reset();
+    mHuntExplosionTicks = 0;
 }
 
 void AiTrafficDriver::SetRoute(const glm::ivec3& targetBlock, int maxSpeed)
@@ -445,10 +454,6 @@ void AiTrafficDriver::FollowRoute(Vehicle* car)
         return;
     }
 
-    mSteer = 0;
-    mTurnOffset = 0;
-    mShiftMode = eShiftMode_None;
-
     const glm::ivec2 front = mPosition + Convert::Fix16ToVector(mHeading) * (GetLengthPixels(car) / 2);
     while (!mRouteSteps.empty())
     {
@@ -485,11 +490,120 @@ void AiTrafficDriver::FollowRoute(Vehicle* car)
 
 void AiTrafficDriver::SteerTo(const glm::ivec2& direction)
 {
+    mSteer = 0;
+    mTurnOffset = 0;
+    mShiftMode = eShiftMode_None;
+
     const int turnAngle = Convert::WrapFix16(Convert::VectorToFix16(direction) - mHeading + FIX16_HALF_TURN) - FIX16_HALF_TURN;
     mFrontDirection = Convert::WrapFix16(mHeading + glm::clamp(turnAngle, -RouteMaxTurnAngle, RouteMaxTurnAngle));
     if (std::abs(turnAngle) > TrafficTurnStep)
     {
         mSpeed = std::min(mSpeed, TrafficTurnSpeed);
+    }
+}
+
+void AiTrafficDriver::SetHuntTarget(Pedestrian* target)
+{
+    mHuntTarget = target;
+}
+
+void AiTrafficDriver::HuntTarget(Vehicle* car)
+{
+    const glm::ivec2 targetPosition = Convert::MetersToFixed(mHuntTarget->mTransform.GetPosition2());
+    const glm::ivec2 targetBlock = GetMapBlock(targetPosition);
+    const glm::ivec2 toTarget = glm::abs(targetBlock - GetMapBlock(mPosition));
+    const int targetDistance = std::max(toTarget.x, toTarget.y);
+
+    if (car->IsModelCar() && ((targetDistance == 0) || (mHuntExplosionTicks > 0)) && (++mHuntExplosionTicks == HuntExplosionTicks))
+    {
+        DamageInfo damageInfo;
+        damageInfo.SetExplosionDamage(nullptr);
+        car->ReceiveDamage(damageInfo);
+    }
+
+    UpdateHuntSpeed(car);
+    if (targetDistance < HuntNearDistance)
+    {
+        mRouteSteps.clear();
+        SteerTo(targetPosition - mPosition);
+        return;
+    }
+
+    glm::ivec3 startBlock;
+    if (mRouteSteps.empty() && FindRouteStart(car, startBlock))
+    {
+        mRouteSteps.push_back({startBlock, GetCompass(mHeading)});
+    }
+    while (!mRouteSteps.empty() && (mRouteSteps.size() < HuntStepsCount))
+    {
+        mRouteSteps.insert(mRouteSteps.begin(), GetHuntStep(mRouteSteps.front(), targetBlock));
+    }
+    FollowRoute(car);
+}
+
+AiTrafficDriver::RouteStep AiTrafficDriver::GetHuntStep(const RouteStep& prevStep, const glm::ivec2& targetBlock) const
+{
+    const glm::ivec3& mapBlock = prevStep.mMapBlock;
+    const glm::ivec2 toTarget = targetBlock - glm::ivec2(mapBlock);
+    int nextCompass = prevStep.mCompass;
+    int bestDistance = INT_MIN;
+    for (int compass: {prevStep.mCompass, GetLeftCompass(prevStep.mCompass), GetRightCompass(prevStep.mCompass)})
+    {
+        const glm::ivec2 compassVector = GetCompassVector(compass);
+        const int distance = toTarget.x * compassVector.x + toTarget.y * compassVector.y;
+        if ((GetRoadDirections(mapBlock) & compass) && (distance > bestDistance))
+        {
+            bestDistance = distance;
+            nextCompass = compass;
+        }
+    }
+
+    glm::ivec3 nextBlock;
+    if (!GetNextRoadBlock(mapBlock, nextCompass, nextBlock))
+    {
+        nextBlock = mapBlock + glm::ivec3(GetCompassVector(nextCompass), 0);
+    }
+    return {nextBlock, nextCompass};
+}
+
+void AiTrafficDriver::UpdateHuntSpeed(Vehicle* car)
+{
+    if (IsAlmostWrecked(car))
+    {
+        mSpeed = std::max(mSpeed - 1, 0);
+        return;
+    }
+
+    const Vehicle* targetCar = mHuntTarget->mCurrentCar;
+    const int carMaxSpeed = car->mCarInfo->mMaxSpeed;
+    int maxSpeed = HuntOnFootSpeed;
+    if (targetCar && car->IsModelCar())
+    {
+        maxSpeed = carMaxSpeed - HuntModelCarSpeedLoss;
+    }
+    else if (targetCar)
+    {
+        const bool isBike = (car->mCarInfo->mClassID == eVehicleClass_Motorcycle);
+        maxSpeed = isBike ? carMaxSpeed : std::min(carMaxSpeed, targetCar->GetSpeedPixels() + HuntSpeedBonus);
+    }
+
+    if (mSpeed > maxSpeed)
+    {
+        --mSpeed;
+    }
+    else if (!car->IsInAir())
+    {
+        mSpeed = std::min(mSpeed + (car->IsModelCar() ? HuntModelCarAcceleration : 1), maxSpeed);
+    }
+
+    // hunter hits only its target, model car goes under other cars
+    if (car->IsModelCar() || mRouteSteps.empty())
+        return;
+
+    const int aheadDistance = std::min(GetLengthPixels(car) / 2 + mSpeed, PIXELS_PER_MAP_UNIT);
+    if (const Vehicle* aheadCar = ToVehicle(FindObstacleAhead(car, aheadDistance, CollisionGroup_Car)))
+    {
+        mSpeed = std::min(mSpeed, aheadCar->GetSpeedPixels());
     }
 }
 
@@ -559,6 +673,13 @@ void AiTrafficDriver::UpdateTick(Vehicle* car)
 {
     mPrevPosition = mPosition;
     mPrevHeading = mHeading;
+
+    if (mHuntTarget)
+    {
+        HuntTarget(car);
+        MoveCar(car);
+        return;
+    }
 
     if (car->IsTrafficFlag() && !gCarnageGame.IsWithinPlayerView(car->mTransform.GetPosition2(), true))
         return;
@@ -666,7 +787,7 @@ AiTrafficDriver::eRoadAhead AiTrafficDriver::CheckRoadAhead(Vehicle* car)
     const int halfLength = std::min(GetLengthPixels(car) / 2, PIXELS_PER_MAP_UNIT);
 
     // box right ahead of car
-    if (IsBlockedAt(car, halfLength))
+    if (FindObstacleAhead(car, halfLength))
     {
         mSpeed = std::max(mSpeed - 1, 0);
         return eRoadAhead_BlockedNear;
@@ -680,7 +801,7 @@ AiTrafficDriver::eRoadAhead AiTrafficDriver::CheckRoadAhead(Vehicle* car)
 AiTrafficDriver::eRoadAhead AiTrafficDriver::CheckRoadFurtherAhead(Vehicle* car, int halfLength)
 {
     // box further ahead, its distance changes each tick while road is free
-    if (!IsBlockedAt(car, halfLength + mLookAhead * PIXELS_PER_MAP_UNIT))
+    if (!FindObstacleAhead(car, halfLength + mLookAhead * PIXELS_PER_MAP_UNIT))
     {
         mLookAhead = (mLookAhead % MaxLookAhead) + 1;
         mIsBraking = false;
@@ -724,12 +845,12 @@ void AiTrafficDriver::ReactToBlockedRoad(Vehicle* car)
     }
 }
 
-bool AiTrafficDriver::IsBlockedAt(Vehicle* car, int distance) const
+GameObject* AiTrafficDriver::FindObstacleAhead(Vehicle* car, int distance, CollisionGroup collisionMask) const
 {
     const glm::vec2 center = Convert::FixedToMeters(mPosition + Convert::Fix16ToVector(mFrontDirection) * distance);
     const glm::vec2 halfSize = glm::vec2(car->mCarInfo->mDimensions.x, car->mCarInfo->mDimensions.z) * 0.5f;
     const glm::vec2 extents = IsNorthOrSouth(mCompass) ? halfSize : glm::vec2(halfSize.y, halfSize.x);
-    return IsBlockedInBox(car, center, extents, CollisionGroup_Car | CollisionGroup_Pedestrian);
+    return FindObstacleInBox(car, center, extents, collisionMask);
 }
 
 void AiTrafficDriver::CheckJunctionAhead(Vehicle* car, int boxDistance)
@@ -981,7 +1102,7 @@ void AiTrafficDriver::MoveCar(Vehicle* car)
         mSteer = 0;
     }
 
-    if ((mSteer == 0) && mRouteSteps.empty())
+    if ((mSteer == 0) && mRouteSteps.empty() && !mHuntTarget)
     {
         UpdateShiftMode();
     }
@@ -1095,7 +1216,7 @@ void AiTrafficDriver::ShiftToLaneCenter(Vehicle* car, glm::ivec2& front, const g
     }
 
     // car slows down while other car is at side
-    if (IsBlockedInBox(car, Convert::FixedToMeters(sidePosition), glm::vec2(0.0f), CollisionGroup_Car))
+    if (FindObstacleInBox(car, Convert::FixedToMeters(sidePosition), glm::vec2(0.0f), CollisionGroup_Car))
     {
         --mSpeed;
     }

@@ -8,6 +8,8 @@ class MissionObjects final: public cxx::noncopyable
 public:
     MissionObjects(MissionFile& missionFile);
 
+    void Clear();
+
     // @returns null when car cannot be created
     Vehicle* CreateCar(MissionObjectLine& objectLine) { return CreateCar(objectLine, objectLine.mParams[0]); }
     Vehicle* CreateCar(MissionObjectLine& objectLine, int modelID);
@@ -40,6 +42,11 @@ public:
 
     // @param maxSpeed: Pixels per tick, optional
     void SendCar(Vehicle* car, const MissionObjectLine& placeLine, int maxSpeed = 0);
+    void HuntPedestrian(Vehicle* car, Pedestrian* target);
+    // Bikers hunt player that drives one of their bikes
+    void UpdateBikers();
+    // Create model car that hunts target and explodes near it
+    void CreateHunter(MissionObjectLine& objectLine, Pedestrian* target);
     static void SetPedestrianWeapon(Pedestrian* pedestrian, int weaponID);
     static bool IsPedestrianTaskSupported(int task);
     static int GetPedestrianRemap(int remapID);
@@ -73,4 +80,6 @@ private:
 
 private:
     MissionFile& mMissionFile;
+    std::vector<VehicleHandle> mBikerBikes;
+    int mBikersHuntTicks = 0; // time that player drives bike of bikers
 };

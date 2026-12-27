@@ -821,6 +821,12 @@ void Vehicle::Explode()
     damageInfo.SetExplosionDamage(mAttacker);
     for (Pedestrian* currentPed: mPassengers)
     {
+        if (IsModelCar())
+        {
+            currentPed->MarkForDeletion(); // hidden driver
+            continue;
+        }
+
         currentPed->DieFromDamage(damageInfo);
         if (!HasHardTop() && currentPed->IsDead() && currentPed->IsAttachedToObject(this))
         {
