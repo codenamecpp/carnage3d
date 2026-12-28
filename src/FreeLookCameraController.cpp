@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "FreeLookCameraController.h"
 #include "TimeManager.h"
+#include "PhysicsManager.h"
 
 void FreeLookCameraController::Setup(GameCamera* gameCamera)
 {
@@ -68,22 +69,6 @@ void FreeLookCameraController::UpdateFrame()
         mRotateDeltaX = 0;
         mRotateDeltaY = 0;
     }
-
-    if (mMousePanCamera && (mPanDeltaX || mPanDeltaY))
-    {
-        // move map with cursor, speed scales with camera height
-        const float panScale = 0.002f * mCamera->mPosition.y;
-        glm::vec3 rightDirection = mCamera->mRightDirection;
-        rightDirection.y = 0.0f;
-        if (glm::length(rightDirection) > 0.0f)
-        {
-            rightDirection = glm::normalize(rightDirection);
-            const glm::vec3 forwardDirection = glm::cross(SceneAxisY, rightDirection);
-            mCamera->Translate((-rightDirection * (float) mPanDeltaX + forwardDirection * (float) mPanDeltaY) * panScale);
-        }
-        mPanDeltaX = 0;
-        mPanDeltaY = 0;
-    }
 }
 
 void FreeLookCameraController::InputEvent(KeyInputEvent& inputEvent)
@@ -135,8 +120,13 @@ void FreeLookCameraController::InputEvent(MouseButtonInputEvent& inputEvent)
         {
             mLastMouseX = gInputs.mCursorPositionX;
             mLastMouseY = gInputs.mCursorPositionY;
-            mPanDeltaX = 0;
-            mPanDeltaY = 0;
+
+            // ground under camera moves same distance on screen as cursor
+            const glm::vec3& position = mCamera->mPosition;
+            const float groundHeight = gPhysics.GetGroundHeightUnder(glm::vec2(position.x, position.z), position.y);
+            const float height = std::max(position.y - groundHeight, METERS_PER_MAP_UNIT); // camera can be below ground
+            const float viewHeight = 2.0f * height * std::tan(glm::radians(mCamera->mPerspectiveParams.mFovy * 0.5f));
+            mPanScale = viewHeight / mCamera->mViewportRect.h;
         }
     }
 }
@@ -158,8 +148,8 @@ void FreeLookCameraController::InputEvent(MouseMovedInputEvent& inputEvent)
     }
     if (mMousePanCamera)
     {
-        mPanDeltaX += deltaX;
-        mPanDeltaY += deltaY;
+        const glm::vec3 forwardDirection = glm::cross(SceneAxisY, mCamera->mRightDirection);
+        mCamera->Translate((forwardDirection * (float) deltaY - mCamera->mRightDirection * (float) deltaX) * mPanScale);
     }
 
     mLastMouseX = inputEvent.mCursorPositionX;
@@ -191,8 +181,6 @@ void FreeLookCameraController::ClearConstrols()
     mMousePanCamera = false;
     mRotateDeltaX = 0;
     mRotateDeltaY = 0;
-    mPanDeltaX = 0;
-    mPanDeltaY = 0;
 }
 
 void FreeLookCameraController::PostConfigureViewArea()
