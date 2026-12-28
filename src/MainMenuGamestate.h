@@ -41,7 +41,14 @@ private:
     bool LoadFrontendConfig(eGtaGameVersion gameVersion);
     bool LoadFrontendConfig(cxx::json_node_object config);
 
+    bool SendFrontendKey(eKeycode keycode);
+    eKeycode GetGamepadNavigationKey() const;
+    void UpdateGamepadNavigation();
+    void ResetGamepadNavigation();
+
 private:
     FrontendConfig mFrontendConfig;
     std::unique_ptr<FrontendUi> mFrontendUi;
+    eKeycode mGamepadNavigationKey = eKeycode_null;
+    float mGamepadNavigationRepeatTime = 0.0f;
 };
