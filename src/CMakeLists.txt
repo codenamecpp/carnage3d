@@ -7,7 +7,6 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/AudioManager.cpp
 	${CMAKE_CURRENT_LIST_DIR}/AudioSampleArchive.cpp
 	${CMAKE_CURRENT_LIST_DIR}/AudioSource.cpp
-	${CMAKE_CURRENT_LIST_DIR}/BroadcastEventsManager.cpp
 	${CMAKE_CURRENT_LIST_DIR}/CarnageGame.cpp
 	${CMAKE_CURRENT_LIST_DIR}/CharacterController.cpp
 	${CMAKE_CURRENT_LIST_DIR}/Collider.cpp

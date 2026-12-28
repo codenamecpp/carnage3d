@@ -43,7 +43,6 @@ void GameplayGamestate::OnGamestateFrame()
     gPolice.UpdateFrame();
     gTrafficLights.UpdateFrame();
     gAiManager.UpdateFrame();
-    gBroadcastEvents.UpdateFrame();
 }
 
 void GameplayGamestate::OnGamestateInputEvent(KeyInputEvent& inputEvent)
@@ -131,68 +130,4 @@ void GameplayGamestate::OnGamestateInputEventLost()
             currPlayer->InputEventLost();
         }
     }
-}
-
-void GameplayGamestate::OnGamestateBroadcastEvent(const BroadcastEvent& broadcastEvent)
-{
-    if (broadcastEvent.mEventType == eBroadcastEvent_PedestrianDead)
-    {
-        Pedestrian* pedestrian = ToPedestrian(broadcastEvent.mSubject);
-        if (pedestrian && pedestrian->IsHumanPlayerCharacter())
-        {
-            int playerIndex = gCarnageGame.GetHumanPlayerIndex(pedestrian);
-            OnHumanPlayerDie(playerIndex);
-        }
-
-        const Pedestrian* attacker = broadcastEvent.mCharacter;
-        HumanPlayer* player = pedestrian ? gCarnageGame.GetKillScorePlayer(pedestrian, attacker, pedestrian->mDeathReason) : nullptr;
-        if (player)
-        {
-            player->OnKillPedestrian(pedestrian, attacker, pedestrian->mDeathReason);
-        }
-        return;
-    }
-
-    if (broadcastEvent.mEventType == eBroadcastEvent_StartDriveCar)
-    {
-        Pedestrian* pedestrian = broadcastEvent.mCharacter;
-        if (pedestrian && pedestrian->IsHumanPlayerCharacter())
-        {
-            OnHumanPlayerStartDriveCar(pedestrian->GetHumanPlayer());
-        }
-        return;
-    }
-}
-
-void GameplayGamestate::OnHumanPlayerDie(int playerIndex)
-{
-    debug_assert(playerIndex != -1);
-
-    HumanPlayer* humanPlayer = gCarnageGame.mHumanPlayers[playerIndex];
-
-    debug_assert(humanPlayer);
-    debug_assert(humanPlayer->mCharacter);
-
-    humanPlayer->mCharacter->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Voice, SfxVoice_PlayerDies, SfxFlags_None);
-
-    humanPlayer->LoseLife();
-    humanPlayer->SetRespawnTimer();
-
-    gConsole.LogMessage(eLogMessage_Info, "Player %d died (%s)", (playerIndex + 1), cxx::enum_to_string(humanPlayer->mCharacter->mDeathReason));
-
-    humanPlayer->mHUD.ShowBigFontMessage(eHUDBigFontMessage_Wasted);
-}
-
-void GameplayGamestate::OnHumanPlayerStartDriveCar(HumanPlayer* humanPlayer)
-{
-    debug_assert(humanPlayer);
-    debug_assert(humanPlayer->mCharacter);
-
-    Vehicle* currentCar = humanPlayer->mCharacter->mCurrentCar;
-    debug_assert(currentCar);
-    if (currentCar)
-    {
-        eVehicleModel carModel = currentCar->mCarInfo->mModelID;
-        humanPlayer->mHUD.ShowCarNameMessage(carModel);
-    }   
 }
