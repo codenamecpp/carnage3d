@@ -519,6 +519,10 @@ bool GraphicsDevice::Initialize()
     ::glEnable(GL_PROGRAM_POINT_SIZE);
     glCheckError();
 
+    // rows of texture data have no padding
+    ::glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glCheckError();
+
     // force clear screen at stratup
     ::glfwSwapBuffers(mGraphicsWindow);
     glCheckError();
