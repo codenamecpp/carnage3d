@@ -1,0 +1,23 @@
+src/SfxDefs.h
+  s_4bd6eb5adcb6c9::t_38afe2f58385fc 106
+src/Vehicle.cpp
+  s_4bd6eb5adcb6c9::t_2cf3fa9305d5a3 69-72,256,1698,1726,1731-1733,2407-2408,2410-2413,2415
+src/Vehicle.h
+  s_4bd6eb5adcb6c9::t_6b4524ba53deab 409
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fc268b3a7400cfeade433634f2f415875cbce39c",
+  "prompts": {},
+  "sessions": {
+    "s_4bd6eb5adcb6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4290ea3-82fb-4086-bef8-74ffabdbee43",
+        "model": "unknown"
+      },
+      "human_author": "Marcin Michalski <evulmastah@gmail.com>"
+    }
+  }
+}
