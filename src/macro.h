@@ -31,7 +31,12 @@
 
 #include <assert.h>
 
-#define debug_assert(expr) assert(expr)
+#ifdef NDEBUG
+    // expression is not evaluated, but compiler sees that its variables are in use
+    #define debug_assert(expr) ((void) sizeof(!(expr)))
+#else
+    #define debug_assert(expr) assert(expr)
+#endif
 
 // alias
 #define cxx_assert(expr) debug_assert(expr)

@@ -180,10 +180,10 @@ static void SetCarSoundSampleRate(SfxEmitter* sfxEmitter, int ichannel, SfxSampl
 }
 
 Vehicle::Vehicle(GameObjectID id) : GameObject(eGameObjectClass_Car, id)
-    , mCarWrecked()
     , mCarInfo()
-    , mDamageDeltaBits()
     , mDrivingDeltaAnim()
+    , mDamageDeltaBits()
+    , mCarWrecked()
 {
 }
 
@@ -1116,9 +1116,6 @@ void Vehicle::SetDamageDeltaAtPoint(const glm::vec2& worldPoint)
     glm::vec2 chassisCorners[4];
     GetChassisCornersLocal(chassisCorners);
 
-    float miny = chassisCorners[1].y;
-    float maxy = chassisCorners[2].y;
-    float minx = chassisCorners[0].x;
     float maxx = chassisCorners[1].x;
 
     /*

@@ -89,7 +89,7 @@ int SpriteAnimData::GetFramesCount() const
 
 //////////////////////////////////////////////////////////////////////////
 
-SpriteAnimation::SpriteAnimation(): mFrameCursor(), mCyclesCounter()
+SpriteAnimation::SpriteAnimation(): mCyclesCounter(), mFrameCursor()
 {
     Clear();
 }

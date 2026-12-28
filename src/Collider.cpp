@@ -6,9 +6,9 @@
 Collider::Collider(PhysicsBody* physicsBody, const CollisionShape& shapeData, const PhysicsMaterial& shapeMaterial,
     CollisionGroup shapeCollisionGroup,
     CollisionGroup shapeCollidesWith, ColliderFlags shapeFlags)
-        : mPhysicsBody(physicsBody)
+        : mGameObject(physicsBody->mGameObject)
+        , mPhysicsBody(physicsBody)
         , mShapeData(shapeData)
-        , mGameObject(physicsBody->mGameObject)
 {
     debug_assert(mPhysicsBody);
     debug_assert(mGameObject);

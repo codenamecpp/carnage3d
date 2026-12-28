@@ -1,8 +1,6 @@
 #include "stdafx.h"
 #include "TimeManager.h"
 
-static const double SleepReserveTime = 0.002; // seconds, sleep can take longer than requested
-
 TimeManager gTimeManager;
 
 //////////////////////////////////////////////////////////////////////////
@@ -59,6 +57,7 @@ void TimeManager::UpdateFrame()
     double frameTimestamp = gSystem.GetSystemSeconds();
     double frameDelta = (frameTimestamp - mLastFrameTimestamp);
 #ifndef __EMSCRIPTEN__ // browser sets frame rate
+    static const double SleepReserveTime = 0.002; // seconds, sleep can take longer than requested
     // limit fps 
     while (frameDelta < mMinFrameDelta)
     {

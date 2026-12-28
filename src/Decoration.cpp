@@ -17,8 +17,8 @@ static const float BloodTimeWithoutBody = 43.0f; // seconds
 
 Decoration::Decoration(GameObjectID id, GameObjectInfo* gameObjectDesc) 
     : GameObject(eGameObjectClass_Decoration, id)
-    , mMoveVelocity()
     , mAnimationState()
+    , mMoveVelocity()
 {
     if (gameObjectDesc)
     {

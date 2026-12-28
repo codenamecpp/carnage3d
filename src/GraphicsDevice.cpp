@@ -420,8 +420,8 @@ bool GraphicsDevice::Initialize()
         });
     ::glfwSetKeyCallback(graphicsWindow, [](GLFWwindow*, int keycode, int scancode, int action, int mods)
         {
-        if (action == GLFW_REPEAT)
-            return;
+            if (action == GLFW_REPEAT)
+                return;
 
             eKeycode keycodeNative = GlfwKeycodeToNative(keycode);
             if (keycodeNative != eKeycode_null)

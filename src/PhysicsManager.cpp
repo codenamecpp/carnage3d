@@ -225,7 +225,6 @@ void PhysicsManager::UpdateMapCollisionShape(int coordx, int coordy)
 
 void PhysicsManager::CreateMapCollisionShape(const Rect& mapArea)
 {
-    int numFixtures = 0;
     // for each block create fixture
     for (int x = mapArea.x; x < mapArea.x + mapArea.w; ++x)
     {
@@ -281,7 +280,6 @@ void PhysicsManager::CreateMapCollisionShape(const Rect& mapArea)
                 b2Fixture* b2fixture = mBox2MapBody->CreateFixture(&b2fixtureDef);
                 debug_assert(b2fixture);
 
-                ++numFixtures;
                 break; // single fixture per block column
             }
         }

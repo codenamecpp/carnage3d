@@ -29,8 +29,8 @@ SfxSample::~SfxSample()
 //////////////////////////////////////////////////////////////////////////
 
 SfxEmitter::SfxEmitter(GameObject* gameObject, SfxEmitterFlags emitterFlags)
-    : mEmitterFlags(emitterFlags)
-    , mGameObject(gameObject)
+    : mGameObject(gameObject)
+    , mEmitterFlags(emitterFlags)
 {
 }
 

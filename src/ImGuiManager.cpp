@@ -8,7 +8,6 @@
 ImGuiManager gImGuiManager;
 
 // imgui specific data size constants
-const unsigned int Sizeof_ImGuiVertex = sizeof(ImDrawVert);
 const unsigned int Sizeof_ImGuiIndex = sizeof(ImDrawIdx);
 
 bool ImGuiManager::Initialize()

@@ -11,7 +11,6 @@ public:
     ScopedBufferBinder(GraphicsContext& renderContext, GpuBuffer* gpuBuffer)
         : mPreviousBuffer(renderContext.mCurrentBuffers[gpuBuffer->mContent])
         , mBuffer(gpuBuffer)
-        , mRenderContext(renderContext)
     {
         debug_assert(mBuffer);
         if (mBuffer != mPreviousBuffer)
@@ -33,7 +32,6 @@ public:
         }
     }
 private:
-    GraphicsContext& mRenderContext;
     GpuBuffer* mPreviousBuffer;
     GpuBuffer* mBuffer;
 };
@@ -41,12 +39,12 @@ private:
 //////////////////////////////////////////////////////////////////////////
 
 GpuBuffer::GpuBuffer(GraphicsContext& graphicsContext, eBufferContent bufferContent)
-    : mGraphicsContext(graphicsContext)
-    , mResourceHandle()
+    : mResourceHandle()
     , mContent(bufferContent)
     , mUsageHint()
     , mBufferLength()
     , mBufferCapacity()
+    , mGraphicsContext(graphicsContext)
 {
     ::glGenBuffers(1, &mResourceHandle);
     glCheckError();

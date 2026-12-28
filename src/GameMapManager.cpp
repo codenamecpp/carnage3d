@@ -106,7 +106,7 @@ void GameMapManager::Cleanup()
     {
         for (int tilez = 0; tilez < MAP_LAYERS_COUNT; ++tilez)
         {
-            memset(&mMapTiles[tilez][tiley][tilex], 0, Sizeof_BlockInfo);
+            mMapTiles[tilez][tiley][tilex] = {};
         }
     }
     mStartupObjects.clear();
