@@ -5,6 +5,28 @@
 #include "TimeManager.h"
 #include "CarnageGame.h"
 
+static const float StickPressLimit = 0.5f;
+static const float StickReleaseLimit = 0.35f; // lower than press limit, so unsteady stick does not press again
+static const float NavigationRepeatDelay = 0.4f; // seconds
+static const float NavigationRepeatTime = 0.12f; // seconds
+
+struct NavigationDirection
+{
+    eKeycode mKeycode;
+    eGamepadButton mButton;
+    int mLeftStickAxis;
+    int mRightStickAxis;
+    float mAxisSign;
+};
+
+static const NavigationDirection NavigationDirections[] =
+{
+    {eKeycode_UP,    eGamepadButton_DPAD_Up,    GLFW_GAMEPAD_AXIS_LEFT_Y, GLFW_GAMEPAD_AXIS_RIGHT_Y, -1.0f},
+    {eKeycode_DOWN,  eGamepadButton_DPAD_Down,  GLFW_GAMEPAD_AXIS_LEFT_Y, GLFW_GAMEPAD_AXIS_RIGHT_Y,  1.0f},
+    {eKeycode_LEFT,  eGamepadButton_DPAD_Left,  GLFW_GAMEPAD_AXIS_LEFT_X, GLFW_GAMEPAD_AXIS_RIGHT_X, -1.0f},
+    {eKeycode_RIGHT, eGamepadButton_DPAD_Right, GLFW_GAMEPAD_AXIS_LEFT_X, GLFW_GAMEPAD_AXIS_RIGHT_X,  1.0f},
+};
+
 MainMenuGamestate::MainMenuGamestate()
 {
     // leave ctor
@@ -46,6 +68,7 @@ void MainMenuGamestate::OnGamestateLeave()
 
 void MainMenuGamestate::OnGamestateFrame()
 {
+    UpdateNavigation();
 }
 
 void MainMenuGamestate::OnGamestateInputEvent(KeyInputEvent& inputEvent)
@@ -72,10 +95,58 @@ void MainMenuGamestate::OnGamestateInputEvent(KeyCharEvent& inputEvent)
 
 void MainMenuGamestate::OnGamestateInputEvent(GamepadInputEvent& inputEvent)
 {
+    const eKeycode keycode = inputEvent.GetMenuKeycode();
+    if (keycode == eKeycode_null)
+        return;
+
+    KeyInputEvent keyEvent (keycode, 0, 0, true);
+    OnGamestateInputEvent(keyEvent);
+    inputEvent.SetConsumed(keyEvent.mConsumed);
 }
 
 void MainMenuGamestate::OnGamestateInputEventLost()
 {
+}
+
+eKeycode MainMenuGamestate::GetNavigationKeycode() const
+{
+    eKeycode keycode = eKeycode_null;
+    float maxValue = StickPressLimit;
+    for (const NavigationDirection& direction: NavigationDirections)
+    {
+        float value = 0.0f;
+        for (const GamepadState& gamepad: gInputs.mGamepadsState)
+        {
+            const float leftStick = gamepad.mAxes[direction.mLeftStickAxis] * direction.mAxisSign;
+            const float rightStick = gamepad.mAxes[direction.mRightStickAxis] * direction.mAxisSign;
+            value = std::max({value, leftStick, rightStick, gamepad.mButtons[direction.mButton] ? 1.0f : 0.0f});
+        }
+
+        // held direction does not change until it is released
+        if ((direction.mKeycode == mNavigationKeycode) && (value > StickReleaseLimit))
+            return mNavigationKeycode;
+
+        if (value > maxValue)
+        {
+            maxValue = value;
+            keycode = direction.mKeycode;
+        }
+    }
+    return keycode;
+}
+
+void MainMenuGamestate::UpdateNavigation()
+{
+    const eKeycode keycode = GetNavigationKeycode();
+    const bool isNewKey = (keycode != mNavigationKeycode);
+    mNavigationKeycode = keycode;
+    mNavigationWaitTime -= gTimeManager.mGameFrameDelta;
+    if ((keycode == eKeycode_null) || (!isNewKey && (mNavigationWaitTime > 0.0f)))
+        return;
+
+    mNavigationWaitTime = isNewKey ? NavigationRepeatDelay : NavigationRepeatTime;
+    KeyInputEvent keyEvent (keycode, 0, 0, true);
+    OnGamestateInputEvent(keyEvent);
 }
 
 void MainMenuGamestate::OnMissionStartFailed(const std::string& cityId)

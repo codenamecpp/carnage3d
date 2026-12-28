@@ -112,13 +112,37 @@ void GameplayGamestate::OnGamestateInputEvent(KeyCharEvent& inputEvent)
 
 void GameplayGamestate::OnGamestateInputEvent(GamepadInputEvent& inputEvent)
 {
-    for (HumanPlayer* currPlayer: gCarnageGame.mHumanPlayers)
+    // quit question is on screen of first player, other players cannot answer it
+    const HumanPlayer* firstPlayer = gCarnageGame.mHumanPlayers[0];
+    const bool isFirstPlayer = (inputEvent.mGamepad == firstPlayer->mActionsMapping.mGamepadID);
+    const eKeycode menuKeycode = isFirstPlayer ? inputEvent.GetMenuKeycode() : eKeycode_null;
+    const bool isMenuButton = (menuKeycode != eKeycode_null);
+    const bool isBackButton = (inputEvent.mButton == eGamepadButton_Back);
+    if (!isMenuButton || !firstPlayer->mHUD.IsQuitQuestionVisible())
     {
-        if (currPlayer)
+        if (isMenuButton && !isBackButton && gCarnageGame.IsPaused())
         {
-            currPlayer->InputEvent(inputEvent);
+            gCarnageGame.SetPaused(false);
+            inputEvent.SetConsumed();
+            return;
         }
+
+        for (HumanPlayer* currPlayer: gCarnageGame.mHumanPlayers)
+        {
+            if (currPlayer)
+            {
+                currPlayer->InputEvent(inputEvent);
+            }
+        }
+
+        // back button can have an action in config
+        if (!isMenuButton || !isBackButton || inputEvent.mConsumed)
+            return;
     }
+
+    KeyInputEvent keyEvent (menuKeycode, 0, 0, true);
+    OnGamestateInputEvent(keyEvent);
+    inputEvent.SetConsumed();
 }
 
 void GameplayGamestate::OnGamestateInputEventLost()
