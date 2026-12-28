@@ -1,0 +1,23 @@
+src/AiCharacterController.h
+  s_4bd6eb5adcb6c9::t_519ee29aaf1058 201
+src/AudioSource.h
+  s_4bd6eb5adcb6c9::t_e6be7b9ed47d2f 92
+src/ParticleDefs.h
+  s_4bd6eb5adcb6c9::t_6703ccc6d74597 103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "772e8455be12056a953dddbff6fc16c096c0c645",
+  "prompts": {},
+  "sessions": {
+    "s_4bd6eb5adcb6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4290ea3-82fb-4086-bef8-74ffabdbee43",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Marcin Michalski <evulmastah@gmail.com>"
+    }
+  }
+}
