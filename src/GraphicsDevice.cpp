@@ -516,8 +516,10 @@ bool GraphicsDevice::Initialize()
     ::glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glCheckError();
 
+#ifndef __EMSCRIPTEN__
     ::glEnable(GL_PROGRAM_POINT_SIZE);
     glCheckError();
+#endif
 
     // rows of texture data have no padding
     ::glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
@@ -576,7 +578,9 @@ void GraphicsDevice::EnableVSync(bool vsyncEnabled)
     if (!IsDeviceInited())
         return;
 
+#ifndef __EMSCRIPTEN__ // browser controls vsync
     ::glfwSwapInterval(vsyncEnabled ? 1 : 0);
+#endif
 }
 
 void GraphicsDevice::SetCursorVisible(bool isVisible)
@@ -1420,8 +1424,10 @@ void GraphicsDevice::QueryGraphicsDeviceCaps()
     mCaps.mFeatures[eGraphicsFeature_NPOT_Textures] = (GLEW_ARB_texture_non_power_of_two == GL_TRUE);
     mCaps.mFeatures[eGraphicsFeature_ABGR] = (GLEW_EXT_abgr == GL_TRUE);
 
+#ifndef __EMSCRIPTEN__
     ::glGetIntegerv(GL_MAX_TEXTURE_BUFFER_SIZE, &mCaps.mMaxTextureBufferSize);
     glCheckError();
+#endif
 
     ::glGetIntegerv(GL_MAX_ARRAY_TEXTURE_LAYERS, &mCaps.mMaxArrayTextureLayers);
     glCheckError();

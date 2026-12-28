@@ -54,6 +54,22 @@ Options:
 * __-DWITH_BOX2D=OFF__ - use Box2D 2.4 from the system instead of the bundled one (default is ON)
 * __-DCMAKE_BUILD_TYPE=Performance__ - Release build with __-march=native__
 
+## Compiling for Web ##
+Install [Emscripten](https://emscripten.org/docs/getting_started/downloads.html), CMake and GLM. The build puts GTA1 game data in the output, by default the demo version from __gamedata/demoversions/GTAECTS/GTADATA__.
+
+Run these commands in terminal:
+* git clone --recurse-submodules https://github.com/codenamecpp/carnage3d
+* cd carnage3d
+* emcmake cmake -S . -B build/web -DCMAKE_BUILD_TYPE=Release
+* cmake --build build/web --parallel
+* python3 -m http.server -d build/web
+
+Open http://localhost:8000/carnage3D_wasm.html in the browser.
+
+Options:
+* __-DWEB_GTADATA_DIR=path__ - use other game data
+* __-DGLM_PARENT_DIR=path__ - directory that contains the __glm__ headers directory
+
 ## Compiling on Windows ##
 You will need Visual Studio 2017 to build the project.
 Before compile, add system environment variable __SDKDIR__ with path where all the dependencies lives. These dependencies are:
