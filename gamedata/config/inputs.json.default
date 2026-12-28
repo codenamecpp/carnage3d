@@ -5,33 +5,32 @@
         "actions":
         [
             // common
-            {"action":"NextWeapon", "keycode":"x", "gpbutton":"RightBumper"},
-            {"action":"PrevWeapon", "keycode":"z", "gpbutton":"LeftBumper"},
-            {"action":"NextRadioStation", "keycode":"F5", "gpbutton":"Left"},
-            {"action":"RepeatPagerMessage", "keycode":"F7", "gpbutton":"Up"},
-            {"action":"ShowLocation", "keycode":"F9", "gpbutton":"Down"},
-            {"action":"RepeatMissionMessage", "keycode":"F10", "gpbutton":"Right"},
-            {"action":"PauseGame", "keycode":"F6", "gpbutton":"Start"},
+            {"action":"NextWeapon", "keycode":"x", "gpbutton":"LeftBumper"},
+            {"action":"PrevWeapon", "keycode":"z", "gpbutton":"RightBumper"},
+            {"action":"NextRadioStation", "keycode":"F5"},
+            {"action":"RepeatPagerMessage", "keycode":"F7"},
+            {"action":"ShowLocation", "keycode":"F9"},
+            {"action":"RepeatMissionMessage", "keycode":"F10"},
+            {"action":"PauseGame", "keycode":"F6"},
             // on foot
-            {"action":"TurnLeft", "keycode":"Left"},
-            {"action":"TurnRight", "keycode":"Right"},
-            {"action":"Jump", "keycode":"Space", "gpbutton":"X"},
-            {"action":"WalkForward"},
-            {"action":"WalkBackward", "keycode":"Down"},
-            {"action":"Run", "keycode":"Up", "gpbutton":"A"},
-            {"action":"Shoot", "keycode":"LCtrl", "gpbutton":"RightTrigger"},
-            {"action":"EnterCar", "keycode":"Enter", "gpbutton":"Y"},
-            {"action":"EnterCarAsPassenger", "keycode":"f", "gpbutton":"B"},
-            {"action":"Special", "keycode":"Tab", "gpbutton":"LeftThumb"},
-            // in vehicle
-            {"action":"HandBrake", "keycode":"Space", "gpbutton":"A"},
-            {"action":"Accelerate", "keycode":"Up"},
-            {"action":"Reverse", "keycode":"Down"},
-            {"action":"SteerLeft", "keycode":"Left"},
-            {"action":"SteerRight", "keycode":"Right"},
-            {"action":"Horn", "keycode":"Tab", "gpbutton":"LeftThumb"},
-            {"action":"FireCarWeapon", "keycode":"LCtrl", "gpbutton":"LeftBumper"},
-            {"action":"LeaveCar", "keycode":"Enter", "gpbutton":"Y"}
+            {"action":"TurnLeft", "keycode":"Left", "gpbutton":"Left"},
+            {"action":"TurnRight", "keycode":"Right", "gpbutton":"Right"},
+            {"action":"Jump", "keycode":"Space", "gpbutton":"LeftTrigger"},
+            {"action":"WalkBackward", "keycode":"Down", "gpbutton":"Down"},
+            {"action":"Run", "keycode":"Up", "gpbutton":"Up"},
+            {"action":"Shoot", "keycode":"LCtrl", "gpbutton":"B"},
+            {"action":"EnterCar", "keycode":"Enter", "gpbutton":"X"},
+            {"action":"EnterCarAsPassenger", "keycode":"f", "gpbutton":"A"},
+            {"action":"Special", "keycode":"Tab"},
+            // in car
+            {"action":"HandBrake", "keycode":"Space", "gpbutton":"Y"},
+            {"action":"Accelerate", "keycode":"Up", "gpbutton":"Up"},
+            {"action":"Reverse", "keycode":"Down", "gpbutton":"Down"},
+            {"action":"SteerLeft", "keycode":"Left", "gpbutton":"Left"},
+            {"action":"SteerRight", "keycode":"Right", "gpbutton":"Right"},
+            {"action":"Horn", "keycode":"Tab", "gpbutton":"A"},
+            {"action":"FireCarWeapon", "keycode":"LCtrl", "gpbutton":"B"},
+            {"action":"LeaveCar", "keycode":"Enter", "gpbutton":"X"}
         ]
     },
     "player2":
