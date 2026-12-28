@@ -78,7 +78,7 @@
         "fps": 11.6667,
         "actions":
         [
-            {"frame_index": 4, "action": "punch"}
+            {"frame_index": 5, "action": "punch"}
         ]
     },
     "pulled_off_bike":

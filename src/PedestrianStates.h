@@ -54,6 +54,12 @@ class PedestrianStatesManager: public cxx::noncopyable
 public:
     PedestrianStatesManager(Pedestrian* pedestrian);
 
+    // ped gets on or off bike and stands at its side
+    bool IsBesideBike() const;
+
+    // rider is pulled off and is still above bike
+    bool IsPulledOverBike() const;
+
     // get current state identifier
     inline ePedestrianState GetCurrentStateID() const { return mCurrentStateID; }
 

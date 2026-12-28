@@ -37,7 +37,7 @@ static const CarDoorStep HijackCarSteps[] =
     { -4, -2, 4 }, { 0, -4, 3 }, { 0, -8, 2 }, { 0, -12, 1 },
 };
 
-// place of ped that is pulled out of car, from door
+// place of ped that is pulled out of vehicle, from car door or bike seat
 struct PulledOutStep
 {
     int mForward; // pixels
@@ -52,7 +52,7 @@ static const PulledOutStep PulledOutOfCarSteps[] =
 
 static const PulledOutStep PulledOffBikeSteps[] =
 {
-    { 0, -8, 0.0f }, { 0, -2, -90.0f }, { 0, 4, 90.0f }, { 0, 6, 90.0f }, { 0, 8, 90.0f }, { 0, 10, 90.0f },
+    { 0, 0, 0.0f }, { 0, 6, -90.0f }, { 0, 12, 90.0f }, { 0, 14, 90.0f }, { 0, 16, 90.0f }, { 0, 18, 90.0f },
 };
 
 static const CarDoorStep ExitCarSteps[] =
@@ -64,8 +64,11 @@ static const CarDoorStep ExitCarSteps[] =
 static const CarDoorStep ExitCarEndStep = { -4, 2, 0 };
 static const int EnterCarTurnFrame = 3; // ped turns to car from this frame
 static const int HijackPullOutFrame = 7; // old driver falls out of car at this frame
+static const int BikeClimbFrames = 3; // last frames of bike enter animation, ped is on bike
+static const int BikeFallOverFrames = 2; // first frames of pulled out rider, it is above bike
 static const int BikeExitFallSpeed = 3; // pixels per tick
 static const int BikeExitMaxSpeed = 6; // pixels per tick, rider gets half of higher speed
+static const int BikeExitDistance = 2; // pixels, from door, not for player
 
 static const float LieOnFloorTime = 42.0f / GTA_TICKS_PER_SECOND; // after fall from bike or car
 static const cxx::angle_t CarDoorTurnAngle = cxx::angle_t::from_degrees(-45.0f);
@@ -356,6 +359,20 @@ bool PedestrianStatesManager::IsOnBike() const
     return mPedestrian->mCurrentCar->mCarInfo->mClassID == eVehicleClass_Motorcycle;
 }
 
+bool PedestrianStatesManager::IsBesideBike() const
+{
+    if (!mPedestrian->IsEnteringOrExitingCar() || !IsOnBike())
+        return false;
+
+    const SpriteAnimation& animState = mPedestrian->mCurrentAnimState;
+    return (mCurrentStateID == ePedestrianState_ExitingCar) || (animState.mFrameCursor < animState.mAnimDesc.GetFramesCount() - BikeClimbFrames);
+}
+
+bool PedestrianStatesManager::IsPulledOverBike() const
+{
+    return (mPedestrian->mCurrentAnimID == ePedestrianAnim_PulledOffBike) && (mPedestrian->mCurrentAnimState.mFrameCursor < BikeFallOverFrames);
+}
+
 void PedestrianStatesManager::SetInCarPositionToSeat()
 {
     glm::vec2 pos2 {0.0f};
@@ -621,6 +638,12 @@ void PedestrianStatesManager::StateExitCar_ProcessFrame()
     {
         SetCarDoorStep(ExitCarSteps[mPedestrian->mCurrentAnimState.mFrameCursor]);
     }
+    else if (!mPedestrian->IsHumanPlayerCharacter())
+    {
+        // ped makes one small step at each frame
+        const int distance = BikeExitDistance + mPedestrian->mCurrentAnimState.mFrameCursor;
+        mPedestrian->SetPosition2(GetPositionFromDoor(mPedestrian->mCurrentCar, 0, distance));
+    }
 
     if (!mPedestrian->mCurrentAnimState.IsActive())
     {
@@ -697,9 +720,9 @@ void PedestrianStatesManager::StateEnterCar_ProcessFrame()
             PullOutPrevPassenger();
         }
     }
-    else if (mPedestrian->mCurrentAnimState.IsLastFrame())
+    else if (!IsBesideBike())
     {
-        SetInCarPositionToSeat();
+        mPedestrian->SetPosition2(glm::vec2(0.0f)); // center of bike
     }
 
     if (!mPedestrian->mCurrentAnimState.IsActive())
@@ -737,14 +760,13 @@ void PedestrianStatesManager::StateEnterCar_ProcessEnter(const PedestrianStateEv
     if (IsOnBike())
     {
         mPedestrian->SetAnimation(isHijack ? ePedestrianAnim_HijackBike : ePedestrianAnim_EnterBike, eSpriteAnimLoop_None);
-        SetInCarPositionToDoor();
         PullOutPrevPassenger();
     }
     else
     {
         mPedestrian->SetAnimation(isHijack ? ePedestrianAnim_HijackCar : ePedestrianAnim_EnterCar, eSpriteAnimLoop_None);
-        SetCarDoorStep(EnterCarSteps[0]);
     }
+    SetCarDoorStep(EnterCarSteps[0]);
     mPedestrian->mCurrentCar->StartAlarm();
 
     HumanPlayer* player = mPedestrian->GetHumanPlayer();
@@ -983,7 +1005,12 @@ void PedestrianStatesManager::SetPulledOutStep()
 
     const bool isBike = (mPedestrian->mCurrentAnimID == ePedestrianAnim_PulledOffBike);
     const PulledOutStep& step = (isBike ? PulledOffBikeSteps : PulledOutOfCarSteps)[mPedestrian->mCurrentAnimState.mFrameCursor];
-    const glm::vec2 position = GetPositionFromDoor(mPulledOutCar, step.mForward, step.mSide);
+    glm::vec2 position = GetPositionFromDoor(mPulledOutCar, step.mForward, step.mSide);
+    if (isBike)
+    {
+        mPulledOutCar->GetSeatPosLocal(mPedestrian->mCurrentSeat, position);
+        position += Convert::PixelsToMeters(glm::ivec2(step.mForward, -step.mSide));
+    }
     mPedestrian->SetPosition2(mPulledOutCar->mPhysicsBody->GetWorldPoint(position));
     mPedestrian->SetOrientation(mPulledOutCar->mTransform.mOrientation + cxx::angle_t::from_degrees(step.mTurnAngle));
 }
