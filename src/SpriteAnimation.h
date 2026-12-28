@@ -1,6 +1,6 @@
 #pragma once
 
-#define SPRITE_ANIM_DEFAULT_FPS 12.0f
+#define SPRITE_ANIM_DEFAULT_FPS 11.6667f // one frame each 2 ticks
 
 // forwards
 class SpriteAnimation;
@@ -146,5 +146,5 @@ private:
     
 private:
     SpriteAnimListener* mListener = nullptr;
-    std::deque<int> mFireActionsQueue;
+    std::vector<int> mFireActionsQueue;
 };

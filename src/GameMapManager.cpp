@@ -453,6 +453,9 @@ bool GameMapManager::IsSlopeSideInBox(const glm::vec2& center, const glm::vec2& 
 
 bool GameMapManager::IsBuildingInBox(const glm::vec2& center, const glm::vec2& extents, int layer) const
 {
+    if (layer >= MAP_LAYERS_COUNT) // on roof of highest building
+        return false;
+
     for (const glm::vec2& corner: {glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1)})
     {
         if (GetBlockInfo(Convert::MetersToMapUnits(center + corner * extents), layer)->mGroundType == eGroundType_Building)
@@ -549,10 +552,8 @@ float GameMapManager::GetGroundHeight(const glm::vec2& position, int layer, bool
     glm::vec2 mapPosition = Convert::MetersToMapUnits(position);
     glm::ivec2 mapBlock = mapPosition;
 
-    if (layer < 1 || layer >= MAP_LAYERS_COUNT)
-    {
-        layer = 1;
-    }
+    const int searchLayer = std::max(layer, 1);
+    layer = std::min(searchLayer, MAP_LAYERS_COUNT - 1);
     for (; layer > 1; --layer)
     {
         const MapBlockInfo* blockData = GetBlockInfo(mapBlock, layer);
@@ -563,6 +564,10 @@ float GameMapManager::GetGroundHeight(const glm::vec2& position, int layer, bool
     const MapBlockInfo* blockData = GetBlockInfo(mapBlock, layer);
     if (blockData->mSlopeType == 0)
     {
+        if ((blockData->mGroundType == eGroundType_Building) && (layer < searchLayer))
+        {
+            ++layer; // search starts above building, its roof is one block higher
+        }
         // flat ground is 1 pixel above block
         return Convert::MapUnitsToMeters(layer + Convert::PixelsToMapUnits(1));
     }

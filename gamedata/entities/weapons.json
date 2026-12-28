@@ -3,8 +3,8 @@
         "weapon_type": "fists",
         "fire_type": "melee",
         // base params
-        "base_hit_range": 0.2,
-        "base_fire_rate": 2.0
+        "base_hit_range": 0.125,
+        "base_fire_rate": 23.3333
     },
 
     {

@@ -959,6 +959,7 @@ enum ePedestrianState
     ePedestrianState_SlideUnderCar,
     ePedestrianState_Dead,
     ePedestrianState_Stunned,
+    ePedestrianState_PunchesBack,
     ePedestrianState_Arrested,
     ePedestrianState_Drowning,
     ePedestrianState_Electrocuted,

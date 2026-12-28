@@ -31,8 +31,7 @@ public:
     void ClearEffect();
 
     // Manually spawn particles
-    bool PutParticle(const glm::vec3& position);
-    bool PutParticle(const glm::vec3& position, const glm::vec3& velocity);
+    bool PutParticle(const glm::vec3& position, const glm::vec3& velocity = {});
 
     // Whether or not effect is in active state
     bool IsEffectInactive() const;

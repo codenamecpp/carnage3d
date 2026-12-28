@@ -1,7 +1,6 @@
 #pragma once
 
 #include "GameDefs.h"
-#include "BroadcastEventsManager.h"
 
 // Gamestate controller base class
 class GenericGamestate
@@ -29,7 +28,4 @@ public:
     virtual void OnGamestateInputEvent(KeyCharEvent& inputEvent);
     virtual void OnGamestateInputEvent(GamepadInputEvent& inputEvent);
     virtual void OnGamestateInputEventLost();
-
-    // process game event
-    virtual void OnGamestateBroadcastEvent(const BroadcastEvent& broadcastEvent);
 };

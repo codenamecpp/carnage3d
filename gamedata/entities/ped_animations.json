@@ -78,7 +78,7 @@
         "fps": 11.6667,
         "actions":
         [
-            {"frame_index": 4, "action": "punch"}
+            {"frame_index": 5, "action": "punch"}
         ]
     },
     "pulled_off_bike":
@@ -106,7 +106,7 @@
     },
     "jump_onto_car":
     {
-        "start_frame": 91, "num_frames": 3, "fps": 12.0
+        "start_frame": 91, "num_frames": 3
     },
     "slide_on_car":
     {
@@ -114,11 +114,13 @@
     },
     "drop_off_car_sliding":
     {
-        "start_frame": 95, "num_frames": 2, "fps": 12.0
+        "start_frame": 95, "num_frames": 2
     },
     "fall_short":
     {
-        "start_frame": 38, "num_frames": 2, "fps": 8.0
+        "frames": [
+            38, 38, 38, 39
+        ]
     },
     "fall_off_bike":
     {

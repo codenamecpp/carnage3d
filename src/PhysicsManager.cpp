@@ -461,7 +461,7 @@ void PhysicsManager::PreSolve(b2Contact* contact, const b2Manifold* oldManifold)
     // velocities are not changed by collision response yet, so impact speed is correct here
     if (enableCollisionResponse)
     {
-        mContactsImpactSpeed[contact] = ComputeContactImpactSpeed(contact);
+        mContactsImpactSpeed.emplace_back(contact, ComputeContactImpactSpeed(contact));
     }
 }
 
@@ -491,11 +491,13 @@ float PhysicsManager::ComputeContactImpactSpeed(b2Contact* contact) const
 
 float PhysicsManager::GetContactImpactSpeed(b2Contact* contact) const
 {
-    auto foundIter = mContactsImpactSpeed.find(contact);
-    if (foundIter == mContactsImpactSpeed.end())
-        return 0.0f;
-
-    return foundIter->second;
+    // same contact can be in list more than once, last speed is correct
+    for (auto it = mContactsImpactSpeed.rbegin(); it != mContactsImpactSpeed.rend(); ++it)
+    {
+        if (it->first == contact)
+            return it->second;
+    }
+    return 0.0f;
 }
 
 void PhysicsManager::PostSolve(b2Contact* contact, const b2ContactImpulse* impulse)
@@ -656,7 +658,14 @@ void PhysicsManager::CheckPedestrianStep(PhysicsBody* physicsBody)
 float PhysicsManager::GetGroundHeightUnder(const glm::vec2& position, float height) const
 {
     float searchHeight = height + gGameParams.mGameGroundSearchHeight;
-    int searchLayer = std::min((int) std::floor(Convert::MetersToMapUnits(searchHeight)), MAP_LAYERS_COUNT - 1);
+    int searchLayer = (int) std::floor(Convert::MetersToMapUnits(searchHeight));
+
+    // building beside object is a wall, object stands only on roof that is below it
+    const glm::vec3 objectPosition (position.x, height, position.y);
+    if (gGameMap.GetBlockAtPosition(objectPosition)->mGroundType == eGroundType_Building)
+    {
+        searchLayer = GameMapManager::GetLayerAtPosition(objectPosition);
+    }
     return gGameMap.GetGroundHeight(position, searchLayer, false);
 }
 

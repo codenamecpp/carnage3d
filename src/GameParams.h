@@ -33,7 +33,7 @@ public:
     float mPedestrianSpeedUpRunSpeed; // meters per second
     float mPedestrianBumpRunSpeed; // speed of human character after bump into pedestrian, meters per second
     float mPedestrianSpeedUpTime; // seconds
-    float mPedestrianKnockedDownTime; // knocked down duration after the punch in face, seconds
+    float mPedestrianKnockedDownTime; // pedestrian lies on floor after fall, seconds
     float mPedestrianFallDeathHeight; // pedestrian dies when drop height is more than this, meters
     float mPedestrianFallMaxDistance; // pedestrian dies in air after this falling distance, meters
     float mPedestrianFallStartHeight; // pedestrian falls only when ground is lower than this, meters

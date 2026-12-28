@@ -85,6 +85,7 @@ private:
     void DestroyAllObjects();
     void DestroyMarkedForDeletionObjects();
     GameObjectID GenerateUniqueID();
+    void AddObject(GameObject* object, const glm::vec3& position, cxx::angle_t heading);
 
     void UpdateObstaclesTick();
 
@@ -101,6 +102,7 @@ private:
     int mNextCivilianRemap = 0; // index in civilian remaps
     GameTicksCounter mObstaclesTicks;
     std::vector<DelayedExplosion> mDelayedExplosions;
+    std::vector<GameObject*> mObjectsToDelete; // buffer, keeps its memory
 
     // objects pools
     cxx::object_pool<Pedestrian> mPedestriansPool;

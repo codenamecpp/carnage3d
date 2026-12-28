@@ -188,7 +188,6 @@
     <ClInclude Include="AudioDevice.h" />
     <ClInclude Include="AudioManager.h" />
     <ClInclude Include="Box2D_Helpers.h" />
-    <ClInclude Include="BroadcastEventsManager.h" />
     <ClInclude Include="common_utils.h" />
     <ClInclude Include="Convert.h" />
     <ClInclude Include="DamageInfo.h" />
@@ -318,7 +317,6 @@
     <ClCompile Include="AudioSampleArchive.cpp" />
     <ClCompile Include="AudioDevice.cpp" />
     <ClCompile Include="AudioManager.cpp" />
-    <ClCompile Include="BroadcastEventsManager.cpp" />
     <ClCompile Include="CommonTypes.cpp" />
     <ClCompile Include="DamageInfo.cpp" />
     <ClCompile Include="Decoration.cpp" />

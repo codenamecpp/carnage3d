@@ -8,6 +8,11 @@
 #include "AudioManager.h"
 #include "GameObjectHelpers.h"
 
+static const int PunchBoxHalfSize = 6; // pixels
+static const int PunchTargetHalfSize = 2; // pixels
+static const int PunchCycleTicks = 12;
+static const int PunchBackTick = 10;
+
 void Weapon::Setup(eWeaponID weaponID, int ammunition)
 {
     mWeaponID = weaponID;
@@ -37,41 +42,12 @@ bool Weapon::Fire(Pedestrian* shooter)
 
     debug_assert(shooter);
     glm::vec3 currPosition = shooter->mTransform.mPosition;
+    ++mShotsCounter;
 
     WeaponInfo* weaponInfo = GetWeaponInfo();
     if (weaponInfo->IsMelee())
     {
-        glm::vec2 posA { currPosition.x, currPosition.z };
-        glm::vec2 posB = posA + (shooter->mTransform.GetDirectionVector() * weaponInfo->mBaseHitRange);
-        // find candidates
-        PhysicsQueryResult queryResults;
-        gPhysics.QueryObjectsLinecast(posA, posB, currPosition.y, queryResults, CollisionGroup_Pedestrian);
-        for (int icurr = 0; icurr < queryResults.mElementsCount; ++icurr)
-        {
-            GameObject* currGameObject = queryResults.mElements[icurr].mPhysicsObject->mGameObject;
-            debug_assert(currGameObject);
-
-            Pedestrian* otherPedestrian = ToPedestrian(currGameObject);
-            debug_assert(otherPedestrian);
-
-            if (otherPedestrian == shooter) // ignore self
-                continue;
-
-            DamageInfo damageInfo;
-            damageInfo.SetDamage(*weaponInfo, shooter);         
-            otherPedestrian->ReceiveDamage(damageInfo);
-        }
-
-        const glm::vec2 punchPosition = posA + shooter->mTransform.GetDirectionVector() * Convert::PixelsToMeters(8);
-        const glm::vec2 punchHalfSize(Convert::PixelsToMeters(6));
-        gPhysics.QueryObjectsWithinBox(glm::vec3(punchPosition.x, currPosition.y, punchPosition.y), punchHalfSize, queryResults, CollisionGroup_Obstacle);
-        for (int icurr = 0; icurr < queryResults.mElementsCount; ++icurr)
-        {
-            if (Crate* crate = ToCrate(queryResults.mElements[icurr].mPhysicsObject->mGameObject))
-            {
-                crate->Break();
-            }
-        }
+        Punch(shooter);
     }
     else if (weaponInfo->IsRange())
     {   
@@ -108,7 +84,6 @@ bool Weapon::Fire(Pedestrian* shooter)
     }
 
     mLastFireTime = gTimeManager.mGameTime;
-    ++mShotsCounter;
     if (IsUsesAmmunition())
     {
         if (mShotsCounter >= weaponInfo->mShotsPerClip)
@@ -123,6 +98,50 @@ bool Weapon::Fire(Pedestrian* shooter)
         mWeaponState = eWeaponState_Reloading;
     }
     return true;
+}
+
+void Weapon::Punch(Pedestrian* attacker)
+{
+    const glm::vec2 punchPosition = attacker->mTransform.GetPosition2() + attacker->mTransform.GetDirectionVector() * GetWeaponInfo()->mBaseHitRange;
+    const glm::vec3 boxCenter (punchPosition.x, attacker->mTransform.mPosition.y, punchPosition.y);
+
+    PhysicsQueryResult queryResults;
+    gPhysics.QueryObjectsWithinBox(boxCenter, glm::vec2(Convert::PixelsToMeters(PunchBoxHalfSize)), queryResults, CollisionGroup_Obstacle);
+    for (int icurr = 0; icurr < queryResults.mElementsCount; ++icurr)
+    {
+        if (Crate* crate = ToCrate(queryResults.mElements[icurr].mPhysicsObject->mGameObject))
+        {
+            crate->Break();
+        }
+    }
+
+    const float maxDistance = Convert::PixelsToMeters(PunchBoxHalfSize + PunchTargetHalfSize);
+    gPhysics.QueryObjectsWithinBox(boxCenter, glm::vec2(maxDistance), queryResults, CollisionGroup_Pedestrian);
+    for (int icurr = 0; icurr < queryResults.mElementsCount; ++icurr)
+    {
+        Pedestrian* target = ToPedestrian(queryResults.mElements[icurr].mPhysicsObject->mGameObject);
+        const glm::vec2 distance = glm::abs(target->mTransform.GetPosition2() - punchPosition);
+        if ((target == attacker) || !target->CanBePunched() || (std::max(distance.x, distance.y) > maxDistance))
+            continue;
+
+        // at one tick of this cycle target is faster
+        if (mShotsCounter > PunchCycleTicks)
+        {
+            ClearShotsCounter();
+        }
+        if (mShotsCounter < PunchBackTick)
+        {
+            DamageInfo damageInfo;
+            damageInfo.SetPunchDamage(attacker);
+            target->ReceiveDamage(damageInfo);
+        }
+        else if (mShotsCounter == PunchBackTick)
+        {
+            ClearShotsCounter();
+            target->PunchBack(attacker);
+        }
+        return;
+    }
 }
 
 WeaponInfo* Weapon::GetWeaponInfo() const

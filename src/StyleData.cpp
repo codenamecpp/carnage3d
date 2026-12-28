@@ -322,6 +322,26 @@ int StyleData::GetFontPaletteIndex(int fontClut) const
     return mPaletteIndices[mTileClutsCount + mSpriteClutsCount + mRemapClutsCount + fontClut];
 }
 
+static void PutPixel(PixelsArray& bitmap, int positionX, int positionY, unsigned char colorIndex, const Palette256& palette)
+{
+    const int bpp = NumBytesPerPixel(bitmap.mFormat);
+    unsigned char* pixel = &bitmap.mData[(positionY * bitmap.mSizex + positionX) * bpp];
+    if (bpp == 1)
+    {
+        *pixel = colorIndex;
+        return;
+    }
+
+    const Color32& color = palette.mColors[colorIndex];
+    pixel[0] = color.mR;
+    pixel[1] = color.mG;
+    pixel[2] = color.mB;
+    if (bpp == 4)
+    {
+        pixel[3] = (colorIndex == 0) ? 0x00 : 0xFF;
+    }
+}
+
 bool StyleData::GetBlockTexture(eBlockType blockType, int blockIndex, PixelsArray* bitmap, int destPositionX, int destPositionY, int remap)
 {
     // target bitmap must be allocated otherwise operation makes no sence
@@ -369,24 +389,7 @@ bool StyleData::GetBlockTexture(eBlockType blockType, int blockIndex, PixelsArra
     {
         for (int ix = 0; ix < MAP_BLOCK_TEXTURE_DIMS; ++ix)
         {
-            int destOffset = (((destPositionY + iy) * bitmap->mSizex) + (ix + destPositionX)) * bpp;
-            unsigned char palentry = srcPixels[ix];
-
-            if (bpp == 1) // color index in palette
-            {
-                bitmap->mData[destOffset + 0] = palentry;
-            }
-            else // rgb(a) color
-            {
-                const Color32& color = mPalettes[palindex].mColors[palentry];
-                bitmap->mData[destOffset + 0] = color.mR;
-                bitmap->mData[destOffset + 1] = color.mG;
-                bitmap->mData[destOffset + 2] = color.mB;
-                if (bpp == 4)
-                {
-                    bitmap->mData[destOffset + 3] = (palentry == 0) ? 0x00 : 0xFF;
-                }
-            }
+            PutPixel(*bitmap, destPositionX + ix, destPositionY + iy, srcPixels[ix], mPalettes[palindex]);
         }
         srcPixels += 4 * MAP_BLOCK_TEXTURE_DIMS;
     }
@@ -438,25 +441,9 @@ bool StyleData::GetSpriteTexture(int spriteIndex, PixelsArray* bitmap, int destP
     for (int iy = 0; iy < sprite.mHeight; ++iy)
     for (int ix = 0; ix < sprite.mWidth; ++ix)
     {
-        int destOffset = (((destPositionY + iy) * bitmap->mSizex) + (ix + destPositionX)) * bpp;
         int srcOffset = ((sprite.mPageOffsetY + iy) * GTA_SPRITE_PAGE_DIMS + (ix + sprite.mPageOffsetX));
         int palindex = mPaletteIndices[sprite.mClut + mTileClutsCount];
-        int palentry = srcPixels[srcOffset];
-        if (bpp == 1) // color index in palette
-        {
-            bitmap->mData[destOffset + 0] = palentry;
-        }
-        else
-        {
-            const Color32& color = mPalettes[palindex].mColors[palentry];
-            bitmap->mData[destOffset + 0] = color.mR;
-            bitmap->mData[destOffset + 1] = color.mG;
-            bitmap->mData[destOffset + 2] = color.mB;
-            if (bpp == 4)
-            {
-                bitmap->mData[destOffset + 3] = (palentry == 0) ? 0x00 : 0xFF;
-            }
-        }
+        PutPixel(*bitmap, destPositionX + ix, destPositionY + iy, srcPixels[srcOffset], mPalettes[palindex]);
     }
     return true;
 }

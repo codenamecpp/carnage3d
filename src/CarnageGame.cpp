@@ -14,7 +14,6 @@
 #include "PoliceManager.h"
 #include "AiManager.h"
 #include "GameTextsManager.h"
-#include "BroadcastEventsManager.h"
 #include "AudioManager.h"
 #include "cvars.h"
 #include "ParticleEffectsManager.h"
@@ -576,7 +575,6 @@ void CarnageGame::ShutdownCurrentScenario()
     gGameObjectsManager.ClearWorld();
     gPhysics.ClearWorld();
     gGameMap.Cleanup();
-    gBroadcastEvents.ClearEvents();
     gAudioManager.ReleaseLevelSounds();
     gParticleManager.ClearWorld();
 }

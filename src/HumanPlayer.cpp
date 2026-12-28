@@ -116,7 +116,7 @@ void HumanPlayer::OnCharacterUpdateFrame()
 
     if (mCharacter->GetWeapon().IsOutOfAmmunition())
     {
-        SwitchPrevWeapon();
+        SwitchWeapon(-1);
     }
 
     // keep after weapon switch, which can replace old weapon that comes back
@@ -283,14 +283,14 @@ void HumanPlayer::ProcessInputAction(eInputAction action, bool isActivated)
         case eInputAction_NextWeapon:
             if (isActivated)
             {
-                SwitchNextWeapon();
+                SwitchWeapon(1);
             }
         break;
 
         case eInputAction_PrevWeapon:
             if (isActivated)
             {
-                SwitchPrevWeapon();
+                SwitchWeapon(-1);
             }
         break;
 
@@ -374,6 +374,15 @@ void HumanPlayer::OnArrested()
     PlayVoice(SfxVoice_PlayerDies);
     mHUD.ShowBigFontMessage(eHUDBigFontMessage_Busted);
     SetRespawnTimer();
+}
+
+void HumanPlayer::OnDie()
+{
+    PlayVoice(SfxVoice_PlayerDies);
+    LoseLife();
+    SetRespawnTimer();
+    gConsole.LogMessage(eLogMessage_Info, "Player %d died (%s)", gCarnageGame.GetHumanPlayerIndex(mCharacter) + 1, cxx::enum_to_string(mCharacter->mDeathReason));
+    mHUD.ShowBigFontMessage(eHUDBigFontMessage_Wasted);
 }
 
 void HumanPlayer::AddWantedPoints(int points)
@@ -804,39 +813,20 @@ void HumanPlayer::UpdateMissionTimers()
     }
 }
 
-void HumanPlayer::SwitchNextWeapon()
+void HumanPlayer::SwitchWeapon(int step)
 {
     if (IsKillFrenzy())
         return;
 
-    int nextWeaponIndex = (mCharacter->mCurrentWeapon + 1) % eWeapon_COUNT;
-    for (; nextWeaponIndex != mCharacter->mCurrentWeapon; )
+    int weaponIndex = mCharacter->mCurrentWeapon;
+    for (int i = 1; i < eWeapon_COUNT; ++i)
     {
-        eWeaponID weaponID = (eWeaponID) nextWeaponIndex;
-        if (!mCharacter->mWeapons[weaponID].IsOutOfAmmunition())
+        weaponIndex = (weaponIndex + step + eWeapon_COUNT) % eWeapon_COUNT;
+        if (!mCharacter->mWeapons[weaponIndex].IsOutOfAmmunition())
         {
-            mCharacter->ChangeWeapon(weaponID);
+            mCharacter->ChangeWeapon((eWeaponID) weaponIndex);
             return;
         }
-        nextWeaponIndex = (nextWeaponIndex + 1) % eWeapon_COUNT;
-    }
-}
-
-void HumanPlayer::SwitchPrevWeapon()
-{
-    if (IsKillFrenzy())
-        return;
-
-    int nextWeaponIndex = mCharacter->mCurrentWeapon == 0 ? (eWeapon_COUNT - 1) : (mCharacter->mCurrentWeapon - 1);
-    for (; nextWeaponIndex != mCharacter->mCurrentWeapon; )
-    {
-        eWeaponID weaponID = (eWeaponID) nextWeaponIndex;
-        if (!mCharacter->mWeapons[weaponID].IsOutOfAmmunition())
-        {
-            mCharacter->ChangeWeapon(weaponID);
-            return;
-        }
-        nextWeaponIndex = nextWeaponIndex == 0 ? (eWeapon_COUNT - 1) : (nextWeaponIndex - 1);
     }
 }
 

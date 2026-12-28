@@ -642,15 +642,19 @@ void Vehicle::EnableEmergencyLights(bool isEnabled)
 
 int Vehicle::GetDoorIndexForSeat(eCarSeat carSeat) const
 {
+    int doorIndex = 0;
     switch (carSeat)
     {
-        case eCarSeat_Driver: return 0;
-        case eCarSeat_Passenger: return 1;
-        case eCarSeat_PassengerExtra: return 2;
-        default: break;
+        case eCarSeat_Driver: doorIndex = 0; break;
+        case eCarSeat_Passenger: doorIndex = 1; break;
+        case eCarSeat_PassengerExtra: doorIndex = 2; break;
+        default: debug_assert(false); break;
     }
-    debug_assert(false);
-    return 0;
+    // some door entries have no door object and are not reachable, use driver door
+    if ((doorIndex < mCarInfo->mDoorsCount) && (mCarInfo->mDoors[doorIndex].mObject == 0))
+        return 0;
+
+    return doorIndex;
 }
 
 bool Vehicle::GetDoorPosLocal(int doorIndex, glm::vec2& out) const
@@ -681,11 +685,7 @@ bool Vehicle::GetDoorPos(int doorIndex, glm::vec2& out) const
 glm::vec2 Vehicle::GetEnterPosition(eCarSeat carSeat) const
 {
     glm::vec2 doorPosition;
-    GetDoorPosLocal(GetDoorIndexForSeat(eCarSeat_Driver), doorPosition);
-    if (carSeat != eCarSeat_Driver)
-    {
-        doorPosition.y = -doorPosition.y;
-    }
+    GetDoorPosLocal(GetDoorIndexForSeat(carSeat), doorPosition);
     return mPhysicsBody->GetWorldPoint(doorPosition);
 }
 
@@ -1722,16 +1722,8 @@ void Vehicle::UpdateFlight()
         {
             glm::vec2 position = mPhysicsBody->GetPosition2();
             float groundHeight = gPhysics.GetGroundHeightUnder(position, mPhysicsBody->mPositionY);
-            float minHeight = groundHeight;
-            glm::ivec2 groundBlock = Convert::MetersToMapUnits(position);
-            int groundLayer = (int) std::floor(Convert::MetersToMapUnits(groundHeight));
-            if (gGameMap.GetBlockInfo(groundBlock, groundLayer)->mGroundType == eGroundType_Building)
-            {
-                // building block is solid up to its roof, helicopter cannot land on it
-                minHeight += Convert::MapUnitsToMeters(1);
-            }
             float height = mPhysicsBody->mPositionY + climbDirection * gGameParams.mHelicopterClimbSpeed * timeDelta;
-            height = glm::clamp(height, minHeight, gGameParams.mHelicopterMaxHeight);
+            height = glm::clamp(height, groundHeight, gGameParams.mHelicopterMaxHeight);
             if (height != mPhysicsBody->mPositionY)
             {
                 targetPitch += climbDirection * ClimbPitchChange;
@@ -2426,7 +2418,10 @@ void Vehicle::UpdateEngineSound()
     int speed = GetSpeedPixels();
     UpdateSkidSound(speed);
     UpdateMusicSound();
-    UpdateTruckSounds(speed);
+    if (!mRotorBlades)
+    {
+        UpdateTruckSounds(speed);
+    }
     UpdateDamagedEngineSound(speed);
 
     SfxSampleIndex sfxIndex = SfxLevel_FirstCarEngineSound + mCarInfo->mEngine;

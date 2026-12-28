@@ -62,6 +62,8 @@ public:
 
 private:
     bool CreateFontAtlas();
+    // @returns below 0 if font has no such character
+    int GetCharacterIndex(unsigned char charCode) const;
     int GetSpaceWidth() const;
     void EnsurePaletteTextureInited();
 

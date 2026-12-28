@@ -12,6 +12,25 @@ static glm::vec2 GetNormalToObject(const b2WorldManifold& wmanifold, b2Contact* 
     return (objectFixture == box2Contact->GetFixtureA()) ? -normal : normal;
 }
 
+// @returns number of points
+static int GetContactPoints(b2Contact* box2Contact, b2Fixture* objectFixture, ContactPoint (&contactPoints)[MaxCollisionContactPoints])
+{
+    const int pointsCount = std::min(box2Contact->GetManifold()->pointCount, MaxCollisionContactPoints);
+    if (pointsCount > 0)
+    {
+        b2WorldManifold wmanifold;
+        box2Contact->GetWorldManifold(&wmanifold);
+
+        const glm::vec2 normal = GetNormalToObject(wmanifold, box2Contact, objectFixture);
+        const float positionY = b2Fixture_get_collider(objectFixture)->mPhysicsBody->mPositionY;
+        for (int icurrPoint = 0; icurrPoint < pointsCount; ++icurrPoint)
+        {
+            contactPoints[icurrPoint] = ContactPoint(convert_vec2(wmanifold.points[icurrPoint]), positionY, normal, wmanifold.separations[icurrPoint]);
+        }
+    }
+    return pointsCount;
+}
+
 bool Contact::GetRelativeVelocity(int contactPointIndex, glm::vec2& outputVelocity) const
 {
     if ((mContactPointsCount == 0) || (contactPointIndex < 0) || (contactPointIndex >= mContactPointsCount))
@@ -68,22 +87,7 @@ void Contact::SetupWithBox2Data(b2Contact* box2Contact, b2Fixture* thisFixture, 
     debug_assert(mThatObject);
     debug_assert(mThisCollider->mGameObject != mThatCollider->mGameObject);
 
-    mContactPointsCount = box2Contact->GetManifold()->pointCount;
-    if (mContactPointsCount > 0)
-    {
-        mContactPointsCount = std::min(mContactPointsCount, MaxCollisionContactPoints);
-
-        b2WorldManifold wmanifold;
-        box2Contact->GetWorldManifold(&wmanifold);
-
-        for (int icurrPoint = 0; icurrPoint < mContactPointsCount; ++ icurrPoint)
-        {
-            mContactPoints[icurrPoint].mPosition = convert_vec2(wmanifold.points[icurrPoint]);
-            mContactPoints[icurrPoint].mNormal = GetNormalToObject(wmanifold, box2Contact, thisFixture);
-            mContactPoints[icurrPoint].mPositionY = mThisCollider->mPhysicsBody->mPositionY;
-            mContactPoints[icurrPoint].mSeparation = wmanifold.separations[icurrPoint];
-        }
-    }
+    mContactPointsCount = GetContactPoints(box2Contact, thisFixture, mContactPoints);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -117,20 +121,5 @@ void MapCollision::SetupWithBox2Data(b2Contact* box2Contact, b2Fixture* objectFi
     mThisObject = mThisCollider->mGameObject;
     debug_assert(mThisObject);
 
-    mContactPointsCount = box2Contact->GetManifold()->pointCount;
-    if (mContactPointsCount > 0)
-    {
-        mContactPointsCount = std::min(mContactPointsCount, MaxCollisionContactPoints);
-
-        b2WorldManifold wmanifold;
-        box2Contact->GetWorldManifold(&wmanifold);
-
-        for (int icurrPoint = 0; icurrPoint < mContactPointsCount; ++ icurrPoint)
-        {
-            mContactPoints[icurrPoint].mPosition = convert_vec2(wmanifold.points[icurrPoint]);
-            mContactPoints[icurrPoint].mNormal = GetNormalToObject(wmanifold, box2Contact, objectFixture);
-            mContactPoints[icurrPoint].mPositionY = mThisCollider->mPhysicsBody->mPositionY;
-            mContactPoints[icurrPoint].mSeparation = wmanifold.separations[icurrPoint];
-        }
-    }
+    mContactPointsCount = GetContactPoints(box2Contact, objectFixture, mContactPoints);
 }

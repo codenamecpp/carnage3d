@@ -76,6 +76,7 @@ public:
     // Player starts to drive a train, theft counts once per ride
     void OnStealTrain();
     void OnArrested();
+    void OnDie();
 
     // Give weapon without ammunition limit, player cannot change it until time is over
     void StartKillFrenzy(eWeaponID weaponID, int ticks);
@@ -136,8 +137,9 @@ public:
     bool IsRemoteCarActive() const { return mRemoteCarActive; }
 
 private:
-    void SwitchNextWeapon();
-    void SwitchPrevWeapon();
+    // Take next weapon that has ammo
+    // @param step: 1 or -1
+    void SwitchWeapon(int step);
     void EnterOrExitCar(bool alternative);
 
     // Find nearest car, character looks around from its own direction

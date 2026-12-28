@@ -83,18 +83,21 @@ void GameObjectsManager::UpdateFrame()
     }
 }
 
+void GameObjectsManager::AddObject(GameObject* object, const glm::vec3& position, cxx::angle_t heading)
+{
+    debug_assert(object);
+    mAllObjects.push_back(object);
+    object->SetTransform(position, heading);
+    object->HandleSpawn();
+}
+
 Pedestrian* GameObjectsManager::CreatePedestrian(const glm::vec3& position, cxx::angle_t heading, ePedestrianType pedestrianType)
 {
     GameObjectID pedestrianID = GenerateUniqueID();
 
     Pedestrian* instance = mPedestriansPool.create(pedestrianID, pedestrianType);
-    debug_assert(instance);
-    mAllObjects.push_back(instance);
     mPedestriansList.push_back(instance);
-
-    // init
-    instance->SetTransform(position, heading);
-    instance->HandleSpawn();
+    AddObject(instance, position, heading);
 
     // civilians take colors in turn
     const std::vector<int>& civilianRemaps = gGameMap.mStyleData.mPedestrianTypes[ePedestrianType_Civilian].mRemaps;
@@ -113,15 +116,9 @@ Vehicle* GameObjectsManager::CreateVehicle(const glm::vec3& position, cxx::angle
     GameObjectID carID = GenerateUniqueID();
 
     Vehicle* instance = mCarsPool.create(carID);
-    debug_assert(instance);
-
-    mAllObjects.push_back(instance);
     mVehiclesList.push_back(instance);
-
-    // init
     instance->mCarInfo = carStyle;
-    instance->SetTransform(position, heading);
-    instance->HandleSpawn();
+    AddObject(instance, position, heading);
 
     // cycle colors
     if ((mNextCarRemap != NO_REMAP) && (mNextCarRemap <= ResprayRemapsCount) && !gGameCheatsWindow.mEnableResprayCarColors)
@@ -156,12 +153,7 @@ Projectile* GameObjectsManager::CreateProjectile(const glm::vec3& position, cxx:
 Projectile* GameObjectsManager::CreateProjectile(const glm::vec3& position, cxx::angle_t heading, WeaponInfo* weaponInfo, Pedestrian* shooter)
 {
     Projectile* instance = mProjectilesPool.create(weaponInfo, shooter);
-    debug_assert(instance);
-
-    mAllObjects.push_back(instance);
-    // init
-    instance->SetTransform(position, heading);
-    instance->HandleSpawn();
+    AddObject(instance, position, heading);
     return instance;
 }
 
@@ -176,11 +168,7 @@ Obstacle* GameObjectsManager::CreateObstacle(const glm::vec3& position, cxx::ang
         GameObjectID objectID = GenerateUniqueID();
 
         instance = mObstaclesPool.create(objectID, desc);
-        debug_assert(instance);
-        mAllObjects.push_back(instance);
-        // init
-        instance->SetTransform(position, heading);
-        instance->HandleSpawn();
+        AddObject(instance, position, heading);
     }
     return instance;
 }
@@ -190,11 +178,7 @@ Crate* GameObjectsManager::CreateCrate(const glm::vec3& position, ePowerupType p
     GameObjectID objectID = GenerateUniqueID();
 
     Crate* instance = mCratesPool.create(objectID, powerupType, powerupAmount);
-    debug_assert(instance);
-    mAllObjects.push_back(instance);
-    // init
-    instance->SetTransform(position, Convert::Fix16ToOrientation(0));
-    instance->HandleSpawn();
+    AddObject(instance, position, Convert::Fix16ToOrientation(0));
     return instance;
 }
 
@@ -203,23 +187,14 @@ Powerup* GameObjectsManager::CreatePowerup(const glm::vec3& position, ePowerupTy
     GameObjectID objectID = GenerateUniqueID();
 
     Powerup* instance = mPowerupsPool.create(objectID, powerupType, amount);
-    debug_assert(instance);
-    mAllObjects.push_back(instance);
-    // init
-    instance->SetTransform(position, Convert::Fix16ToOrientation(0));
-    instance->HandleSpawn();
+    AddObject(instance, position, Convert::Fix16ToOrientation(0));
     return instance;
 }
 
 Explosion* GameObjectsManager::CreateExplosion(Pedestrian* causer, const glm::vec3& position)
 {
     Explosion* instance = mExplosionsPool.create(causer);
-    debug_assert(instance);
-    mAllObjects.push_back(instance);
-    // init
-    static const cxx::angle_t heading;
-    instance->SetTransform(position, heading);
-    instance->HandleSpawn();
+    AddObject(instance, position, cxx::angle_t());
     return instance;
 }
 
@@ -246,11 +221,7 @@ Decoration* GameObjectsManager::CreateDecoration(const glm::vec3& position, cxx:
     GameObjectID objectID = GenerateUniqueID();
 
     instance = mDecorationsPool.create(objectID, desc);
-    debug_assert(instance);
-    mAllObjects.push_back(instance);
-    // init
-    instance->SetTransform(position, heading);
-    instance->HandleSpawn();
+    AddObject(instance, position, heading);
     instance->SetLifeDuration(desc->mLifeDuration);
     if (instance->IsSkidMark())
     {
@@ -460,16 +431,16 @@ void GameObjectsManager::DestroyAllObjects()
 
 void GameObjectsManager::DestroyMarkedForDeletionObjects()
 {
-    std::vector<GameObject*> toDeleteObjectsList;
+    mObjectsToDelete.clear();
     for (GameObject* currGameObject: mAllObjects)
     {
         if (currGameObject->IsMarkedForDeletion())
         {
-            toDeleteObjectsList.push_back(currGameObject);
+            mObjectsToDelete.push_back(currGameObject);
         }
     }
 
-    for (GameObject* currGameObject: toDeleteObjectsList)
+    for (GameObject* currGameObject: mObjectsToDelete)
     {
         DestroyGameObject(currGameObject);
     }

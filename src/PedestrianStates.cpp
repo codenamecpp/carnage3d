@@ -6,7 +6,6 @@
 #include "CarnageGame.h"
 #include "PhysicsManager.h"
 #include "TimeManager.h"
-#include "BroadcastEventsManager.h"
 #include "AudioManager.h"
 #include "GameObjectHelpers.h"
 #include "Decoration.h"
@@ -37,7 +36,7 @@ static const CarDoorStep HijackCarSteps[] =
     { -4, -2, 4 }, { 0, -4, 3 }, { 0, -8, 2 }, { 0, -12, 1 },
 };
 
-// place of ped that is pulled out of car, from door
+// place of ped that is pulled out of vehicle, from car door or bike seat
 struct PulledOutStep
 {
     int mForward; // pixels
@@ -52,7 +51,7 @@ static const PulledOutStep PulledOutOfCarSteps[] =
 
 static const PulledOutStep PulledOffBikeSteps[] =
 {
-    { 0, -8, 0.0f }, { 0, -2, -90.0f }, { 0, 4, 90.0f }, { 0, 6, 90.0f }, { 0, 8, 90.0f }, { 0, 10, 90.0f },
+    { 0, 0, 0.0f }, { 0, 6, -90.0f }, { 0, 12, 90.0f }, { 0, 14, 90.0f }, { 0, 16, 90.0f }, { 0, 18, 90.0f },
 };
 
 static const CarDoorStep ExitCarSteps[] =
@@ -64,10 +63,12 @@ static const CarDoorStep ExitCarSteps[] =
 static const CarDoorStep ExitCarEndStep = { -4, 2, 0 };
 static const int EnterCarTurnFrame = 3; // ped turns to car from this frame
 static const int HijackPullOutFrame = 7; // old driver falls out of car at this frame
+static const int BikeClimbFrames = 3; // last frames of bike enter animation, ped is on bike
+static const int BikeFallOverFrames = 2; // first frames of pulled out rider, it is above bike
 static const int BikeExitFallSpeed = 3; // pixels per tick
 static const int BikeExitMaxSpeed = 6; // pixels per tick, rider gets half of higher speed
+static const int BikeExitDistance = 2; // pixels, from door, not for player
 
-static const float LieOnFloorTime = 42.0f / GTA_TICKS_PER_SECOND; // after fall from bike or car
 static const cxx::angle_t CarDoorTurnAngle = cxx::angle_t::from_degrees(-45.0f);
 
 PedestrianStatesManager::PedestrianStatesManager(Pedestrian* pedestrian)
@@ -166,7 +167,7 @@ void PedestrianStatesManager::InitFuncsTable()
     mFuncsTable[ePedestrianState_SlideUnderCar] = {&PedestrianStatesManager::StateSlideUnderCar_ProcessEnter,
         &PedestrianStatesManager::StateDummy_ProcessExit,
         &PedestrianStatesManager::StateSlideUnderCar_ProcessFrame,
-        &PedestrianStatesManager::StateSlideUnderCar_ProcessEvent,
+        &PedestrianStatesManager::StateSlideCar_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
     mFuncsTable[ePedestrianState_Dead] = {&PedestrianStatesManager::StateDead_ProcessEnter,
@@ -185,6 +186,12 @@ void PedestrianStatesManager::InitFuncsTable()
         &PedestrianStatesManager::StateDummy_ProcessExit,
         &PedestrianStatesManager::StateStunned_ProcessFrame,
         &PedestrianStatesManager::StateStunned_ProcessEvent,
+        &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
+
+    mFuncsTable[ePedestrianState_PunchesBack] = {&PedestrianStatesManager::StatePunchBack_ProcessEnter,
+        &PedestrianStatesManager::StateDummy_ProcessExit,
+        &PedestrianStatesManager::StatePunchBack_ProcessFrame,
+        &PedestrianStatesManager::StatePunchBack_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
     mFuncsTable[ePedestrianState_Drowning] = {&PedestrianStatesManager::StateDrowning_ProcessEnter,
@@ -356,11 +363,42 @@ bool PedestrianStatesManager::IsOnBike() const
     return mPedestrian->mCurrentCar->mCarInfo->mClassID == eVehicleClass_Motorcycle;
 }
 
+bool PedestrianStatesManager::IsBesideBike() const
+{
+    if (!mPedestrian->IsEnteringOrExitingCar() || !IsOnBike())
+        return false;
+
+    const SpriteAnimation& animState = mPedestrian->mCurrentAnimState;
+    return (mCurrentStateID == ePedestrianState_ExitingCar) || (animState.mFrameCursor < animState.mAnimDesc.GetFramesCount() - BikeClimbFrames);
+}
+
+bool PedestrianStatesManager::IsPulledOverBike() const
+{
+    return (mPedestrian->mCurrentAnimID == ePedestrianAnim_PulledOffBike) && (mPedestrian->mCurrentAnimState.mFrameCursor < BikeFallOverFrames);
+}
+
 void PedestrianStatesManager::SetInCarPositionToSeat()
 {
     glm::vec2 pos2 {0.0f};
     mPedestrian->mCurrentCar->GetSeatPosLocal(mPedestrian->mCurrentSeat, pos2);
     mPedestrian->SetPosition2(pos2);
+}
+
+bool PedestrianStatesManager::TryProcessFall(const PedestrianStateEvent& stateEvent)
+{
+    if (stateEvent.mID == ePedestrianStateEvent_FallFromHeightStart)
+    {
+        ChangeState(ePedestrianState_Falling, stateEvent);
+        return true;
+    }
+
+    if (stateEvent.mID == ePedestrianStateEvent_WaterContact)
+    {
+        ChangeState(ePedestrianState_Drowning, stateEvent);
+        return true;
+    }
+
+    return false;
 }
 
 bool PedestrianStatesManager::TryProcessDamage(const DamageInfo& damageInfo)
@@ -548,7 +586,14 @@ void PedestrianStatesManager::StateDead_ProcessEnter(const PedestrianStateEvent&
 
     Pedestrian* attacker = stateEvent.mDamageInfo.GetDamageCauser();
     mPedestrian->mKillerID = attacker ? attacker->mObjectID : GAMEOBJECT_ID_NULL;
-    gBroadcastEvents.RegisterEvent(eBroadcastEvent_PedestrianDead, mPedestrian, attacker, 0.0f);
+    if (HumanPlayer* player = mPedestrian->GetHumanPlayer())
+    {
+        player->OnDie();
+    }
+    if (HumanPlayer* player = gCarnageGame.GetKillScorePlayer(mPedestrian, attacker, mPedestrian->mDeathReason))
+    {
+        player->OnKillPedestrian(mPedestrian, attacker, mPedestrian->mDeathReason);
+    }
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -570,8 +615,10 @@ void PedestrianStatesManager::StateDriveCar_ProcessEnter(const PedestrianStateEv
     }
     SetInCarPositionToSeat();
 
-    // broadcast event
-    gBroadcastEvents.RegisterEvent(eBroadcastEvent_StartDriveCar, mPedestrian->mCurrentCar, mPedestrian, 0.0f);
+    if (HumanPlayer* player = mPedestrian->GetHumanPlayer())
+    {
+        player->mHUD.ShowCarNameMessage(mPedestrian->mCurrentCar->mCarInfo->mModelID);
+    }
 }
 
 void PedestrianStatesManager::StateDriveCar_ProcessExit()
@@ -582,8 +629,6 @@ void PedestrianStatesManager::StateDriveCar_ProcessExit()
         GameObjectFlags flags = mPedestrian->mObjectFlags ^ GameObjectFlags_Invisible;
         mPedestrian->mObjectFlags = flags;
     }
-
-    gBroadcastEvents.RegisterEvent(eBroadcastEvent_StopDriveCar, mPedestrian->mCurrentCar, mPedestrian, 0.0f);
 }
 
 bool PedestrianStatesManager::StateDriveCar_ProcessEvent(const PedestrianStateEvent& stateEvent)
@@ -603,6 +648,12 @@ void PedestrianStatesManager::StateExitCar_ProcessFrame()
     if (!IsOnBike())
     {
         SetCarDoorStep(ExitCarSteps[mPedestrian->mCurrentAnimState.mFrameCursor]);
+    }
+    else if (!mPedestrian->IsHumanPlayerCharacter())
+    {
+        // ped makes one small step at each frame
+        const int distance = BikeExitDistance + mPedestrian->mCurrentAnimState.mFrameCursor;
+        mPedestrian->SetPosition2(GetPositionFromDoor(mPedestrian->mCurrentCar, 0, distance));
     }
 
     if (!mPedestrian->mCurrentAnimState.IsActive())
@@ -680,9 +731,9 @@ void PedestrianStatesManager::StateEnterCar_ProcessFrame()
             PullOutPrevPassenger();
         }
     }
-    else if (mPedestrian->mCurrentAnimState.IsLastFrame())
+    else if (!IsBesideBike())
     {
-        SetInCarPositionToSeat();
+        mPedestrian->SetPosition2(glm::vec2(0.0f)); // center of bike
     }
 
     if (!mPedestrian->mCurrentAnimState.IsActive())
@@ -720,14 +771,13 @@ void PedestrianStatesManager::StateEnterCar_ProcessEnter(const PedestrianStateEv
     if (IsOnBike())
     {
         mPedestrian->SetAnimation(isHijack ? ePedestrianAnim_HijackBike : ePedestrianAnim_EnterBike, eSpriteAnimLoop_None);
-        SetInCarPositionToDoor();
         PullOutPrevPassenger();
     }
     else
     {
         mPedestrian->SetAnimation(isHijack ? ePedestrianAnim_HijackCar : ePedestrianAnim_EnterCar, eSpriteAnimLoop_None);
-        SetCarDoorStep(EnterCarSteps[0]);
     }
+    SetCarDoorStep(EnterCarSteps[0]);
     mPedestrian->mCurrentCar->StartAlarm();
 
     HumanPlayer* player = mPedestrian->GetHumanPlayer();
@@ -801,18 +851,6 @@ void PedestrianStatesManager::StateSlideCar_ProcessEnter(const PedestrianStateEv
 
 bool PedestrianStatesManager::StateSlideCar_ProcessEvent(const PedestrianStateEvent& stateEvent)
 {
-    if (stateEvent.mID == ePedestrianStateEvent_FallFromHeightStart)
-    {
-        ChangeState(ePedestrianState_Falling, stateEvent);
-        return true;
-    }
-
-    if (stateEvent.mID == ePedestrianStateEvent_WaterContact)
-    {
-        ChangeState(ePedestrianState_Drowning, stateEvent);
-        return true;
-    }
-
     if (stateEvent.mID == ePedestrianStateEvent_ReceiveDamage)
     {
         if (stateEvent.mDamageInfo.mDamageCause == eDamageCause_CarHit)
@@ -821,7 +859,7 @@ bool PedestrianStatesManager::StateSlideCar_ProcessEvent(const PedestrianStateEv
         return TryProcessDamage(stateEvent.mDamageInfo);
     }
 
-    return false;
+    return TryProcessFall(stateEvent);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -843,31 +881,6 @@ void PedestrianStatesManager::StateSlideUnderCar_ProcessEnter(const PedestrianSt
 {
     mPedestrian->mSlideUnderCarMoveSpeed = mPedestrian->GetMoveSpeed();
     mPedestrian->SetAnimation(ePedestrianAnim_SlideUnderTheCar, eSpriteAnimLoop_FromStart);
-}
-
-bool PedestrianStatesManager::StateSlideUnderCar_ProcessEvent(const PedestrianStateEvent& stateEvent)
-{
-    if (stateEvent.mID == ePedestrianStateEvent_FallFromHeightStart)
-    {
-        ChangeState(ePedestrianState_Falling, stateEvent);
-        return true;
-    }
-
-    if (stateEvent.mID == ePedestrianStateEvent_WaterContact)
-    {
-        ChangeState(ePedestrianState_Drowning, stateEvent);
-        return true;
-    }
-
-    if (stateEvent.mID == ePedestrianStateEvent_ReceiveDamage)
-    {
-        if (stateEvent.mDamageInfo.mDamageCause == eDamageCause_CarHit)
-            return false;
-
-        return TryProcessDamage(stateEvent.mDamageInfo);
-    }
-
-    return false;
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -893,7 +906,7 @@ void PedestrianStatesManager::StateStunned_ProcessFrame()
         }
         mPedestrian->mFallSlideSpeed = 0;
         mPedestrian->SetAnimation(ePedestrianAnim_LiesOnFloor, eSpriteAnimLoop_FromStart);
-        mStandUpTime = mPedestrian->mCurrentStateTime + LieOnFloorTime;
+        mStandUpTime = mPedestrian->mCurrentStateTime + gGameParams.mPedestrianKnockedDownTime;
         return;
     }
 
@@ -908,28 +921,26 @@ void PedestrianStatesManager::StateStunned_ProcessFrame()
             mPedestrian->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Level, SfxLevel_CarJacking, SfxFlags_RandomPitch);
         }
         mPedestrian->SetAnimation(ePedestrianAnim_LiesOnFloor, eSpriteAnimLoop_FromStart);
-        mStandUpTime = mPedestrian->mCurrentStateTime + LieOnFloorTime;
+        mStandUpTime = mPedestrian->mCurrentStateTime + gGameParams.mPedestrianKnockedDownTime;
         return;
     }
 
-    if (!animState.IsActive())
+    if (mPedestrian->mCurrentAnimID == ePedestrianAnim_FallShort)
     {
-        if (mPedestrian->mCurrentAnimID == ePedestrianAnim_FallShort)
+        UpdateShortFall();
+        if (!animState.IsActive())
         {
-            mPedestrian->mPhysicsBody->ClearForces();
             mPedestrian->SetAnimation(ePedestrianAnim_LiesOnFloor, eSpriteAnimLoop_FromStart);
-            return;
+            mStandUpTime = mPedestrian->mCurrentStateTime + gGameParams.mPedestrianKnockedDownTime;
         }
+        return;
     }
 
     if (mPedestrian->mCurrentAnimID == ePedestrianAnim_LiesOnFloor)
     {
         if (mPedestrian->mCurrentStateTime >= mStandUpTime)
         {
-            if (mIsTurnAtStandUp)
-            {
-                mPedestrian->SetOrientation(mPedestrian->mTransform.mOrientation - cxx::angle_t::from_degrees(90.0f));
-            }
+            mPedestrian->SetOrientation(mPedestrian->mTransform.mOrientation - cxx::angle_t::from_degrees(90.0f));
             PedestrianStateEvent evData { ePedestrianStateEvent_None };
             ChangeState(ePedestrianState_StandingStill, evData);
         }
@@ -939,13 +950,10 @@ void PedestrianStatesManager::StateStunned_ProcessFrame()
 
 void PedestrianStatesManager::StateStunned_ProcessEnter(const PedestrianStateEvent& stateEvent)
 {
-    mStandUpTime = gGameParams.mPedestrianKnockedDownTime;
-    mIsTurnAtStandUp = false;
     mPedestrian->mFallSlideSpeed = 0;
 
     if (stateEvent.mID == ePedestrianStateEvent_FallOffBike)
     {
-        mIsTurnAtStandUp = true;
         // ped starts at bike center and slides ahead
         mPedestrian->SetPosition2(glm::vec2(0.0f));
         mPedestrian->SetOrientation(cxx::angle_t());
@@ -958,7 +966,6 @@ void PedestrianStatesManager::StateStunned_ProcessEnter(const PedestrianStateEve
 
     if (stateEvent.mID == ePedestrianStateEvent_FallAtBikeExit)
     {
-        mIsTurnAtStandUp = true;
         mPedestrian->mFallSlideSpeed = mBikeExitSpeed;
         mFallFrame = 0;
         mPedestrian->SetAnimation(ePedestrianAnim_FallOffBike, eSpriteAnimLoop_None);
@@ -967,7 +974,6 @@ void PedestrianStatesManager::StateStunned_ProcessEnter(const PedestrianStateEve
 
     if (stateEvent.mID == ePedestrianStateEvent_PullOutFromCar)
     {
-        mIsTurnAtStandUp = true;
         mPulledOutCar = mPedestrian->mCurrentCar;
         mPedestrian->SetAnimation(IsOnBike() ? ePedestrianAnim_PulledOffBike : ePedestrianAnim_PulledOutOfCar, eSpriteAnimLoop_None);
         mPedestrian->SetCarExited();
@@ -982,18 +988,21 @@ void PedestrianStatesManager::StateStunned_ProcessEnter(const PedestrianStateEve
         }
     }
 
-    float impulse = 0.5f; // todo: magic numbers
-    glm::vec2 pushDirection = -mPedestrian->mTransform.GetDirectionVector();
+    StartShortFall();
+}
 
-    const DamageInfo& damageInfo = stateEvent.mDamageInfo;
-    if ((stateEvent.mID == ePedestrianStateEvent_ReceiveDamage) && (damageInfo.mDamageCause == eDamageCause_WaterJet) && damageInfo.mSourceObject)
-    {
-        impulse = 2.0f; // todo: magic numbers
-        pushDirection = glm::normalize(mPedestrian->mTransform.GetPosition2() - damageInfo.mSourceObject->mTransform.GetPosition2());
-    }
-
+void PedestrianStatesManager::StartShortFall()
+{
     mPedestrian->SetAnimation(ePedestrianAnim_FallShort, eSpriteAnimLoop_None);
-    mPedestrian->mPhysicsBody->SetLinearVelocity(pushDirection * impulse);
+    mPedestrian->mFallSlideSpeed = -1;
+}
+
+void PedestrianStatesManager::UpdateShortFall()
+{
+    if (mPedestrian->mCurrentAnimState.IsLastFrame())
+    {
+        mPedestrian->mFallSlideSpeed = 0;
+    }
 }
 
 void PedestrianStatesManager::SetPulledOutStep()
@@ -1003,7 +1012,12 @@ void PedestrianStatesManager::SetPulledOutStep()
 
     const bool isBike = (mPedestrian->mCurrentAnimID == ePedestrianAnim_PulledOffBike);
     const PulledOutStep& step = (isBike ? PulledOffBikeSteps : PulledOutOfCarSteps)[mPedestrian->mCurrentAnimState.mFrameCursor];
-    const glm::vec2 position = GetPositionFromDoor(mPulledOutCar, step.mForward, step.mSide);
+    glm::vec2 position = GetPositionFromDoor(mPulledOutCar, step.mForward, step.mSide);
+    if (isBike)
+    {
+        mPulledOutCar->GetSeatPosLocal(mPedestrian->mCurrentSeat, position);
+        position += Convert::PixelsToMeters(glm::ivec2(step.mForward, -step.mSide));
+    }
     mPedestrian->SetPosition2(mPulledOutCar->mPhysicsBody->GetWorldPoint(position));
     mPedestrian->SetOrientation(mPulledOutCar->mTransform.mOrientation + cxx::angle_t::from_degrees(step.mTurnAngle));
 }
@@ -1015,18 +1029,6 @@ bool PedestrianStatesManager::IsPulledOut() const
 
 bool PedestrianStatesManager::StateStunned_ProcessEvent(const PedestrianStateEvent& stateEvent)
 {
-    if (stateEvent.mID == ePedestrianStateEvent_FallFromHeightStart)
-    {
-        ChangeState(ePedestrianState_Falling, stateEvent);
-        return true;
-    }
-
-    if (stateEvent.mID == ePedestrianStateEvent_WaterContact)
-    {
-        ChangeState(ePedestrianState_Drowning, stateEvent);
-        return true;
-    }
-
     if (stateEvent.mID == ePedestrianStateEvent_ReceiveDamage)
     {
         // cars do not hit ped while it falls off bike or out of car
@@ -1034,10 +1036,44 @@ bool PedestrianStatesManager::StateStunned_ProcessEvent(const PedestrianStateEve
         if ((stateEvent.mDamageInfo.mDamageCause == eDamageCause_CarHit) && isFalling)
             return false;
 
+        // ped that lies falls again
+        if (stateEvent.mDamageInfo.mDamageCause == eDamageCause_Punch)
+        {
+            if (mPedestrian->mCurrentAnimID != ePedestrianAnim_LiesOnFloor)
+                return false;
+
+            StateStunned_ProcessEnter(stateEvent);
+            return true;
+        }
+
         return TryProcessDamage(stateEvent.mDamageInfo);
     }
 
-    return false;
+    return TryProcessFall(stateEvent);
+}
+
+//////////////////////////////////////////////////////////////////////////
+
+void PedestrianStatesManager::StatePunchBack_ProcessFrame()
+{
+    if (!mPedestrian->mCurrentAnimState.IsActive())
+    {
+        PedestrianStateEvent evData { ePedestrianStateEvent_None };
+        ChangeState(ePedestrianState_StandingStill, evData);
+        return;
+    }
+    mPedestrian->mWeapons[eWeapon_Fists].Fire(mPedestrian);
+}
+
+void PedestrianStatesManager::StatePunchBack_ProcessEnter(const PedestrianStateEvent& stateEvent)
+{
+    mPedestrian->mWeapons[eWeapon_Fists].ClearShotsCounter();
+    mPedestrian->SetAnimation(ePedestrianAnim_PunchingWhileStanding, eSpriteAnimLoop_None);
+}
+
+bool PedestrianStatesManager::StatePunchBack_ProcessEvent(const PedestrianStateEvent& stateEvent)
+{
+    return (stateEvent.mID != ePedestrianStateEvent_WeaponChange) && StateIdle_ProcessEvent(stateEvent);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -1130,9 +1166,12 @@ void PedestrianStatesManager::StateIdle_ProcessFrame()
         }
     }
 
-    if (isShooting)
+    // punch continues to end of its animation
+    if (isShooting || (mPedestrian->mCurrentAnimID == ePedestrianAnim_PunchingWhileStanding))
     {
         mPedestrian->GetWeapon().Fire(mPedestrian);
+        if (!mPedestrian->IsIdle()) // other ped punches back
+            return;
     }
 
     // slide over or under car
@@ -1182,19 +1221,7 @@ bool PedestrianStatesManager::StateIdle_ProcessEvent(const PedestrianStateEvent&
         return TryProcessDamage(stateEvent.mDamageInfo);
     }
 
-    if (stateEvent.mID == ePedestrianStateEvent_FallFromHeightStart)
-    {
-        ChangeState(ePedestrianState_Falling, stateEvent);
-        return true;
-    }
-
-    if (stateEvent.mID == ePedestrianStateEvent_WaterContact)
-    {
-        ChangeState(ePedestrianState_Drowning, stateEvent);
-        return true;
-    }
-
-    return false;
+    return TryProcessFall(stateEvent);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -1262,11 +1289,15 @@ void PedestrianStatesManager::StateDrowning_ProcessEnter(const PedestrianStateEv
 
 void PedestrianStatesManager::StateElectrocuted_ProcessFrame()
 {
+    if (mPedestrian->mCurrentAnimID == ePedestrianAnim_FallShort)
+    {
+        UpdateShortFall();
+    }
+
     if (!mPedestrian->mCurrentAnimState.IsActive())
     {
         if (mPedestrian->mCurrentAnimID == ePedestrianAnim_FallShort)
         {
-            mPedestrian->mPhysicsBody->ClearForces();
             mPedestrian->SetAnimation(ePedestrianAnim_Electrocuted, eSpriteAnimLoop_None);
             return;
         }
@@ -1283,12 +1314,9 @@ void PedestrianStatesManager::StateElectrocuted_ProcessFrame()
 
 void PedestrianStatesManager::StateElectrocuted_ProcessEnter(const PedestrianStateEvent& stateEvent)
 {
-    float impulse = 0.3f; // todo: magic numbers
-
-    mPedestrian->mFallSlideSpeed = 0;
-    mPedestrian->SetAnimation(ePedestrianAnim_FallShort, eSpriteAnimLoop_None);
-    mPedestrian->mPhysicsBody->ClearForces();
-    mPedestrian->mPhysicsBody->SetLinearVelocity(-mPedestrian->mTransform.GetDirectionVector() * impulse);
+    // ped turns around and falls on its back
+    mPedestrian->SetOrientation(mPedestrian->mTransform.mOrientation + cxx::angle_t::from_degrees(180.0f));
+    StartShortFall();
     mPedestrian->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Level, SfxLevel_DieScream4, SfxFlags_RandomPitch);
 }
 
