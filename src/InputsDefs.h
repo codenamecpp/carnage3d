@@ -317,6 +317,20 @@ public:
         , mPressed(pressed)
     {
     }
+    // get key that does the same in menus as pressed button
+    eKeycode GetMenuKeycode() const
+    {
+        if (!mPressed)
+            return eKeycode_null;
+
+        switch (mButton)
+        {
+            case eGamepadButton_A: return eKeycode_ENTER;
+            case eGamepadButton_B:
+            case eGamepadButton_Back: return eKeycode_ESCAPE;
+            default: return eKeycode_null;
+        }
+    }
 public:
     int mGamepad;
     eGamepadButton mButton;

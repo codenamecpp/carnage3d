@@ -112,33 +112,37 @@ void GameplayGamestate::OnGamestateInputEvent(KeyCharEvent& inputEvent)
 
 void GameplayGamestate::OnGamestateInputEvent(GamepadInputEvent& inputEvent)
 {
-    if (inputEvent.mPressed && ((inputEvent.mButton == eGamepadButton_A) || (inputEvent.mButton == eGamepadButton_B)))
+    // quit question is on screen of first player, other players cannot answer it
+    const HumanPlayer* firstPlayer = gCarnageGame.mHumanPlayers[0];
+    const bool isFirstPlayer = (inputEvent.mGamepad == firstPlayer->mActionsMapping.mGamepadID);
+    const eKeycode menuKeycode = isFirstPlayer ? inputEvent.GetMenuKeycode() : eKeycode_null;
+    const bool isMenuButton = (menuKeycode != eKeycode_null);
+    const bool isBackButton = (inputEvent.mButton == eGamepadButton_Back);
+    if (!isMenuButton || !firstPlayer->mHUD.IsQuitQuestionVisible())
     {
-        if (gCarnageGame.IsPaused())
+        if (isMenuButton && !isBackButton && gCarnageGame.IsPaused())
         {
             gCarnageGame.SetPaused(false);
             inputEvent.SetConsumed();
             return;
         }
 
-        HUD& playerHUD = gCarnageGame.mHumanPlayers[0]->mHUD;
-        if (playerHUD.IsQuitQuestionVisible())
+        for (HumanPlayer* currPlayer: gCarnageGame.mHumanPlayers)
         {
-            const eKeycode keycode = (inputEvent.mButton == eGamepadButton_A) ? eKeycode_ENTER : eKeycode_ESCAPE;
-            KeyInputEvent keyEvent(keycode, 0, 0, true);
-            OnGamestateInputEvent(keyEvent);
-            inputEvent.SetConsumed();
-            return;
+            if (currPlayer)
+            {
+                currPlayer->InputEvent(inputEvent);
+            }
         }
+
+        // back button can have an action in config
+        if (!isMenuButton || !isBackButton || inputEvent.mConsumed)
+            return;
     }
 
-    for (HumanPlayer* currPlayer: gCarnageGame.mHumanPlayers)
-    {
-        if (currPlayer)
-        {
-            currPlayer->InputEvent(inputEvent);
-        }
-    }
+    KeyInputEvent keyEvent (menuKeycode, 0, 0, true);
+    OnGamestateInputEvent(keyEvent);
+    inputEvent.SetConsumed();
 }
 
 void GameplayGamestate::OnGamestateInputEventLost()

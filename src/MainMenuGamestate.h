@@ -41,14 +41,13 @@ private:
     bool LoadFrontendConfig(eGtaGameVersion gameVersion);
     bool LoadFrontendConfig(cxx::json_node_object config);
 
-    bool SendFrontendKey(eKeycode keycode);
-    eKeycode GetGamepadNavigationKey() const;
-    void UpdateGamepadNavigation();
-    void ResetGamepadNavigation();
+    // Sticks and d-pads of all gamepads work like arrow keys
+    void UpdateNavigation();
+    eKeycode GetNavigationKeycode() const;
 
 private:
     FrontendConfig mFrontendConfig;
     std::unique_ptr<FrontendUi> mFrontendUi;
-    eKeycode mGamepadNavigationKey = eKeycode_null;
-    float mGamepadNavigationRepeatTime = 0.0f;
+    eKeycode mNavigationKeycode = eKeycode_null;
+    float mNavigationWaitTime = 0.0f; // time until held direction repeats
 };

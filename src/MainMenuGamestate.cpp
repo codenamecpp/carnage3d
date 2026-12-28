@@ -5,38 +5,27 @@
 #include "TimeManager.h"
 #include "CarnageGame.h"
 
-static const float GamepadNavigationDeadzone = 0.5f;
-static const float GamepadNavigationRepeatDelay = 0.4f;
-static const float GamepadNavigationRepeatRate = 0.12f;
+static const float StickPressLimit = 0.5f;
+static const float StickReleaseLimit = 0.35f; // lower than press limit, so unsteady stick does not press again
+static const float NavigationRepeatDelay = 0.4f; // seconds
+static const float NavigationRepeatTime = 0.12f; // seconds
 
-static eKeycode GetGamepadStickDirection(const GamepadState& gamepadState)
+struct NavigationDirection
 {
-    eKeycode direction = eKeycode_null;
-    float strongest = GamepadNavigationDeadzone;
+    eKeycode mKeycode;
+    eGamepadButton mButton;
+    int mLeftStickAxis;
+    int mRightStickAxis;
+    float mAxisSign;
+};
 
-    const auto considerStick = [&direction, &strongest](float x, float y)
-    {
-        const float absX = ::fabs(x);
-        const float absY = ::fabs(y);
-        if (absX >= absY)
-        {
-            if (absX >= strongest)
-            {
-                strongest = absX;
-                direction = (x < 0.0f) ? eKeycode_LEFT : eKeycode_RIGHT;
-            }
-        }
-        else if (absY >= strongest)
-        {
-            strongest = absY;
-            direction = (y < 0.0f) ? eKeycode_UP : eKeycode_DOWN;
-        }
-    };
-
-    considerStick(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_LEFT_X], gamepadState.mAxes[GLFW_GAMEPAD_AXIS_LEFT_Y]);
-    considerStick(gamepadState.mAxes[GLFW_GAMEPAD_AXIS_RIGHT_X], gamepadState.mAxes[GLFW_GAMEPAD_AXIS_RIGHT_Y]);
-    return direction;
-}
+static const NavigationDirection NavigationDirections[] =
+{
+    {eKeycode_UP,    eGamepadButton_DPAD_Up,    GLFW_GAMEPAD_AXIS_LEFT_Y, GLFW_GAMEPAD_AXIS_RIGHT_Y, -1.0f},
+    {eKeycode_DOWN,  eGamepadButton_DPAD_Down,  GLFW_GAMEPAD_AXIS_LEFT_Y, GLFW_GAMEPAD_AXIS_RIGHT_Y,  1.0f},
+    {eKeycode_LEFT,  eGamepadButton_DPAD_Left,  GLFW_GAMEPAD_AXIS_LEFT_X, GLFW_GAMEPAD_AXIS_RIGHT_X, -1.0f},
+    {eKeycode_RIGHT, eGamepadButton_DPAD_Right, GLFW_GAMEPAD_AXIS_LEFT_X, GLFW_GAMEPAD_AXIS_RIGHT_X,  1.0f},
+};
 
 MainMenuGamestate::MainMenuGamestate()
 {
@@ -69,19 +58,17 @@ void MainMenuGamestate::OnGameDeinit()
 
 void MainMenuGamestate::OnGamestateEnter()
 {
-    ResetGamepadNavigation();
     mFrontendUi->StartFrontend();
 }
 
 void MainMenuGamestate::OnGamestateLeave()
 {
     mFrontendUi->StopFrontend();
-    ResetGamepadNavigation();
 }
 
 void MainMenuGamestate::OnGamestateFrame()
 {
-    UpdateGamepadNavigation();
+    UpdateNavigation();
 }
 
 void MainMenuGamestate::OnGamestateInputEvent(KeyInputEvent& inputEvent)
@@ -108,96 +95,58 @@ void MainMenuGamestate::OnGamestateInputEvent(KeyCharEvent& inputEvent)
 
 void MainMenuGamestate::OnGamestateInputEvent(GamepadInputEvent& inputEvent)
 {
-    if (!inputEvent.mPressed || !mFrontendUi)
+    const eKeycode keycode = inputEvent.GetMenuKeycode();
+    if (keycode == eKeycode_null)
         return;
 
-    eKeycode keycode = eKeycode_null;
-    switch (inputEvent.mButton)
-    {
-        case eGamepadButton_A: keycode = eKeycode_ENTER; break;
-        case eGamepadButton_B: keycode = eKeycode_ESCAPE; break;
-        default: break;
-    }
-    if ((keycode != eKeycode_null) && SendFrontendKey(keycode))
-    {
-        inputEvent.SetConsumed();
-    }
+    KeyInputEvent keyEvent (keycode, 0, 0, true);
+    OnGamestateInputEvent(keyEvent);
+    inputEvent.SetConsumed(keyEvent.mConsumed);
 }
 
 void MainMenuGamestate::OnGamestateInputEventLost()
 {
-    ResetGamepadNavigation();
 }
 
-bool MainMenuGamestate::SendFrontendKey(eKeycode keycode)
+eKeycode MainMenuGamestate::GetNavigationKeycode() const
 {
-    if (!mFrontendUi)
-        return false;
-
-    KeyInputEvent inputEvent(keycode, 0, 0, true);
-    mFrontendUi->HandleInputEvent(inputEvent);
-    return inputEvent.mConsumed;
-}
-
-eKeycode MainMenuGamestate::GetGamepadNavigationKey() const
-{
-    for (int igamepad = 0; igamepad < eGamepadID_COUNT; ++igamepad)
+    eKeycode keycode = eKeycode_null;
+    float maxValue = StickPressLimit;
+    for (const NavigationDirection& direction: NavigationDirections)
     {
-        const eGamepadID gamepadID = static_cast<eGamepadID>(igamepad);
-        const GamepadState& gamepadState = gInputs.GetGamepadState(gamepadID);
-        if (!gamepadState.mPresent)
-            continue;
+        float value = 0.0f;
+        for (const GamepadState& gamepad: gInputs.mGamepadsState)
+        {
+            const float leftStick = gamepad.mAxes[direction.mLeftStickAxis] * direction.mAxisSign;
+            const float rightStick = gamepad.mAxes[direction.mRightStickAxis] * direction.mAxisSign;
+            value = std::max({value, leftStick, rightStick, gamepad.mButtons[direction.mButton] ? 1.0f : 0.0f});
+        }
 
-        if (gInputs.GetGamepadButtonState(gamepadID, eGamepadButton_DPAD_Up))
-            return eKeycode_UP;
-        if (gInputs.GetGamepadButtonState(gamepadID, eGamepadButton_DPAD_Down))
-            return eKeycode_DOWN;
-        if (gInputs.GetGamepadButtonState(gamepadID, eGamepadButton_DPAD_Left))
-            return eKeycode_LEFT;
-        if (gInputs.GetGamepadButtonState(gamepadID, eGamepadButton_DPAD_Right))
-            return eKeycode_RIGHT;
+        // held direction does not change until it is released
+        if ((direction.mKeycode == mNavigationKeycode) && (value > StickReleaseLimit))
+            return mNavigationKeycode;
 
-        const eKeycode stickDirection = GetGamepadStickDirection(gamepadState);
-        if (stickDirection != eKeycode_null)
-            return stickDirection;
+        if (value > maxValue)
+        {
+            maxValue = value;
+            keycode = direction.mKeycode;
+        }
     }
-    return eKeycode_null;
+    return keycode;
 }
 
-void MainMenuGamestate::UpdateGamepadNavigation()
+void MainMenuGamestate::UpdateNavigation()
 {
-    if (!mFrontendUi)
+    const eKeycode keycode = GetNavigationKeycode();
+    const bool isNewKey = (keycode != mNavigationKeycode);
+    mNavigationKeycode = keycode;
+    mNavigationWaitTime -= gTimeManager.mGameFrameDelta;
+    if ((keycode == eKeycode_null) || (!isNewKey && (mNavigationWaitTime > 0.0f)))
         return;
 
-    const eKeycode directionKey = GetGamepadNavigationKey();
-    if (directionKey != mGamepadNavigationKey)
-    {
-        mGamepadNavigationKey = directionKey;
-        if (directionKey != eKeycode_null)
-        {
-            SendFrontendKey(directionKey);
-            mGamepadNavigationRepeatTime = GamepadNavigationRepeatDelay;
-        }
-    }
-    else if (directionKey != eKeycode_null)
-    {
-        const float deltaTime = gTimeManager.mGameFrameDelta;
-        if (deltaTime > 0.0f)
-        {
-            mGamepadNavigationRepeatTime -= deltaTime;
-            if (mGamepadNavigationRepeatTime <= 0.0f)
-            {
-                SendFrontendKey(directionKey);
-                mGamepadNavigationRepeatTime = GamepadNavigationRepeatRate;
-            }
-        }
-    }
-}
-
-void MainMenuGamestate::ResetGamepadNavigation()
-{
-    mGamepadNavigationKey = eKeycode_null;
-    mGamepadNavigationRepeatTime = 0.0f;
+    mNavigationWaitTime = isNewKey ? NavigationRepeatDelay : NavigationRepeatTime;
+    KeyInputEvent keyEvent (keycode, 0, 0, true);
+    OnGamestateInputEvent(keyEvent);
 }
 
 void MainMenuGamestate::OnMissionStartFailed(const std::string& cityId)
