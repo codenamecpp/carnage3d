@@ -562,12 +562,12 @@ float GameMapManager::GetGroundHeight(const glm::vec2& position, int layer, bool
     }
 
     const MapBlockInfo* blockData = GetBlockInfo(mapBlock, layer);
-    if ((blockData->mGroundType == eGroundType_Building) && (layer < searchLayer))
-    {
-        ++layer; // search starts above building, its roof is one block higher
-    }
     if (blockData->mSlopeType == 0)
     {
+        if ((blockData->mGroundType == eGroundType_Building) && (layer < searchLayer))
+        {
+            ++layer; // search starts above building, its roof is one block higher
+        }
         // flat ground is 1 pixel above block
         return Convert::MapUnitsToMeters(layer + Convert::PixelsToMapUnits(1));
     }
