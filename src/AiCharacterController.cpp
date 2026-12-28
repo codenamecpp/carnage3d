@@ -977,11 +977,22 @@ glm::vec2 AiCharacterController::GetPositionAhead(cxx::angle_t direction, int di
     return transform.GetPosition2() + transform.GetDirectionVector() * Convert::PixelsToMeters(distance);
 }
 
+int AiCharacterController::GetNavigationLayer() const
+{
+    const glm::ivec2 mapBlock = Convert::MetersToMapUnits(mCharacter->mTransform.GetPosition2());
+    int layer = std::min(GameMapManager::GetLayerAtPosition(mCharacter->mTransform.mPosition), MAP_LAYERS_COUNT - 1);
+    // on roof the layer at feet is air directly above building block
+    if ((layer > 1) && (gGameMap.GetBlockInfo(mapBlock, layer)->mGroundType == eGroundType_Air))
+    {
+        --layer;
+    }
+    return layer;
+}
+
 const MapBlockInfo* AiCharacterController::GetBlockAhead(cxx::angle_t direction, int distance, int drop) const
 {
     const glm::ivec2 mapBlock = Convert::MetersToMapUnits(GetPositionAhead(direction, distance));
-    const int layer = GameMapManager::GetLayerAtPosition(mCharacter->mTransform.mPosition);
-    return gGameMap.GetBlockInfo(mapBlock, layer - drop);
+    return gGameMap.GetBlockInfo(mapBlock, GetNavigationLayer() - drop);
 }
 
 eGroundType AiCharacterController::GetGroundAhead(cxx::angle_t direction, int distance) const
@@ -1184,16 +1195,26 @@ bool AiCharacterController::IsWayFree(cxx::angle_t direction, int distance, int 
     if (IsFenceAhead(direction))
         return false;
 
-    const int layer = GameMapManager::GetLayerAtPosition(mCharacter->mTransform.mPosition);
+    const int layer = GetNavigationLayer();
     const glm::vec2 boxCenter = GetPositionAhead(direction, distance);
     const float boxExtent = Convert::PixelsToMeters(boxHalfSize);
     for (const glm::vec2& corner: {glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1)})
     {
-        const glm::ivec2 mapBlock = Convert::MetersToMapUnits(boxCenter + corner * boxExtent);
+        const glm::vec2 point = boxCenter + corner * boxExtent;
+        const glm::ivec2 mapBlock = Convert::MetersToMapUnits(point);
         eGroundType groundType = eGroundType_Air;
         for (int idrop = 0; (idrop <= maxDrop) && (groundType == eGroundType_Air); ++idrop)
         {
             groundType = gGameMap.GetBlockInfo(mapBlock, layer - idrop)->mGroundType;
+        }
+        if (groundType == eGroundType_Building)
+        {
+            // roof at character level is a floor, taller building is a wall
+            const float roofHeight = gGameMap.GetGroundHeight(point, MAP_LAYERS_COUNT - 1, false);
+            if (roofHeight <= (mCharacter->mTransform.mPosition.y + gGameParams.mPedestrianStepHeight))
+            {
+                groundType = eGroundType_Field;
+            }
         }
         if ((groundType == eGroundType_Building) || (groundType == eGroundType_Air))
             return false;

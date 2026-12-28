@@ -561,15 +561,24 @@ float GameMapManager::GetGroundHeight(const glm::vec2& position, int layer, bool
     }
 
     const MapBlockInfo* blockData = GetBlockInfo(mapBlock, layer);
+    float groundHeight;
     if (blockData->mSlopeType == 0)
     {
         // flat ground is 1 pixel above block
-        return Convert::MapUnitsToMeters(layer + Convert::PixelsToMapUnits(1));
+        groundHeight = Convert::MapUnitsToMeters(layer + Convert::PixelsToMapUnits(1));
     }
-
-    glm::vec2 positionInBlock = mapPosition - glm::vec2(mapBlock);
-    float slopeHeight = GameMapHelpers::GetSlopeHeight(blockData->mSlopeType, positionInBlock.x, positionInBlock.y);
-    return Convert::MapUnitsToMeters(layer + slopeHeight);
+    else
+    {
+        glm::vec2 positionInBlock = mapPosition - glm::vec2(mapBlock);
+        float slopeHeight = GameMapHelpers::GetSlopeHeight(blockData->mSlopeType, positionInBlock.x, positionInBlock.y);
+        groundHeight = Convert::MapUnitsToMeters(layer + slopeHeight);
+    }
+    if (blockData->mGroundType == eGroundType_Building)
+    {
+        // building block is solid up to its roof, one map unit above its base
+        groundHeight += Convert::MapUnitsToMeters(1);
+    }
+    return groundHeight;
 }
 
 bool GameMapManager::TraceSegment2D(const glm::vec2& origin, const glm::vec2& destination, float height, glm::vec2& outPoint)

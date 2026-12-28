@@ -1720,16 +1720,8 @@ void Vehicle::UpdateFlight()
         {
             glm::vec2 position = mPhysicsBody->GetPosition2();
             float groundHeight = gPhysics.GetGroundHeightUnder(position, mPhysicsBody->mPositionY);
-            float minHeight = groundHeight;
-            glm::ivec2 groundBlock = Convert::MetersToMapUnits(position);
-            int groundLayer = (int) std::floor(Convert::MetersToMapUnits(groundHeight));
-            if (gGameMap.GetBlockInfo(groundBlock, groundLayer)->mGroundType == eGroundType_Building)
-            {
-                // building block is solid up to its roof, helicopter cannot land on it
-                minHeight += Convert::MapUnitsToMeters(1);
-            }
             float height = mPhysicsBody->mPositionY + climbDirection * gGameParams.mHelicopterClimbSpeed * timeDelta;
-            height = glm::clamp(height, minHeight, gGameParams.mHelicopterMaxHeight);
+            height = glm::clamp(height, groundHeight, gGameParams.mHelicopterMaxHeight);
             if (height != mPhysicsBody->mPositionY)
             {
                 targetPitch += climbDirection * ClimbPitchChange;

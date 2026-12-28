@@ -154,6 +154,8 @@ private:
     // Mission pedestrian goes to point, player character does not
     bool IsSentToPoint() const;
 
+    // Map layer under character's feet, building block layer when standing on a roof
+    int GetNavigationLayer() const;
     // @param drop: Blocks below character
     const MapBlockInfo* GetBlockAhead(cxx::angle_t direction, int distance, int drop = 0) const;
     // Get ground type, slope that goes down is same as pavement

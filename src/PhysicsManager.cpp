@@ -647,9 +647,17 @@ void PhysicsManager::CheckPedestrianStep(PhysicsBody* physicsBody)
         return;
 
     glm::vec2 nextPosition = physicsBody->GetPosition2() + (velocity * mSimulationStepTime);
-    if (GetGroundHeightUnder(nextPosition, physicsBody->mPositionY) > physicsBody->mPositionY + gGameParams.mPedestrianStepHeight)
+    const float searchHeight = physicsBody->mPositionY + gGameParams.mGameGroundSearchHeight;
+    const int searchLayer = std::min((int) std::floor(Convert::MetersToMapUnits(searchHeight)), MAP_LAYERS_COUNT - 1);
+    const float nextGroundHeight = gGameMap.GetGroundHeight(nextPosition, searchLayer, false);
+    if (nextGroundHeight > physicsBody->mPositionY + gGameParams.mPedestrianStepHeight)
     {
-        physicsBody->SetLinearVelocity(glm::vec2());
+        // buildings are walls, they are handled by map collision, not as steps
+        const glm::vec3 nextPosition3d(nextPosition.x, physicsBody->mPositionY, nextPosition.y);
+        if (gGameMap.GetBlockAtPosition(nextPosition3d)->mGroundType != eGroundType_Building)
+        {
+            physicsBody->SetLinearVelocity(glm::vec2());
+        }
     }
 }
 
