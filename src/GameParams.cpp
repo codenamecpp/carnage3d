@@ -30,7 +30,7 @@ void GameParams::SetToDefaults()
     mPedestrianSpeedUpRunSpeed = Convert::PixelsPerTickToMetersPerSecond(6.0f);
     mPedestrianBumpRunSpeed = Convert::PixelsPerTickToMetersPerSecond(2.0f);
     mPedestrianSpeedUpTime = 16.07f;
-    mPedestrianKnockedDownTime = 3.0f;
+    mPedestrianKnockedDownTime = 1.8f;
     mPedestrianFallDeathHeight = Convert::PixelsToMeters(114); // 49 ticks of fall and 16 px to ground
     mPedestrianFallMaxDistance = Convert::PixelsToMeters(100); // 50 ticks of fall, 2 health each
     mPedestrianFallStartHeight = Convert::PixelsToMeters(16);

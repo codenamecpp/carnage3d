@@ -93,6 +93,11 @@ public:
     // Instant kill, pedestrian will remain in dead state until respawn, does nothing when pedestrian is invincible
     void DieFromDamage(const DamageInfo& damageInfo);
 
+    // Police cannot be punched
+    bool CanBePunched() const;
+    // Turn to attacker and knock it down
+    void PunchBack(Pedestrian* attacker);
+
     // Gracefully enter or exit car
     // @param targetCar: Cannot be null
     // @param targetSeat: Cannot be 'any'

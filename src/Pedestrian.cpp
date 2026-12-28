@@ -517,6 +517,23 @@ bool Pedestrian::ReceiveDamage(const DamageInfo& damageInfo)
     return mStatesManager.ProcessEvent(evData);
 }
 
+bool Pedestrian::CanBePunched() const
+{
+    const bool isPunching = (GetCurrentStateID() == ePedestrianState_PunchesBack);
+    return (mPedestrianTypeID != ePedestrianType_Police) && (IsIdle() || IsStunned() || isPunching);
+}
+
+void Pedestrian::PunchBack(Pedestrian* attacker)
+{
+    PedestrianStateEvent evData { ePedestrianStateEvent_None };
+    mStatesManager.ChangeState(ePedestrianState_PunchesBack, evData);
+    SetOrientation(attacker->mTransform.mOrientation + cxx::angle_t::from_degrees(180.0f));
+
+    DamageInfo damageInfo;
+    damageInfo.SetPunchDamage(this);
+    attacker->ReceiveDamage(damageInfo);
+}
+
 void Pedestrian::SetAnimation(ePedestrianAnimID animation, eSpriteAnimLoop loopMode)
 {
     if (mCurrentAnimID == animation)

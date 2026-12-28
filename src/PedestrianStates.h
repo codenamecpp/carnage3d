@@ -93,6 +93,8 @@ private:
     glm::vec2 GetPositionFromDoor(const Vehicle* car, int forwardPixels, int sidePixels) const;
     void PullOutPrevPassenger();
     void SetPulledOutStep();
+    void StartShortFall();
+    void UpdateShortFall(); // ped slides back until last frame
     bool IsPulledOut() const;
     bool IsOnBike() const;
     void SetInCarPositionToSeat();
@@ -144,6 +146,11 @@ private:
     void StateStunned_ProcessFrame();
     void StateStunned_ProcessEnter(const PedestrianStateEvent& stateEvent);
     bool StateStunned_ProcessEvent(const PedestrianStateEvent& stateEvent);
+
+    // state punches back
+    void StatePunchBack_ProcessFrame();
+    void StatePunchBack_ProcessEnter(const PedestrianStateEvent& stateEvent);
+    bool StatePunchBack_ProcessEvent(const PedestrianStateEvent& stateEvent);
 
     void StateArrested_ProcessFrame();
     void StateArrested_ProcessEnter(const PedestrianStateEvent& stateEvent);
@@ -216,7 +223,6 @@ private:
     int mFallFrame = 0; // last frame of fall that is done
     int mBikeExitSpeed = 0; // pixels per tick, not for player
     PedestrianHandle mShooter; // optional
-    bool mIsTurnAtStandUp = false;
     VehicleHandle mPulledOutCar;
     ePedestrianState mCurrentStateID = ePedestrianState_Unspecified;
     ePedestrianState mPrevStateID = ePedestrianState_Unspecified;
