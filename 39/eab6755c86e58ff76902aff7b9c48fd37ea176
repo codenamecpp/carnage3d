@@ -1,0 +1,19 @@
+src/Vehicle.cpp
+  s_4bd6eb5adcb6c9::t_41533573ae1b85 67-68,79,81-82,2438-2440,2447-2451,2509-2510
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "39eab6755c86e58ff76902aff7b9c48fd37ea176",
+  "prompts": {},
+  "sessions": {
+    "s_4bd6eb5adcb6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4290ea3-82fb-4086-bef8-74ffabdbee43",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Marcin Michalski <evulmastah@gmail.com>"
+    }
+  }
+}
