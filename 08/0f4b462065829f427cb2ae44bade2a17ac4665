@@ -1,0 +1,31 @@
+src/GameObject.cpp
+  s_4bd6eb5adcb6c9::t_116d9e4551903d 673-680
+src/GameObject.h
+  s_4bd6eb5adcb6c9::t_5c75a4b6480ad9 109
+src/MissionScript.cpp
+  s_4bd6eb5adcb6c9::t_b812d821e4c750 34,292,323,353-356
+src/MissionScript.h
+  s_4bd6eb5adcb6c9::t_2bce0cc67b1b4c 153
+src/SfxDefs.h
+  s_4bd6eb5adcb6c9::t_4dee64c72128b0 95,148
+src/Trains.cpp
+  s_4bd6eb5adcb6c9::t_7c2730864e1cba 26,173,430-433,596-614,799-800
+src/Trains.h
+  s_4bd6eb5adcb6c9::t_7385c3012f3d55 114,129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "080f4b462065829f427cb2ae44bade2a17ac4665",
+  "prompts": {},
+  "sessions": {
+    "s_4bd6eb5adcb6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4290ea3-82fb-4086-bef8-74ffabdbee43",
+        "model": "unknown"
+      },
+      "human_author": "Marcin Michalski <evulmastah@gmail.com>"
+    }
+  }
+}
