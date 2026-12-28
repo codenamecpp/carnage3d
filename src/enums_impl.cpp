@@ -329,6 +329,7 @@ impl_enum_strings(ePedestrianState)
     {ePedestrianState_Shot, "shot"},
     {ePedestrianState_Dead, "dead"},
     {ePedestrianState_Stunned, "stunned"},
+    {ePedestrianState_PunchesBack, "punches_back"},
     {ePedestrianState_Arrested, "arrested"},
     {ePedestrianState_Drowning, "drowning"},
     {ePedestrianState_EnteringTrain, "entering_train"},

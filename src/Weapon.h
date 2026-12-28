@@ -45,4 +45,5 @@ public:
 
 private:
     bool IsReloadingTime() const;
+    void Punch(Pedestrian* attacker);
 };

@@ -118,7 +118,9 @@
     },
     "fall_short":
     {
-        "start_frame": 38, "num_frames": 2, "fps": 8.0
+        "frames": [
+            38, 38, 38, 39
+        ]
     },
     "fall_off_bike":
     {
