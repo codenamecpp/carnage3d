@@ -96,7 +96,7 @@ It is similar to original:
 * **F7** to repeat the pager message, **F10** to repeat the mission message
 * **F9** to show where you are
 
-When in "Free Look" camera mode, moving with **W**, **S**, **A**, **D** keys.
+When in "Free Look" camera mode, moving with **W**, **S**, **A**, **D** keys. Hold the right mouse button to drag the map, hold the left mouse button to turn the camera.
 
 To change the keys or enable gamepad controls on the desktop, copy `gamedata/config/inputs.json.default` to `gamedata/config/inputs.json`.
 Edit `inputs.json` to change the key and button assignments.
