@@ -4,7 +4,6 @@
 #include "AudioDevice.h"
 #include "CarnageGame.h"
 #include "cvars.h"
-#include <cstdio>
 
 AudioManager gAudioManager;
 
@@ -760,8 +759,7 @@ void AudioManager::FindMusicFiles()
     static const char* musicDirectories[] =
     {
         "../Music", "MUSIC",
-        "../Music/GTA", "MUSIC/GTA",
-        // "../Music/LONDON", "MUSIC/LONDON"
+        "../Music/GTA", "MUSIC/GTA"
     };
     static const int MusicFilesCount = 10;
     static const int PoliceRadioLength = 61; // seconds
@@ -780,7 +778,6 @@ void AudioManager::FindMusicFiles()
         if (!FindMusicFileName(currDirectory, 1).empty())
         {
             mMusicDirectory = currDirectory;
-            firstFileNumber = 1;
             break;
         }
     }
@@ -793,26 +790,22 @@ void AudioManager::FindMusicFiles()
 
     // last three files can have other order, then police radio is first of them
     std::string probeFileName = FindMusicFileName(mMusicDirectory, fileNumbers[8]);
-    if (!probeFileName.empty())
+    AudioDataStream* dataStream = OpenAudioFileStream(cxx::va("%s/%s", mMusicDirectory.c_str(), probeFileName.c_str()));
+    if (dataStream && (dataStream->GetSamplesCount() / dataStream->GetSampleRate() == PoliceRadioLength))
     {
-        AudioDataStream* dataStream = OpenAudioFileStream(cxx::va("%s/%s", mMusicDirectory.c_str(), probeFileName.c_str()));
-        if (dataStream && (dataStream->GetSamplesCount() / dataStream->GetSampleRate() == PoliceRadioLength))
-        {
-            std::rotate(fileNumbers + 8, fileNumbers + 10, fileNumbers + 11);
-        }
-        SafeDelete(dataStream);
+        std::rotate(fileNumbers + 8, fileNumbers + 10, fileNumbers + 11);
     }
+    SafeDelete(dataStream);
 
     for (std::string& fileName: mMusicFiles)
     {
-        int inumber = 0;
-        if ((sscanf(fileName.c_str(), "Track%d", &inumber) != 1) || (inumber < 1) || (inumber > MusicFilesCount))
-            continue;
-
-        std::string actualFileName = FindMusicFileName(mMusicDirectory, fileNumbers[inumber]);
-        if (!actualFileName.empty())
+        for (int inumber = 1; inumber <= MusicFilesCount; ++inumber)
         {
-            fileName = actualFileName;
+            if (fileName == cxx::va("Track%d.wav", inumber))
+            {
+                fileName = FindMusicFileName(mMusicDirectory, fileNumbers[inumber]);
+                break;
+            }
         }
     }
 }

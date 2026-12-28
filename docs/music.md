@@ -1,6 +1,6 @@
 # Music config
 
-[music.json](../gamedata/entities/music.json) tells the game which music to play. The files are in the `Music` folder of GTA1.
+[music.json](../gamedata/entities/music.json) tells the game which music to play. The files are in the `Music` or `Music/GTA` folder of GTA1.
 
 `menu` plays in the menu. `city` is the street noise that you hear on foot, or in a car without a radio.
 
@@ -10,7 +10,7 @@
 "head_radio": "Track4.wav"
 ```
 
-Each radio station is one file. To play your own music, put a 16-bit `.wav` file in the `Music` folder and write its name here.
+Each radio station is one file. To play your own music, put an `.ogg` or 16-bit `.wav` file in the same folder and write its name here.
 
 ## Presets
 
