@@ -1697,7 +1697,7 @@ void Vehicle::UpdateFlight()
     float timeDelta = gPhysics.GetSimulationStepTime();
     float targetPitch = 1.0f;
     Pedestrian* carDriver = GetControllingDriver();
-    if ((carDriver == nullptr) || IsWrecked() || IsInAir() || IsInWater())
+    if ((carDriver == nullptr) || IsWrecked() || IsInWater())
     {
         // helicopter falls when it has no driver or it is wrecked
         mIsFlying = false;
@@ -1715,8 +1715,9 @@ void Vehicle::UpdateFlight()
     {
         const PedestrianCtlState& ctlState = carDriver->GetCtlState();
         const float climbDirection = ctlState.mClimbDirection;
-        if (mIsFlying || (climbDirection > 0.0f))
+        if (mIsFlying || (climbDirection > 0.0f) || IsInAir())
         {
+            mPhysicsBody->mFalling = false; // helicopter that slides off roof starts to fly
             glm::vec2 position = mPhysicsBody->GetPosition2();
             float groundHeight = gPhysics.GetGroundHeightUnder(position, mPhysicsBody->mPositionY);
             float height = mPhysicsBody->mPositionY + climbDirection * gGameParams.mHelicopterClimbSpeed * timeDelta;
