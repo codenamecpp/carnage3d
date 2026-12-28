@@ -647,24 +647,23 @@ void PhysicsManager::CheckPedestrianStep(PhysicsBody* physicsBody)
         return;
 
     glm::vec2 nextPosition = physicsBody->GetPosition2() + (velocity * mSimulationStepTime);
-    const float searchHeight = physicsBody->mPositionY + gGameParams.mGameGroundSearchHeight;
-    const int searchLayer = std::min((int) std::floor(Convert::MetersToMapUnits(searchHeight)), MAP_LAYERS_COUNT - 1);
-    const float nextGroundHeight = gGameMap.GetGroundHeight(nextPosition, searchLayer, false);
-    if (nextGroundHeight > physicsBody->mPositionY + gGameParams.mPedestrianStepHeight)
+    if (GetGroundHeightUnder(nextPosition, physicsBody->mPositionY) > physicsBody->mPositionY + gGameParams.mPedestrianStepHeight)
     {
-        // buildings are walls, they are handled by map collision, not as steps
-        const glm::vec3 nextPosition3d(nextPosition.x, physicsBody->mPositionY, nextPosition.y);
-        if (gGameMap.GetBlockAtPosition(nextPosition3d)->mGroundType != eGroundType_Building)
-        {
-            physicsBody->SetLinearVelocity(glm::vec2());
-        }
+        physicsBody->SetLinearVelocity(glm::vec2());
     }
 }
 
 float PhysicsManager::GetGroundHeightUnder(const glm::vec2& position, float height) const
 {
     float searchHeight = height + gGameParams.mGameGroundSearchHeight;
-    int searchLayer = std::min((int) std::floor(Convert::MetersToMapUnits(searchHeight)), MAP_LAYERS_COUNT - 1);
+    int searchLayer = (int) std::floor(Convert::MetersToMapUnits(searchHeight));
+
+    // building beside object is a wall, object stands only on roof that is below it
+    const glm::vec3 objectPosition (position.x, height, position.y);
+    if (gGameMap.GetBlockAtPosition(objectPosition)->mGroundType == eGroundType_Building)
+    {
+        searchLayer = GameMapManager::GetLayerAtPosition(objectPosition);
+    }
     return gGameMap.GetGroundHeight(position, searchLayer, false);
 }
 

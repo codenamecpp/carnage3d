@@ -154,7 +154,9 @@ private:
     // Mission pedestrian goes to point, player character does not
     bool IsSentToPoint() const;
 
-    // Map layer under character's feet, building block layer when standing on a roof
+    // Whether character stands on building
+    bool IsOnRoof() const;
+    // Map layer at character's feet, on roof it is the layer of building
     int GetNavigationLayer() const;
     // @param drop: Blocks below character
     const MapBlockInfo* GetBlockAhead(cxx::angle_t direction, int distance, int drop = 0) const;

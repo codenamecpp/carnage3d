@@ -1028,28 +1028,6 @@ Vehicle* Pedestrian::GetCarInBox(const glm::vec2& boxCenter, const glm::vec2& bo
     return nullptr;
 }
 
-static bool IsBuildingAboveBox(const glm::vec2& center, const glm::vec2& extents, float height)
-{
-    const float heightTolerance = 0.05f; // meters
-    for (const glm::vec2& corner: {glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1)})
-    {
-        const glm::vec2 point = center + corner * extents;
-        const glm::ivec2 mapBlock = Convert::MetersToMapUnits(point);
-        int topLayer = MAP_LAYERS_COUNT - 1;
-        while ((topLayer > 1) && (gGameMap.GetBlockInfo(mapBlock, topLayer)->mGroundType == eGroundType_Air))
-        {
-            --topLayer;
-        }
-        if (gGameMap.GetBlockInfo(mapBlock, topLayer)->mGroundType != eGroundType_Building)
-            continue;
-
-        const float roofHeight = gGameMap.GetGroundHeight(point, MAP_LAYERS_COUNT - 1, false);
-        if (roofHeight > (height + heightTolerance))
-            return true;
-    }
-    return false;
-}
-
 bool Pedestrian::IsCarDoorFree(const Vehicle* car, const glm::vec2& doorPosition) const
 {
     const glm::vec2 boxExtents (Convert::PixelsToMeters(CarDoorBoxHalfSize));
@@ -1057,6 +1035,6 @@ bool Pedestrian::IsCarDoorFree(const Vehicle* car, const glm::vec2& doorPosition
         return false;
 
     const int layer = GameMapManager::GetLayerAtPosition(car->mTransform.mPosition);
-    return !IsBuildingAboveBox(doorPosition, boxExtents, car->mTransform.mPosition.y) &&
+    return !gGameMap.IsBuildingInBox(doorPosition, boxExtents, layer) &&
         !gGameMap.IsFenceInBox(doorPosition, glm::vec2(Convert::PixelsToMeters(CarDoorFenceBoxHalfSize)), layer);
 }

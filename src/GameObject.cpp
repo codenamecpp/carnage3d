@@ -174,7 +174,7 @@ void GameObject::RefreshDrawSprite()
         {
             // highest ground under collision box corners, search starts half block above car
             const glm::vec2 center (mTransformSmooth.mPosition.x, mTransformSmooth.mPosition.z);
-            const int searchLayer = std::min((int) std::floor(Convert::MetersToMapUnits(mTransformSmooth.mPosition.y) + 0.5f), MAP_LAYERS_COUNT - 1);
+            const int searchLayer = (int) std::floor(Convert::MetersToMapUnits(mTransformSmooth.mPosition.y) + 0.5f);
             glm::vec2 corners[4];
             vehicle->GetChassisCornersLocal(corners);
             for (int icorner = 0; icorner < 4; ++icorner)
