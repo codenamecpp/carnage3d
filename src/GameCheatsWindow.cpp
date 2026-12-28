@@ -16,7 +16,6 @@ GameCheatsWindow gGameCheatsWindow;
 
 GameCheatsWindow::GameCheatsWindow()
     : DebugWindow("Game Cheats")
-    , mEnableMapCollisions(true)
     , mEnableGravity(true)
     , mEnableBlocksAnimation(true)
     , mEnableDebugDraw(false)
@@ -206,7 +205,6 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
 
     if (ImGui::CollapsingHeader("Physics"))
     {
-        //ImGui::Checkbox("Enable map collisions", &mEnableMapCollisions);
         ImGui::Checkbox("Enable gravity", &mEnableGravity);
         ImGui::Checkbox("Enable fence and post collisions", &mEnableFenceCollisions);
         ImGui::Checkbox("Enable map object collisions", &mEnableObjectCollisions);

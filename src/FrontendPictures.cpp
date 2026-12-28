@@ -139,7 +139,6 @@ FrontendPicture* FrontendPictures::LoadPicture(const std::string& id, const std:
     }
     // success
     FrontendPicture& picEntry = mPictures[id];
-    picEntry.mFilePath = std::move(filePath);
     picEntry.mTexture = texture;
     picEntry.mTextureRegion.SetRegion({0, 0, dims.x, dims.y}, textureDims);
     return &picEntry;

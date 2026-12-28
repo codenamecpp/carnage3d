@@ -153,7 +153,6 @@ private:
     int mTileClutsCount; 
     int mSpriteClutsCount; 
     int mRemapClutsCount;
-    int mFontClutsCount;
     int mSideBlocksCount;
     int mLidBlocksCount;
     int mAuxBlocksCount;

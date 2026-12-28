@@ -18,8 +18,6 @@ public:
     glm::mat4 mViewProjectionMatrix;
     glm::mat4 mProjectionMatrix;
 
-    eSceneCameraMode mCurrentMode;
-
     Rect mViewportRect;
     cxx::aabbox2d_t mOnScreenMapArea; // current visible map rectangle
 
@@ -33,15 +31,6 @@ public:
         float mFarPlane = 1.0;
     };
     PerspectiveParams mPerspectiveParams;
-
-    struct OrthographicParams
-    {
-        float mLeftP = 1.0f;
-        float mRightP = 1.0;
-        float mBottomP = 1.0;
-        float mTopP = 1.0;
-    };
-    OrthographicParams mOrthographicParams;
 
 public:
     GameCamera();

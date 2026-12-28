@@ -5,7 +5,6 @@
 class GameCheatsWindow: public DebugWindow
 {
 public:
-    bool mEnableMapCollisions;
     bool mEnableGravity;
     bool mEnableFenceCollisions;
     bool mEnableObjectCollisions;

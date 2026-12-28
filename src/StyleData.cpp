@@ -80,7 +80,6 @@ StyleData::StyleData(): mBlockTexturesRaw(), mPaletteIndices()
     , mLidBlocksCount(), mSideBlocksCount()
     , mAuxBlocksCount(), mTileClutsCount()
     , mSpriteClutsCount(), mRemapClutsCount()
-    , mFontClutsCount()
 {
     for (int isprite = 0; isprite < CountOf(mSpriteNumbers); ++isprite)
     {
@@ -152,7 +151,6 @@ bool StyleData::LoadFromFile(const std::string& stylesName)
     mTileClutsCount = header.tileclut_size / sizeof(Palette256);
     mSpriteClutsCount = header.spriteclut_size / sizeof(Palette256);
     mRemapClutsCount = header.newcarclut_size / sizeof(Palette256);
-    mFontClutsCount = header.fontclut_size / sizeof(Palette256);
 
     // clut_size, rounded up to 64K
     int clutsDataLength = cxx::round_up_to(header.clut_size, 64 * 1024);
@@ -284,7 +282,6 @@ void StyleData::Cleanup()
     mTileClutsCount = 0;
     mSpriteClutsCount = 0;
     mRemapClutsCount = 0;
-    mFontClutsCount = 0;
     // reset all sprite numbers
     for (int isprite = 0; isprite < CountOf(mSpriteNumbers); ++isprite)
     {

@@ -19,7 +19,6 @@ public:
     void DrawLine(const glm::vec3& start_point, const glm::vec3& end_point, unsigned int color, bool depth_test);
 
     void DrawCube(const glm::vec3& point_center, const glm::vec3& cube_dimensions, unsigned int line_color, bool depth_test);
-    void DrawBox();
 
     // push grid to debug draw queue
     // @param depth_test: Enable or disable depth test for line
