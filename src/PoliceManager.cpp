@@ -344,7 +344,7 @@ bool PoliceManager::IsUnitLost(const PoliceUnit& unit)
 {
     const Vehicle* car = unit.mCar;
     const Pedestrian* officer = unit.mOfficer;
-    if ((car == nullptr) || car->IsWrecked() || (officer == nullptr) || officer->IsDead())
+    if ((car == nullptr) || car->IsWrecked() || (officer == nullptr) || officer->IsDead() || officer->IsBurn())
         return true;
 
     const Pedestrian* driver = car->GetCarDriver();
