@@ -334,6 +334,12 @@ void System::ParseStartupParams(int argc, char *argv[])
             iarg += 1;
             continue;
         }
+        if (cxx_stricmp(argv[iarg], "-fullscreen") == 0)
+        {
+            gCvarGraphicsFullscreen.SetFromString("true", eCvarSetMethod_CommandLine);
+            iarg += 1;
+            continue;
+        }
         gConsole.LogMessage(eLogMessage_Warning, "Unknown arg '%s'", argv[iarg]);
         ++iarg;
     }
