@@ -64,6 +64,8 @@ static const float CarHeldSpeedScale = 0.5f; // each game tick
 static const int SirenHornValue = 127;
 static const float PlayerHornGain = 80.0f / 127.0f;
 static const float AiHornGain = 0.4f;
+static const float PlayerEngineGain = 0.8f;
+static const float OtherCarGain = 0.6f; // engine and skid
 static const int TruckEngine = 6;
 static const int AirBrakeMinSpeed = 4; // pixels per tick
 static const int DamagedEngineMinDamage = 50;
@@ -74,12 +76,10 @@ static const float CarLedgeMaxHoldTime = 2.0f; // seconds
 static const int CarEngineSampleRates[] = { 18000, 33000, 41000, 48000, 53000, 58000, 62000, 66000, 69500, 72000, 74000, 76500, 77000 };
 
 // engine and skid sounds get louder with speed
-static float GetCarSoundGain(int speed)
+static float GetCarSoundGain(int speed, bool isPlayerCar)
 {
-    if (speed < 1)
-        return 0.4f;
-
-    return std::min(speed * 1.5f + 40.0f, 100.0f) / 100.0f;
+    const float volume = std::min(std::max(speed, 0) * 1.5f + 40.0f, 100.0f);
+    return isPlayerCar ? (volume / 127.0f) : (volume / 100.0f * OtherCarGain);
 }
 
 // gear changes every 10 pixels per tick
@@ -2435,15 +2435,20 @@ void Vehicle::UpdateEngineSound()
             return;
     }
 
-    // player car engine keeps full gain when camera moves away
-    mSfxEmitter->SetIgnoreDistance(eCarSfxChannelIndex_Engine, IsDrivenByPlayer());
+    // player car sound does not fade when camera moves away, except boat and toy car
+    const bool isPlayerCar = IsDrivenByPlayer() && (mCarInfo->mSoundFunction != 2) && (mCarInfo->mSoundFunction != 3);
+    mSfxEmitter->SetIgnoreDistance(eCarSfxChannelIndex_Engine, isPlayerCar);
 
     // engine runs faster when wheels are in air
     if (IsInAir())
     {
         sampleRate *= 3;
     }
-    float engineGain = GetCarSoundGain(speed);
+    float engineGain = GetCarSoundGain(speed, isPlayerCar);
+    if (isPlayerCar && (mCarInfo->mSoundFunction != 4)) // tank is louder
+    {
+        engineGain *= PlayerEngineGain;
+    }
     if (mRotorBlades)
     {
         sampleRate = (int) (sampleRate * mRotorPitch);
@@ -2501,7 +2506,8 @@ void Vehicle::UpdateSkidSound(int speed)
             return;
     }
     SetCarSoundSampleRate(mSfxEmitter, eCarSfxChannelIndex_Skid, SfxLevel_CarSkid, sampleRate);
-    mSfxEmitter->SetGain(eCarSfxChannelIndex_Skid, GetCarSoundGain(speed));
+    mSfxEmitter->SetIgnoreDistance(eCarSfxChannelIndex_Skid, IsDrivenByPlayer());
+    mSfxEmitter->SetGain(eCarSfxChannelIndex_Skid, GetCarSoundGain(speed, IsDrivenByPlayer()));
 }
 
 void Vehicle::UpdateTruckSounds(int speed)
