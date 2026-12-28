@@ -1229,7 +1229,6 @@ public:
     bool mWalkBackward = false;
     bool mRun = false;
     float mMoveSpeed = 0.0f; // meters per second, 0 means normal speed of walk or run
-    float mForwardPace = 0.0f; // 0..1 analog forward pace scaling speed from standstill to run speed, 0 uses the digital speeds
     bool mShoot = false;
     bool mJump = false;
     bool mSpecial = false;
@@ -1243,9 +1242,8 @@ public:
     float mSteerDirection = 0.0f; // 0 means no steer, < 0 steer left, > 0 steer right
     bool mHandBrake = false;
     bool mHorn = false;
-    float mWheelie = 0.0f; // motorcycle lean, > 0 pulls the front wheel up, < 0 pushes it down
-    float mHelicopterClimb = 0.0f; // helicopter altitude control, > 0 climbs, < 0 descends
-    float mTurretDirection = 0.0f; // tank gun or fire hose rotation, < 0 turns left, > 0 turns right
+    float mClimbDirection = 0.0f; // helicopter, < 0 goes down, > 0 goes up
+    float mTurretDirection = 0.0f; // tank gun or fire hose, < 0 turns left, > 0 turns right
 };
 
 // Divides frame time into game ticks

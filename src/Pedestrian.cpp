@@ -344,26 +344,25 @@ void Pedestrian::UpdateLocomotion()
     mPhysicsBody->SetLinearVelocity(desiredVelocity);
 }
 
+float Pedestrian::GetRunSpeed() const
+{
+    return (mMaxMoveSpeed > 0) ? std::min(mRunSpeed, Convert::PixelsPerTickToMetersPerSecond((float) mMaxMoveSpeed)) : mRunSpeed;
+}
+
 float Pedestrian::GetMoveSpeed() const
 {
     const PedestrianCtlState& ctlState = GetCtlState();
     if ((ctlState.mMoveSpeed > 0.0f) && (ctlState.mWalkForward || ctlState.mRun))
         return ctlState.mMoveSpeed;
 
-    const float walkSpeed = gGameParams.mPedestrianWalkSpeed;
-    const float runSpeed = (mMaxMoveSpeed > 0) ?
-        std::min(mRunSpeed, Convert::PixelsPerTickToMetersPerSecond((float) mMaxMoveSpeed)) : mRunSpeed;
-    const float analogSpeed = runSpeed * ctlState.mForwardPace;
-
-    // the walk and run states only pick the animation, the analog pace scales the speed in between
     if (ctlState.mRun)
-        return (ctlState.mForwardPace > 0.0f) ? analogSpeed : runSpeed;
+        return GetRunSpeed();
 
     if (ctlState.mWalkBackward)
-        return -walkSpeed;
+        return -gGameParams.mPedestrianWalkSpeed;
 
     if (ctlState.mWalkForward)
-        return (ctlState.mForwardPace > 0.0f) ? analogSpeed : walkSpeed;
+        return gGameParams.mPedestrianWalkSpeed;
 
     return 0.0f;
 }
@@ -377,7 +376,7 @@ void Pedestrian::UpdateRotation()
     if (isSlideOverCar || isSlideUnderCar || IsDrowning() || IsIdle())
     {
         const PedestrianCtlState& ctlState = GetCtlState();
-        if (ctlState.mTurnDirection != 0.0f || ctlState.mRotateToDesiredAngle)
+        if ((ctlState.mTurnDirection != 0.0f) || ctlState.mRotateToDesiredAngle)
         {
             if (ctlState.mRotateToDesiredAngle)
             {

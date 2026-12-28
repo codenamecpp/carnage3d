@@ -131,6 +131,8 @@ public:
     bool IsShooting() const;
     bool IsWalking() const;
     bool IsRunning() const;
+    // Get top speed on foot, meters per second
+    float GetRunSpeed() const;
     bool IsStunned() const;
     bool IsDrowning() const;
     bool IsSlidingOverCar() const;

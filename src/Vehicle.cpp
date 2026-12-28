@@ -46,7 +46,6 @@ static const float WheelieLiftTime = 4.0f / GTA_TICKS_PER_SECOND;
 static const float WheelieBalanceTime = 1.5f;
 static const float WheelieWarningTime = 0.4f;
 static const float WheelieRecoveryRate = 4.0f;
-static const float WheelieMinInput = 0.5f;
 static const float WheelieMinSpeed = Convert::PixelsPerTickToMetersPerSecond(3.0f);
 static const float WheelieSteerScale = 0.5f;
 static const float CarBarrierHitSpeedScale = 1.0f / 1.1f; // each game tick
@@ -358,10 +357,6 @@ void Vehicle::SimulationStep()
         const PedestrianCtlState& ctlState = carDriver->GetCtlState();
         currCtlState.mDriveDirection = ctlState.mAcceleration;
         bool isTurretControl = (mTurret != nullptr) && ctlState.mHorn;
-        if (isTurretControl && carDriver->IsHumanPlayerCharacter() && (ctlState.mTurretDirection == 0.0f))
-        {
-            isTurretControl = false;
-        }
         currCtlState.mSteerDirection = isTurretControl ? 0.0f : ctlState.mSteerDirection;
         currCtlState.mHandBrake = ctlState.mHandBrake;
         if (mWheelieTime > 0.0f)
@@ -1494,11 +1489,7 @@ void Vehicle::UpdateTurret()
 
     const bool isTank = (mCarInfo->mClassID == eVehicleClass_Tank);
     const PedestrianCtlState& ctlState = carDriver->GetCtlState();
-    float turretDirection = ctlState.mTurretDirection;
-    if ((turretDirection == 0.0f) && ctlState.mHorn && !carDriver->IsHumanPlayerCharacter())
-    {
-        turretDirection = ctlState.mSteerDirection;
-    }
+    const float turretDirection = ctlState.mHorn ? ctlState.mSteerDirection : ctlState.mTurretDirection;
     if ((turretDirection != 0.0f) && !IsInAir())
     {
         float rotationSpeed = isTank ? gGameParams.mTankTurretRotationSpeed : gGameParams.mFireHoseRotationSpeed;
@@ -1725,7 +1716,7 @@ void Vehicle::UpdateFlight()
     else
     {
         const PedestrianCtlState& ctlState = carDriver->GetCtlState();
-        const float climbDirection = ctlState.mHelicopterClimb;
+        const float climbDirection = ctlState.mClimbDirection;
         if (mIsFlying || (climbDirection > 0.0f))
         {
             glm::vec2 position = mPhysicsBody->GetPosition2();
@@ -1837,10 +1828,7 @@ void Vehicle::UpdateWheelie()
     Pedestrian* driver = GetControllingDriver();
     const bool isRiding = driver && driver->IsCarDriver() && driver->IsHumanPlayerCharacter();
     const PedestrianCtlState* controls = isRiding ? &driver->GetCtlState() : nullptr;
-    const float acceleration = controls ? controls->mAcceleration : 0.0f;
-    const float lean = controls ? controls->mWheelie : 0.0f;
-    const float wheelieInput = (acceleration + lean) / 2.0f;
-    const bool lift = controls && (wheelieInput > WheelieMinInput);
+    const bool lift = controls && (controls->mAcceleration > 0.0f) && controls->mShoot;
     if (!lift && (mWheelieTime == 0.0f))
         return;
 
@@ -1857,7 +1845,7 @@ void Vehicle::UpdateWheelie()
     }
     else if (lift)
     {
-        mWheelieTime += step * wheelieInput;
+        mWheelieTime += step;
         if (!gGameCheatsWindow.mEnableBikeFall)
         {
             mWheelieTime = std::min(mWheelieTime, warningStart);
@@ -1870,10 +1858,8 @@ void Vehicle::UpdateWheelie()
     }
     else
     {
-        // A short release restores balance. A longer release lowers the wheel faster.
-        // The rate is amplified by the analog lean position if analog input is used.
-        const float baseRate = (mWheelieTime > WheelieLiftTime) ? WheelieRecoveryRate : 1.0f;
-        const float rate = baseRate * std::max(1.0f, 1.0f - lean);
+        // A short release restores balance. A longer release lowers the wheel.
+        const float rate = (mWheelieTime > WheelieLiftTime) ? WheelieRecoveryRate : 1.0f;
         mWheelieTime = std::max(0.0f, mWheelieTime - step * rate);
     }
 

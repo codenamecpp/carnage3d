@@ -274,6 +274,7 @@ bool CarnageGame::SetInputActionsFromConfig()
             continue;
 
         currentPlayer->mActionsMapping.Clear();
+        currentPlayer->mActionsMapping.mGamepadID = (eGamepadID) ihuman; // sticks need no mapping
         if (ihuman == 0) 
         {
             currentPlayer->mActionsMapping.SetDefaults();
