@@ -19,10 +19,10 @@ static CollidersPool gCollidersPool;
 //////////////////////////////////////////////////////////////////////////
 
 PhysicsBody::PhysicsBody(GameObject* owner, PhysicsBodyFlags flags)
-    : mPositionY()
-    , mBox2Body()
+    : mGameObject(owner)
+    , mPositionY()
     , mBodyFlags(flags)
-    , mGameObject(owner)
+    , mBox2Body()
 {
     debug_assert(mGameObject);
 
@@ -100,8 +100,6 @@ void PhysicsBody::SetupFlags(PhysicsBodyFlags flags)
     bool isDisabled = CheckFlags(PhysicsBodyFlags_Disabled);
     mBox2Body->SetEnabled(!isDisabled);
 
-    bool isHovering = CheckFlags(PhysicsBodyFlags_NoGravity);
-
     if (mFalling)
     {
         // todo: cancel current fall
@@ -156,7 +154,6 @@ Collider* PhysicsBody::AddCollider(int colliderIndex, const CollisionShape& shap
 void PhysicsBody::DeleteColliders()
 {
     debug_assert(!gPhysics.IsSimulationStepInProgress());
-    int colliderIndex = 0;
     for (Collider* currCollider: mColliders)
     {
         currCollider->DestroyFixture();

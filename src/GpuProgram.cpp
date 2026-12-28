@@ -74,8 +74,7 @@ class ScopedProgramBinder
 {
 public:
     ScopedProgramBinder(GraphicsContext& renderContext, GpuProgram* gpuProgram)
-        : mRenderContext(renderContext)
-        , mPreviousProgram(renderContext.mCurrentProgram)
+        : mPreviousProgram(renderContext.mCurrentProgram)
         , mProgram(gpuProgram)
     {
         debug_assert(mProgram);
@@ -94,7 +93,6 @@ public:
         }
     }
 private:
-    GraphicsContext& mRenderContext;
     GpuProgram* mPreviousProgram;
     GpuProgram* mProgram;
 };

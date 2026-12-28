@@ -25,11 +25,11 @@ static const int CarDoorFenceBoxHalfSize = 8; // pixels
 
 Pedestrian::Pedestrian(GameObjectID id, ePedestrianType typeIdentifier)
     : GameObject(eGameObjectClass_Pedestrian, id)
-    , mCurrentAnimID(ePedestrianAnim_Null)
-    , mController()
-    , mRemapIndex(NO_REMAP)
-    , mStatesManager(this)
     , mPedestrianTypeID(typeIdentifier)
+    , mController()
+    , mCurrentAnimID(ePedestrianAnim_Null)
+    , mStatesManager(this)
+    , mRemapIndex(NO_REMAP)
 {
     debug_assert(mPedestrianTypeID < ePedestrianType_COUNT);
     mCurrentAnimState.SetListener(this);
@@ -790,6 +790,8 @@ void Pedestrian::DieFromDamage(const DamageInfo& damageInfo)
         break;
         case eDamageCause_Punch:
             evData.mDeathReason = ePedestrianDeathReason_Beaten;
+        break;
+        default:
         break;
     }
 

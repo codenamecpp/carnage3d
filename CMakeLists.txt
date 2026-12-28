@@ -10,12 +10,16 @@ include(Carnage3D)
 set(CMAKE_DISABLE_SOURCE_CHANGES ON)
 set(CMAKE_DISABLE_IN_SOURCE_BUILD ON)
 
-add_compile_options(-Wall -Werror -Wimplicit-fallthrough=0 -pipe -fvisibility=hidden)
+if(NOT MSVC)
+    target_compile_options(carnage3d PRIVATE -Wall -Werror -pipe -fvisibility=hidden)
+    # these warnings depend on system headers, so they do not stop the build
+    target_compile_options(carnage3d PRIVATE -Wno-error=deprecated-declarations -Wno-error=unknown-pragmas)
+endif()
 
 set(CMAKE_CXX_FLAGS_PERFORMANCE "${CMAKE_CXX_FLAGS_RELEASE} -march=native")
 
 if(CMAKE_COMPILER_IS_GNUCXX)
-    add_compile_options(-fno-strict-aliasing)
+    target_compile_options(carnage3d PRIVATE -fno-strict-aliasing)
 endif()
 
 if(WITH_BOX2D)

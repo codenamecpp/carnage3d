@@ -597,8 +597,6 @@ struct MapBlockInfo
     bool mIsRailway : 1;
 };
 
-const unsigned int Sizeof_BlockInfo = sizeof(MapBlockInfo);
-
 // define map block anim information
 struct BlockAnimationInfo
 {

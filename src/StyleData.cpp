@@ -76,10 +76,8 @@ struct GTAFileHeaderG24
 
 //////////////////////////////////////////////////////////////////////////
 
-StyleData::StyleData(): mBlockTexturesRaw(), mPaletteIndices()
-    , mLidBlocksCount(), mSideBlocksCount()
-    , mAuxBlocksCount(), mTileClutsCount()
-    , mSpriteClutsCount(), mRemapClutsCount()
+StyleData::StyleData(): mTileClutsCount(), mSpriteClutsCount(), mRemapClutsCount()
+    , mSideBlocksCount(), mLidBlocksCount(), mAuxBlocksCount()
 {
     for (int isprite = 0; isprite < CountOf(mSpriteNumbers); ++isprite)
     {
@@ -125,10 +123,6 @@ bool StyleData::LoadFromFile(const std::string& stylesName)
         gConsole.LogMessage(eLogMessage_Warning, "Cannot open style file '%s'", stylesName.c_str());
         return false;
     }
-
-    file.seekg(0, std::ios::end);
-    std::streampos fileSize = file.tellg();
-    file.seekg(0, std::ios::beg);
 
     // read header
     GTAFileHeaderG24 header;
@@ -675,7 +669,7 @@ bool StyleData::ReadAnimations(std::ifstream& file, int dataLength)
 
 bool StyleData::ReadObjects(std::ifstream& file, int dataLength)
 {
-    for (int icurrentObject = 0; dataLength > 0; ++icurrentObject)
+    while (dataLength > 0)
     {
         ObjectRawData objectRawData;
 
@@ -854,7 +848,7 @@ bool StyleData::ReadSprites(std::ifstream& file, int dataLength)
         READ_I8(file, spriteInfo.mHeight);
         READ_I8(file, spriteInfo.mDeltaCount);
 
-        unsigned char ws_dummy;
+        [[maybe_unused]] unsigned char ws_dummy;
         READ_I8(file, ws_dummy);
         READ_I16(file, spriteInfo.mSize);
         READ_I16(file, spriteInfo.mClut);

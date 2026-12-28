@@ -9,8 +9,7 @@ class ScopedTexture2DBinder
 {
 public:
     ScopedTexture2DBinder(GraphicsContext& renderContext, GpuTexture2D* gpuTexture)
-        : mRenderContext(renderContext)
-        , mPreviousTexture(renderContext.mCurrentTextures[renderContext.mCurrentTextureUnit].mTexture2D)
+        : mPreviousTexture(renderContext.mCurrentTextures[renderContext.mCurrentTextureUnit].mTexture2D)
         , mTexture(gpuTexture)
     {
         debug_assert(gpuTexture);
@@ -29,7 +28,6 @@ public:
         }
     }
 private:
-    GraphicsContext& mRenderContext;
     GpuTexture2D* mPreviousTexture;
     GpuTexture2D* mTexture;
 };
@@ -37,12 +35,12 @@ private:
 //////////////////////////////////////////////////////////////////////////
 
 GpuTexture2D::GpuTexture2D(GraphicsContext& renderContext)
-    : mGraphicsContext(renderContext)
-    , mResourceHandle()
+    : mResourceHandle()
     , mFiltering()
     , mRepeating()
     , mSize()
     , mFormat()
+    , mGraphicsContext(renderContext)
 {
     ::glGenTextures(1, &mResourceHandle);
     glCheckError();

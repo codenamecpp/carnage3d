@@ -5,8 +5,8 @@
 
 Cvar::Cvar(const std::string& cvarName, const std::string& description, CvarFlags cvarFlags)
     : mName(cvarName)
-    , mCvarFlags(cvarFlags)
     , mDescription(description)
+    , mCvarFlags(cvarFlags)
 {
 }
 
@@ -261,7 +261,7 @@ bool CvarInt::DeserializeValue(const std::string& input, bool& valueChanged)
     {
         gConsole.LogMessage(eLogMessage_Debug, "Integer value %d is not within range [%d..%d]", newValue, mMinValue, mMaxValue);
     }
-    valueChanged = (mValue != newValue);
+    valueChanged = (prevValue != mValue);
     return true;
 }
 
@@ -309,7 +309,7 @@ bool CvarFloat::DeserializeValue(const std::string& input, bool& valueChanged)
     {
         gConsole.LogMessage(eLogMessage_Debug, "Float value %.3f is not within range [%.3f..%.3f]", newValue, mMinValue, mMaxValue);
     }
-    valueChanged = (mValue != newValue);
+    valueChanged = (prevValue != mValue);
     return true;
 }
 

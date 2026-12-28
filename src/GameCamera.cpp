@@ -2,10 +2,10 @@
 #include "GameCamera.h"
 
 GameCamera::GameCamera()
-    : mProjMatrixDirty(true)
-    , mViewMatrixDirty(true)
-    , mViewportRect()
+    : mViewportRect()
     , mOnScreenMapArea()
+    , mProjMatrixDirty(true)
+    , mViewMatrixDirty(true)
 {
     SetIdentity();
 }

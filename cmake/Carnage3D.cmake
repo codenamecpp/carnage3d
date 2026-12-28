@@ -8,6 +8,19 @@ target_precompile_headers(carnage3d PUBLIC src/stdafx.h)
 # precompiled header is for C++ only
 set_source_files_properties(src/stb_vorbis.c PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 
+if(NOT MSVC)
+    # no warnings from bundled libraries
+    set_source_files_properties(
+        src/cJSON.cpp
+        src/imgui.cpp
+        src/imgui_demo.cpp
+        src/imgui_draw.cpp
+        src/imgui_widgets.cpp
+        src/stb_rect_pack.cpp
+        src/stb_vorbis.c
+        PROPERTIES COMPILE_OPTIONS "-w")
+endif()
+
 if(APPLE)
     add_definitions(-D"GL_SILENCE_DEPRECATION")
     target_link_libraries(carnage3d "-framework CoreGraphics")

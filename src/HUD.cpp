@@ -200,6 +200,8 @@ void HUDPanel::ComputeOwnScreenPosition()
         case HUDPanel::eHorzAlignMode_Center: 
             mScreenPosition.x = mParentContainer->mScreenPosition.x + (mParentContainer->mSize.x / 2) - (mSize.x / 2);
         break;
+        default:
+        break;
         }
     }
 
@@ -216,6 +218,8 @@ void HUDPanel::ComputeOwnScreenPosition()
         break;
         case HUDPanel::eVertAlignMode_Quarter:
             mScreenPosition.y = mParentContainer->mScreenPosition.y + (mParentContainer->mSize.y - mSize.y) / 4;
+        break;
+        default:
         break;
         }
     }

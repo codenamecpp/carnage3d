@@ -13,8 +13,8 @@
 RenderingManager gRenderManager;
 
 RenderingManager::RenderingManager()
-    : mGuiTexColorProgram("shaders/gui.glsl")
-    , mCityMeshProgram("shaders/city_mesh.glsl")
+    : mCityMeshProgram("shaders/city_mesh.glsl")
+    , mGuiTexColorProgram("shaders/gui.glsl")
     , mSpritesProgram("shaders/sprites.glsl")
     , mDebugProgram("shaders/debug.glsl")
     , mParticleProgram("shaders/particle.glsl")

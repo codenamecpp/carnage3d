@@ -3,9 +3,9 @@
 #include "ImGuiManager.h"
 
 DebugWindow::DebugWindow(const char* windowName)
-    : mWindowName(windowName)
+    : mDebugWindowsListNode(this)
+    , mWindowName(windowName)
     , mWindowShown()
-    , mDebugWindowsListNode(this)
 {
     // check name
 #ifndef NDEBUG
