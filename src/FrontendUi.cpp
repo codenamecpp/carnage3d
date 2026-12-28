@@ -209,10 +209,7 @@ void FrontendUi::MenuPage::DrawHighScores(GuiDrawContext& context, const Point& 
 
 void FrontendUi::MenuPage::PlayFrontendSfx(SfxSampleIndex sampleId) const
 {
-    if (!gAudioManager.StartSound(eSfxSampleType_Frontend, sampleId, SfxFlags_None, {}))
-    {
-        cxx_assert(false);
-    }
+    gAudioManager.StartSound(eSfxSampleType_Frontend, sampleId, SfxFlags_None, {});
 }
 
 void FrontendUi::MenuPage::SetKeyPrompt(eKeyPromptAlign align, std::string_view keyTextId, std::string_view descTextId)

@@ -103,11 +103,9 @@ void SfxEmitter::StopAllSounds()
 
 bool SfxEmitter::StartSound(int ichannel, SfxSample* sfxSample, SfxFlags sfxFlags)
 {
+    debug_assert(ichannel >= 0);
     if ((ichannel < 0) || (sfxSample == nullptr))
-    {
-        debug_assert(false);
         return false;
-    }
 
     if (ichannel >= (int) mAudioChannels.size())
     {

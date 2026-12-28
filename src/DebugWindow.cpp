@@ -8,7 +8,7 @@ DebugWindow::DebugWindow(const char* windowName)
     , mDebugWindowsListNode(this)
 {
     // check name
-#ifdef _DEBUG
+#ifndef NDEBUG
     for (DebugWindow* currWindow: GetDebugWindowsList())
     {
         debug_assert(strcmp(currWindow->mWindowName, mWindowName) != 0);

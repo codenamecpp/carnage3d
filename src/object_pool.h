@@ -63,7 +63,7 @@ namespace cxx
             }
             ~object_pool_chunk()
             {
-#ifdef _DEBUG
+#ifndef NDEBUG
                 int numFreeNodes = 0;
                 for (pool_node_t* currentNode = mFreeNodesHead; currentNode; 
                     currentNode = currentNode->mNextFreeNode)

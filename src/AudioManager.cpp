@@ -302,6 +302,9 @@ SfxSample* AudioManager::GetSound(eSfxSampleType sfxType, SfxSampleIndex sfxInde
 {
     cxx_assert(sfxType < eSfxSampleType_COUNT);
 
+    if (!gAudioDevice.IsInitialized())
+        return nullptr;
+
     AudioSampleArchive& sampleArchive = mAudioSampleArchives[sfxType];
     if ((int) sfxIndex >= sampleArchive.GetEntriesCount())
     {

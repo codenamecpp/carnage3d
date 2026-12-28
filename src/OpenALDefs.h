@@ -9,7 +9,7 @@
 #endif
 
 // checks current openal error code
-#ifdef _DEBUG
+#ifndef NDEBUG
     #define alCheckError()\
     {\
         ALenum errcode = ::alGetError();\
