@@ -787,6 +787,9 @@
     <ClCompile Include="AudioDataStream.cpp">
       <Filter>Game\Audio</Filter>
     </ClCompile>
+    <ClCompile Include="stb_vorbis.c">
+      <Filter>Lib</Filter>
+    </ClCompile>
     <ClCompile Include="PhysicsBody.cpp">
       <Filter>Game\Physics</Filter>
     </ClCompile>

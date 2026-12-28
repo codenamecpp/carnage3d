@@ -303,6 +303,9 @@
     <ClCompile Include="AiManager.cpp" />
     <ClCompile Include="AiTrafficDriver.cpp" />
     <ClCompile Include="AudioDataStream.cpp" />
+    <ClCompile Include="stb_vorbis.c">
+      <PrecompiledHeader>NotUsing</PrecompiledHeader>
+    </ClCompile>
     <ClCompile Include="Collider.cpp" />
     <ClCompile Include="Collision.cpp" />
     <ClCompile Include="FrontendUi.cpp" />

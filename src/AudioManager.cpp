@@ -4,6 +4,7 @@
 #include "AudioDevice.h"
 #include "CarnageGame.h"
 #include "cvars.h"
+#include <cstdio>
 
 AudioManager gAudioManager;
 
@@ -737,9 +738,31 @@ bool AudioManager::StartMusic(eMusicTrack track, bool resumeTrack)
     return true;
 }
 
+// Returns name of the track file present in the directory, or empty if missing
+static std::string FindMusicFileName(const std::string& directory, int trackNumber)
+{
+    static const char* candidateFormats[] =
+    {
+        "Track%d.wav", "Track%02d.wav", "Track%d.ogg", "Track%02d.ogg"
+    };
+
+    for (const char* candidateFormat: candidateFormats)
+    {
+        std::string fileName = cxx::va(candidateFormat, trackNumber);
+        if (gFiles.IsFileExists(cxx::va("%s/%s", directory.c_str(), fileName.c_str())))
+            return fileName;
+    }
+    return {};
+}
+
 void AudioManager::FindMusicFiles()
 {
-    static const char* musicDirectories[] = {"../Music", "MUSIC"};
+    static const char* musicDirectories[] =
+    {
+        "../Music", "MUSIC",
+        "../Music/GTA", "MUSIC/GTA",
+        // "../Music/LONDON", "MUSIC/LONDON"
+    };
     static const int MusicFilesCount = 10;
     static const int PoliceRadioLength = 61; // seconds
 
@@ -748,10 +771,16 @@ void AudioManager::FindMusicFiles()
     int firstFileNumber = 1;
     for (const char* currDirectory: musicDirectories)
     {
-        if (gFiles.IsFileExists(cxx::va("%s/Track%d.wav", currDirectory, MusicFilesCount + 1)))
+        if (!FindMusicFileName(currDirectory, MusicFilesCount + 1).empty())
         {
             mMusicDirectory = currDirectory;
             firstFileNumber = 2;
+            break;
+        }
+        if (!FindMusicFileName(currDirectory, 1).empty())
+        {
+            mMusicDirectory = currDirectory;
+            firstFileNumber = 1;
             break;
         }
     }
@@ -763,22 +792,27 @@ void AudioManager::FindMusicFiles()
     }
 
     // last three files can have other order, then police radio is first of them
-    AudioDataStream* dataStream = OpenAudioFileStream(cxx::va("%s/Track%d.wav", mMusicDirectory.c_str(), fileNumbers[8]));
-    if (dataStream && (dataStream->GetSamplesCount() / dataStream->GetSampleRate() == PoliceRadioLength))
+    std::string probeFileName = FindMusicFileName(mMusicDirectory, fileNumbers[8]);
+    if (!probeFileName.empty())
     {
-        std::rotate(fileNumbers + 8, fileNumbers + 10, fileNumbers + 11);
+        AudioDataStream* dataStream = OpenAudioFileStream(cxx::va("%s/%s", mMusicDirectory.c_str(), probeFileName.c_str()));
+        if (dataStream && (dataStream->GetSamplesCount() / dataStream->GetSampleRate() == PoliceRadioLength))
+        {
+            std::rotate(fileNumbers + 8, fileNumbers + 10, fileNumbers + 11);
+        }
+        SafeDelete(dataStream);
     }
-    SafeDelete(dataStream);
 
     for (std::string& fileName: mMusicFiles)
     {
-        for (int inumber = 1; inumber <= MusicFilesCount; ++inumber)
+        int inumber = 0;
+        if ((sscanf(fileName.c_str(), "Track%d", &inumber) != 1) || (inumber < 1) || (inumber > MusicFilesCount))
+            continue;
+
+        std::string actualFileName = FindMusicFileName(mMusicDirectory, fileNumbers[inumber]);
+        if (!actualFileName.empty())
         {
-            if (fileName == cxx::va("Track%d.wav", inumber))
-            {
-                fileName = cxx::va("Track%d.wav", fileNumbers[inumber]);
-                break;
-            }
+            fileName = actualFileName;
         }
     }
 }

@@ -4,7 +4,11 @@ add_executable(carnage3d ${CARNAGE3D_SRC})
 set_target_properties(carnage3d PROPERTIES CXX_STANDARD 17)
 set_target_properties(carnage3d PROPERTIES CXX_STANDARD_REQUIRED ON)
 
-target_precompile_headers(carnage3d PUBLIC src/stdafx.h)
+target_precompile_headers(carnage3d PUBLIC "$<$<COMPILE_LANGUAGE:CXX>:${CMAKE_CURRENT_SOURCE_DIR}/src/stdafx.h>")
+
+# third-party decoder, keep its warnings out of the -Werror build
+set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/src/stb_vorbis.c PROPERTIES
+	COMPILE_OPTIONS "$<$<NOT:$<C_COMPILER_ID:MSVC>>:-w>")
 
 if(APPLE)
     add_definitions(-D"GL_SILENCE_DEPRECATION")
