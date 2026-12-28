@@ -1,5 +1,6 @@
 #pragma once
 
+#include "MissionCrane.h"
 #include "MissionRace.h"
 
 class HumanPlayer;
@@ -68,6 +69,9 @@ public:
     void UpdateFrame();
 
 private:
+    void CreateCranes();
+    MissionCrane* GetCrane(int objectLineNumber);
+
     void CreateTriggers();
     void UpdateTriggers();
     // @returns car or pedestrian of this object line, null when it is not on map
@@ -111,6 +115,8 @@ private:
     eMissionCommandResult WaitForModelCars(MissionProcess& process);
     // @param startLine: Command that gives model cars, it keeps count of remaining cars
     bool StartModelCar(HumanPlayer* player, MissionCommandLine& startLine);
+    // Player sells car to crane
+    eMissionCommandResult WaitForCrane(const MissionProcess& process);
     // Start next process of group
     // @param kickLine: First command of group, it keeps count of processes
     void Kickstart(const MissionProcess& process, MissionCommandLine& kickLine);
@@ -146,6 +152,7 @@ private:
     MissionObjects& mMissionObjects;
     MissionDoors& mMissionDoors;
     std::vector<MissionTrigger> mTriggers;
+    std::vector<MissionCrane> mCranes;
     MissionRace mMissionRace { mMissionFile };
     std::vector<MissionAlarm> mAlarms;
     MissionProcess mProcesses[GAME_MAX_MISSION_PROCESSES];

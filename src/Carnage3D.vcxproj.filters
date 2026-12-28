@@ -371,6 +371,9 @@
     <ClInclude Include="MissionFile.h">
       <Filter>Game</Filter>
     </ClInclude>
+    <ClInclude Include="MissionCrane.h">
+      <Filter>Game</Filter>
+    </ClInclude>
     <ClInclude Include="MissionDoors.h">
       <Filter>Game</Filter>
     </ClInclude>
@@ -713,6 +716,9 @@
       <Filter>Game</Filter>
     </ClCompile>
     <ClCompile Include="MissionFile.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
+    <ClCompile Include="MissionCrane.cpp">
       <Filter>Game</Filter>
     </ClCompile>
     <ClCompile Include="MissionDoors.cpp">

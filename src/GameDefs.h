@@ -756,6 +756,9 @@ struct VehicleInfo
     int mDoorsCount;
     CarDoorInfo mDoors[MAX_CAR_DOORS];
 
+    // @param priceIndex: Index in mValue
+    int GetPrice(int priceIndex) const { return mValue[priceIndex] * 1000; } // game data has price in thousands
+
     // Remap with only zeros does not change the car color
     inline bool HasRemap(int remap) const
     {

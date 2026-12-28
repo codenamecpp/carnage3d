@@ -65,7 +65,7 @@ public:
     bool IsDestroyed(const MissionObjectLine& objectLine) const;
 
     // Car is not part of mission any more, it goes away like traffic
-    void ReleaseCar(Vehicle* car);
+    static void ReleaseCar(Vehicle* car);
 
     // Remove car and its passengers, but not car of player
     void RemoveCar(Vehicle* car);

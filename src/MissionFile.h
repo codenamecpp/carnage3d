@@ -198,6 +198,7 @@ enum eMissionCommand
     eMissionCommand_SetCollide,
     eMissionCommand_FreeUpCar,
     eMissionCommand_ParkedPixelsOn,
+    eMissionCommand_Crane,
     eMissionCommand_End,
 
     eMissionCommand_MPhone,

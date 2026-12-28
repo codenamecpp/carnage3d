@@ -209,6 +209,7 @@
     <ClInclude Include="math_utils.h" />
     <ClInclude Include="GameMission.h" />
     <ClInclude Include="MissionFile.h" />
+    <ClInclude Include="MissionCrane.h" />
     <ClInclude Include="MissionDoors.h" />
     <ClInclude Include="MissionObjects.h" />
     <ClInclude Include="MissionRace.h" />
@@ -336,6 +337,7 @@
     <ClCompile Include="InputActionsMapping.cpp" />
     <ClCompile Include="GameMission.cpp" />
     <ClCompile Include="MissionFile.cpp" />
+    <ClCompile Include="MissionCrane.cpp" />
     <ClCompile Include="MissionDoors.cpp" />
     <ClCompile Include="MissionObjects.cpp" />
     <ClCompile Include="MissionRace.cpp" />
