@@ -460,16 +460,16 @@ void GameObjectsManager::DestroyAllObjects()
 
 void GameObjectsManager::DestroyMarkedForDeletionObjects()
 {
-    std::vector<GameObject*> toDeleteObjectsList;
+    mObjectsToDelete.clear();
     for (GameObject* currGameObject: mAllObjects)
     {
         if (currGameObject->IsMarkedForDeletion())
         {
-            toDeleteObjectsList.push_back(currGameObject);
+            mObjectsToDelete.push_back(currGameObject);
         }
     }
 
-    for (GameObject* currGameObject: toDeleteObjectsList)
+    for (GameObject* currGameObject: mObjectsToDelete)
     {
         DestroyGameObject(currGameObject);
     }
