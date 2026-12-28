@@ -81,37 +81,6 @@ jobs:
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DWITH_BOX2D=Yes
           cmake --build build --parallel 2
 
-  web:
-    name: "Web (Emscripten)"
-    runs-on: ubuntu-latest
-
-    env:
-      EMSDK_VERSION: 7.0.5
-
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          submodules: true
-
-      - uses: actions/checkout@v7
-        with:
-          repository: emscripten-core/emsdk
-          ref: ${{ env.EMSDK_VERSION }}
-          path: emsdk
-
-      - name: Install dependencies
-        run: |
-          sudo apt update
-          sudo apt install --yes cmake libglm-dev
-          ./emsdk/emsdk install $EMSDK_VERSION
-          ./emsdk/emsdk activate $EMSDK_VERSION
-
-      - name: cmake
-        run: |
-          source emsdk/emsdk_env.sh
-          emcmake cmake -S . -B build/web -DCMAKE_BUILD_TYPE=Release
-          cmake --build build/web --parallel 2
-
   windows:
     name: "Windows (MSVC)"
     runs-on: windows-2025
