@@ -229,6 +229,7 @@ bool StyleData::LoadFromFile(const std::string& stylesName)
     if (!InitGameObjects())
     {
         gConsole.LogMessage(eLogMessage_Warning, "Fail to initialize game objects");
+        return false;
     }
 
     ReadPedestrianAnimations();
@@ -1037,6 +1038,11 @@ bool StyleData::InitGameObjects()
 
     cxx::json_node_array arrayNode = gameobjects_config.get_root_node();
     int arrayElements = arrayNode.get_elements_count();
+    if (arrayElements == 0)
+    {
+        gConsole.LogMessage(eLogMessage_Warning, "No gameobjects in gta objects config");
+        return false;
+    }
 
     if (arrayElements != rawObjectsCount)
     {
