@@ -100,7 +100,7 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
             }
             if (ImGui::MenuItem("Hare Krishnas"))
             {
-                Pedestrian* character = gTrafficManager.GenerateHareKrishnas(characterLogPos.x, characterLogPos.y, characterLogPos.z);
+                Pedestrian* character = gTrafficManager.GenerateHareKrishnas(playerCharacter->mTransform.mPosition, playerCharacter->mTransform.mOrientation);
                 debug_assert(character);
             }
             ImGui::EndMenu();
@@ -230,10 +230,8 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
     if (ImGui::CollapsingHeader("Peds"))
     {
         ImGui::Text("Current count: %d", gTrafficManager.CountTrafficPedestrians());
-        ImGui::SliderInt("Max count##ped", &gGameParams.mTrafficGenMaxPeds, 0, 100);
-        ImGui::SliderInt("Generation distance max##ped", &gGameParams.mTrafficGenPedsMaxDistance, 1, 10);
-        ImGui::SliderInt("Generation chance##ped", &gGameParams.mTrafficGenPedsChance, 0, 100);
-        ImGui::SliderFloat("Generation cooldown##ped", &gGameParams.mTrafficGenPedsCooldownTime, 0.5f, 5.0f, "%.1f");
+        ImGui::SliderInt("Max count##ped", &gGameParams.mTrafficGenMaxPeds, 0, 200);
+        ImGui::SliderInt("Distance from view##ped", &gGameParams.mTrafficGenPedsViewDistance, 0, 256, "%d px");
         ImGui::Checkbox("Generation enabled##ped", &mEnableTrafficPedsGeneration);
     }
 

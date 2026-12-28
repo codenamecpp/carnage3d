@@ -37,12 +37,16 @@ public:
 
 private:
     // traffic pedestrians generation
-    void GeneratePeds();
-    void GenerateTrafficPeds(int pedsCount, GameCamera& view);
+    void SpawnPeds();
+    void SpawnPed();
+    // Get random point outside view of player, pixels
+    // @param side: Side of view, fix16 direction from view centre
+    glm::ivec2 GetPedSpawnPoint(const HumanPlayer* humanPlayer, int side);
+    // New pedestrian comes from front side of walking player, or from each side in turn
+    int GetPedSpawnSide(const Pedestrian* character);
     void RemoveOffscreenTraffic();
     void UpdateHareKrishnasGroup();
     void RemoveHareKrishnasGroup();
-    int GetPedsToGenerateCount(GameCamera& view) const;
 
     // traffic cars generation
     void GenerateCars();
@@ -50,6 +54,10 @@ private:
     // @returns car that new car can replace, or null if no free car
     Vehicle* GetFreeTrafficCar() const;
     int GetCarsToGenerateCount(GameCamera& view) const;
+
+    // Get view area on map with margin around it, pixels
+    static cxx::aabbox2d_t GetViewArea(const GameCamera& view, int margin);
+    static bool IsNearPlayerView(const glm::ivec2& point, int distance);
 
     // debug draw traffic lane directions of road blocks in visible map area
     void DebugDrawTrafficLanes(DebugRenderer& debugRender, GameCamera& view);
@@ -60,7 +68,7 @@ private:
 
     // traffic objects generation
     Pedestrian* GenerateRandomTrafficPedestrian(int posx, int posy, int posz);
-    Pedestrian* GenerateHareKrishnas(int posx, int posy, int posz);
+    Pedestrian* GenerateHareKrishnas(const glm::vec3& position, cxx::angle_t heading);
     // @returns null if place is not free
     Vehicle* GenerateRandomTrafficCar(int posx, int posy, int posz, VehicleInfo* model);
 
@@ -69,10 +77,14 @@ private:
     bool TryRemoveTrafficCar(Vehicle* car);
 
 private:
-    float mLastGenPedsTime = 0.0;
     float mLastGenCarsTime = 0.0f;
     GameTicksCounter mTicks;
     int mGenPedsSinceHareKrishnas = 0;
+    bool mIsPedSpawned = false; // after a spawn, until a traffic pedestrian goes away
+    int mPedSpawnPlayer = 0;
+    int mPedSpawnSide = 0; // view side cycle, when player stands
+    int mPedSpawnFacing = 0;
+    int mPedSpawnOffset = 0; // pixels, in block
     std::vector<VehicleInfo*> mCarModels; // shuffled car models of city, each new traffic car takes next model
     int mNextCarModel = 0;
 

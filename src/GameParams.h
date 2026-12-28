@@ -53,10 +53,10 @@ public:
     int mTrafficHareKrishnasGroupSize; // number of pedestrians in hare krishnas group
 
     // traffic - pedestrians
-    int mTrafficGenMaxPeds; // max number of traffic pedestrians around the player
-    int mTrafficGenPedsChance; // chance to generate new traffic pedestrian on current turn
-    int mTrafficGenPedsMaxDistance; // maximum distance from player camera, blocks
-    float mTrafficGenPedsCooldownTime; // seconds between traffic generation
+    int mTrafficGenMaxPeds; // max number of traffic pedestrians on the map
+    int mTrafficGenPedsViewDistance; // a new pedestrian is this far outside all player views, pixels
+    int mTrafficGenPedsMinOffset; // position of a new pedestrian from block corner, pixels
+    int mTrafficGenPedsMaxOffset;
     int mTrafficPedsBodyOffscreenTicks; // a dead pedestrian goes away after more ticks off-screen
     int mTrafficPedsPanicOffscreenTicks; // a pedestrian in panic walks again after these ticks off-screen
 
