@@ -101,6 +101,7 @@ private:
     int mNextCivilianRemap = 0; // index in civilian remaps
     GameTicksCounter mObstaclesTicks;
     std::vector<DelayedExplosion> mDelayedExplosions;
+    std::vector<GameObject*> mObjectsToDelete; // buffer, keeps its memory
 
     // objects pools
     cxx::object_pool<Pedestrian> mPedestriansPool;

@@ -345,18 +345,14 @@ void SpriteAnimation::FireFrameActions()
         return;
     }
 
-    while (!mFireActionsQueue.empty())
+    // listener can start other animation, this clears queue
+    for (size_t i = 0; i < mFireActionsQueue.size(); ++i)
     {
-        int frameCursor = mFireActionsQueue.front();
-        mFireActionsQueue.pop_front();
-
-        SpriteAnimFrame& frame = mAnimDesc.mFrames[frameCursor];  
-        if (mListener == nullptr || !mListener->OnAnimFrameAction(this, frameCursor, frame.mActionID))
-        {
-            mFireActionsQueue.clear();
+        const int frameCursor = mFireActionsQueue[i];
+        if (!mListener->OnAnimFrameAction(this, frameCursor, mAnimDesc.mFrames[frameCursor].mActionID))
             break;
-        }
     }
+    mFireActionsQueue.clear();
 }
 
 int SpriteAnimation::GetSpriteIndex() const

@@ -450,11 +450,7 @@ void AudioManager::ReleaseActiveEmitters()
 
 void AudioManager::UpdateActiveEmitters()
 {
-    if (mActiveEmitters.empty())
-        return;
-
-    std::vector<SfxEmitter*> inactiveEmitters;
-    for (SfxEmitter* currEmitter: mActiveEmitters)
+    cxx::erase_elements_if(mActiveEmitters, [this](SfxEmitter* currEmitter)
     {
         if (currEmitter->mGameObject) // sync audio params
         {
@@ -463,20 +459,15 @@ void AudioManager::UpdateActiveEmitters()
         }
 
         currEmitter->UpdateSounds();
-        if (!currEmitter->IsActiveEmitter())
-        {
-            inactiveEmitters.push_back(currEmitter);
-        }
-    }
+        if (currEmitter->IsActiveEmitter())
+            return false;
 
-    for (SfxEmitter* currEmitter: inactiveEmitters)
-    {
-        cxx::erase_elements(mActiveEmitters, currEmitter);
         if (currEmitter->IsAutoreleaseEmitter())
         {
             mEmittersPool.destroy(currEmitter);
         }
-    }
+        return true;
+    });
 }
 
 bool AudioManager::StartSound(eSfxSampleType sfxType, SfxSampleIndex sfxIndex, SfxFlags sfxFlags, const glm::vec3& emitterPosition)

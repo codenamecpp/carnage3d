@@ -127,7 +127,7 @@ private:
 
     // speed at which colliders move to each other before collision is resolved, meters per second
     // it is written in PreSolve and read in PostSolve during same simulation step
-    std::map<b2Contact*, float> mContactsImpactSpeed;
+    std::vector<std::pair<b2Contact*, float>> mContactsImpactSpeed;
 };
 
 extern PhysicsManager gPhysics;

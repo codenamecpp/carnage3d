@@ -146,5 +146,5 @@ private:
     
 private:
     SpriteAnimListener* mListener = nullptr;
-    std::deque<int> mFireActionsQueue;
+    std::vector<int> mFireActionsQueue;
 };
