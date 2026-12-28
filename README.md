@@ -23,19 +23,7 @@ Thanks to modern technologies, it is now possible to play directly in web browse
 * [GLEW](https://github.com/nigels-com/glew)
 * [OpenAL-Soft](https://github.com/kcat/openal-soft)
 
-## Compiling on Linux ##
-At the moment, makefile configured so project will build with clang compiler.
-
-Before build project make sure to install dependencies: 
-* apt install libglew-dev libglm-dev libgl1-mesa-dev xorg-dev clang
-* apt-get install libopenal-dev
-
-Run these commands in terminal:
-* git clone --recurse-submodules https://github.com/codenamecpp/carnage3d
-* cd carnage3d
-* make
-
-## Compiling with CMake ##
+## Compiling on Linux and macOS ##
 CMake 3.13 or newer is required. The build must be out of source.
 
 Install dependencies:
