@@ -55,7 +55,6 @@ public:
     // @param textureFormat: Format
     // @param sizex, sizey: Texture dimensions, must be POT!
     // @param sourceData: Source data buffer
-    GpuTexture2D* CreateTexture2D();
     GpuTexture2D* CreateTexture2D(eTextureFormat textureFormat, int sizex, int sizey, const void* sourceData);
 
     // Create texture array 2D, client is responsible for destroying resource
@@ -63,13 +62,10 @@ public:
     // @param sizex, sizey: Texture dimensions, must be POT!
     // @param layersCount: Number of textures in array
     // @param sourceData: Source data buffer, all layers must be specified if not null
-    GpuTextureArray2D* CreateTextureArray2D();
     GpuTextureArray2D* CreateTextureArray2D(eTextureFormat textureFormat, int sizex, int sizey, int layersCount, const void* sourceData);
 
     // Create render program, client is responsible for destroying resource
-    // @param shaderSource: Source code
     GpuProgram* CreateRenderProgram();
-    GpuProgram* CreateRenderProgram(const char* shaderSource);
 
     // Create hardware buffer, client is responsible for destroying resource
     // @param bufferContent: Content type stored in buffer
@@ -124,9 +120,7 @@ public:
     // @param indicesType: Type of indices data
     // @param offset: Offset within index buffer in bytes
     // @param numIndices: Number of elements
-    // @param baseVertex: Specifies a constant that should be added to each element of indices when chosing elements from the vertex arrays
     void RenderIndexedPrimitives(ePrimitiveType primitive, eIndicesType indicesType, unsigned int offset, unsigned int numIndices);
-    void RenderIndexedPrimitives(ePrimitiveType primitive, eIndicesType indicesType, unsigned int offset, unsigned int numIndices, unsigned int baseVertex);
 
     // Render geometry
     // @param primitiveType: Type of primitives to render

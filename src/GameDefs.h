@@ -397,8 +397,6 @@ enum eLidRotation : unsigned char
     eLidRotation_270
 };
 
-decl_enum_strings(eLidRotation);
-
 // traffic hint
 enum eTrafficHint : unsigned char
 {
@@ -475,8 +473,6 @@ enum eBlockFace : unsigned short
     eBlockFace_Lid,
     eBlockFace_COUNT
 };
-
-decl_enum_strings(eBlockFace);
 
 using SpriteDeltaBits = unsigned int;
 static_assert(sizeof(SpriteDeltaBits) * 8 >= MAX_SPRITE_DELTAS, "Delta bits underlying type is too small, see MAX_SPRITE_DELTAS");
@@ -1003,8 +999,6 @@ enum eCarSeat
     eCarSeat_Any // special seat type
 };
 
-decl_enum_strings(eCarSeat);
-
 // score event kind, same events in a row make combo
 enum eScoreEvent
 {
@@ -1081,8 +1075,6 @@ enum eAccidentServise
     eAccidentServise_FireStation,
     eAccidentServise_COUNT
 };
-
-decl_enum_strings(eAccidentServise);
 
 enum eGameMusicMode
 {

@@ -13,8 +13,7 @@
 RenderingManager gRenderManager;
 
 RenderingManager::RenderingManager()
-    : mDefaultTexColorProgram("shaders/texture_color.glsl")
-    , mGuiTexColorProgram("shaders/gui.glsl")
+    : mGuiTexColorProgram("shaders/gui.glsl")
     , mCityMeshProgram("shaders/city_mesh.glsl")
     , mSpritesProgram("shaders/sprites.glsl")
     , mDebugProgram("shaders/debug.glsl")
@@ -90,7 +89,6 @@ void RenderingManager::RenderFrame()
 
 void RenderingManager::FreeRenderPrograms()
 {
-    mDefaultTexColorProgram.Deinit();
     mCityMeshProgram.Deinit();
     mGuiTexColorProgram.Deinit();
     mSpritesProgram.Deinit();
@@ -100,7 +98,6 @@ void RenderingManager::FreeRenderPrograms()
 
 bool RenderingManager::InitRenderPrograms()
 {
-    mDefaultTexColorProgram.Initialize();
     mGuiTexColorProgram.Initialize();
     mCityMeshProgram.Initialize(); 
     mSpritesProgram.Initialize();
@@ -114,7 +111,6 @@ void RenderingManager::ReloadRenderPrograms()
 {
     gConsole.LogMessage(eLogMessage_Info, "Reloading render programs...");
 
-    mDefaultTexColorProgram.Reinitialize();
     mGuiTexColorProgram.Reinitialize();
     mDebugProgram.Reinitialize();
     mSpritesProgram.Reinitialize();

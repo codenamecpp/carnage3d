@@ -10,7 +10,6 @@
 class RenderingManager final: public cxx::noncopyable
 {
 public:
-    RenderProgram mDefaultTexColorProgram;
     RenderProgram mCityMeshProgram;
     RenderProgram mGuiTexColorProgram;
     RenderProgram mSpritesProgram;

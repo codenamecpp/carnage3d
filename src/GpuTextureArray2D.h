@@ -31,16 +31,6 @@ public:
     // @param sourceData: Source data buffer
     bool Upload(int startLayerIndex, int layersCount, const void* sourceData);
 
-    // Set texture filter and wrap parameters
-    // @param filtering: Filtering mode
-    // @param repeating: Addressing mode
-    void SetSamplerState(eTextureFilterMode filtering, eTextureWrapMode repeating);
-
-    // Test whether texture is currently bound at specified texture unit
-    // @param unitIndex: Index of texture unit
-    bool IsTextureBound(eTextureUnit textureUnit) const;
-    bool IsTextureBound() const;
-
     // Test whether texture is created
     bool IsTextureInited() const;
 

@@ -25,7 +25,6 @@ public:
     void EnterWorld();
     void ClearWorld();
     void UpdateFrame();
-    void DebugDraw(DebugRenderer& debugRender);
 
     // Add new pedestrian instance to map at specific location
     // @param position: Real world position

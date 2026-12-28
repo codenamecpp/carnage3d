@@ -12,8 +12,6 @@ enum eSpriteAnimMode
     eSpriteAnimMode_Reverse
 };
 
-decl_enum_strings(eSpriteAnimMode);
-
 // Sprite animation playback state
 enum eSpriteAnimState
 {
@@ -22,8 +20,6 @@ enum eSpriteAnimState
     eSpriteAnimState_Paused,
 };
 
-decl_enum_strings(eSpriteAnimState);
-
 // Sprite animation loop mode
 enum eSpriteAnimLoop
 {
@@ -31,8 +27,6 @@ enum eSpriteAnimLoop
     eSpriteAnimLoop_PingPong,
     eSpriteAnimLoop_FromStart,
 };
-
-decl_enum_strings(eSpriteAnimLoop);
 
 // Sprite animation frame action type
 enum eSpriteAnimAction
@@ -135,20 +129,12 @@ public:
     void SetCurrentLoop(eSpriteAnimLoop animLoop);
 
     void RewindToStart();
-    void RewindToEnd();
 
     int GetSpriteIndex() const;
 
-    void SetFrameAction(int frameIndex, eSpriteAnimAction actionID);
-    
     bool IsActive() const; // test whether animation in progress or paused
-    bool IsPaused() const;
-    bool IsStopped() const;
 
-    bool IsFirstFrame() const;
     bool IsLastFrame() const;
-    bool IsRunsForwards() const;
-    bool IsRunsInReverse() const;
 
     bool IsNull() const;
 

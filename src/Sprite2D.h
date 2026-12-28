@@ -40,9 +40,6 @@ public:
     // Compute very inaccurate yet fast bounding box for sprite
     void GetApproximateBounds(cxx::aabbox2d_t& bounds) const;
 
-    // Clear sprite data
-    void Clear();
-
     // Whether sprite graphics is not specified
     inline operator bool () const { return mTexture != nullptr; }
 

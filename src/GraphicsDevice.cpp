@@ -703,18 +703,6 @@ void GraphicsDevice::ScreenResolutionChanged(const Point& prevResolution)
     gCarnageGame.ScreenResolutionChanged();
 }
 
-GpuTexture2D* GraphicsDevice::CreateTexture2D()
-{
-    if (!IsDeviceInited())
-    {
-        debug_assert(false);
-        return nullptr;
-    }
-
-    GpuTexture2D* texture = new GpuTexture2D(mGraphicsContext);
-    return texture;
-}
-
 GpuTexture2D* GraphicsDevice::CreateTexture2D(eTextureFormat textureFormat, int sizex, int sizey, const void* sourceData)
 {
     if (!IsDeviceInited())
@@ -730,18 +718,6 @@ GpuTexture2D* GraphicsDevice::CreateTexture2D(eTextureFormat textureFormat, int 
         return nullptr;
     }
     return texture;
-}
-
-GpuTextureArray2D* GraphicsDevice::CreateTextureArray2D()
-{
-    if (!IsDeviceInited())
-    {
-        debug_assert(false);
-        return nullptr;
-    }
-
-    GpuTextureArray2D* texture = new GpuTextureArray2D(mGraphicsContext);
-    return texture;   
 }
 
 GpuTextureArray2D* GraphicsDevice::CreateTextureArray2D(eTextureFormat textureFormat, int sizex, int sizey, int layersCount, const void* sourceData)
@@ -770,23 +746,6 @@ GpuProgram* GraphicsDevice::CreateRenderProgram()
     }
 
     GpuProgram* program = new GpuProgram(mGraphicsContext);
-    return program;
-}
-
-GpuProgram* GraphicsDevice::CreateRenderProgram(const char* shaderSource)
-{
-    if (!IsDeviceInited())
-    {
-        debug_assert(false);
-        return nullptr;
-    }
-
-    GpuProgram* program = new GpuProgram(mGraphicsContext);
-    if (!program->CompileSourceCode(shaderSource))
-    {
-        DestroyProgram(program);
-        return nullptr;
-    }
     return program;
 }
 
@@ -1015,24 +974,6 @@ void GraphicsDevice::RenderIndexedPrimitives(ePrimitiveType primitive, eIndicesT
     GLenum primitives = EnumToGL(primitive);
     GLenum indicesTypeGL = EnumToGL(indices);
     ::glDrawElements(primitives, numIndices, indicesTypeGL, BUFFER_OFFSET(offset));
-    glCheckError();
-}
-
-void GraphicsDevice::RenderIndexedPrimitives(ePrimitiveType primitive, eIndicesType indices, unsigned int offset, unsigned int numIndices, unsigned int baseVertex)
-{
-    if (!IsDeviceInited())
-    {
-        debug_assert(false);
-        return;
-    }
-
-    GpuBuffer* indexBuffer = mGraphicsContext.mCurrentBuffers[eBufferContent_Indices];
-    GpuBuffer* vertexBuffer = mGraphicsContext.mCurrentBuffers[eBufferContent_Vertices];
-    debug_assert(indexBuffer && vertexBuffer && mGraphicsContext.mCurrentProgram);
-
-    GLenum primitives = EnumToGL(primitive);
-    GLenum indicesTypeGL = EnumToGL(indices);
-    ::glDrawElementsBaseVertex(primitives, numIndices, indicesTypeGL, BUFFER_OFFSET(offset), baseVertex);
     glCheckError();
 }
 

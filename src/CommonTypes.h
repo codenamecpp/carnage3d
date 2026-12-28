@@ -178,16 +178,12 @@ enum eLogMessage
     eLogMessage_COUNT
 };
 
-decl_enum_strings(eLogMessage);
-
 enum eConsoleLineType
 {
     eConsoleLineType_Message,
     eConsoleLineType_Command,
     eConsoleLineType_COUNT
 };
-
-decl_enum_strings(eConsoleLineType);
 
 // defines single record in console
 struct ConsoleLine
@@ -211,8 +207,6 @@ enum eSceneCameraMode
     eSceneCameraMode_Perspective,
     eSceneCameraMode_Orthographic,
 };
-
-decl_enum_strings(eSceneCameraMode);
 
 // defines rgba palette with 256 colors
 struct Palette256

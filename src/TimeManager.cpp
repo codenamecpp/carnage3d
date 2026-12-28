@@ -29,16 +29,11 @@ inline void ShutdownMultimediaTimers()
 
 bool TimeManager::Initialize()
 {
-    mSystemTime = 0.0f;
     mSystemFrameDelta = 0.0f;
 
     mGameTime = 0.0f;
     mGameFrameDelta = 0.0f;
     mGameTimeScale = 1.0f;
-
-    mUiTime = 0.0f;
-    mUiFrameDelta = 0.0f;
-    mUiTimeScale = 1.0f;
 
     mMaxFrameDelta = 0.0;
     mMinFrameDelta = 0.0;
@@ -89,13 +84,9 @@ void TimeManager::UpdateFrame()
 
     // update timers
     mSystemFrameDelta = (float) frameDelta;
-    mSystemTime += mSystemFrameDelta;
 
     mGameFrameDelta = (float) (mGameTimeScale * frameDelta);
     mGameTime += mGameFrameDelta;
-    
-    mUiFrameDelta = (float) (mUiTimeScale * frameDelta);
-    mUiTime += mUiFrameDelta;
 
     mLastFrameTimestamp = frameTimestamp;
 }
@@ -104,12 +95,6 @@ void TimeManager::SetGameTimeScale(float timeScale)
 {
     debug_assert(timeScale >= 0.0f);
     mGameTimeScale = std::max(timeScale, 0.0f);
-}
-
-void TimeManager::SetUiTimeScale(float timeScale)
-{
-    debug_assert(timeScale >= 0.0f);
-    mUiTimeScale = std::max(timeScale, 0.0f);
 }
 
 void TimeManager::SetMinFramerate(float framesPerSecond)

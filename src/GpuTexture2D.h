@@ -31,16 +31,6 @@ public:
     bool Upload(int mipLevel, int xoffset, int yoffset, int sizex, int sizey, const void* sourceData);
     bool Upload(const void* sourceData);
 
-    // Set texture filter and wrap parameters
-    // @param filtering: Filtering mode
-    // @param repeating: Addressing mode
-    void SetSamplerState(eTextureFilterMode filtering, eTextureWrapMode repeating);
-
-    // Test whether texture is currently bound at specified texture unit
-    // @param unitIndex: Index of texture unit
-    bool IsTextureBound(eTextureUnit textureUnit) const;
-    bool IsTextureBound() const;
-
     // Test whether texture is created
     bool IsTextureInited() const;
 

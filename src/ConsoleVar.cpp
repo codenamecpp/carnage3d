@@ -53,11 +53,6 @@ bool Cvar::SetFromString(const std::string& input, eCvarSetMethod setMethod)
         gConsole.LogMessage(eLogMessage_Warning, "Cannot change '%s', it is write protected", mName.c_str());
         return false;
     }
-    // check cheat
-    if (IsCheat() && (setMethod != eCvarSetMethod_CommandLine))
-    {
-        // todo
-    }
 
     bool isChanged = false;
     bool isSuccess = DeserializeValue(input, isChanged);
@@ -68,11 +63,6 @@ bool Cvar::SetFromString(const std::string& input, eCvarSetMethod setMethod)
         if (IsRequiresAppRestart() && (setMethod == eCvarSetMethod_Console))
         {
             gConsole.LogMessage(eLogMessage_Info, "New value of '%s' will be applied after app restart", mName.c_str());
-        }
-
-        if (IsRequiresMapRestart() && (setMethod == eCvarSetMethod_Console))
-        {
-            gConsole.LogMessage(eLogMessage_Info, "New value of '%s' will be applied after map restart", mName.c_str()); 
         }
     }
     return isSuccess;
@@ -115,11 +105,6 @@ void Cvar::PrintInfo()
         cvarInfo += " ";
         cvarInfo += "readonly"; 
     }
-    if (IsCheat())
-    {
-        cvarInfo += " ";
-        cvarInfo += "cheat";
-    }
     if (IsInit())
     {
         cvarInfo += " ";
@@ -154,16 +139,6 @@ void Cvar::PrintInfo()
     {
         cvarInfo += " ";
         cvarInfo += "float";
-    }
-    if (IsColor())
-    {
-        cvarInfo += " ";
-        cvarInfo += "rgba";
-    }
-    if (IsVec3())
-    {
-        cvarInfo += " ";
-        cvarInfo += "vec3";
     }
     if (IsPoint())
     {
@@ -340,47 +315,6 @@ bool CvarFloat::DeserializeValue(const std::string& input, bool& valueChanged)
 
 //////////////////////////////////////////////////////////////////////////
 
-CvarColor::CvarColor(const std::string& cvarName, Color32 cvarValue, const std::string& description, CvarFlags cvarFlags)
-    : Cvar(cvarName, description, cvarFlags | CvarFlags_TypeColor)
-    , mValue(cvarValue)
-    , mDefaultValue(cvarValue)
-{
-}
-
-void CvarColor::GetPrintableValue(std::string& output) const
-{
-    output = cxx::va("%u %u %u %u", mValue.mR, mValue.mG, mValue.mB, mValue.mA);
-}
-
-void CvarColor::GetPrintableDefaultValue(std::string& output) const
-{
-    output = cxx::va("%u %u %u %u", 
-        mDefaultValue.mR, mDefaultValue.mG, 
-        mDefaultValue.mB, mDefaultValue.mA);
-}
-
-bool CvarColor::DeserializeValue(const std::string& input, bool& valueChanged)
-{
-    int colorR;
-    int colorG;
-    int colorB;
-    int colorA;
-
-    if (::sscanf(input.c_str(), "%d %d %d %d", &colorR, &colorG, &colorB, &colorA) < 4)
-    {
-        gConsole.LogMessage(eLogMessage_Warning, "Cannot parse RGBA color value, expect 4 ints, for example: 255 255 0 125");
-        return false;
-    }
-
-    Color32 prevColor = mValue;
-    mValue.SetComponents(colorR, colorG, colorB, colorA);
-
-    valueChanged = (prevColor != mValue);
-    return true;
-}
-
-//////////////////////////////////////////////////////////////////////////
-
 CvarPoint::CvarPoint(const std::string& cvarName, const Point& cvarValue, const std::string& description, CvarFlags cvarFlags)
     : Cvar(cvarName, description, cvarFlags | CvarFlags_TypePoint)
     , mValue(cvarValue)
@@ -408,42 +342,6 @@ bool CvarPoint::DeserializeValue(const std::string& input, bool& valueChanged)
         return false;
     }
 
-    valueChanged = (prevValue != newValue);
-    if (valueChanged)
-    {
-        mValue = newValue;
-    }
-    return true;
-}
-
-//////////////////////////////////////////////////////////////////////////
-
-CvarVec3::CvarVec3(const std::string& cvarName, const glm::vec3& cvarValue, const std::string& description, CvarFlags cvarFlags)
-    : Cvar(cvarName, description, cvarFlags | CvarFlags_TypeVec3)
-    , mValue(cvarValue)
-    , mDefaultValue(cvarValue)
-{
-}
-
-void CvarVec3::GetPrintableValue(std::string& output) const
-{
-    output = cxx::va("%.3f %.3f %.3f", mValue.x, mValue.y, mValue.z);
-}
-
-void CvarVec3::GetPrintableDefaultValue(std::string& output) const
-{
-    output = cxx::va("%.3f %.3f %.3f", mDefaultValue.x, mDefaultValue.y, mDefaultValue.z);
-}
-
-bool CvarVec3::DeserializeValue(const std::string& input, bool& valueChanged)
-{
-    glm::vec3 prevValue = mValue;
-    glm::vec3 newValue;
-    if (::sscanf(input.c_str(), "%f %f %f", &newValue.x, &newValue.y, &newValue.z) < 3)
-    {
-        gConsole.LogMessage(eLogMessage_Warning, "Cannot parse vec3 value, expect 3 floats, for example: 1.0 1.0 1.0");
-        return false;
-    }
     valueChanged = (prevValue != newValue);
     if (valueChanged)
     {

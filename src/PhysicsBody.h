@@ -54,10 +54,9 @@ public:
 
     glm::vec2 GetSignVector() const;
 
-    // Set or get current angular velocity
+    // Set current angular velocity
     // @param velocity: New angular velocity angle per second
     void SetAngularVelocity(cxx::angle_t angularVelocity);
-    cxx::angle_t GetAngularVelocity() const;
 
 	/// Set or get the linear velocity of the center of mass
 	/// @param velocity: New linear velocity of the center of mass, meters per second

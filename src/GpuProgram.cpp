@@ -133,24 +133,6 @@ bool GpuProgram::IsProgramCompiled() const
     return mInputLayout.mEnabledAttributes > 0;
 }
 
-void GpuProgram::SetUniform(eRenderUniform constant, float param0)
-{
-    debug_assert(constant < eRenderUniform_COUNT);
-    SetCustomUniform(mConstants[constant], param0);
-}
-
-void GpuProgram::SetUniform(eRenderUniform constant, float param0, float param1)
-{
-    debug_assert(constant < eRenderUniform_COUNT);
-    SetCustomUniform(mConstants[constant], param0, param1);
-}
-
-void GpuProgram::SetUniform(eRenderUniform constant, float param0, float param1, float param2)
-{
-    debug_assert(constant < eRenderUniform_COUNT);
-    SetCustomUniform(mConstants[constant], param0, param1, param2);
-}
-
 void GpuProgram::SetUniform(eRenderUniform constant, int param0)
 {
     debug_assert(constant < eRenderUniform_COUNT);
@@ -185,39 +167,6 @@ void GpuProgram::SetUniform(eRenderUniform constant, const glm::mat4& floatMatri
 {
     debug_assert(constant < eRenderUniform_COUNT);
     SetCustomUniform(mConstants[constant], floatMatrix4);
-}
-
-void GpuProgram::SetCustomUniform(GpuVariableLocation constantLocation, float param0)
-{
-    debug_assert(constantLocation != GpuVariableNULL);
-    if (constantLocation != GpuVariableNULL)
-    {
-        ScopedProgramBinder scopedBind(mGraphicsContext, this);
-        ::glUniform1f(constantLocation, param0);
-        glCheckError();
-    }
-}
-
-void GpuProgram::SetCustomUniform(GpuVariableLocation constantLocation, float param0, float param1)
-{
-    debug_assert(constantLocation != GpuVariableNULL);
-    if (constantLocation != GpuVariableNULL)
-    {
-        ScopedProgramBinder scopedBind(mGraphicsContext, this);
-        ::glUniform2f(constantLocation, param0, param1);
-        glCheckError();
-    }
-}
-
-void GpuProgram::SetCustomUniform(GpuVariableLocation constantLocation, float param0, float param1, float param2)
-{
-    debug_assert(constantLocation != GpuVariableNULL);
-    if (constantLocation != GpuVariableNULL)
-    {
-        ScopedProgramBinder scopedBind(mGraphicsContext, this);
-        ::glUniform3f(constantLocation, param0, param1, param2);
-        glCheckError();
-    }
 }
 
 void GpuProgram::SetCustomUniform(GpuVariableLocation constantLocation, int param0)

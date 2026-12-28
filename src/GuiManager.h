@@ -9,7 +9,7 @@
 //////////////////////////////////////////////////////////////////////////
 
 // manages all graphical user interface operation
-class GuiManager final: public InputEventsHandler
+class GuiManager final: public cxx::noncopyable
 {
 public:
     // setup/free internal resources
@@ -25,14 +25,6 @@ public:
 
     // notify the attached screens that the screen resolution changed
     void OnScreenResolutionChanged();
-
-    // override InputEventsHandler
-    void InputEvent(MouseMovedInputEvent& inputEvent) override;
-    void InputEvent(MouseScrollInputEvent& inputEvent) override;
-    void InputEvent(MouseButtonInputEvent& inputEvent) override;
-    void InputEvent(KeyInputEvent& inputEvent) override;
-    void InputEvent(KeyCharEvent& inputEvent) override;
-    void InputEvent(GamepadInputEvent& inputEvent) override;
 
 private:
     GameCamera2D mCamera2D;

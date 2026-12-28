@@ -121,46 +121,6 @@ bool GpuTextureArray2D::Upload(int startLayerIndex, int layersCount, const void*
     return true;
 }
 
-void GpuTextureArray2D::SetSamplerState(eTextureFilterMode filtering, eTextureWrapMode repeating)
-{
-    if (!IsTextureInited())
-    {
-        debug_assert(false);
-        return;
-    }
-
-    // already set
-    if (mFiltering == filtering && mRepeating == repeating)
-        return;
-
-    ScopedTextureArray2DBinder scopedBind(mGraphicsContext, this);
-
-    SetSamplerStateImpl(filtering, repeating);
-}
-
-bool GpuTextureArray2D::IsTextureBound(eTextureUnit textureUnit) const
-{
-    if (!IsTextureInited())
-        return false;
-
-    debug_assert(textureUnit < eTextureUnit_COUNT);
-    return this == mGraphicsContext.mCurrentTextures[textureUnit].mTextureArray2D;
-}
-
-bool GpuTextureArray2D::IsTextureBound() const
-{
-    if (!IsTextureInited())
-        return false;
-
-    for (int itexunit = 0; itexunit < eTextureUnit_COUNT; ++itexunit)
-    {
-        if (this == mGraphicsContext.mCurrentTextures[itexunit].mTextureArray2D)
-            return true;
-    }
-
-    return false;
-}
-
 bool GpuTextureArray2D::IsTextureInited() const
 {
     return mFormat != eTextureFormat_Null;

@@ -27,24 +27,6 @@ namespace cxx
 
     //////////////////////////////////////////////////////////////////////////
 
-    struct arguments_parser
-    {
-    public:
-        arguments_parser(const char* args) : mArgsCursor(args)
-        { 
-        }
-        // Parse next argument from input stream
-        // @param output: Result
-        bool parse_next(int& output);
-        bool parse_next(float& output);
-        bool parse_next(bool& output);
-
-    public:
-        std::string mContent;
-        const char* mArgsCursor;
-    };
-
-    //////////////////////////////////////////////////////////////////////////
     // test whether string has specific suffix, case sensitive
     bool has_suffix(const char* string_a, const char* suffix_string);
 

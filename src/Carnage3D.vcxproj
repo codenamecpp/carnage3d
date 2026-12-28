@@ -283,9 +283,7 @@
     <ClInclude Include="SpriteManager.h" />
     <ClInclude Include="stb_image_write.h" />
     <ClInclude Include="stb_rect_pack.h" />
-    <ClInclude Include="stb_sprintf.h" />
     <ClInclude Include="stdafx.h" />
-    <ClInclude Include="std_image.h" />
     <ClInclude Include="strings.h" />
     <ClInclude Include="System.h" />
     <ClInclude Include="PixelsArray.h" />
@@ -432,7 +430,6 @@
     <None Include="..\gamedata\shaders\gui.glsl" />
     <None Include="..\gamedata\shaders\particle.glsl" />
     <None Include="..\gamedata\shaders\sprites.glsl" />
-    <None Include="..\gamedata\shaders\texture_color.glsl" />
   </ItemGroup>
   <ItemGroup>
     <Text Include="..\docs\CorrectionsToCDS.txt" />

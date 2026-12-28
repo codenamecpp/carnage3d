@@ -45,10 +45,6 @@ void WeatherManager::UpdateFrame()
     }
 }
 
-void WeatherManager::DebugDraw(DebugRenderer& debugRender)
-{
-}
-
 void WeatherManager::ChangeWeather(eWeatherEffect weather)
 {
     if (!IsWeatherEffectsEnabled())

@@ -60,11 +60,6 @@ int AudioSampleBuffer::GetSampleRate() const
     return mSampleRate;
 }
 
-bool AudioSampleBuffer::ContainsData() const
-{
-    return (mDataLength > 0) && (mChannelsCount > 0) && (mBitsPerSample > 0) && (mSampleRate > 0);
-}
-
 //////////////////////////////////////////////////////////////////////////
 
 AudioSource::AudioSource()

@@ -10,7 +10,6 @@ public:
     void EnterWorld();
     void ClearWorld();
     void UpdateFrame();
-    void DebugDraw(DebugRenderer& debugRender);
 
     bool IsWeatherEffectsEnabled() const;
 

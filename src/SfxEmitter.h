@@ -67,8 +67,6 @@ public:
     void UpdateSounds();
 
     void StopAllSounds();
-    void PauseAllSounds();
-    void ResumeAllSounds();
 
     bool StartSound(int ichannel, SfxSample* sfxSample, SfxFlags sfxFlags);
     bool StopSound(int ichannel);
@@ -77,7 +75,6 @@ public:
     bool SetIgnoreDistance(int ichannel, bool ignoreDistance);
 
     bool IsPlaying(int ichannel) const;
-    bool IsPaused(int ichannel) const;
     
     bool IsAutoreleaseEmitter() const;
     bool IsActiveEmitter() const;

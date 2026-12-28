@@ -1151,7 +1151,7 @@ void FrontendUi::HandleInputEvent(KeyCharEvent& inputEvent)
 
 void FrontendUi::UpdateScreen()
 {
-    const float deltaTime = gTimeManager.mUiFrameDelta;
+    const float deltaTime = gTimeManager.mGameFrameDelta;
 
     mLogoAnimState.Update(deltaTime, true);
     mKeyAnimState.Update(deltaTime, true);

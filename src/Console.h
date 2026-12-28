@@ -22,9 +22,6 @@ public:
     // Write text message in console
     void LogMessage(eLogMessage messageCat, const char* format, ...);
 
-    // Clear all console text messages
-    void Flush();
-
     // parse and execute commands
     // @param commands: Commands string
     void ExecuteCommands(const char* commands);

@@ -42,11 +42,6 @@ void Console::LogMessage(eLogMessage messageCat, const char* format, ...)
     mLines.push_back(std::move(consoleLine));
 }
 
-void Console::Flush()
-{
-    mLines.clear();
-}
-
 void Console::ExecuteCommands(const char* commands)
 {
     LogMessage(eLogMessage_Debug, "%s", commands); // echo

@@ -27,8 +27,6 @@ public:
 
     int GetSampleRate() const;
 
-    bool ContainsData() const;
-
 private:
     unsigned int mBufferID = 0; // openal buffer handle
     int mSampleRate = 0;

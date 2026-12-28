@@ -121,16 +121,6 @@ void DamageInfo::SetWaterJetDamage(GameObject* object)
     mSourceObject = object;
 }
 
-void DamageInfo::Clear()
-{
-    mDamageCause = eDamageCause_Punch;
-    mSourceObject = nullptr;
-    mImpactSpeed = 0.0f;
-    mFallHeight = 0.0f;
-    mVehicleDamage = 0;
-    mVehicleDamageDurable = 0;
-}
-
 Pedestrian* DamageInfo::GetDamageCauser() const
 {
     if (mSourceObject)

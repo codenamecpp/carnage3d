@@ -83,10 +83,6 @@ void GameObjectsManager::UpdateFrame()
     }
 }
 
-void GameObjectsManager::DebugDraw(DebugRenderer& debugRender)
-{
-}
-
 Pedestrian* GameObjectsManager::CreatePedestrian(const glm::vec3& position, cxx::angle_t heading, ePedestrianType pedestrianType)
 {
     GameObjectID pedestrianID = GenerateUniqueID();

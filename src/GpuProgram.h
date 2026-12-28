@@ -29,9 +29,6 @@ public:
     bool IsProgramCompiled() const;
 
     // standard constant setters
-    void SetUniform(eRenderUniform constant, float param0);
-    void SetUniform(eRenderUniform constant, float param0, float param1);
-    void SetUniform(eRenderUniform constant, float param0, float param1, float param2);
     void SetUniform(eRenderUniform constant, int param0);
     void SetUniform(eRenderUniform constant, const glm::vec2& floatVector2);
     void SetUniform(eRenderUniform constant, const glm::vec3& floatVector3);
@@ -41,9 +38,6 @@ public:
 
     // custom constant setters
     // @param constantLocation: Constant location
-    void SetCustomUniform(GpuVariableLocation constantLocation, float param0);
-    void SetCustomUniform(GpuVariableLocation constantLocation, float param0, float param1);
-    void SetCustomUniform(GpuVariableLocation constantLocation, float param0, float param1, float param2);
     void SetCustomUniform(GpuVariableLocation constantLocation, int param0);
     void SetCustomUniform(GpuVariableLocation constantLocation, const glm::vec2& floatVector2);
     void SetCustomUniform(GpuVariableLocation constantLocation, const glm::vec3& floatVector3);
