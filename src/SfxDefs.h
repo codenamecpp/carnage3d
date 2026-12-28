@@ -147,6 +147,9 @@ enum : SfxSampleIndex
     SfxVoice_FrenzyKill = 7, // first of 4
     SfxVoice_PrizeTaken = 11,
     SfxVoice_PlayerDies = 12,
+    SfxVoice_RaceStart = 14,
+    SfxVoice_RaceLeader = 15,
+    SfxVoice_RaceFollower = 16,
     SfxVoice_CarStolen = 17,
     SfxVoice_PoliceChase = 18, // these three have variants, see PoliceManager
     SfxVoice_PoliceNearCar = 19,

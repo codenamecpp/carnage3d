@@ -659,6 +659,7 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_PowerUpOff, "POWERUP_OFF"},
     {eMissionCommand_IsPowerUpDone, "IS_POWERUP_DONE"},
     {eMissionCommand_IsPlayerOnTrain, "IS_PLAYER_ON_TRAIN"},
+    {eMissionCommand_WaitForPlayers, "WAIT_FOR_PLAYERS"},
     {eMissionCommand_WreckTrain, "WRECK_A_TRAIN"},
     {eMissionCommand_ChangeBlock, "CHANGE_BLOCK"},
     {eMissionCommand_ChangeType, "CHANGE_TYPE"},
