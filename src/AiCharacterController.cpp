@@ -216,6 +216,20 @@ void AiCharacterController::OnCharacterUpdateFrame()
         return;
     }
 
+    // pedestrian on fire can only run around
+    if (mCharacter->IsBurn() && mCharacter->IsIdle())
+    {
+        if (mAiMode == ePedestrianAiMode_Panic)
+        {
+            UpdatePanic();
+        }
+        else
+        {
+            StartPanic();
+        }
+        return;
+    }
+
     if ((mAiMode == ePedestrianAiMode_EnteringCar) && !mCharacter->IsSlidingOverCar())
     {
         UpdateEnteringCar();
@@ -263,11 +277,6 @@ void AiCharacterController::OnCharacterUpdateFrame()
     if (mAiMode == ePedestrianAiMode_Panic)
     {
         UpdatePanic();
-        return;
-    }
-    else if (mCharacter->IsBurn())
-    {
-        StartPanic();
         return;
     }
 
