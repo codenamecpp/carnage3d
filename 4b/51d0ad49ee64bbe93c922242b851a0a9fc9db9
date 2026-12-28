@@ -1,0 +1,33 @@
+README.md
+  s_4bd6eb5adcb6c9::t_f2d1abcda7cf29 57-72
+cmake/Carnage3D.cmake
+  s_4bd6eb5adcb6c9::t_906593092c7b29 30-35
+cmake/Web.cmake
+  s_4bd6eb5adcb6c9::t_b8d5431ab4cfeb 1-42
+src/GraphicsDevice.cpp
+  s_4bd6eb5adcb6c9::t_d36f58920fefff 519,522,577,579,1423,1426
+src/System.cpp
+  s_4bd6eb5adcb6c9::t_96e1706e5538e5 167
+src/TimeManager.cpp
+  s_4bd6eb5adcb6c9::t_eace3a88e01c8c 61,74
+src/path_utils.cpp
+  s_4bd6eb5adcb6c9::t_cd102067ce58e2 6,45-46
+web/sys_config.json
+  s_4bd6eb5adcb6c9::t_7b8b208e79ecf1 1-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4b51d0ad49ee64bbe93c922242b851a0a9fc9db9",
+  "prompts": {},
+  "sessions": {
+    "s_4bd6eb5adcb6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4290ea3-82fb-4086-bef8-74ffabdbee43",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Marcin Michalski <evulmastah@gmail.com>"
+    }
+  }
+}
