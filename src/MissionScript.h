@@ -150,6 +150,7 @@ private:
     std::vector<MissionAlarm> mAlarms;
     MissionProcess mProcesses[GAME_MAX_MISSION_PROCESSES];
     GameTicksCounter mTicksCounter;
+    int mStartVoiceTicks = 0; // time until voice at start of level, 0 when it is not necessary
     int mLevelEndTicks = 0; // time until level ends, 0 when its script is not finished
     eMissionResult mLevelResult = eMissionResult_Quit;
 };

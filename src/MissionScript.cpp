@@ -31,6 +31,7 @@ static const int CarGiveWayTicks = 400; // for car that waits at give-way line
 static const int DropoffTimeTicks = 8; // number of ticks for one time unit of command
 static const int MovingTriggerCarSpeed = 5; // pixels per tick
 static const int ThrowSpeed = 16; // pixels per tick
+static const int StartVoiceTicks = 10;
 static const int FailedLevelEndTicks = 90;
 static const int RaceEndTicks = 70;
 
@@ -288,6 +289,7 @@ void MissionScript::Start(HumanPlayer* player)
 
     if (MissionCommandLine* startLine = mMissionFile.GetStartCommandLine())
     {
+        mStartVoiceTicks = StartVoiceTicks;
         if (MissionProcess* startProcess = StartProcess(startLine, player))
         {
             RunStartCommands(*startProcess);
@@ -318,6 +320,7 @@ void MissionScript::Clear()
     }
     mTicksCounter.Reset();
     mMissionRace.Clear();
+    mStartVoiceTicks = 0;
     mLevelEndTicks = 0;
 }
 
@@ -347,6 +350,10 @@ void MissionScript::UpdateFrame()
             }
         }
 
+        if ((mStartVoiceTicks > 0) && (--mStartVoiceTicks == 0))
+        {
+            gCarnageGame.mHumanPlayers[0]->PlayVoice(SfxVoice_GrandTheftAuto);
+        }
         if ((mLevelEndTicks == 0) && mMissionRace.IsFinished())
         {
             mLevelResult = eMissionResult_Success;

@@ -111,6 +111,7 @@ private:
         bool mIsWrecked = false;
         int mDistance = 0; // from start of track to front wheels, pixels
         int mExitCarriage = 0; // where player gets off
+        int mMotorCarriage = 0; // where motor sound is, first or last
         int mMoveDistance = 0; // in last tick, pixels, negative when reversed
         TrainCarriage mCarriages[CarriagesCount];
     };
@@ -125,6 +126,7 @@ private:
     // @returns true when doors are closed
     bool CloseDoors(Train& train);
     void PlayDoorsSound(const Train& train);
+    void UpdateMotorSound(const Train& train);
     void PassengersExit(Train& train);
     void PlaceCarriages(const Train& train);
     // Hit cars and objects near wheels, stopped train only blocks cars

@@ -670,6 +670,14 @@ void GameObject::SetGameObjectSoundGain(int ichannel, float gain)
     }
 }
 
+void GameObject::SetGameObjectSoundPitch(int ichannel, float pitch)
+{
+    if (mSfxEmitter)
+    {
+        mSfxEmitter->SetPitch(ichannel, pitch);
+    }
+}
+
 bool GameObject::CheckGameObjectSoundPlaying(int ichannel) const
 {
     return mSfxEmitter && mSfxEmitter->IsPlaying(ichannel);
