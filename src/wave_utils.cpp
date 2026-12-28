@@ -143,7 +143,8 @@ bool wave_reader::parse_audio()
     mChannelsCount = pcmFormat.mNumChannels;
     mSampleRate = pcmFormat.mSampleRate;
     mSampleBits = pcmFormat.mBitsPerSample;
-    mSamplesCount = mAudioDataLength / (mChannelsCount * mSampleBits / 8);
+    const int sampleSize = mChannelsCount * (mSampleBits / 8);
+    mSamplesCount = (sampleSize > 0) ? (mAudioDataLength / sampleSize) : 0;
     mAudioDataEnd = mAudioDataStart + (std::streamoff) mAudioDataLength;
 
     return audio_present();

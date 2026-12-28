@@ -1065,6 +1065,18 @@ void PhysicsManager::HandleCollision_Objects(b2Fixture* fixtureA, b2Fixture* fix
     }
 }
 
+// sparks fly against car movement
+static void StartCarSparks(const glm::vec3& position, const glm::vec2& carVelocity)
+{
+    glm::vec3 velocity {};
+    if (carVelocity != glm::vec2(0.0f))
+    {
+        const glm::vec2 direction = glm::normalize(carVelocity);
+        velocity = -glm::vec3(direction.x, 0.0f, direction.y) * 1.8f;
+    }
+    gParticleManager.StartCarSparks(position, velocity, 3);
+}
+
 void PhysicsManager::HandleCollision_CarVsCar(Vehicle* carA, Vehicle* carB, b2Contact* contact, const b2ContactImpulse* impulse)
 {
     debug_assert(carA && carB);
@@ -1083,11 +1095,7 @@ void PhysicsManager::HandleCollision_CarVsCar(Vehicle* carA, Vehicle* carB, b2Co
         if (impact > gGameParams.mSparksOnCarsContactThreshold)
         {
             glm::vec3 contactPoint(wmanifold.points->x, carA->mPhysicsBody->mPositionY, wmanifold.points->y);
-            glm::vec2 velocity2 = glm::normalize(
-                carA->mPhysicsBody->GetLinearVelocity() +
-                carB->mPhysicsBody->GetLinearVelocity());
-            glm::vec3 velocity = -glm::vec3(velocity2.x, 0.0f, velocity2.y) * 1.8f;
-            gParticleManager.StartCarSparks(contactPoint, velocity, 3);
+            StartCarSparks(contactPoint, carA->mPhysicsBody->GetLinearVelocity() + carB->mPhysicsBody->GetLinearVelocity());
         }
     }
 }
@@ -1111,9 +1119,7 @@ void PhysicsManager::HandleCollision_CarVsMap(Vehicle* car, b2Contact* contact, 
         if (impact > gGameParams.mSparksOnCarsContactThreshold)
         {
             glm::vec3 contactPoint(wmanifold.points->x, car->mPhysicsBody->mPositionY, wmanifold.points->y);
-            glm::vec2 velocity2 = glm::normalize(car->mPhysicsBody->GetLinearVelocity());
-            glm::vec3 velocity = -glm::vec3(velocity2.x, 0.0f, velocity2.y) * 1.8f;
-            gParticleManager.StartCarSparks(contactPoint, velocity, 3);
+            StartCarSparks(contactPoint, car->mPhysicsBody->GetLinearVelocity());
         }
     }
 
