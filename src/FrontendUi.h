@@ -79,6 +79,8 @@ protected:
     protected:
         void DrawBackground(FrontendUi& frontend, GuiDrawContext& context);
         void DrawKeyPrompts(FrontendUi& frontend, GuiDrawContext& context);
+        // @param flashingPlace: Place of new score, -1 when there is none
+        void DrawHighScores(GuiDrawContext& context, const Point& position, int missionSection, int flashingPlace = -1);
         void PlayFrontendSfx(SfxSampleIndex sampleId) const;
         void SetKeyPrompt(eKeyPromptAlign align, std::string_view keyTextId, std::string_view descTextId);
         void ClearKeyPrompts();
@@ -216,6 +218,8 @@ protected:
         bool GetPrevMenuPage(eFrontendMenuPage& pageId) const override;
     private:
         const FrontendPicture* mPicPortrait {};
+        int mMissionSection = 0;
+        int mHighScorePlace = -1;
         std::string mScoreText;
         std::string mMissionsText;
         std::string mSecretMissionsText;

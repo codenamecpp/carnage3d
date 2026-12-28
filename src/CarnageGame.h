@@ -7,6 +7,7 @@
 #include "MainMenuGamestate.h"
 #include "GameRequests.h"
 #include "GameMission.h"
+#include "HighScores.h"
 
 // top level game application controller
 class CarnageGame final: public InputEventsHandler
@@ -80,6 +81,7 @@ public:
     const GameMissionInfo* GetMission(std::string_view cityId, int missionSection) const;
     const std::vector<GameMissionInfo>& GetCityMissions(const GameCityInfo& cityInfo) const;
     const GameMission& GetGameMission() const { return mMission; }
+    const HighScores& GetHighScores() const { return mHighScores; }
 
     // playable characters
     const auto& GetAllPlayableCharacters() const { return mPlayableCharacters; }
@@ -134,6 +136,7 @@ private:
     std::vector<PlayableCharacterInfo> mPlayableCharacters;
     std::string mCurrentCharacterId = "p7";
     GameCheats mCheats;
+    HighScores mHighScores;
 };
 
 extern CarnageGame gCarnageGame;

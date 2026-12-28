@@ -78,6 +78,7 @@ bool CarnageGame::Initialize()
     {
         gConsole.LogMessage(eLogMessage_Warning, "Fail to read player avatars");
     }
+    mHighScores.Load();
     LoadPlayersConfig();
 
     ::memset(mHumanPlayers, 0, sizeof(mHumanPlayers));
@@ -1046,6 +1047,7 @@ void CarnageGame::ProcessRequest(const GameRequest_QuitMission& request)
         const bool isSinglePlayer = (GetHumanPlayersCount() == 1);
         MissionResultInfo resultInfo;
         resultInfo.mResult = request.mResult;
+        resultInfo.mSection = mMission.GetSection();
         resultInfo.mScore = mHumanPlayers[0]->GetScore();
         resultInfo.mPassedMissions = mMission.GetPassedMissionsCount(eMissionObjectType_MissionCounter);
         resultInfo.mTotalMissions = mMission.GetTotalMissionsCount();
@@ -1058,6 +1060,10 @@ void CarnageGame::ProcessRequest(const GameRequest_QuitMission& request)
             ChangeGamestate(&mFrontendGamestate);
             if (isSinglePlayer)
             {
+                if (const PlayableCharacterInfo* character = GetCurrentPlayableCharacter())
+                {
+                    resultInfo.mHighScorePlace = mHighScores.AddScore(resultInfo.mSection, character->GetName(), resultInfo.mScore);
+                }
                 mFrontendGamestate.OnMissionFinished(resultInfo);
             }
         }

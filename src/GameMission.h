@@ -20,6 +20,7 @@ public:
     // @returns 0 when the mission uses the style of the map
     int GetStyleNumber() const { return mMissionFile.mStyleNumber; }
 
+    int GetSection() const { return mSection; }
     int GetTargetScore() const { return GetLastObjectLine(eMissionObjectType_TargetScore).mStartValue; }
     int GetTotalMissionsCount() const { return GetLastObjectLine(eMissionObjectType_MissionTotal).mStartValue; }
     int GetTotalSecretMissionsCount() const { return GetLastObjectLine(eMissionObjectType_SecretMissionCounter).mStartValue; }
