@@ -86,6 +86,15 @@ void InputActionsMapping::SetDefaults()
     }
 }
 
+void InputActionsMapping::CopyGamepadButtons(const InputActionsMapping& source)
+{
+    ::memcpy(mGpButtonActions, source.mGpButtonActions, sizeof(mGpButtonActions));
+    for (int iaction = 0; iaction < eInputAction_COUNT; ++iaction)
+    {
+        mActionToKeys[iaction].mGpButton = source.mActionToKeys[iaction].mGpButton;
+    }
+}
+
 void InputActionsMapping::LoadConfig(cxx::json_document_node& configNode)
 {
     Clear();
