@@ -19,6 +19,7 @@ static const int UniformSpriteSet = 1;
 static const int UniformElectrocutedShift = 73; // frames, uniform set has electrocuted frames earlier
 static const int UniformMachinegunShift = 48; // frames, uniform set has standing machine gun frames earlier
 static const float RunSpeedGainPerTick = 1.0f; // pixels per tick
+static const int PulledRiderSortOffset = 8; // pixels, above ground
 static const int CarDoorBoxHalfSize = 4; // pixels
 static const int CarDoorFenceBoxHalfSize = 8; // pixels
 
@@ -258,6 +259,10 @@ void Pedestrian::UpdateDrawOrder()
             // Use the same sort height so the bike covers the rider on slopes too.
             mDrawSprite.mSortHeight = mCurrentCar->GetSortHeight();
         }
+        else if (mStatesManager.IsBesideBike())
+        {
+            newDrawOrder = eSpriteDrawOrder_Pedestrian;
+        }
         else if (!mCurrentCar->HasHardTop())
         {
             newDrawOrder = eSpriteDrawOrder_ConvetibleCarPassenger;
@@ -275,6 +280,9 @@ void Pedestrian::UpdateDrawOrder()
             newDrawOrder = eSpriteDrawOrder_Corpse;
         }
     }
+
+    const bool isAboveBike = mStatesManager.IsPulledOverBike();
+    SetMinSortHeight(isAboveBike ? (mTransform.mPosition.y + Convert::PixelsToMeters(PulledRiderSortOffset)) : 0.0f);
 
     if (mFireEffect)
     {
