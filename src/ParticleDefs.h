@@ -100,7 +100,7 @@ public:
     ParticleEmitterShape() = default;
 public:
     eParticleEmitterShape mShape = eParticleEmitterShape_Point;
-    glm::vec3 mPoint; // valid if spawn area is eParticleEmitterShape_Point
+    glm::vec3 mPoint { 0.0f, 0.0f, 0.0f }; // valid if spawn area is eParticleEmitterShape_Point
     cxx::aabbox_t mBox; // valid if spawn area is eParticleEmitterShape_Box
 };
 

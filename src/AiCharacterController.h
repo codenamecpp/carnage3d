@@ -198,7 +198,7 @@ private:
 private:
     ePedestrianAiMode mAiMode = ePedestrianAiMode_None;
 
-    glm::vec2 mDestinationPoint;
+    glm::vec2 mDestinationPoint { 0.0f, 0.0f };
 
     PedestrianAiFlags mAiFlags = PedestrianAiFlags_None;
 
