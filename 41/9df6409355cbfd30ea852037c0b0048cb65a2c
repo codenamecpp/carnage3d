@@ -1,0 +1,33 @@
+src/AudioManager.cpp
+  s_4bd6eb5adcb6c9::t_18e0bb96877154 305-307
+src/DebugWindow.cpp
+  s_4bd6eb5adcb6c9::t_1df939f700a22a 11
+src/FrontendUi.cpp
+  s_4bd6eb5adcb6c9::t_fadbc52b6237d8 212
+src/OpenALDefs.h
+  s_4bd6eb5adcb6c9::t_7667c915e52671 12
+src/OpenGLDefs.h
+  s_4bd6eb5adcb6c9::t_eca0c6bc95994b 14
+src/SfxEmitter.cpp
+  s_4bd6eb5adcb6c9::t_825879aec74988 106
+src/macro.h
+  s_4bd6eb5adcb6c9::t_f22b57119d3045 32-34
+src/object_pool.h
+  s_4bd6eb5adcb6c9::t_940b019116bf6e 66
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "419df6409355cbfd30ea852037c0b0048cb65a2c",
+  "prompts": {},
+  "sessions": {
+    "s_4bd6eb5adcb6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4290ea3-82fb-4086-bef8-74ffabdbee43",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Marcin Michalski <evulmastah@gmail.com>"
+    }
+  }
+}
