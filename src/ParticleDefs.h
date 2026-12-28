@@ -100,7 +100,7 @@ public:
     ParticleEmitterShape() = default;
 public:
     eParticleEmitterShape mShape = eParticleEmitterShape_Point;
-    glm::vec3 mPoint; // valid if spawn area is eParticleEmitterShape_Point
+    glm::vec3 mPoint { 0.0f, 0.0f, 0.0f }; // valid if spawn area is eParticleEmitterShape_Point
     cxx::aabbox_t mBox; // valid if spawn area is eParticleEmitterShape_Box
 };
 
@@ -118,9 +118,9 @@ public:
     float mParticlesPerSecond = 0.0f; // emit frequency, 0 for manual particles generation
     float mParticleFadeoutDuration = 0.0f; // fade out on die, seconds
     // movement control
-    glm::vec2 mParticleHorzVelocityRange; // x/z
-    glm::vec2 mParticleVertVelocityRange; // y
-    glm::vec3 mParticlesGravity;
+    glm::vec2 mParticleHorzVelocityRange { 0.0f, 0.0f }; // x/z
+    glm::vec2 mParticleVertVelocityRange { 0.0f, 0.0f }; // y
+    glm::vec3 mParticlesGravity { 0.0f, 0.0f, 0.0f };
     // initial size control
     glm::vec2 mParticleSizeRange { 1.0f, 1.0f };
     // lifetime control

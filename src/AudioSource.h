@@ -89,7 +89,7 @@ public:
 private:
     unsigned int mSourceID = 0; // openal source handle
 
-    glm::vec3 mSourceLocation;
+    glm::vec3 mSourceLocation { 0.0f, 0.0f, 0.0f };
 
     float mGain = 1.0f;
     float mDistanceGain = 1.0f;
