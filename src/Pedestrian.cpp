@@ -352,6 +352,11 @@ void Pedestrian::UpdateLocomotion()
     mPhysicsBody->SetLinearVelocity(desiredVelocity);
 }
 
+float Pedestrian::GetRunSpeed() const
+{
+    return (mMaxMoveSpeed > 0) ? std::min(mRunSpeed, Convert::PixelsPerTickToMetersPerSecond((float) mMaxMoveSpeed)) : mRunSpeed;
+}
+
 float Pedestrian::GetMoveSpeed() const
 {
     const PedestrianCtlState& ctlState = GetCtlState();
@@ -359,7 +364,7 @@ float Pedestrian::GetMoveSpeed() const
         return ctlState.mMoveSpeed;
 
     if (ctlState.mRun)
-        return (mMaxMoveSpeed > 0) ? std::min(mRunSpeed, Convert::PixelsPerTickToMetersPerSecond((float) mMaxMoveSpeed)) : mRunSpeed;
+        return GetRunSpeed();
 
     if (ctlState.mWalkBackward)
         return -gGameParams.mPedestrianWalkSpeed;
@@ -379,7 +384,7 @@ void Pedestrian::UpdateRotation()
     if (isSlideOverCar || isSlideUnderCar || IsDrowning() || IsIdle())
     {
         const PedestrianCtlState& ctlState = GetCtlState();
-        if (ctlState.mTurnLeft || ctlState.mTurnRight || ctlState.mRotateToDesiredAngle)
+        if ((ctlState.mTurnDirection != 0.0f) || ctlState.mRotateToDesiredAngle)
         {
             if (ctlState.mRotateToDesiredAngle)
             {
@@ -405,7 +410,7 @@ void Pedestrian::UpdateRotation()
                     gGameParams.mPedestrianTurnSpeedSlideOnCar :
                     gGameParams.mPedestrianTurnSpeed;
 
-                angularVelocity = cxx::angle_t::from_degrees(turnSpeed * (ctlState.mTurnLeft ? -1.0f : 1.0f));
+                angularVelocity = cxx::angle_t::from_degrees(turnSpeed * ctlState.mTurnDirection);
             }
         }
     }

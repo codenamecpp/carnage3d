@@ -167,6 +167,12 @@ private:
     void ProcessRepetitiveActions();
     void ProcessInputAction(eInputAction action, bool isActivated);
     bool GetActionState(eInputAction action) const;
+    // Get direction from stick, or from two opposite actions when stick is released, -1..1
+    float GetActionsDirection(eInputAction negativeAction, eInputAction positiveAction, float stickDirection) const;
+    // Get stick position without dead zone, -1..1
+    float GetGamepadAxis(int axis, float deadZone) const;
+    // Get trigger position without dead zone, 0..1
+    float GetGamepadTrigger(int axis) const;
 
     void ShowLastDistrictLocation();
     void ChangeRadioTrack();

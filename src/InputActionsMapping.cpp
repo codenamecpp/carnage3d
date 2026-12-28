@@ -58,8 +58,6 @@ InputActionsMapping::InputActionsMapping()
 
 void InputActionsMapping::Clear()
 {
-    mGamepadID = eGamepadID_Gamepad1;
-
     ::memset(mKeycodeActions, 0, sizeof(mKeycodeActions));
     ::memset(mGpButtonActions, 0, sizeof(mGpButtonActions));
     ::memset(mActionToKeys, 0, sizeof(mActionToKeys));

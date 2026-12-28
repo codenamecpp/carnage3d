@@ -101,6 +101,11 @@ When in "Free Look" camera mode, moving with **W**, **S**, **A**, **D** keys. Ho
 To change the keys or enable gamepad controls on the desktop, copy `gamedata/config/inputs.json.default` to `gamedata/config/inputs.json`.
 Edit `inputs.json` to change the key and button assignments.
 
+Gamepad sticks and triggers always work:
+* **Left stick** to walk, steer, drive a train, move a helicopter up and down, or lift the front wheel of a superbike
+* **Right stick** to aim on foot, or to turn the tank gun or the fire hose
+* **Triggers** to accelerate and to brake or reverse
+
 If GLFW does not recognize your gamepad, download [gamecontrollerdb.txt](https://raw.githubusercontent.com/mdqinc/SDL_GameControllerDB/master/gamecontrollerdb.txt).
 Save the file in `gamedata/config/` and restart the game.
 

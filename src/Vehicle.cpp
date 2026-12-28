@@ -46,6 +46,7 @@ static const float WheelieLiftTime = 4.0f / GTA_TICKS_PER_SECOND;
 static const float WheelieBalanceTime = 1.5f;
 static const float WheelieWarningTime = 0.4f;
 static const float WheelieRecoveryRate = 4.0f;
+static const float WheelieMinInput = 0.5f;
 static const float WheelieMinSpeed = Convert::PixelsPerTickToMetersPerSecond(3.0f);
 static const float WheelieSteerScale = 0.5f;
 static const float CarBarrierHitSpeedScale = 1.0f / 1.1f; // each game tick
@@ -359,10 +360,6 @@ void Vehicle::SimulationStep()
         bool isTurretControl = (mTurret != nullptr) && ctlState.mHorn;
         currCtlState.mSteerDirection = isTurretControl ? 0.0f : ctlState.mSteerDirection;
         currCtlState.mHandBrake = ctlState.mHandBrake;
-        if (mWheelieTime > 0.0f)
-        {
-            currCtlState.mSteerDirection *= WheelieSteerScale;
-        }
     }
     if (mCarInfo->mModelID == eVehicle_Helicopter)
     {
@@ -1489,10 +1486,11 @@ void Vehicle::UpdateTurret()
 
     const bool isTank = (mCarInfo->mClassID == eVehicleClass_Tank);
     const PedestrianCtlState& ctlState = carDriver->GetCtlState();
-    if (ctlState.mHorn && (ctlState.mSteerDirection != 0.0f) && !IsInAir())
+    const float turretDirection = ctlState.mHorn ? ctlState.mSteerDirection : ctlState.mTurretDirection;
+    if ((turretDirection != 0.0f) && !IsInAir())
     {
         float rotationSpeed = isTank ? gGameParams.mTankTurretRotationSpeed : gGameParams.mFireHoseRotationSpeed;
-        float rotationDegrees = ctlState.mSteerDirection * rotationSpeed * gTimeManager.mGameFrameDelta;
+        float rotationDegrees = turretDirection * rotationSpeed * gTimeManager.mGameFrameDelta;
         SetTurretAngle(mTurretAngle + cxx::angle_t::from_degrees(rotationDegrees));
     }
 
@@ -1715,8 +1713,8 @@ void Vehicle::UpdateFlight()
     else
     {
         const PedestrianCtlState& ctlState = carDriver->GetCtlState();
-        int climbDirection = (ctlState.mHorn ? 1 : 0) - (ctlState.mShoot ? 1 : 0);
-        if (mIsFlying || (climbDirection > 0))
+        const float climbDirection = ctlState.mClimbDirection;
+        if (mIsFlying || (climbDirection > 0.0f))
         {
             glm::vec2 position = mPhysicsBody->GetPosition2();
             float groundHeight = gPhysics.GetGroundHeightUnder(position, mPhysicsBody->mPositionY);
@@ -1819,7 +1817,10 @@ void Vehicle::UpdateWheelie()
     Pedestrian* driver = GetControllingDriver();
     const bool isRiding = driver && driver->IsCarDriver() && driver->IsHumanPlayerCharacter();
     const PedestrianCtlState* controls = isRiding ? &driver->GetCtlState() : nullptr;
-    const bool lift = controls && (controls->mAcceleration > 0.0f) && controls->mShoot;
+    const float acceleration = controls ? controls->mAcceleration : 0.0f;
+    const float lean = controls ? controls->mWheelie : 0.0f;
+    const float wheelieInput = (acceleration + lean) / 2.0f;
+    const bool lift = controls && (wheelieInput > WheelieMinInput);
     if (!lift && (mWheelieTime == 0.0f))
         return;
 
@@ -1836,7 +1837,7 @@ void Vehicle::UpdateWheelie()
     }
     else if (lift)
     {
-        mWheelieTime += step;
+        mWheelieTime += step * wheelieInput;
         if (!gGameCheatsWindow.mEnableBikeFall)
         {
             mWheelieTime = std::min(mWheelieTime, warningStart);
@@ -1849,8 +1850,10 @@ void Vehicle::UpdateWheelie()
     }
     else
     {
-        // A short release restores balance. A longer release lowers the wheel.
-        const float rate = (mWheelieTime > WheelieLiftTime) ? WheelieRecoveryRate : 1.0f;
+        // A short release restores balance. A longer release lowers the wheel faster.
+        // The rate is amplified by the analog lean position if analog input is used.
+        const float baseRate = (mWheelieTime > WheelieLiftTime) ? WheelieRecoveryRate : 1.0f;
+        const float rate = baseRate * std::max(1.0f, 1.0f - lean);
         mWheelieTime = std::max(0.0f, mWheelieTime - step * rate);
     }
 
@@ -3095,8 +3098,15 @@ void Vehicle::UpdateSteer(const DriveCtlState& currCtlState)
         if (!IsInAir())
         {
             // style data has turn ratio in degrees per tick
-            float turnSpeed = glm::radians(1.0f * mCarInfo->mTurnRatio) * GTA_TICKS_PER_SECOND;
-            mSteeringAngleWorld += turnSpeed * currCtlState.mSteerDirection * timeDelta;
+            float turnStep = glm::radians(1.0f * mCarInfo->mTurnRatio) * GTA_TICKS_PER_SECOND * timeDelta;
+            if (mWheelieTime > 0.0f)
+            {
+                turnStep *= WheelieSteerScale;
+            }
+            // stick position sets angle of tyres
+            const float steeringAngle = std::remainder(mSteeringAngleWorld - bodyAngle, glm::two_pi<float>());
+            const float angleDelta = currCtlState.mSteerDirection * CarSteeringLockAngle - steeringAngle;
+            mSteeringAngleWorld += glm::clamp(angleDelta, -turnStep, turnStep);
         }
     }
     else

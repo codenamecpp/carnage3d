@@ -1225,8 +1225,7 @@ public:
     }
 public:
     // on foot control actions
-    bool mTurnLeft = false;
-    bool mTurnRight = false;
+    float mTurnDirection = 0.0f; // 0 means no turn, < 0 turn left, > 0 turn right
     bool mWalkForward = false;
     bool mWalkBackward = false;
     bool mRun = false;
@@ -1235,7 +1234,7 @@ public:
     bool mJump = false;
     bool mSpecial = false;
 
-    // overrides mTurnLeft/mTurnRight
+    // overrides mTurnDirection
     bool mRotateToDesiredAngle = false;
     cxx::angle_t mDesiredRotationAngle;
 
@@ -1244,6 +1243,9 @@ public:
     float mSteerDirection = 0.0f; // 0 means no steer, < 0 steer left, > 0 steer right
     bool mHandBrake = false;
     bool mHorn = false;
+    float mWheelie = 0.0f; // motorcycle lean, > 0 pulls the front wheel up, < 0 pushes it down
+    float mClimbDirection = 0.0f; // helicopter, < 0 goes down, > 0 goes up
+    float mTurretDirection = 0.0f; // tank gun or fire hose, < 0 turns left, > 0 turns right
 };
 
 // Divides frame time into game ticks
