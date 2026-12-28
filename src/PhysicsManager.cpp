@@ -541,6 +541,17 @@ void PhysicsManager::UpdateHeightPosition(PhysicsBody* physicsBody)
         return;
     }
 
+    if (gameObject->IsProjectileClass())
+    {
+        // projectile moves 3 pixels above ground, unless ground is more than 35 pixels below it
+        float groundHeight = GetGroundHeightUnder(physicsBody->GetPosition2(), physicsBody->mPositionY) + Convert::PixelsToMeters(3);
+        if (groundHeight > physicsBody->mPositionY - gGameParams.mGameGroundSearchHeight)
+        {
+            physicsBody->mPositionY = groundHeight;
+        }
+        return;
+    }
+
     bool isCar = gameObject->IsVehicleClass();
     bool isPedestrian = gameObject->IsPedestrianClass();
     float groundHeight = (isPedestrian || isCar) ?
@@ -692,9 +703,14 @@ void PhysicsManager::GetCornersMapLayers(GameObject* gameObject, float margin, c
         }
     }
 
+    GetCornersMapLayers(corners, physicsBody->mPositionY, topLayer, bottomLayer);
+}
+
+void PhysicsManager::GetCornersMapLayers(const glm::vec2 (&corners)[4], float height, int& topLayer, int& bottomLayer) const
+{
     for (int icorner = 0; icorner < 4; ++icorner)
     {
-        float groundHeight = GetGroundHeightUnder(corners[icorner], physicsBody->mPositionY);
+        float groundHeight = GetGroundHeightUnder(corners[icorner], height);
         int layer = (int) std::floor(Convert::MetersToMapUnits(groundHeight));
         topLayer = (icorner == 0) ? layer : std::max(topLayer, layer);
         bottomLayer = (icorner == 0) ? layer : std::min(bottomLayer, layer);

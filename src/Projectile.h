@@ -23,10 +23,10 @@ public:
     void DebugDraw(DebugRenderer& debugRender) override;
     void HandleSpawn() override;
     bool ShouldCollide(GameObject* otherObject) const override;
-    void HandleCollisionWithMap(const MapCollision& collision) override;
 
 private:
     void ClearCurrentHit();
+    void CheckWalls();
 
     // explode at walls of hit map block, false when block has no walls
     bool ExplodeAtBlockFaces();
@@ -38,4 +38,5 @@ private:
     bool mHitSomething = false;
     GameObjectHandle mHitObject; // null if hit wall
     ContactPoint mHitPoint;
+    glm::ivec3 mHitBlock; // map block of hit wall, x, y and layer
 };

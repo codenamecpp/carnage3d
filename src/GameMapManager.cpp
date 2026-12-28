@@ -317,6 +317,18 @@ bool GameMapManager::IsSlopeSideOpen(int slopeType, eBlockFace face, bool canUse
     return (isLowPart && (face == lowEnd[direction])) || (isHighPart && isAcrossLayers && (face == highEnd[direction]));
 }
 
+bool GameMapManager::IsSlopeEnd(const glm::ivec3& block, eBlockFace face) const
+{
+    // only last part of slope has wall, 7 degree slopes have 8 parts
+    const int slopeType = GetBlockInfo(block)->mSlopeType;
+    if ((slopeType % 8 != 0) || !IsSlopeSideOpen(slopeType, face, false, true))
+        return false;
+
+    const int neighbourX = block.x + (face == eBlockFace_E) - (face == eBlockFace_W);
+    const int neighbourY = block.y + (face == eBlockFace_S) - (face == eBlockFace_N);
+    return GetBlockInfo(neighbourX, neighbourY, block.z)->mSlopeType == 0;
+}
+
 // Whether block face line touches box, box is in map units
 static bool IsBlockFaceInBox(int x, int y, eBlockFace face, const glm::vec2& boxMin, const glm::vec2& boxMax)
 {
@@ -382,6 +394,26 @@ bool GameMapManager::IsFenceTile(int tile) const
 
     const GameCityInfo* cityInfo = gCarnageGame.GetCurrentCity();
     return cityInfo && cxx::contains(cityInfo->mFenceTiles, tile);
+}
+
+bool GameMapManager::IsProjectileFence(const glm::ivec3& block, eBlockFace face) const
+{
+    // fences are on west and north faces only
+    const MapBlockInfo* blockInfo = GetBlockInfo(block);
+    const int tile = blockInfo->mFaces[face];
+    if (!blockInfo->mIsFlat || (tile == 0) || ((face != eBlockFace_W) && (face != eBlockFace_N)))
+        return false;
+
+    const GameCityInfo* cityInfo = gCarnageGame.GetCurrentCity();
+    return !cityInfo || !cxx::contains(cityInfo->mProjectilePassTiles, tile);
+}
+
+bool GameMapManager::IsBlockFaceInRotatedBox(const glm::ivec3& block, eBlockFace face, const glm::vec2 (&corners)[4])
+{
+    const bool isWestEast = (face == eBlockFace_W) || (face == eBlockFace_E);
+    const glm::vec2 halfFace = isWestEast ? glm::vec2(0.0f, 0.5f) : glm::vec2(0.5f, 0.0f);
+    const glm::vec2 faceStart (block.x + (face == eBlockFace_E), block.y + (face == eBlockFace_S));
+    return cxx::is_box_overlapping(corners, Convert::MapUnitsToMeters(faceStart + halfFace), Convert::MapUnitsToMeters(halfFace));
 }
 
 bool GameMapManager::IsFenceInBox(const glm::vec2& center, const glm::vec2& extents, int layer) const

@@ -1163,6 +1163,7 @@ public:
     std::vector<int> mDirtLids; // cars leave dirt skid marks on these lid tiles
     std::vector<int> mFenceTiles;
     std::vector<int> mPostTiles;
+    std::vector<int> mProjectilePassTiles; // projectiles go through block faces with these tiles
     int mWantedLevelPoints[GAME_MAX_WANTED_LEVEL] { 100, 175, 250, 350 }; // player with more points gets this level
     std::vector<eVehicleModel> mTrafficCarModels;
 };

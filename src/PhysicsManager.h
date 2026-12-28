@@ -51,6 +51,11 @@ public:
     // @param height: Object height, meters
     float GetGroundHeightUnder(const glm::vec2& position, float height) const;
 
+    // Get map layers of ground under highest and lowest corner of box
+    // @param corners: Points on map, meters
+    // @param height: Object height, meters
+    void GetCornersMapLayers(const glm::vec2 (&corners)[4], float height, int& topLayer, int& bottomLayer) const;
+
 private:
     // override b2ContactListener
     void BeginContact(b2Contact* contact) override;

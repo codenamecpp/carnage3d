@@ -49,7 +49,7 @@ void Projectile::HandleSpawn()
     shapeData.SetAsCircle(mWeaponInfo ? mWeaponInfo->mProjectileSize : 0.1f);
     PhysicsMaterial shapeMaterial;
     Collider* collisionShape = projectilePhysics->AddCollider(0, shapeData, shapeMaterial, CollisionGroup_Projectile, 
-        CollisionGroup_Pedestrian | CollisionGroup_Car | CollisionGroup_Obstacle | CollisionGroup_MapBlock, ColliderFlags_None);
+        CollisionGroup_Pedestrian | CollisionGroup_Car | CollisionGroup_Obstacle, ColliderFlags_None);
     debug_assert(collisionShape);
 
     SetPhysics(projectilePhysics);
@@ -88,7 +88,7 @@ void Projectile::SimulationStep()
 {
     debug_assert(mPhysicsBody);
 
-    if (mHitObject)
+    if (mHitSomething)
     {
         mPhysicsBody->ClearForces(); // stop
         return;
@@ -137,7 +137,59 @@ void Projectile::SimulationStep()
         mHitSomething = true;
         mHitObject = currContact.mThatObject;
         mHitPoint = currContact.mContactPoints[0]; // get first contact point
-        break;
+        return;
+    }
+
+    CheckWalls();
+}
+
+void Projectile::CheckWalls()
+{
+    const float height = mPhysicsBody->mPositionY;
+    const glm::vec2 center = mPhysicsBody->GetPosition2();
+    mHitPoint.mPosition = center;
+    mHitPoint.mPositionY = height;
+
+    mHitBlock = glm::ivec3(Convert::MetersToMapUnits(center), Convert::MetersToMapUnits(height));
+    mHitSomething = gGameMap.GetBlockInfo(mHitBlock)->mGroundType == eGroundType_Building;
+    if (mHitSomething)
+        return;
+
+    // box is as long as projectile moves in two game ticks
+    const glm::vec2 direction = mTransform.GetDirectionVector();
+    const glm::vec2 forward = mPhysicsBody->GetLinearVelocity() / GTA_TICKS_PER_SECOND;
+    const glm::vec2 side = glm::vec2(-direction.y, direction.x) * Convert::PixelsToMeters(mWeaponInfo->IsBulletDamage() ? 2 : 4);
+    const glm::vec2 corners[4] = { center - forward - side, center + forward - side, center + forward + side, center - forward + side };
+    int topLayer = 0;
+    int bottomLayer = 0;
+    gPhysics.GetCornersMapLayers(corners, height, topLayer, bottomLayer);
+
+    const glm::vec2 halfSize = glm::abs(forward) + glm::abs(side);
+    const glm::ivec2 minBlock = Convert::MetersToMapUnits(center - halfSize);
+    const glm::ivec2 maxBlock = Convert::MetersToMapUnits(center + halfSize);
+    bool isSlopeEndHit = false;
+    for (int y = minBlock.y; y <= maxBlock.y; ++y)
+    for (int x = minBlock.x; x <= maxBlock.x; ++x)
+    for (eBlockFace face: {eBlockFace_W, eBlockFace_E, eBlockFace_N, eBlockFace_S})
+    {
+        const glm::ivec3 mapBlock (x, y, topLayer);
+        if (!GameMapManager::IsBlockFaceInRotatedBox(mapBlock, face, corners))
+            continue;
+
+        if (gGameMap.IsProjectileFence(mapBlock, face))
+        {
+            mHitBlock = mapBlock;
+            mHitSomething = true;
+            return;
+        }
+
+        isSlopeEndHit = isSlopeEndHit || ((topLayer == bottomLayer) && gGameMap.IsSlopeEnd(mapBlock, face));
+    }
+
+    // slope end removes projectile with no effects
+    if (isSlopeEndHit)
+    {
+        MarkForDeletion();
     }
 }
 
@@ -157,10 +209,9 @@ bool Projectile::ExplodeAtBlockFaces()
         { eBlockFace_S, { 0, 1 }, 10 },
     };
 
-    const glm::vec2 insidePoint = mHitPoint.mPosition + mTransform.GetDirectionVector() * Convert::PixelsToMeters(1);
-    const glm::ivec2 mapBlock = Convert::MetersToMapUnits(insidePoint);
-    const int layer = (int) Convert::MetersToMapUnits(mHitPoint.mPositionY);
-    const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(mapBlock.x, mapBlock.y, layer);
+    const glm::ivec2 mapBlock (mHitBlock);
+    const int layer = mHitBlock.z;
+    const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(mHitBlock);
     const float height = Convert::MapUnitsToMeters(layer + 1.0f) + Convert::PixelsToMeters(1);
     GameObjectInfo& fireInfo = gGameMap.mStyleData.mObjects[GameObjectType_Fire1];
     const cxx::angle_t fireAngle = Convert::Fix16ToOrientation(0); // sprite is not rotated
@@ -169,7 +220,9 @@ bool Projectile::ExplodeAtBlockFaces()
     bool hasWall = false;
     for (const BlockSide& side: blockSides)
     {
-        if (blockInfo->mFaces[side.mFace] == 0)
+        // flat block has walls on west and north faces only
+        const bool isOpenSide = blockInfo->mIsFlat && ((side.mFace == eBlockFace_E) || (side.mFace == eBlockFace_S));
+        if (isOpenSide || (blockInfo->mFaces[side.mFace] == 0))
             continue;
 
         hasWall = true;
@@ -194,18 +247,6 @@ bool Projectile::ShouldCollide(GameObject* otherObject) const
 {
     // disable collision resolving
     return false;
-}
-
-void Projectile::HandleCollisionWithMap(const MapCollision& collision)
-{
-    if (!collision.HasContactPoints())
-    {
-        debug_assert(false);
-        return;
-    }
-
-    mHitSomething = true;
-    mHitPoint = collision.mContactPoints[0]; // get first contact point
 }
 
 void Projectile::UpdateFrame()
