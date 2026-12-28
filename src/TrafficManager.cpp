@@ -589,7 +589,9 @@ void TrafficManager::SpawnCar(int playerIndex)
             return;
     }
 
-    VehicleInfo* model = freeCar ? freeCar->mCarInfo : mCarModels[mNextCarModel];
+    // each try takes next model, because a long car can have no place here
+    VehicleInfo* model = mCarModels[mNextCarModel];
+    mNextCarModel = (mNextCarModel + 1) % (int) mCarModels.size();
 
     const HumanPlayer* humanPlayer = gCarnageGame.mHumanPlayers[playerIndex];
     const int wantedLevel = humanPlayer->GetWantedLevel();
@@ -622,10 +624,6 @@ void TrafficManager::SpawnCar(int playerIndex)
         if (freeCar)
         {
             TryRemoveTrafficCar(freeCar);
-        }
-        else
-        {
-            mNextCarModel = (mNextCarModel + 1) % (int) mCarModels.size();
         }
         CreateTrafficCar(position, Convert::Fix16ToOrientation(laneSide), model);
         return;
