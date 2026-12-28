@@ -247,7 +247,9 @@ void FrontendUi::MenuPage_Main::StartMenuPage(FrontendUi& frontend)
 
     mItems.clear();
     mItems.push_back(gGameTexts.GetText("Play"));
+    mItems.emplace_back();
     mItems.push_back(gGameTexts.GetText("Options"));
+    UpdatePlayersItem();
 }
 
 void FrontendUi::MenuPage_Main::EnterMenuPage(FrontendUi& frontend)
@@ -300,6 +302,33 @@ void FrontendUi::MenuPage_Main::HandleMenuPageInputEvent(FrontendUi& frontend, K
         mCurrentItemIndex = (GetMenuItemsCount() + (mCurrentItemIndex + 1)) % GetMenuItemsCount();
         PlayFrontendSfx(SfxFrontend_Down);
     }
+
+    if ((mCurrentItemIndex == eMenuItem_Players) && inputEvent.HasPressed(eKeycode_LEFT))
+    {
+        inputEvent.SetConsumed();
+        ChangePlayersCount(frontend, -1);
+    }
+
+    if ((mCurrentItemIndex == eMenuItem_Players) && inputEvent.HasPressed(eKeycode_RIGHT))
+    {
+        inputEvent.SetConsumed();
+        ChangePlayersCount(frontend, 1);
+    }
+}
+
+void FrontendUi::MenuPage_Main::ChangePlayersCount(FrontendUi& frontend, int step)
+{
+    gCvarNumPlayers.mValue = glm::clamp(gCvarNumPlayers.mValue + step, 1, GAME_MAX_PLAYERS);
+    UpdatePlayersItem();
+    PlayFrontendSfx(SfxFrontend_ChangePlayer);
+
+    // split screen has its own missions
+    frontend.mMenuPage_SelectMission.StartMenuPage(frontend);
+}
+
+void FrontendUi::MenuPage_Main::UpdatePlayersItem()
+{
+    gGameTexts.GetTextF("sdcolon", mItems[eMenuItem_Players], "Players", gCvarNumPlayers.mValue);
 }
 
 bool FrontendUi::MenuPage_Main::GetNextMenuPage(eFrontendMenuPage& pageId) const
@@ -821,9 +850,10 @@ void FrontendUi::MenuPage_SelectMission::StartMenuPage(FrontendUi& frontend)
 
         if (cityInfo.mId == "vice_city")
         {
-            cityOnMap.mAnimPosition = Point{368, 338}; // hardcoded 
-            cityOnMap.mNamePosition = Point{368, 410}; // hardcoded 
-            cityOnMap.mMissionsPosition = Point{368, 440}; // hardcoded 
+            const int offsetY = (gCvarNumPlayers.mValue > 1) ? -28 : 0; // split screen has more missions
+            cityOnMap.mAnimPosition = Point{368, 338 + offsetY}; // hardcoded 
+            cityOnMap.mNamePosition = Point{368, 410 + offsetY}; // hardcoded 
+            cityOnMap.mMissionsPosition = Point{368, 440 + offsetY}; // hardcoded 
             if (Font* animFont = gFontManager.GetFont("F_CITY3.FON"))
             {
                 cityOnMap.mFontAnim = animFont;
@@ -899,7 +929,7 @@ void FrontendUi::MenuPage_SelectMission::DrawMenuPage(FrontendUi& frontend, GuiD
     }
 
     const std::vector<int>& missionSections = mCitiesOnMap[mCurrentCityIndex].mMissionSections;
-    if (mCurrentMissionIndex < (int) missionSections.size())
+    if ((gCvarNumPlayers.mValue == 1) && (mCurrentMissionIndex < (int) missionSections.size()))
     {
         DrawHighScores(context, {440, 130}, missionSections[mCurrentMissionIndex]);
     }

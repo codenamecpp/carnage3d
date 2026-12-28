@@ -97,7 +97,7 @@ protected:
     class MenuPage_Main: public MenuPage
     {
     public:
-        enum eMenuItem { eMenuItem_Start, eMenuItem_Options, eMenuItem_COUNT };
+        enum eMenuItem { eMenuItem_Start, eMenuItem_Players, eMenuItem_Options, eMenuItem_COUNT };
     public:
         void StartMenuPage(FrontendUi& frontend) override;
         void EnterMenuPage(FrontendUi& frontend) override;
@@ -106,13 +106,15 @@ protected:
         bool GetNextMenuPage(eFrontendMenuPage& pageId) const override;
         bool GetPrevMenuPage(eFrontendMenuPage& pageId) const override;
     private:
+        void ChangePlayersCount(FrontendUi& frontend, int step);
+        void UpdatePlayersItem();
         int GetMenuItemHeight() const;
         int GetMenuItemsCount() const;
         Point GetMenuItemsPosition() const;
         Point GetMenuItemPosition(int itemIndex) const;
     private:
         int mCurrentItemIndex = 0;
-        std::vector<std::string_view> mItems;
+        std::vector<std::string> mItems;
     };
 
     //////////////////////////////////////////////////////////////////////////
