@@ -98,6 +98,7 @@ static bool HasReward(eMissionCommand command)
         case eMissionCommand_DoModel:
         case eMissionCommand_MPhone:
         case eMissionCommand_Answer:
+        case eMissionCommand_DoGta:
         case eMissionCommand_PedOn:
         case eMissionCommand_ChangePedType:
         case eMissionCommand_PowerUpOn:
@@ -883,6 +884,10 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_GotoDropoff:
             return objectLine && (objectLine->mType == eMissionObjectType_Future);
 
+        case eMissionCommand_DoGta:
+            return objectLine && (objectLine->mType == eMissionObjectType_GtaDemand) &&
+                (objectLine->mParams[0] >= 0) && (objectLine->mParams[0] < (int) mCranes.size());
+
         case eMissionCommand_Crane:
             return GetCrane(commandLine.mParams[0]) && mMissionFile.GetObjectLine(commandLine.mParams[3]);
 
@@ -1480,6 +1485,9 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
 
         case eMissionCommand_Crane:
             return WaitForCrane(process);
+
+        case eMissionCommand_DoGta:
+            return mCranes[objectLine->mParams[0]].WaitForDemand(*objectLine, params[4]) ? eMissionCommandResult_Next : eMissionCommandResult_Wait;
 
         case eMissionCommand_ExplodeCar:
             if (car)

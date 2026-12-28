@@ -605,6 +605,7 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_FreeUpCar, "FREEUP_CAR"},
     {eMissionCommand_ParkedPixelsOn, "PARKED_PIXELS_ON"},
     {eMissionCommand_Crane, "CRANE"},
+    {eMissionCommand_DoGta, "DO_GTA"},
     {eMissionCommand_End, "END"},
     {eMissionCommand_MPhone, "MPHONE"},
     {eMissionCommand_Answer, "ANSWER"},
