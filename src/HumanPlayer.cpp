@@ -32,7 +32,7 @@ static const int MaxEnterReverseSpeed = 4; // pixels per tick
 //////////////////////////////////////////////////////////////////////////
 
 static const float GamepadDeadZone = 0.1f;
-static const float GamepadVerticalDeadZone = 0.35f; // character does not walk when stick only turns it
+static const float GamepadMoveDeadZone = 0.35f; // character keeps its direction when stick goes back to center
 static const float GamepadRunDeflection = 2.0f / 3.0f;
 static const float GamepadAimDeflection = 0.5f;
 
@@ -1190,16 +1190,18 @@ bool HumanPlayer::FindRespawnPlace(eAccidentServise service, glm::vec3& outPosit
 void HumanPlayer::ProcessRepetitiveActions()
 {
     const float stickTurn = GetGamepadAxis(GLFW_GAMEPAD_AXIS_LEFT_X, GamepadDeadZone);
-    const float stickForward = -GetGamepadAxis(GLFW_GAMEPAD_AXIS_LEFT_Y, GamepadVerticalDeadZone);
+    const float stickForward = -GetGamepadAxis(GLFW_GAMEPAD_AXIS_LEFT_Y, GamepadMoveDeadZone);
     const float stickTurret = GetGamepadAxis(GLFW_GAMEPAD_AXIS_RIGHT_X, GamepadDeadZone);
     const float triggersForward = GetGamepadTrigger(GLFW_GAMEPAD_AXIS_RIGHT_TRIGGER) - GetGamepadTrigger(GLFW_GAMEPAD_AXIS_LEFT_TRIGGER);
 
     const GamepadState& gamepad = gInputs.GetGamepadState(mActionsMapping.mGamepadID);
+    const glm::vec2 stickMove (gamepad.mAxes[GLFW_GAMEPAD_AXIS_LEFT_X], gamepad.mAxes[GLFW_GAMEPAD_AXIS_LEFT_Y]);
+    const float stickPace = glm::clamp((glm::length(stickMove) - GamepadMoveDeadZone) / (1.0f - GamepadMoveDeadZone), 0.0f, 1.0f);
     const glm::vec2 stickAim (gamepad.mAxes[GLFW_GAMEPAD_AXIS_RIGHT_X], gamepad.mAxes[GLFW_GAMEPAD_AXIS_RIGHT_Y]);
     const bool isStickAiming = glm::length(stickAim) >= GamepadAimDeflection;
 
     // sticks and triggers have no input events
-    if (stickTurn || stickForward || stickTurret || triggersForward || isStickAiming)
+    if (stickTurn || stickForward || stickPace || stickTurret || triggersForward || isStickAiming)
     {
         mUpdateInputs = true;
     }
@@ -1227,7 +1229,7 @@ void HumanPlayer::ProcessRepetitiveActions()
     // update on foot
     else
     {
-        mCtlState.mTurnDirection = GetActionsDirection(eInputAction_TurnLeft, eInputAction_TurnRight, stickTurn);
+        mCtlState.mTurnDirection = GetActionsDirection(eInputAction_TurnLeft, eInputAction_TurnRight, 0.0f);
         mCtlState.mRun = GetActionState(eInputAction_Run);
         mCtlState.mWalkBackward = GetActionState(eInputAction_WalkBackward);
         mCtlState.mWalkForward = GetActionState(eInputAction_WalkForward);
@@ -1235,34 +1237,43 @@ void HumanPlayer::ProcessRepetitiveActions()
         mCtlState.mShoot = GetActionState(eInputAction_Shoot);
         mCtlState.mSpecial = GetActionState(eInputAction_Special);
 
-        if ((stickForward > 0.0f) && !mCtlState.mRun && !mCtlState.mWalkForward)
+        // character walks in direction of left stick, and backward when right stick aims to other side
+        const glm::vec2 stickDirection = isStickAiming ? stickAim : stickMove;
+        if (mCharacter->IsTrainPassenger())
         {
-            mCtlState.mRun = (stickForward >= GamepadRunDeflection);
-            mCtlState.mWalkForward = !mCtlState.mRun;
-            mCtlState.mMoveSpeed = stickForward * mCharacter->GetRunSpeed();
+            // train reacts only when stick starts to move, same as when key is pressed
+            if (stickForward > 0.0f)
+            {
+                if (!wasForward)
+                {
+                    gTrains.ControlTrain(mCharacter, eInputAction_WalkForward);
+                }
+                mCtlState.mWalkForward = true;
+            }
+            else if (stickForward < 0.0f)
+            {
+                if (!wasBackward)
+                {
+                    gTrains.ControlTrain(mCharacter, eInputAction_WalkBackward);
+                }
+                mCtlState.mWalkBackward = true;
+            }
         }
-        else if (stickForward < 0.0f)
+        else if ((stickPace > 0.0f) && (glm::dot(stickMove, stickDirection) < 0.0f))
         {
             mCtlState.mWalkBackward = true;
         }
-
-        // train reacts only when stick starts to move, same as when key is pressed
-        if (mCharacter->IsTrainPassenger())
+        else if ((stickPace > 0.0f) && !mCtlState.mRun && !mCtlState.mWalkForward)
         {
-            if ((stickForward > 0.0f) && !wasForward)
-            {
-                gTrains.ControlTrain(mCharacter, eInputAction_WalkForward);
-            }
-            else if ((stickForward < 0.0f) && !wasBackward)
-            {
-                gTrains.ControlTrain(mCharacter, eInputAction_WalkBackward);
-            }
+            mCtlState.mRun = (stickPace >= GamepadRunDeflection);
+            mCtlState.mWalkForward = !mCtlState.mRun;
+            mCtlState.mMoveSpeed = stickPace * mCharacter->GetRunSpeed();
         }
 
-        if (isStickAiming)
+        if (isStickAiming || (stickPace > 0.0f))
         {
             mCtlState.mRotateToDesiredAngle = true;
-            mCtlState.mDesiredRotationAngle = cxx::angle_t::from_radians(::atan2f(stickAim.y, stickAim.x));
+            mCtlState.mDesiredRotationAngle = cxx::angle_t::from_radians(::atan2f(stickDirection.y, stickDirection.x));
         }
         else if (mCtlState.mTurnDirection == 0.0f)
         {

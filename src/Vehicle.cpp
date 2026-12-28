@@ -360,10 +360,6 @@ void Vehicle::SimulationStep()
         bool isTurretControl = (mTurret != nullptr) && ctlState.mHorn;
         currCtlState.mSteerDirection = isTurretControl ? 0.0f : ctlState.mSteerDirection;
         currCtlState.mHandBrake = ctlState.mHandBrake;
-        if (mWheelieTime > 0.0f)
-        {
-            currCtlState.mSteerDirection *= WheelieSteerScale;
-        }
     }
     if (mCarInfo->mModelID == eVehicle_Helicopter)
     {
@@ -3102,8 +3098,15 @@ void Vehicle::UpdateSteer(const DriveCtlState& currCtlState)
         if (!IsInAir())
         {
             // style data has turn ratio in degrees per tick
-            float turnSpeed = glm::radians(1.0f * mCarInfo->mTurnRatio) * GTA_TICKS_PER_SECOND;
-            mSteeringAngleWorld += turnSpeed * currCtlState.mSteerDirection * timeDelta;
+            float turnStep = glm::radians(1.0f * mCarInfo->mTurnRatio) * GTA_TICKS_PER_SECOND * timeDelta;
+            if (mWheelieTime > 0.0f)
+            {
+                turnStep *= WheelieSteerScale;
+            }
+            // stick position sets angle of tyres
+            const float steeringAngle = std::remainder(mSteeringAngleWorld - bodyAngle, glm::two_pi<float>());
+            const float angleDelta = currCtlState.mSteerDirection * CarSteeringLockAngle - steeringAngle;
+            mSteeringAngleWorld += glm::clamp(angleDelta, -turnStep, turnStep);
         }
     }
     else
