@@ -106,7 +106,7 @@
     },
     "jump_onto_car":
     {
-        "start_frame": 91, "num_frames": 3, "fps": 12.0
+        "start_frame": 91, "num_frames": 3
     },
     "slide_on_car":
     {
@@ -114,7 +114,7 @@
     },
     "drop_off_car_sliding":
     {
-        "start_frame": 95, "num_frames": 2, "fps": 12.0
+        "start_frame": 95, "num_frames": 2
     },
     "fall_short":
     {
