@@ -136,8 +136,9 @@ public:
     bool IsRemoteCarActive() const { return mRemoteCarActive; }
 
 private:
-    void SwitchNextWeapon();
-    void SwitchPrevWeapon();
+    // Take next weapon that has ammo
+    // @param step: 1 or -1
+    void SwitchWeapon(int step);
     void EnterOrExitCar(bool alternative);
 
     // Find nearest car, character looks around from its own direction

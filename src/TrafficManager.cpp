@@ -734,9 +734,9 @@ Pedestrian* TrafficManager::GenerateRandomTrafficPedestrian(int posx, int posy, 
     return GenerateTrafficPedestrian(pedestrianPosition, pedestrianHeading);
 }
 
-Pedestrian* TrafficManager::GenerateTrafficPedestrian(const glm::vec3& position, cxx::angle_t heading)
+Pedestrian* TrafficManager::GenerateTrafficPedestrian(const glm::vec3& position, cxx::angle_t heading, ePedestrianType pedestrianType)
 {
-    Pedestrian* pedestrian = gGameObjectsManager.CreatePedestrian(position, heading, ePedestrianType_Civilian);
+    Pedestrian* pedestrian = gGameObjectsManager.CreatePedestrian(position, heading, pedestrianType);
     debug_assert(pedestrian);
     if (pedestrian)
     {
@@ -784,26 +784,15 @@ Pedestrian* TrafficManager::GenerateHareKrishnas(const glm::vec3& position, cxx:
 
 Pedestrian* TrafficManager::GenerateRandomTrafficCarDriver(Vehicle* car)
 {
-    cxx::randomizer& random = gCarnageGame.mGameRand;
-
     debug_assert(car);
 
     // only police drive police cars
     const ePedestrianType driverType = (car->mCarInfo->mModelID == eVehicle_Police) ? ePedestrianType_Police : ePedestrianType_Civilian;
-    Pedestrian* pedestrian = gGameObjectsManager.CreatePedestrian(car->mTransform.mPosition, car->mTransform.mOrientation, driverType);
-    debug_assert(pedestrian);
-
+    Pedestrian* pedestrian = GenerateTrafficPedestrian(car->mTransform.mPosition, car->mTransform.mOrientation, driverType);
     if (pedestrian)
     {
-        pedestrian->mObjectFlags = (pedestrian->mObjectFlags | GameObjectFlags_Traffic);
-
-        AiCharacterController* controller = gAiManager.CreateAiController(pedestrian);
-        debug_assert(controller);
-        if (controller)
-        {
-            pedestrian->PutInsideCar(car, eCarSeat_Driver);
-            car->mTrafficDriver = pedestrian;
-        }
+        pedestrian->PutInsideCar(car, eCarSeat_Driver);
+        car->mTrafficDriver = pedestrian;
     }
     return pedestrian;
 }

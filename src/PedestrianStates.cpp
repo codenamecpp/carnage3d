@@ -166,7 +166,7 @@ void PedestrianStatesManager::InitFuncsTable()
     mFuncsTable[ePedestrianState_SlideUnderCar] = {&PedestrianStatesManager::StateSlideUnderCar_ProcessEnter,
         &PedestrianStatesManager::StateDummy_ProcessExit,
         &PedestrianStatesManager::StateSlideUnderCar_ProcessFrame,
-        &PedestrianStatesManager::StateSlideUnderCar_ProcessEvent,
+        &PedestrianStatesManager::StateSlideCar_ProcessEvent,
         &PedestrianStatesManager::StateDummy_ProcessSimulationFrame};
 
     mFuncsTable[ePedestrianState_Dead] = {&PedestrianStatesManager::StateDead_ProcessEnter,
@@ -361,6 +361,23 @@ void PedestrianStatesManager::SetInCarPositionToSeat()
     glm::vec2 pos2 {0.0f};
     mPedestrian->mCurrentCar->GetSeatPosLocal(mPedestrian->mCurrentSeat, pos2);
     mPedestrian->SetPosition2(pos2);
+}
+
+bool PedestrianStatesManager::TryProcessFall(const PedestrianStateEvent& stateEvent)
+{
+    if (stateEvent.mID == ePedestrianStateEvent_FallFromHeightStart)
+    {
+        ChangeState(ePedestrianState_Falling, stateEvent);
+        return true;
+    }
+
+    if (stateEvent.mID == ePedestrianStateEvent_WaterContact)
+    {
+        ChangeState(ePedestrianState_Drowning, stateEvent);
+        return true;
+    }
+
+    return false;
 }
 
 bool PedestrianStatesManager::TryProcessDamage(const DamageInfo& damageInfo)
@@ -801,18 +818,6 @@ void PedestrianStatesManager::StateSlideCar_ProcessEnter(const PedestrianStateEv
 
 bool PedestrianStatesManager::StateSlideCar_ProcessEvent(const PedestrianStateEvent& stateEvent)
 {
-    if (stateEvent.mID == ePedestrianStateEvent_FallFromHeightStart)
-    {
-        ChangeState(ePedestrianState_Falling, stateEvent);
-        return true;
-    }
-
-    if (stateEvent.mID == ePedestrianStateEvent_WaterContact)
-    {
-        ChangeState(ePedestrianState_Drowning, stateEvent);
-        return true;
-    }
-
     if (stateEvent.mID == ePedestrianStateEvent_ReceiveDamage)
     {
         if (stateEvent.mDamageInfo.mDamageCause == eDamageCause_CarHit)
@@ -821,7 +826,7 @@ bool PedestrianStatesManager::StateSlideCar_ProcessEvent(const PedestrianStateEv
         return TryProcessDamage(stateEvent.mDamageInfo);
     }
 
-    return false;
+    return TryProcessFall(stateEvent);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -843,31 +848,6 @@ void PedestrianStatesManager::StateSlideUnderCar_ProcessEnter(const PedestrianSt
 {
     mPedestrian->mSlideUnderCarMoveSpeed = mPedestrian->GetMoveSpeed();
     mPedestrian->SetAnimation(ePedestrianAnim_SlideUnderTheCar, eSpriteAnimLoop_FromStart);
-}
-
-bool PedestrianStatesManager::StateSlideUnderCar_ProcessEvent(const PedestrianStateEvent& stateEvent)
-{
-    if (stateEvent.mID == ePedestrianStateEvent_FallFromHeightStart)
-    {
-        ChangeState(ePedestrianState_Falling, stateEvent);
-        return true;
-    }
-
-    if (stateEvent.mID == ePedestrianStateEvent_WaterContact)
-    {
-        ChangeState(ePedestrianState_Drowning, stateEvent);
-        return true;
-    }
-
-    if (stateEvent.mID == ePedestrianStateEvent_ReceiveDamage)
-    {
-        if (stateEvent.mDamageInfo.mDamageCause == eDamageCause_CarHit)
-            return false;
-
-        return TryProcessDamage(stateEvent.mDamageInfo);
-    }
-
-    return false;
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -1015,18 +995,6 @@ bool PedestrianStatesManager::IsPulledOut() const
 
 bool PedestrianStatesManager::StateStunned_ProcessEvent(const PedestrianStateEvent& stateEvent)
 {
-    if (stateEvent.mID == ePedestrianStateEvent_FallFromHeightStart)
-    {
-        ChangeState(ePedestrianState_Falling, stateEvent);
-        return true;
-    }
-
-    if (stateEvent.mID == ePedestrianStateEvent_WaterContact)
-    {
-        ChangeState(ePedestrianState_Drowning, stateEvent);
-        return true;
-    }
-
     if (stateEvent.mID == ePedestrianStateEvent_ReceiveDamage)
     {
         // cars do not hit ped while it falls off bike or out of car
@@ -1037,7 +1005,7 @@ bool PedestrianStatesManager::StateStunned_ProcessEvent(const PedestrianStateEve
         return TryProcessDamage(stateEvent.mDamageInfo);
     }
 
-    return false;
+    return TryProcessFall(stateEvent);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -1182,19 +1150,7 @@ bool PedestrianStatesManager::StateIdle_ProcessEvent(const PedestrianStateEvent&
         return TryProcessDamage(stateEvent.mDamageInfo);
     }
 
-    if (stateEvent.mID == ePedestrianStateEvent_FallFromHeightStart)
-    {
-        ChangeState(ePedestrianState_Falling, stateEvent);
-        return true;
-    }
-
-    if (stateEvent.mID == ePedestrianStateEvent_WaterContact)
-    {
-        ChangeState(ePedestrianState_Drowning, stateEvent);
-        return true;
-    }
-
-    return false;
+    return TryProcessFall(stateEvent);
 }
 
 //////////////////////////////////////////////////////////////////////////
