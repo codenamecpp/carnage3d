@@ -2411,7 +2411,10 @@ void Vehicle::UpdateEngineSound()
     int speed = GetSpeedPixels();
     UpdateSkidSound(speed);
     UpdateMusicSound();
-    UpdateTruckSounds(speed);
+    if (!mRotorBlades)
+    {
+        UpdateTruckSounds(speed);
+    }
     UpdateDamagedEngineSound(speed);
 
     SfxSampleIndex sfxIndex = SfxLevel_FirstCarEngineSound + mCarInfo->mEngine;
