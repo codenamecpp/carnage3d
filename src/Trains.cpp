@@ -23,6 +23,7 @@ static const int DoorsClosedFrame = 7;
 static const int DoorsOpenFrame = 6;
 static const int MaxPassengers = 15; // get off at one station
 static const int PassengersExitTicks = 100;
+static const float MotorSoundGain = 0.7f;
 // pixels
 static const int TrainStartDistance = 232; // from station to front wheels
 static const int CarriageLength = 126;
@@ -169,6 +170,7 @@ void TrainsManager::UpdateFrame()
         {
             UpdateTrain(currTrain);
             PlaceCarriages(currTrain);
+            UpdateMotorSound(currTrain);
         }
         for (Train& currTrain: mTrains)
         {
@@ -425,7 +427,10 @@ void TrainsManager::AddTrain(int trackIndex, int stationIndex, int distance, con
     train.mTrackIndex = trackIndex;
     train.mStationIndex = stationIndex;
     train.mDistance = distance;
-    train.mExitCarriage = ((direction.x > 0) || (direction.y > 0)) ? 2 : 1; // depends on start direction
+    // these carriages depend on start direction
+    const bool isRightOrDown = (direction.x > 0) || (direction.y > 0);
+    train.mExitCarriage = isRightOrDown ? 2 : 1;
+    train.mMotorCarriage = isRightOrDown ? 0 : (CarriagesCount - 1);
     train.mDoorsFrame = DoorsClosedFrame;
     for (int icarriage = 0; icarriage < CarriagesCount; ++icarriage)
     {
@@ -586,6 +591,25 @@ bool TrainsManager::CloseDoors(Train& train)
 void TrainsManager::PlayDoorsSound(const Train& train)
 {
     gAudioManager.StartPositionalSound(eSfxSampleType_Level, SfxLevel_TrainDoors, SfxFlags_RandomPitch, train.mCarriages[0].mBody->mTransform.mPosition);
+}
+
+void TrainsManager::UpdateMotorSound(const Train& train)
+{
+    Decoration* carriage = train.mCarriages[train.mMotorCarriage].mBody;
+    if (train.mSpeed == 0)
+    {
+        carriage->StopGameObjectSounds();
+        return;
+    }
+
+    // train is silent while player is far away, start sound again when it comes back
+    if (!carriage->CheckGameObjectSoundPlaying(0) && !carriage->StartGameObjectSound(0, eSfxSampleType_Level, SfxLevel_TrainMotor, SfxFlags_Loop))
+        return;
+
+    const int sampleRate = (train.mSpeed + 60) * 100;
+    const SfxSample* motorSample = gAudioManager.GetSound(eSfxSampleType_Level, SfxLevel_TrainMotor);
+    carriage->SetGameObjectSoundPitch(0, (1.0f * sampleRate) / motorSample->GetSampleRate());
+    carriage->SetGameObjectSoundGain(0, MotorSoundGain);
 }
 
 void TrainsManager::PassengersExit(Train& train)
@@ -771,6 +795,8 @@ void TrainsManager::DestroyTrain(Train& train)
                 currPedestrian->DieFromDamage(damageInfo);
             }
         }
+
+        currCarriage.mBody->StopGameObjectSounds();
 
         const Transform& transform = currCarriage.mBody->mTransform;
         Vehicle* wreck = gGameObjectsManager.CreateVehicle(transform.mPosition, transform.mOrientation, eVehicle_Train);

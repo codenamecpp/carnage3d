@@ -92,6 +92,7 @@ enum : SfxSampleIndex
     SfxLevel_FirstCarEngineSound = 45,
     // car engine sounds
     SfxLevel_CarDamagedEngine = 53,
+    SfxLevel_TrainMotor = 55,
     SfxLevel_FirstCarHornSound = 58,
     // car horn sounds
 
@@ -144,6 +145,7 @@ enum : SfxSampleIndex
     SfxVoice_KillFrenzy = 3,
     SfxVoice_Excellent = 4,
     SfxVoice_FrenzyFailed = 5,
+    SfxVoice_RaceLost = 6,
     SfxVoice_FrenzyKill = 7, // first of 4
     SfxVoice_PrizeTaken = 11,
     SfxVoice_PlayerDies = 12,

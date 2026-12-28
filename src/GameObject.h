@@ -106,6 +106,7 @@ public:
     bool CheckGameObjectSoundPlaying(int ichannel) const;
     void StopGameObjectSound(int ichannel);
     void SetGameObjectSoundGain(int ichannel, float gain);
+    void SetGameObjectSoundPitch(int ichannel, float pitch);
     void StopGameObjectSounds();
     
     // Class shortcuts
