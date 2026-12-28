@@ -65,8 +65,3 @@ void GenericGamestate::OnGamestateInputEventLost()
 {
     // do nothing
 }
-
-void GenericGamestate::OnGamestateBroadcastEvent(const BroadcastEvent& broadcastEvent)
-{
-    // do nothing
-}

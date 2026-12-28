@@ -369,6 +369,15 @@ void HumanPlayer::OnArrested()
     SetRespawnTimer();
 }
 
+void HumanPlayer::OnDie()
+{
+    PlayVoice(SfxVoice_PlayerDies);
+    LoseLife();
+    SetRespawnTimer();
+    gConsole.LogMessage(eLogMessage_Info, "Player %d died (%s)", gCarnageGame.GetHumanPlayerIndex(mCharacter) + 1, cxx::enum_to_string(mCharacter->mDeathReason));
+    mHUD.ShowBigFontMessage(eHUDBigFontMessage_Wasted);
+}
+
 void HumanPlayer::AddWantedPoints(int points)
 {
     mWantedPoints = std::min(mWantedPoints + points, gGameParams.mMaxWantedPoints);

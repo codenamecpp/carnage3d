@@ -76,6 +76,7 @@ public:
     // Player starts to drive a train, theft counts once per ride
     void OnStealTrain();
     void OnArrested();
+    void OnDie();
 
     // Give weapon without ammunition limit, player cannot change it until time is over
     void StartKillFrenzy(eWeaponID weaponID, int ticks);

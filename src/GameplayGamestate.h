@@ -19,9 +19,4 @@ public:
     void OnGamestateInputEvent(KeyCharEvent& inputEvent) override;
     void OnGamestateInputEvent(GamepadInputEvent& inputEvent) override;
     void OnGamestateInputEventLost() override;
-    void OnGamestateBroadcastEvent(const BroadcastEvent& broadcastEvent) override;
-
-private:
-    void OnHumanPlayerDie(int playerIndex);
-    void OnHumanPlayerStartDriveCar(HumanPlayer* humanPlayer);
 };

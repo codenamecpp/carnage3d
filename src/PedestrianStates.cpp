@@ -6,7 +6,6 @@
 #include "CarnageGame.h"
 #include "PhysicsManager.h"
 #include "TimeManager.h"
-#include "BroadcastEventsManager.h"
 #include "AudioManager.h"
 #include "GameObjectHelpers.h"
 #include "Decoration.h"
@@ -548,7 +547,14 @@ void PedestrianStatesManager::StateDead_ProcessEnter(const PedestrianStateEvent&
 
     Pedestrian* attacker = stateEvent.mDamageInfo.GetDamageCauser();
     mPedestrian->mKillerID = attacker ? attacker->mObjectID : GAMEOBJECT_ID_NULL;
-    gBroadcastEvents.RegisterEvent(eBroadcastEvent_PedestrianDead, mPedestrian, attacker, 0.0f);
+    if (HumanPlayer* player = mPedestrian->GetHumanPlayer())
+    {
+        player->OnDie();
+    }
+    if (HumanPlayer* player = gCarnageGame.GetKillScorePlayer(mPedestrian, attacker, mPedestrian->mDeathReason))
+    {
+        player->OnKillPedestrian(mPedestrian, attacker, mPedestrian->mDeathReason);
+    }
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -570,8 +576,10 @@ void PedestrianStatesManager::StateDriveCar_ProcessEnter(const PedestrianStateEv
     }
     SetInCarPositionToSeat();
 
-    // broadcast event
-    gBroadcastEvents.RegisterEvent(eBroadcastEvent_StartDriveCar, mPedestrian->mCurrentCar, mPedestrian, 0.0f);
+    if (HumanPlayer* player = mPedestrian->GetHumanPlayer())
+    {
+        player->mHUD.ShowCarNameMessage(mPedestrian->mCurrentCar->mCarInfo->mModelID);
+    }
 }
 
 void PedestrianStatesManager::StateDriveCar_ProcessExit()
@@ -582,8 +590,6 @@ void PedestrianStatesManager::StateDriveCar_ProcessExit()
         GameObjectFlags flags = mPedestrian->mObjectFlags ^ GameObjectFlags_Invisible;
         mPedestrian->mObjectFlags = flags;
     }
-
-    gBroadcastEvents.RegisterEvent(eBroadcastEvent_StopDriveCar, mPedestrian->mCurrentCar, mPedestrian, 0.0f);
 }
 
 bool PedestrianStatesManager::StateDriveCar_ProcessEvent(const PedestrianStateEvent& stateEvent)

@@ -386,9 +386,6 @@
     <ClInclude Include="GuiDefs.h">
       <Filter>Game\GUI</Filter>
     </ClInclude>
-    <ClInclude Include="BroadcastEventsManager.h">
-      <Filter>Game</Filter>
-    </ClInclude>
     <ClInclude Include="HumanPlayer.h">
       <Filter>Game</Filter>
     </ClInclude>
@@ -722,9 +719,6 @@
       <Filter>Game</Filter>
     </ClCompile>
     <ClCompile Include="GameTextsManager.cpp">
-      <Filter>Game</Filter>
-    </ClCompile>
-    <ClCompile Include="BroadcastEventsManager.cpp">
       <Filter>Game</Filter>
     </ClCompile>
     <ClCompile Include="HumanPlayer.cpp">
