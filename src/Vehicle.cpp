@@ -763,6 +763,7 @@ void Vehicle::UnregisterPassenger(Pedestrian* pedestrian)
     if (pedestrian->IsHumanPlayerCharacter())
     {
         mIsDamageProof = false;
+        EnableEmergencyLights(false); // police officer leaves them on
     }
 }
 
@@ -2637,7 +2638,7 @@ void Vehicle::CreateSkidMark(const glm::vec2& localPosition, cxx::angle_t headin
 void Vehicle::UpdateHorn()
 {
     Pedestrian* carDriver = GetControllingDriver();
-    if (carDriver == nullptr)
+    if (IsWrecked())
     {
         EnableEmergencyLights(false);
     }

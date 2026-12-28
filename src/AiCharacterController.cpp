@@ -3,6 +3,7 @@
 #include "Pedestrian.h"
 #include "PhysicsBody.h"
 #include "CarnageGame.h"
+#include "PoliceManager.h"
 #include "DebugRenderer.h"
 #include "PhysicsManager.h"
 #include "Vehicle.h"
@@ -74,6 +75,12 @@ static const float JumpMinSideAngle = 33.75f; // degrees
 static const float JumpMaxSideAngle = 149.0f; // degrees
 static const int PointReachDistance = 8; // pixels
 static const int EnterCarDistance = 16; // pixels, from car door
+static const int ArrestDistance = 19; // pixels, for target on foot
+static const int ArrestHeight = 8; // pixels, no arrest when target is this much higher or lower
+static const int ArrestCarSpeed = 4; // pixels per tick, driver cannot be pulled out of faster car
+static const int ArrestNearDistance = 64; // pixels, police officer runs slower when target on foot is nearer
+static const int ArrestFarDistance = 200; // pixels, police officer runs faster when target on foot is further away
+static const int ArrestRunSpeed = 4; // pixels per tick
 static const int AttackDistance = 31; // pixels, attacker goes to this distance from target
 static const int AttackDriverDistance = 95; // pixels, same for target pedestrian in car
 static const int AttackCarDistance = 47; // pixels, same for target car
@@ -210,6 +217,12 @@ void AiCharacterController::OnCharacterUpdateFrame()
     if ((mAiMode == ePedestrianAiMode_EnteringCar) && !mCharacter->IsSlidingOverCar())
     {
         UpdateEnteringCar();
+        return;
+    }
+
+    if ((mAiMode == ePedestrianAiMode_Arrest) && !mCharacter->IsSlidingOverCar())
+    {
+        UpdateArrest();
         return;
     }
 
@@ -1452,6 +1465,58 @@ void AiCharacterController::UpdateFollowTick(const glm::vec2& toTarget, cxx::ang
         mTurnTicks = 0;
     }
     StopAtEdge();
+}
+
+void AiCharacterController::ArrestPedestrian(Pedestrian* target)
+{
+    RunToPoint(mCharacter->mTransform.GetPosition2());
+    mAiMode = ePedestrianAiMode_Arrest;
+    mFollowPedestrian = target;
+    mCtlState.mHandBrake = true;
+}
+
+void AiCharacterController::UpdateArrest()
+{
+    if (mCharacter->IsCarPassenger())
+    {
+        mCharacter->LeaveCar();
+        return;
+    }
+
+    if (!mCharacter->IsIdle())
+        return;
+
+    if (!mFollowPedestrian || mFollowPedestrian->IsDeadOrArrested())
+    {
+        mCtlState.Clear();
+        return;
+    }
+
+    const Vehicle* targetCar = mFollowPedestrian->mCurrentCar;
+    mWalkTarget = targetCar ? targetCar->GetEnterPosition(mFollowPedestrian->mCurrentSeat) : mFollowPedestrian->mTransform.GetPosition2();
+
+    const int distance = GetWalkTargetDistance();
+    const float heightDifference = std::fabs(mFollowPedestrian->mTransform.mPosition.y - mCharacter->mTransform.mPosition.y);
+    const bool canReach = (distance <= (targetCar ? EnterCarDistance : ArrestDistance)) &&
+        (heightDifference < Convert::PixelsToMeters(ArrestHeight));
+    const bool isCarClosed = targetCar && (targetCar->IsLocked() || (targetCar->GetSpeedPixels() >= ArrestCarSpeed));
+    if (canReach && !isCarClosed && mFollowPedestrian->Arrest())
+    {
+        gPolice.PlayVoice(mCharacter, SfxVoice_PoliceArrest);
+        mCtlState.Clear();
+        return;
+    }
+
+    gPolice.PlayVoice(mCharacter, targetCar ? SfxVoice_PoliceNearCar : SfxVoice_PoliceChase);
+    UpdateRunToPoint();
+
+    int runSpeed = ArrestRunSpeed;
+    if (targetCar == nullptr)
+    {
+        runSpeed += (distance > ArrestFarDistance) ? 1 : 0;
+        runSpeed -= (distance < ArrestNearDistance) ? 1 : 0;
+    }
+    mCtlState.mMoveSpeed = Convert::PixelsPerTickToMetersPerSecond((float) runSpeed);
 }
 
 void AiCharacterController::EnterCar(Vehicle* car, eCarSeat carSeat)

@@ -9,11 +9,23 @@
 #include "GameObjectsManager.h"
 #include "HumanPlayer.h"
 #include "Pedestrian.h"
+#include "TimeManager.h"
 #include "TrafficManager.h"
 #include "Vehicle.h"
 
 static const int PatrolSpeed = 25; // pixels per tick
 static const int ChaseSpeeds[GAME_MAX_WANTED_LEVEL] = {30, 35, 38, 38}; // same
+static const int GetOutDistance = 3; // blocks
+static const int GetOutStoppedDistance = 5; // blocks, both cars stand
+static const int GetOutOnFootDistance = 7; // blocks, target is on foot
+static const int GetOutInTrafficDistance = 10; // blocks
+static const float GetOutInTrafficTime = 2.0f; // seconds, car stands for this time
+static const int GetOutSpeed = 4; // pixels per tick, officer gets out when both cars are slower
+static const int GoBackDistance = 6; // blocks, officer goes back to car when target drives further away
+static const int GoBackOnFootDistance = 10; // blocks, same for target on foot
+static const float VoiceDelay = 2.14f; // seconds
+static const int VoiceVariants = 3;
+static const int VoiceVariantStep = 4;
 
 PoliceManager gPolice;
 
@@ -35,6 +47,7 @@ void PoliceManager::EnterWorld()
 void PoliceManager::ClearWorld()
 {
     mUnits.clear();
+    mNextVoiceTime = 0.0f;
 }
 
 void PoliceManager::UpdateFrame()
@@ -49,6 +62,7 @@ void PoliceManager::UpdateFrame()
         }
         else if (IsUnitLost(currUnit))
         {
+            StopChase(currUnit);
             ReplaceLostUnit(currUnit);
         }
         else if (!currUnit.mTarget && !isRouteFound)
@@ -81,6 +95,12 @@ void PoliceManager::CreateCar(PoliceUnit& unit)
 
 bool PoliceManager::UpdatePatrol(PoliceUnit& unit)
 {
+    if (!unit.mOfficer->IsCarDriver())
+    {
+        ReturnToCar(unit);
+        return false;
+    }
+
     AiCharacterController* controller = AiManager::GetAiController(unit.mOfficer);
     if (controller->IsOnRoute())
         return false;
@@ -99,7 +119,7 @@ void PoliceManager::UpdateChases()
 
     for (HumanPlayer* currPlayer: gCarnageGame.mHumanPlayers)
     {
-        if ((currPlayer == nullptr) || currPlayer->mCharacter->IsDead())
+        if ((currPlayer == nullptr) || currPlayer->mCharacter->IsDeadOrArrested())
             continue;
 
         Pedestrian* target = currPlayer->mCharacter;
@@ -115,7 +135,7 @@ void PoliceManager::UpdateChases()
 
     for (PoliceUnit& currUnit: mUnits)
     {
-        if (currUnit.mTarget && !currUnit.mIsChasing && !IsUnitLost(currUnit))
+        if (!currUnit.mIsChasing)
         {
             StopChase(currUnit);
         }
@@ -143,28 +163,136 @@ PoliceManager::PoliceUnit* PoliceManager::FindNearestFreeUnit(const glm::vec2& p
 
 void PoliceManager::Chase(PoliceUnit& unit, Pedestrian* target, int wantedLevel)
 {
+    const bool isNewChase = (unit.mTarget != target) || (unit.mWantedLevel != wantedLevel);
     unit.mIsChasing = true;
-    if ((unit.mTarget == target) && (unit.mWantedLevel == wantedLevel))
-        return;
-
     unit.mTarget = target;
     unit.mWantedLevel = wantedLevel;
-    unit.mCar->EnableEmergencyLights(true);
-    AiManager::GetAiController(unit.mOfficer)->HuntPedestrian(target, ChaseSpeeds[wantedLevel - 1]);
+
+    if (isNewChase || (unit.mCar->GetSpeedPixels() > 0))
+    {
+        unit.mLastMoveTime = gTimeManager.mGameTime;
+    }
+
+    AiCharacterController* controller = AiManager::GetAiController(unit.mOfficer);
+    if (unit.mOfficer->IsCarDriver())
+    {
+        unit.mCar->EnableEmergencyLights(true);
+        if (IsTargetInReach(unit))
+        {
+            controller->ArrestPedestrian(target);
+        }
+        else if (isNewChase || (controller->GetAiMode() != ePedestrianAiMode_DrivingCar))
+        {
+            controller->HuntPedestrian(target, ChaseSpeeds[wantedLevel - 1]);
+        }
+    }
+    else if (IsTargetGone(unit))
+    {
+        ReturnToCar(unit);
+    }
+    else if (isNewChase)
+    {
+        controller->ArrestPedestrian(target);
+    }
 }
 
 void PoliceManager::StopChase(PoliceUnit& unit)
 {
+    if (!unit.mTarget)
+        return;
+
     unit.mTarget.reset();
-    unit.mCar->EnableEmergencyLights(false);
-    AiManager::GetAiController(unit.mOfficer)->StartDrivingCar();
+    if (unit.mCar)
+    {
+        unit.mCar->EnableEmergencyLights(false);
+    }
+
+    AiCharacterController* controller = AiManager::GetAiController(unit.mOfficer);
+    if (IsUnitLost(unit))
+    {
+        if (controller)
+        {
+            controller->StartWandering();
+        }
+    }
+    else if (unit.mOfficer->IsCarDriver())
+    {
+        controller->StartDrivingCar();
+    }
+    else
+    {
+        ReturnToCar(unit);
+    }
+}
+
+void PoliceManager::ReturnToCar(PoliceUnit& unit)
+{
+    AiCharacterController* controller = AiManager::GetAiController(unit.mOfficer);
+    if (controller->GetAiMode() != ePedestrianAiMode_EnteringCar)
+    {
+        controller->EnterCar(unit.mCar, eCarSeat_Driver);
+    }
+
+    // walls can stop officer on its way
+    if (!IsSeenByPlayer(unit.mOfficer->mTransform.mPosition) && !IsSeenByPlayer(unit.mCar->mTransform.mPosition))
+    {
+        unit.mOfficer->PutInsideCar(unit.mCar, eCarSeat_Driver);
+    }
+}
+
+int PoliceManager::GetTargetDistance(const PoliceUnit& unit)
+{
+    const glm::vec2 distance = glm::abs(unit.mTarget->mTransform.GetPosition2() - unit.mOfficer->mTransform.GetPosition2());
+    return (int) Convert::MetersToMapUnits(std::max(distance.x, distance.y));
+}
+
+bool PoliceManager::IsTargetInReach(const PoliceUnit& unit)
+{
+    const Vehicle* targetCar = unit.mTarget->mCurrentCar;
+    if ((unit.mCar->GetSpeedPixels() >= GetOutSpeed) || (targetCar && (targetCar->GetSpeedPixels() >= GetOutSpeed)))
+        return false;
+
+    // other cars can stop unit on its way
+    const bool isBlocked = (gTimeManager.mGameTime - unit.mLastMoveTime) > GetOutInTrafficTime;
+    int getOutDistance = GetOutOnFootDistance;
+    if (targetCar)
+    {
+        const bool isStopped = (unit.mCar->GetSpeedPixels() == 0) && (targetCar->GetSpeedPixels() == 0);
+        const bool isSameLayer = GameMapManager::GetLayerAtPosition(unit.mCar->mTransform.mPosition) == GameMapManager::GetLayerAtPosition(targetCar->mTransform.mPosition);
+        getOutDistance = (isStopped && isSameLayer) ? GetOutStoppedDistance : GetOutDistance;
+    }
+    return GetTargetDistance(unit) < (isBlocked ? GetOutInTrafficDistance : getOutDistance);
+}
+
+bool PoliceManager::IsTargetGone(const PoliceUnit& unit)
+{
+    const int distance = GetTargetDistance(unit);
+    if (const Vehicle* targetCar = unit.mTarget->mCurrentCar)
+        return (targetCar->GetSpeedPixels() >= GetOutSpeed) && (distance > GoBackDistance);
+
+    return distance > GoBackOnFootDistance;
+}
+
+void PoliceManager::PlayVoice(Pedestrian* officer, SfxSampleIndex voiceIndex)
+{
+    const bool isArrest = (voiceIndex == SfxVoice_PoliceArrest);
+    if (!isArrest && (gTimeManager.mGameTime < mNextVoiceTime))
+        return;
+
+    mNextVoiceTime = gTimeManager.mGameTime + VoiceDelay;
+    const int variant = officer->mObjectID % VoiceVariants;
+    officer->StartGameObjectSound(ePedSfxChannelIndex_Voice, eSfxSampleType_Voice, voiceIndex + variant * VoiceVariantStep, SfxFlags_None);
 }
 
 bool PoliceManager::IsUnitLost(const PoliceUnit& unit)
 {
     const Vehicle* car = unit.mCar;
     const Pedestrian* officer = unit.mOfficer;
-    return (car == nullptr) || car->IsWrecked() || (officer == nullptr) || officer->IsDead() || (officer->mCurrentCar != car);
+    if ((car == nullptr) || car->IsWrecked() || (officer == nullptr) || officer->IsDead())
+        return true;
+
+    const Pedestrian* driver = car->GetCarDriver();
+    return driver && (driver != officer);
 }
 
 void PoliceManager::ReplaceLostUnit(PoliceUnit& unit)

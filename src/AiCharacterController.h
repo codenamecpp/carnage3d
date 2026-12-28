@@ -17,6 +17,7 @@ enum ePedestrianAiMode
     ePedestrianAiMode_RunToPoint,
     ePedestrianAiMode_Standing,
     ePedestrianAiMode_Attack,
+    ePedestrianAiMode_Arrest,
     ePedestrianAiMode_EnteringCar,
     ePedestrianAiMode_WaitingInCar,
 };
@@ -63,6 +64,8 @@ public:
     void UpdateRunToPoint();
     void UpdateSlideOverCar();
     void AttackTarget(GameObject* target, const PedestrianAttackParams& attackParams);
+    // Get out of car, run to target and arrest it
+    void ArrestPedestrian(Pedestrian* target);
     void StandStill();
     void EnterCar(Vehicle* car, eCarSeat carSeat);
     void WaitInCar();
@@ -100,6 +103,7 @@ private:
     void UpdateAttackTick(const Pedestrian* targetPedestrian);
     void UpdateShooting(bool isCarTarget);
     void UpdateEnteringCar();
+    void UpdateArrest();
 
     void StartPanic(Pedestrian* dangerPedestrian, const glm::vec2& dangerPoint);
     void StartFollowTarget();
