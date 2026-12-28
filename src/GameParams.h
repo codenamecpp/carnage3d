@@ -61,10 +61,10 @@ public:
     int mTrafficPedsPanicOffscreenTicks; // a pedestrian in panic walks again after these ticks off-screen
 
     // traffic - cars
-    int mTrafficGenMaxCars; // max number of traffic cars around the player
-    int mTrafficGenCarsChance; // chance to generate new traffic car on current turn
-    int mTrafficGenCarsMaxDistance; // maximum distance from player camera, blocks
-    float mTrafficGenCarsCooldownTime; // seconds between traffic generation
+    int mTrafficGenMaxCars; // max number of traffic cars near player view, less when player is wanted
+    int mTrafficGenCarsCountDistance; // traffic cars at this distance from player view or nearer are counted, pixels
+    int mTrafficGenCarsViewDistance; // a new car is this far outside player view, pixels
+    int mTrafficGenCarsMaxShortLength; // a longer car needs road on all sides of its block, pixels
     int mTrafficGenCarsClearance; // free space around a new car, pixels
     int mTrafficCarsPoolSize; // max number of traffic cars on the map, then a new car replaces a free car
     int mTrafficCarsOffscreenTicks; // a car far from all player views stops, and goes away after these ticks to free the road

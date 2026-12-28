@@ -238,10 +238,9 @@ void GameCheatsWindow::DoUI(ImGuiIO& imguiContext)
     if (ImGui::CollapsingHeader("Cars"))
     {
         ImGui::Text("Current count: %d", gTrafficManager.CountTrafficCars());
-        ImGui::SliderInt("Max count##car", &gGameParams.mTrafficGenMaxCars, 0, 100);
-        ImGui::SliderInt("Generation distance max##car", &gGameParams.mTrafficGenCarsMaxDistance, 1, 10);
-        ImGui::SliderInt("Generation chance##car", &gGameParams.mTrafficGenCarsChance, 0, 100);
-        ImGui::SliderFloat("Generation cooldown##car", &gGameParams.mTrafficGenCarsCooldownTime, 0.5f, 5.0f, "%.1f");
+        ImGui::SliderInt("Max count near view##car", &gGameParams.mTrafficGenMaxCars, 0, 20);
+        ImGui::SliderInt("Distance from view##car", &gGameParams.mTrafficGenCarsViewDistance, 0, 256, "%d px");
+        ImGui::SliderInt("Count distance##car", &gGameParams.mTrafficGenCarsCountDistance, 0, 1024, "%d px");
         ImGui::Checkbox("Generation enabled##car", &mEnableTrafficCarsGeneration);
         ImGui::Checkbox("Spray shop colors##car", &mEnableResprayCarColors);
     }
