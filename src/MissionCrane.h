@@ -29,7 +29,11 @@ public:
     void UpdateTick();
     // @returns false when crane does not want this car
     bool TakeCar(HumanPlayer* player, Vehicle* car);
-    void PayForCar() const;
+    void PayForCar();
+    // Give list of cars that mission wants, crane does not pay for them
+    // @param reward: Points for first car after end of list
+    // @returns true when all cars of list are here
+    bool WaitForDemand(const MissionObjectLine& demandLine, int reward);
 
 public:
     const MissionObjectLine* mObjectLine;
@@ -43,6 +47,8 @@ private:
     // Other car stands at place for stored cars
     bool IsBlocked() const;
     bool IsCarAtPlace() const;
+    bool IsCarInDemand(const Vehicle* car) const;
+    void AddCarToDemand();
     // @param distance: Blocks from crane to place for car
     // @param height: Pixels above crane
     glm::vec3 GetPosition(int distance, int height) const;
@@ -66,4 +72,8 @@ private:
     VehicleHandle mCar;
     VehicleHandle mStoredCars[MaxStoredCars];
     int mStoredCarsCount = 0;
+
+    const MissionObjectLine* mDemandLine = nullptr; // optional
+    int mDemandCarsCount = 0;
+    int mDemandReward = 0;
 };

@@ -118,7 +118,8 @@ bool MissionCrane::TakeCar(HumanPlayer* player, Vehicle* car)
         return false;
     }
 
-    hud.PushMissionMessage(gGameTexts.GetText("crane0"), eSpriteID_Arrow_SpeechMessage);
+    const char* takeTextID = (mDemandLine && !IsCarInDemand(car)) ? "crane5" : "crane0";
+    hud.PushMissionMessage(gGameTexts.GetText(takeTextID), eSpriteID_Arrow_SpeechMessage);
     mPlayer = player;
     mCar = car;
     mCar->mObjectFlags = (mCar->mObjectFlags & ~GameObjectFlags_Traffic); // traffic must not remove it
@@ -126,7 +127,7 @@ bool MissionCrane::TakeCar(HumanPlayer* player, Vehicle* car)
     return true;
 }
 
-void MissionCrane::PayForCar() const
+void MissionCrane::PayForCar()
 {
     static const char* const ConditionTextIDs[] = { "cranecar0", "cranecar1", "cranecar2", "cranecar3" };
 
@@ -135,6 +136,12 @@ void MissionCrane::PayForCar() const
     if (damage >= 100)
     {
         hud.PushMissionMessage(gGameTexts.GetText("crane_wreck"), eSpriteID_Arrow_SpeechMessage);
+        return;
+    }
+
+    if (IsCarInDemand(mCar))
+    {
+        AddCarToDemand();
         return;
     }
 
@@ -153,6 +160,33 @@ void MissionCrane::PayForCar() const
     std::string priceMessage;
     gGameTexts.GetTextF((damage == 0) ? "crane-excellent" : ConditionTextIDs[damage / 25], priceMessage, price);
     hud.PushMissionMessage(priceMessage, eSpriteID_Arrow_SpeechMessage);
+}
+
+bool MissionCrane::WaitForDemand(const MissionObjectLine& demandLine, int reward)
+{
+    if (mDemandLine == nullptr)
+    {
+        mDemandLine = &demandLine;
+        mDemandCarsCount = 0;
+        mDemandReward = reward;
+    }
+    return (mDemandLine == &demandLine) && (mDemandCarsCount >= demandLine.mParams[3]);
+}
+
+void MissionCrane::AddCarToDemand()
+{
+    const int remainingCars = mDemandLine->mParams[3] - mDemandCarsCount;
+    ++mDemandCarsCount;
+    if (remainingCars == 2)
+    {
+        mPlayer->mHUD.PushMissionMessage(gGameTexts.GetText("9000"), eSpriteID_Arrow_SpeechMessage);
+    }
+    else if (remainingCars <= 0)
+    {
+        mPlayer->mHUD.PushMissionMessage(gGameTexts.GetText("9001"), eSpriteID_Arrow_SpeechMessage);
+        mPlayer->AddScore(mDemandReward * mPlayer->GetScoreMultiplier());
+        mDemandLine = nullptr;
+    }
 }
 
 const char* MissionCrane::GetRefuseTextID(const Vehicle* car) const
@@ -191,6 +225,16 @@ bool MissionCrane::IsCarAtPlace() const
 {
     const glm::vec3 distance = glm::abs(mCar->mTransform.mPosition - GetPosition(CarPlaceDistance, 0));
     return std::max(distance.x, distance.z) <= (METERS_PER_MAP_UNIT * 0.5f);
+}
+
+bool MissionCrane::IsCarInDemand(const Vehicle* car) const
+{
+    if (mDemandLine == nullptr)
+        return false;
+
+    const int modelID = mDemandLine->mParams[1];
+    const int remapIndex = mDemandLine->mParams[2];
+    return ((modelID == -1) || (modelID == car->mCarInfo->mModelID)) && ((remapIndex == -1) || (remapIndex == car->mRemapIndex));
 }
 
 glm::vec3 MissionCrane::GetPosition(int distance, int height) const

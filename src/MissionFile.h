@@ -199,6 +199,7 @@ enum eMissionCommand
     eMissionCommand_FreeUpCar,
     eMissionCommand_ParkedPixelsOn,
     eMissionCommand_Crane,
+    eMissionCommand_DoGta,
     eMissionCommand_End,
 
     eMissionCommand_MPhone,
