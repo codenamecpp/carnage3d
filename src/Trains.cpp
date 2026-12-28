@@ -305,6 +305,11 @@ bool TrainsManager::IsTrainStopped(const Decoration* carriage)
     return FindTrain(carriage)->mSpeed == 0;
 }
 
+int TrainsManager::GetTrainSpeed(const Decoration* carriage)
+{
+    return FindTrain(carriage)->mSpeed / 10;
+}
+
 bool TrainsManager::IsElectricRailway(const glm::vec3& position) const
 {
     const glm::ivec3 mapBlock = Convert::MetersToMapUnits(position);

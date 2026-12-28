@@ -144,6 +144,7 @@ public:
     bool IsArrested() const;
     bool IsDeadOrArrested() const { return IsDead() || IsArrested(); }
     bool IsDies() const;
+    bool IsFalling() const;
     bool IsBurn() const;
     bool IsOnTheGround() const;
     bool IsInvincible() const;

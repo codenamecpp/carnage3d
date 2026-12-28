@@ -721,6 +721,11 @@ bool Pedestrian::IsDies() const
     return (currState == ePedestrianState_Electrocuted) || (currState == ePedestrianState_Shot);
 }
 
+bool Pedestrian::IsFalling() const
+{
+    return GetCurrentStateID() == ePedestrianState_Falling;
+}
+
 void Pedestrian::SetCarEntered(Vehicle* targetCar, eCarSeat targetSeat)
 {
     debug_assert(mCurrentCar == nullptr);

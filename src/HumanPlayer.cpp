@@ -1151,6 +1151,7 @@ void HumanPlayer::Respawn()
     {
         ShowCrimesSinceArrest();
     }
+    mFollowCameraController.ResetCamera();
 }
 
 bool HumanPlayer::FindRespawnPlace(eAccidentServise service, glm::vec3& outPosition, cxx::angle_t& outHeading) const
