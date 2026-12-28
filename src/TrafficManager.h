@@ -88,7 +88,7 @@ private:
     int mPedSpawnFacing = 0;
     int mPedSpawnOffset = 0; // pixels, in block
     int mCarSpawnSide[GAME_MAX_PLAYERS]; // view side cycle
-    std::vector<VehicleInfo*> mCarModels; // shuffled car models of city, each new traffic car takes next model
+    std::vector<VehicleInfo*> mCarModels; // shuffled car models of city, each try to add a traffic car takes next model
     int mNextCarModel = 0;
 
     SfxEmitter* mShoutEmitter = nullptr;
