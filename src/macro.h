@@ -25,21 +25,13 @@
     #include <crtdbg.h>
 #endif
 
-#elif OS_NAME == OS_LINUX
-    #include <assert.h>
 #elif OS_NAME == OS_MACOS
     #include <mach-o/dyld.h>
 #endif
 
-#ifdef _DEBUG
-    #if OS_NAME == OS_WINDOWS
-        #define debug_assert(expr) _ASSERTE(expr)
-    #else
-        #define debug_assert(expr) assert(expr)
-    #endif
-#else
-    #define debug_assert(expr)
-#endif
+#include <assert.h>
+
+#define debug_assert(expr) assert(expr)
 
 // alias
 #define cxx_assert(expr) debug_assert(expr)

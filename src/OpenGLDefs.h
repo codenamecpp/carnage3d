@@ -11,7 +11,7 @@
 #define OPENGL_CORE_PROFILE
 
 // checks current opengl error code
-#ifdef _DEBUG
+#ifndef NDEBUG
     #define glCheckError()\
     {\
         GLenum errcode = ::glGetError();\
