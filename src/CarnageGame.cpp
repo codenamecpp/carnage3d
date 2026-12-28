@@ -306,6 +306,10 @@ bool CarnageGame::SetInputActionsFromConfig()
             // actions that are not in config
             currentPlayer->mActionsMapping.SetDefaults();
         }
+        else if (!configNode["actions"])
+        {
+            currentPlayer->mActionsMapping.CopyGamepadButtons(mHumanPlayers[0]->mActionsMapping);
+        }
     }
 
     return true;

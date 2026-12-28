@@ -13,6 +13,7 @@ public:
     void SaveConfig(cxx::json_document_node& configNode);
 
     void SetDefaults();
+    void CopyGamepadButtons(const InputActionsMapping& source);
     void Clear();
 
     // Get action mapped to input keycode or gamepad button
