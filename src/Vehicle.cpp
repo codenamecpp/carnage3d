@@ -680,11 +680,7 @@ bool Vehicle::GetDoorPos(int doorIndex, glm::vec2& out) const
 glm::vec2 Vehicle::GetEnterPosition(eCarSeat carSeat) const
 {
     glm::vec2 doorPosition;
-    GetDoorPosLocal(GetDoorIndexForSeat(eCarSeat_Driver), doorPosition);
-    if (carSeat != eCarSeat_Driver)
-    {
-        doorPosition.y = -doorPosition.y;
-    }
+    GetDoorPosLocal(GetDoorIndexForSeat(carSeat), doorPosition);
     return mPhysicsBody->GetWorldPoint(doorPosition);
 }
 
