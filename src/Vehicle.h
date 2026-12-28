@@ -247,8 +247,6 @@ private:
     void UpdateFlight();
     // Helicopter wreck on ground does not block cars and pedestrians, they go over its pieces
     void BreakIntoDebris();
-    // Engine sound gets louder each time a blade goes past
-    float GetRotorBeatGain() const;
     void UpdateDamageFromRailways();
     void UpdateMapContactDamage();
     void UpdateFallDamage();
@@ -408,8 +406,7 @@ private:
     int mWheelieEndSpriteOffset = 0; // bike frame before the wheelie
     bool mIsOutOfControl = false;
     bool mIsFlying = false;
-    float mRotorPitch = 1.0f; // helicopter engine sound pitch scale, it changes while helicopter goes up or down
-    float mRotorPower = 0.0f; // helicopter engine sound gain goes from car engine gain at 0 to full gain at 1
+    float mRotorSampleRate = 0.0f; // rotor sound gets faster while helicopter climbs or accelerates
     bool mIsHeld = false; // car stays in place and loses speed
     Transform mHeldTransform;
 

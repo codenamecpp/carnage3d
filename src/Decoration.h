@@ -27,9 +27,6 @@ public:
 
     void SetAnimationPaused(bool isPaused);
 
-    // Get position in current animation cycle, from 0 to 1
-    float GetAnimationCycleProgress() const;
-
     // Set decoration move in direction
     // @param moveVelocity: Move velocity, meters per second
     void SetMoveVelocity(const glm::vec3& moveVelocity);
