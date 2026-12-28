@@ -3,6 +3,7 @@
 #include "Vehicle.h"
 #include "PhysicsBody.h"
 #include "GameMapManager.h"
+#include "GameMapHelpers.h"
 #include "TimeManager.h"
 #include "PhysicsManager.h"
 #include "Pedestrian.h"
@@ -51,6 +52,7 @@ static const int BrakeFastSpeed = 20; // pixels per tick, braking car above this
 static const int HornTicks = 40; // honk length
 static const int RouteStartRadius = 3; // blocks, car can start off road
 static const int RouteMaxStep = 2; // blocks
+static const float RouteMaxHeightStep = 0.3f; // blocks, roads with larger height difference are not connected
 static const int RouteLaneChangeCost = 5; // blocks
 static const int RouteTurnCost = 3; // blocks
 static const int RouteForcedTurnCost = 7; // blocks
@@ -228,17 +230,27 @@ static bool IsLaneBlock(const MapBlockInfo* blockInfo, int laneCompass)
     return (blockInfo->mGroundType == eGroundType_Road) && (GetRoadDirections(blockInfo) & laneCompass);
 }
 
+// @returns height of ground at side of block, map units
+static float GetSideHeight(const glm::ivec3& mapBlock, const glm::ivec2& side)
+{
+    const glm::vec2 point = glm::vec2(side) * 0.5f + 0.5f;
+    return mapBlock.z + GameMapHelpers::GetSlopeHeight(gGameMap.GetBlockInfo(mapBlock)->mSlopeType, point.x, point.y);
+}
+
 // @returns false when road does not go on
 static bool GetNextRoadBlock(const glm::ivec3& mapBlock, int compass, glm::ivec3& nextBlock)
 {
+    const glm::ivec2 direction = GetCompassVector(compass);
     // last block of bridge slope can have no direction
     for (int distance = 1; distance <= RouteMaxStep; ++distance)
         // road can go one layer up or down on slope
         for (int layer: {mapBlock.z, mapBlock.z + 1, mapBlock.z - 1})
         {
-            nextBlock = glm::ivec3(glm::ivec2(mapBlock) + GetCompassVector(compass) * distance, layer);
+            nextBlock = glm::ivec3(glm::ivec2(mapBlock) + direction * distance, layer);
             const int directions = GetRoadDirections(nextBlock);
-            if ((distance == 1) ? (directions != 0) : (directions == compass))
+            const bool isRoad = (distance == 1) ? (directions != 0) : (directions == compass);
+            // other road can go under end of slope
+            if (isRoad && (std::fabs(GetSideHeight(mapBlock, direction) - GetSideHeight(nextBlock, -direction)) < RouteMaxHeightStep))
                 return true;
         }
     return false;
