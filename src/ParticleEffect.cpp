@@ -109,20 +109,6 @@ void ParticleEffect::ClearEffect()
     mActivityTimer = 0.0f;
 }
 
-bool ParticleEffect::PutParticle(const glm::vec3& position)
-{
-    if (mAliveParticlesCount < mEffectParams.mMaxParticlesCount)
-    {
-        Particle& particle = mParticles[mAliveParticlesCount++];
-        SpawnParticle(particle);
-        // fix start params
-        particle.mStartPosition = position;
-        particle.mPosition = position;
-        return true;
-    }
-    return false;
-}
-
 bool ParticleEffect::PutParticle(const glm::vec3& position, const glm::vec3& velocity)
 {
     if (mAliveParticlesCount < mEffectParams.mMaxParticlesCount)

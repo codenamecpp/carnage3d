@@ -159,8 +159,7 @@ void Font::MeasureString(std::string_view text, const Point& maxSize, Point& out
     outputSize.x = 0;
     outputSize.y = 0;
 
-    int maxCharCodes = (int) mCharacters.size();
-    if (maxCharCodes < 1)
+    if (mCharacters.empty())
         return;
 
     int linesCounter = 0;
@@ -184,25 +183,8 @@ void Font::MeasureString(std::string_view text, const Point& maxSize, Point& out
             continue;
         }
 
-        unsigned char charIndex = 0;
-        if (currChar >= 0xC0)
-        {
-            if (currChar > 0xFC)
-                continue;
-
-            unsigned char baseoffset = ('z' - mBaseCharCode) + 6;
-            currChar = (currChar - 0xC0);
-            charIndex = baseoffset + AnsiCharsOffsetTable[currChar];
-        }
-        else
-        {
-            if (currChar < mBaseCharCode)
-                continue;
-
-            charIndex = currChar - mBaseCharCode;
-        }
-
-        if (charIndex >= maxCharCodes)
+        const int charIndex = GetCharacterIndex(currChar);
+        if (charIndex < 0)
             continue;
 
         const RawCharacter& charData = mFontData.mRawCharacters[charIndex];
@@ -253,6 +235,19 @@ std::string Font::WrapText(std::string_view text, int maxWidth) const
     return wrappedText;
 }
 
+int Font::GetCharacterIndex(unsigned char charCode) const
+{
+    int charIndex = charCode - mBaseCharCode;
+    if (charCode >= 0xC0)
+    {
+        if (charCode > 0xFC)
+            return -1;
+
+        charIndex = ('z' - mBaseCharCode) + 6 + AnsiCharsOffsetTable[charCode - 0xC0];
+    }
+    return (charIndex < (int) mCharacters.size()) ? charIndex : -1;
+}
+
 int Font::GetSpaceWidth() const
 {
     // fonts have no space character, it is as wide as 'n'
@@ -277,8 +272,7 @@ void Font::DrawString(GuiDrawContext& guiContext, std::string_view text, const P
     if (text.empty())
         return;
 
-    int maxCharCodes = (int) mCharacters.size();
-    if (maxCharCodes < 1)
+    if (mCharacters.empty())
         return;
 
     Sprite2D spriteData;
@@ -305,25 +299,8 @@ void Font::DrawString(GuiDrawContext& guiContext, std::string_view text, const P
             continue;
         }
 
-        unsigned char charIndex = 0;
-        if (currChar >= 0xC0)
-        {
-            if (currChar > 0xFC)
-                continue;
-
-            unsigned char baseoffset = ('z' - mBaseCharCode) + 6;
-            currChar = (currChar - 0xC0);
-            charIndex = baseoffset + AnsiCharsOffsetTable[currChar];
-        }
-        else
-        {
-            if (currChar < mBaseCharCode)
-                continue;
-
-            charIndex = currChar - mBaseCharCode;
-        }
-
-        if (charIndex >= maxCharCodes)
+        const int charIndex = GetCharacterIndex(currChar);
+        if (charIndex < 0)
             continue;
 
         spriteData.mTextureRegion = mCharacters[charIndex];

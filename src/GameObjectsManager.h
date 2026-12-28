@@ -85,6 +85,7 @@ private:
     void DestroyAllObjects();
     void DestroyMarkedForDeletionObjects();
     GameObjectID GenerateUniqueID();
+    void AddObject(GameObject* object, const glm::vec3& position, cxx::angle_t heading);
 
     void UpdateObstaclesTick();
 

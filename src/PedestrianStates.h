@@ -92,6 +92,8 @@ private:
     void SetInCarPositionToSeat();
 
     bool TryProcessDamage(const DamageInfo& damageInfo);
+    // Pedestrian falls from height or into water
+    bool TryProcessFall(const PedestrianStateEvent& stateEvent);
 
     // get car in square box ahead of pedestrian
     // @param boxOffset: Distance from pedestrian to box center, pixels
@@ -131,7 +133,6 @@ private:
     // state slide under car
     void StateSlideUnderCar_ProcessFrame();
     void StateSlideUnderCar_ProcessEnter(const PedestrianStateEvent& stateEvent);
-    bool StateSlideUnderCar_ProcessEvent(const PedestrianStateEvent& stateEvent);
 
     // state knocked down
     void StateStunned_ProcessFrame();

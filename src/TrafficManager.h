@@ -1,5 +1,7 @@
 #pragma once
 
+#include "PedestrianInfo.h"
+
 class DebugRenderer;
 class SfxEmitter;
 
@@ -29,7 +31,7 @@ public:
     // Play random shout. Only one shout plays at a time, and after it some calls do nothing
     void TryShout(eShoutType shoutType, const glm::vec3& position);
 
-    Pedestrian* GenerateTrafficPedestrian(const glm::vec3& position, cxx::angle_t heading);
+    Pedestrian* GenerateTrafficPedestrian(const glm::vec3& position, cxx::angle_t heading, ePedestrianType pedestrianType = ePedestrianType_Civilian);
     Pedestrian* GenerateRandomTrafficCarDriver(Vehicle* vehicle);
 
     int CountTrafficPedestrians() const;
