@@ -29,6 +29,8 @@ private:
     bool mMoveForward, mMoveBackward;
     int mLastMouseX, mLastMouseY;
     int mRotateDeltaX, mRotateDeltaY;
-    bool mMouseDragCamera;
+    int mPanDeltaX, mPanDeltaY;
+    bool mMouseRotateCamera;
+    bool mMousePanCamera;
     float mMoveSpeed = 20.0f; // meters per second
 };

@@ -45,7 +45,7 @@ void FreeLookCameraController::UpdateFrame()
         mCamera->Translate(moveDirection);
     }
 
-    if (mMouseDragCamera)
+    if (mMouseRotateCamera)
     {
         const float rotationAngle = 90.0f;
         if (mRotateDeltaY)
@@ -67,6 +67,22 @@ void FreeLookCameraController::UpdateFrame()
 
         mRotateDeltaX = 0;
         mRotateDeltaY = 0;
+    }
+
+    if (mMousePanCamera && (mPanDeltaX || mPanDeltaY))
+    {
+        // move map with cursor, speed scales with camera height
+        const float panScale = 0.002f * mCamera->mPosition.y;
+        glm::vec3 rightDirection = mCamera->mRightDirection;
+        rightDirection.y = 0.0f;
+        if (glm::length(rightDirection) > 0.0f)
+        {
+            rightDirection = glm::normalize(rightDirection);
+            const glm::vec3 forwardDirection = glm::cross(SceneAxisY, rightDirection);
+            mCamera->Translate((-rightDirection * (float) mPanDeltaX + forwardDirection * (float) mPanDeltaY) * panScale);
+        }
+        mPanDeltaX = 0;
+        mPanDeltaY = 0;
     }
 }
 
@@ -103,13 +119,24 @@ void FreeLookCameraController::InputEvent(MouseButtonInputEvent& inputEvent)
 
     if (inputEvent.mButton == eMButton_LEFT)
     {
-        mMouseDragCamera = inputEvent.mPressed;
-        if (mMouseDragCamera)
+        mMouseRotateCamera = inputEvent.mPressed;
+        if (mMouseRotateCamera)
         {
             mLastMouseX = gInputs.mCursorPositionX;
             mLastMouseY = gInputs.mCursorPositionY;
             mRotateDeltaX = 0;
             mRotateDeltaY = 0;
+        }
+    }
+    else if (inputEvent.mButton == eMButton_RIGHT)
+    {
+        mMousePanCamera = inputEvent.mPressed;
+        if (mMousePanCamera)
+        {
+            mLastMouseX = gInputs.mCursorPositionX;
+            mLastMouseY = gInputs.mCursorPositionY;
+            mPanDeltaX = 0;
+            mPanDeltaY = 0;
         }
     }
 }
@@ -119,11 +146,21 @@ void FreeLookCameraController::InputEvent(MouseMovedInputEvent& inputEvent)
     if (inputEvent.mConsumed)
         return;
 
-    if (!mMouseDragCamera)
+    if (!mMouseRotateCamera && !mMousePanCamera)
         return;
 
-    mRotateDeltaX = inputEvent.mCursorPositionX - mLastMouseX;
-    mRotateDeltaY = inputEvent.mCursorPositionY - mLastMouseY;
+    const int deltaX = inputEvent.mCursorPositionX - mLastMouseX;
+    const int deltaY = inputEvent.mCursorPositionY - mLastMouseY;
+    if (mMouseRotateCamera)
+    {
+        mRotateDeltaX = deltaX;
+        mRotateDeltaY = deltaY;
+    }
+    if (mMousePanCamera)
+    {
+        mPanDeltaX += deltaX;
+        mPanDeltaY += deltaY;
+    }
 
     mLastMouseX = inputEvent.mCursorPositionX;
     mLastMouseY = inputEvent.mCursorPositionY;
@@ -150,7 +187,12 @@ void FreeLookCameraController::ClearConstrols()
     mMoveRight = false;
     mMoveForward = false;
     mMoveBackward = false;
-    mMouseDragCamera = false;
+    mMouseRotateCamera = false;
+    mMousePanCamera = false;
+    mRotateDeltaX = 0;
+    mRotateDeltaY = 0;
+    mPanDeltaX = 0;
+    mPanDeltaY = 0;
 }
 
 void FreeLookCameraController::PostConfigureViewArea()
