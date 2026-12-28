@@ -5,6 +5,8 @@ set_target_properties(carnage3d PROPERTIES CXX_STANDARD 17)
 set_target_properties(carnage3d PROPERTIES CXX_STANDARD_REQUIRED ON)
 
 target_precompile_headers(carnage3d PUBLIC src/stdafx.h)
+# precompiled header is for C++ only
+set_source_files_properties(src/stb_vorbis.c PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 
 if(APPLE)
     add_definitions(-D"GL_SILENCE_DEPRECATION")

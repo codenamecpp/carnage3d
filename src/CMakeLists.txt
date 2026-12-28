@@ -104,4 +104,5 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/stdafx.cpp
 	${CMAKE_CURRENT_LIST_DIR}/strings.cpp
 	${CMAKE_CURRENT_LIST_DIR}/wave_utils.cpp
+	${CMAKE_CURRENT_LIST_DIR}/stb_vorbis.c
 	PARENT_SCOPE)
