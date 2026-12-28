@@ -66,6 +66,10 @@ static const float PlayerHornGain = 80.0f / 127.0f;
 static const float AiHornGain = 0.4f;
 static const float PlayerEngineGain = 0.8f;
 static const float OtherCarGain = 0.6f; // engine and skid
+static const float RotorGain = 0.7f;
+static const int RotorMinSampleRate = 16000;
+static const int RotorMaxSampleRate = 22000;
+static const int RotorSampleRateStep = 100; // each game tick
 static const int TruckEngine = 6;
 static const int AirBrakeMinSpeed = 4; // pixels per tick
 static const int DamagedEngineMinDamage = 50;
@@ -249,8 +253,7 @@ void Vehicle::HandleSpawn()
     mWheelieTime = 0.0f;
     mIsOutOfControl = false;
     mIsFlying = false;
-    mRotorPitch = 1.0f;
-    mRotorPower = 0.0f;
+    mRotorSampleRate = RotorMinSampleRate;
     mIsDamageProof = false;
     mBombType = eCarBomb_None;
     mCurrentDamage = 0;
@@ -1691,11 +1694,8 @@ void Vehicle::DestroyRotorBlades()
 
 void Vehicle::UpdateFlight()
 {
-    const float ClimbPitchChange = 0.25f;
-    const float RotorSoundSmoothing = 3.0f;
-
     float timeDelta = gPhysics.GetSimulationStepTime();
-    float targetPitch = 1.0f;
+    bool isRotorFaster = false;
     Pedestrian* carDriver = GetControllingDriver();
     if ((carDriver == nullptr) || IsWrecked() || IsInWater())
     {
@@ -1722,17 +1722,15 @@ void Vehicle::UpdateFlight()
             float groundHeight = gPhysics.GetGroundHeightUnder(position, mPhysicsBody->mPositionY);
             float height = mPhysicsBody->mPositionY + climbDirection * gGameParams.mHelicopterClimbSpeed * timeDelta;
             height = glm::clamp(height, groundHeight, gGameParams.mHelicopterMaxHeight);
-            if (height != mPhysicsBody->mPositionY)
-            {
-                targetPitch += climbDirection * ClimbPitchChange;
-            }
             mIsFlying = (height > groundHeight);
+            isRotorFaster = mIsFlying && ((climbDirection > 0.0f) || ((climbDirection == 0.0f) && (ctlState.mAcceleration > 0.0f)));
             mPhysicsBody->mPositionY = height;
         }
     }
 
-    mRotorPitch = cxx::damp(mRotorPitch, targetPitch, RotorSoundSmoothing, timeDelta);
-    mRotorPower = cxx::damp(mRotorPower, mIsFlying ? 1.0f : 0.0f, RotorSoundSmoothing, timeDelta);
+    const float sampleRateChange = RotorSampleRateStep * GTA_TICKS_PER_SECOND * timeDelta;
+    mRotorSampleRate += isRotorFaster ? sampleRateChange : -sampleRateChange;
+    mRotorSampleRate = glm::clamp(mRotorSampleRate, 1.0f * RotorMinSampleRate, 1.0f * RotorMaxSampleRate);
 }
 
 void Vehicle::BreakIntoDebris()
@@ -1744,16 +1742,6 @@ void Vehicle::BreakIntoDebris()
     {
         mFireEffect->SetDrawOrder(eSpriteDrawOrder_Corpse);
     }
-}
-
-float Vehicle::GetRotorBeatGain() const
-{
-    const int BeatsPerRotorCycle = 2; // sprite has two blades and turns one time in each cycle
-    const float MinGain = 0.3f;
-
-    float beatPhase = mRotorBlades->GetAnimationCycleProgress() * BeatsPerRotorCycle;
-    float beat = 0.5f + 0.5f * std::cos(beatPhase * glm::two_pi<float>());
-    return glm::mix(MinGain, 1.0f, beat * beat);
 }
 
 void Vehicle::UpdateBurnEffect()
@@ -2416,11 +2404,15 @@ void Vehicle::UpdateEngineSound()
     int speed = GetSpeedPixels();
     UpdateSkidSound(speed);
     UpdateMusicSound();
-    if (!mRotorBlades)
-    {
-        UpdateTruckSounds(speed);
-    }
     UpdateDamagedEngineSound(speed);
+    if (mRotorBlades)
+    {
+        PlayLoopSound(eCarSfxChannelIndex_Engine, SfxLevel_HelicopterRotor, 1.0f);
+        SetCarSoundSampleRate(mSfxEmitter, eCarSfxChannelIndex_Engine, SfxLevel_HelicopterRotor, (int) mRotorSampleRate);
+        mSfxEmitter->SetGain(eCarSfxChannelIndex_Engine, RotorGain);
+        return;
+    }
+    UpdateTruckSounds(speed);
 
     SfxSampleIndex sfxIndex = SfxLevel_FirstCarEngineSound + mCarInfo->mEngine;
     int sampleRate = GetCarEngineSampleRate(mCarInfo, sfxIndex, speed);
@@ -2449,11 +2441,6 @@ void Vehicle::UpdateEngineSound()
     if (isPlayerCar && (mCarInfo->mSoundFunction != 4)) // tank is louder
     {
         engineGain *= PlayerEngineGain;
-    }
-    if (mRotorBlades)
-    {
-        sampleRate = (int) (sampleRate * mRotorPitch);
-        engineGain = glm::mix(engineGain, 1.0f, mRotorPower) * GetRotorBeatGain();
     }
     SetCarSoundSampleRate(mSfxEmitter, eCarSfxChannelIndex_Engine, sfxIndex, sampleRate);
     mSfxEmitter->SetGain(eCarSfxChannelIndex_Engine, engineGain);

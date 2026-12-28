@@ -103,6 +103,7 @@ enum : SfxSampleIndex
     SfxLevel_CarReverseBeep = 69,
     SfxLevel_BankAlarm = 70,
     SfxLevel_Clock = 71,
+    SfxLevel_HelicopterRotor = 72,
     SfxLevel_HareKrishnasChant = 73,
     SfxLevel_RadioNoise = 74,
     SfxLevel_CarBurning = 75,
