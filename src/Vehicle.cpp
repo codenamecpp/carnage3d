@@ -641,15 +641,19 @@ void Vehicle::EnableEmergencyLights(bool isEnabled)
 
 int Vehicle::GetDoorIndexForSeat(eCarSeat carSeat) const
 {
+    int doorIndex = 0;
     switch (carSeat)
     {
-        case eCarSeat_Driver: return 0;
-        case eCarSeat_Passenger: return 1;
-        case eCarSeat_PassengerExtra: return 2;
-        default: break;
+        case eCarSeat_Driver: doorIndex = 0; break;
+        case eCarSeat_Passenger: doorIndex = 1; break;
+        case eCarSeat_PassengerExtra: doorIndex = 2; break;
+        default: debug_assert(false); break;
     }
-    debug_assert(false);
-    return 0;
+    // some door entries have no door object and are not reachable, use driver door
+    if ((doorIndex < mCarInfo->mDoorsCount) && (mCarInfo->mDoors[doorIndex].mObject == 0))
+        return 0;
+
+    return doorIndex;
 }
 
 bool Vehicle::GetDoorPosLocal(int doorIndex, glm::vec2& out) const
@@ -680,11 +684,7 @@ bool Vehicle::GetDoorPos(int doorIndex, glm::vec2& out) const
 glm::vec2 Vehicle::GetEnterPosition(eCarSeat carSeat) const
 {
     glm::vec2 doorPosition;
-    GetDoorPosLocal(GetDoorIndexForSeat(eCarSeat_Driver), doorPosition);
-    if (carSeat != eCarSeat_Driver)
-    {
-        doorPosition.y = -doorPosition.y;
-    }
+    GetDoorPosLocal(GetDoorIndexForSeat(carSeat), doorPosition);
     return mPhysicsBody->GetWorldPoint(doorPosition);
 }
 
