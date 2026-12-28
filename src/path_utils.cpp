@@ -3,11 +3,7 @@
 
 #include <filesystem>
 
-#if defined(__EMSCRIPTEN__)
-    namespace filesystem = std::__fs::filesystem;
-#else
-    namespace filesystem = std::filesystem;
-#endif
+namespace filesystem = std::filesystem;
 
 namespace cxx
 {
@@ -46,6 +42,8 @@ std::string get_executable_path()
         return std::string(buffer);
     }
     return std::string();
+#elif defined(__EMSCRIPTEN__)
+    return std::string(); // game data is in root directory
 #else
     debug_assert(false);
     return std::string();

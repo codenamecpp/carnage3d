@@ -58,6 +58,7 @@ void TimeManager::UpdateFrame()
 {
     double frameTimestamp = gSystem.GetSystemSeconds();
     double frameDelta = (frameTimestamp - mLastFrameTimestamp);
+#ifndef __EMSCRIPTEN__ // browser sets frame rate
     // limit fps 
     while (frameDelta < mMinFrameDelta)
     {
@@ -70,6 +71,7 @@ void TimeManager::UpdateFrame()
         frameDelta += subFrameDelta;
         frameTimestamp = subFrameTimestamp;
     }
+#endif
 
     if (frameDelta > mMaxFrameDelta)
     {

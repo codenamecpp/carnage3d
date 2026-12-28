@@ -164,6 +164,7 @@ void System::Run(int argc, char *argv[])
         bool continueExecution = gSystem.ExecuteFrame();
         if (!continueExecution)
         {
+            emscripten_cancel_main_loop();
             gSystem.Deinit(false);
         }
     }, 
