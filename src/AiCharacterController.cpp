@@ -977,11 +977,23 @@ glm::vec2 AiCharacterController::GetPositionAhead(cxx::angle_t direction, int di
     return transform.GetPosition2() + transform.GetDirectionVector() * Convert::PixelsToMeters(distance);
 }
 
+bool AiCharacterController::IsOnRoof() const
+{
+    const glm::ivec2 mapBlock = Convert::MetersToMapUnits(mCharacter->mTransform.GetPosition2());
+    const int layer = GameMapManager::GetLayerAtPosition(mCharacter->mTransform.mPosition);
+    const bool isInAir = (layer >= MAP_LAYERS_COUNT) || (gGameMap.GetBlockInfo(mapBlock, layer)->mGroundType == eGroundType_Air);
+    return isInAir && (gGameMap.GetBlockInfo(mapBlock, layer - 1)->mGroundType == eGroundType_Building);
+}
+
+int AiCharacterController::GetNavigationLayer() const
+{
+    return GameMapManager::GetLayerAtPosition(mCharacter->mTransform.mPosition) - (IsOnRoof() ? 1 : 0);
+}
+
 const MapBlockInfo* AiCharacterController::GetBlockAhead(cxx::angle_t direction, int distance, int drop) const
 {
     const glm::ivec2 mapBlock = Convert::MetersToMapUnits(GetPositionAhead(direction, distance));
-    const int layer = GameMapManager::GetLayerAtPosition(mCharacter->mTransform.mPosition);
-    return gGameMap.GetBlockInfo(mapBlock, layer - drop);
+    return gGameMap.GetBlockInfo(mapBlock, GetNavigationLayer() - drop);
 }
 
 eGroundType AiCharacterController::GetGroundAhead(cxx::angle_t direction, int distance) const
@@ -1184,18 +1196,21 @@ bool AiCharacterController::IsWayFree(cxx::angle_t direction, int distance, int 
     if (IsFenceAhead(direction))
         return false;
 
-    const int layer = GameMapManager::GetLayerAtPosition(mCharacter->mTransform.mPosition);
+    const bool isOnRoof = IsOnRoof();
+    const int layer = GetNavigationLayer();
     const glm::vec2 boxCenter = GetPositionAhead(direction, distance);
-    const float boxExtent = Convert::PixelsToMeters(boxHalfSize);
+    const glm::vec2 boxExtents (Convert::PixelsToMeters(boxHalfSize));
     for (const glm::vec2& corner: {glm::vec2(-1, -1), glm::vec2(1, -1), glm::vec2(1, 1), glm::vec2(-1, 1)})
     {
-        const glm::ivec2 mapBlock = Convert::MetersToMapUnits(boxCenter + corner * boxExtent);
+        const glm::ivec2 mapBlock = Convert::MetersToMapUnits(boxCenter + corner * boxExtents);
         eGroundType groundType = eGroundType_Air;
         for (int idrop = 0; (idrop <= maxDrop) && (groundType == eGroundType_Air); ++idrop)
         {
             groundType = gGameMap.GetBlockInfo(mapBlock, layer - idrop)->mGroundType;
         }
-        if ((groundType == eGroundType_Building) || (groundType == eGroundType_Air))
+        // character on roof can walk on it, higher building is a wall
+        const bool isWall = (groundType == eGroundType_Building) && (!isOnRoof || gGameMap.IsBuildingInBox(boxCenter, boxExtents, layer + 1));
+        if (isWall || (groundType == eGroundType_Air))
             return false;
     }
     return true;
