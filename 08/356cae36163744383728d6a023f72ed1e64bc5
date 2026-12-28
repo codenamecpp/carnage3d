@@ -1,0 +1,21 @@
+.github/workflows/web.yml
+  s_4bd6eb5adcb6c9::t_7589746f66baa7 1-88
+web/extract_gtadata.py
+  s_4bd6eb5adcb6c9::t_f56624a5c7cb9b 1-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "08356cae36163744383728d6a023f72ed1e64bc5",
+  "prompts": {},
+  "sessions": {
+    "s_4bd6eb5adcb6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a4290ea3-82fb-4086-bef8-74ffabdbee43",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Marcin Michalski <evulmastah@gmail.com>"
+    }
+  }
+}
