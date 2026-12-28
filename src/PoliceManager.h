@@ -15,6 +15,14 @@ public:
     void PlayVoice(Pedestrian* officer, SfxSampleIndex voiceIndex);
 
 private:
+    enum eOfficerTask
+    {
+        eOfficerTask_None, // in car
+        eOfficerTask_Arrest,
+        eOfficerTask_ArmedArrest, // shoot at target on foot on the way to it
+        eOfficerTask_ShootCar, // stand and shoot
+    };
+
     // Police car with its driver, each patrol route has one
     struct PoliceUnit
     {
@@ -26,6 +34,7 @@ private:
         int mWantedLevel = 0; // of target
         bool mIsChasing = false; // unit is selected in current frame
         float mLastMoveTime = 0.0f; // of car
+        eOfficerTask mTask = eOfficerTask_None; // of officer on foot
     };
 
     void CreateCar(PoliceUnit& unit);
@@ -38,6 +47,8 @@ private:
     void Chase(PoliceUnit& unit, Pedestrian* target, int wantedLevel);
     void StopChase(PoliceUnit& unit);
     void ReturnToCar(PoliceUnit& unit);
+    static void SetOfficerTask(PoliceUnit& unit, eOfficerTask task);
+    static eOfficerTask GetNextTask(const PoliceUnit& unit);
     static bool IsTargetInReach(const PoliceUnit& unit);
     static bool IsTargetGone(const PoliceUnit& unit); // officer on foot goes back to car
     static int GetTargetDistance(const PoliceUnit& unit); // blocks

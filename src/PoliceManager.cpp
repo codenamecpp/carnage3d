@@ -21,6 +21,7 @@ static const int GetOutOnFootDistance = 7; // blocks, target is on foot
 static const int GetOutInTrafficDistance = 10; // blocks
 static const float GetOutInTrafficTime = 2.0f; // seconds, car stands for this time
 static const int GetOutSpeed = 4; // pixels per tick, officer gets out when both cars are slower
+static const int ShootWantedLevel = 3; // officers shoot at target on foot
 static const int GoBackDistance = 6; // blocks, officer goes back to car when target drives further away
 static const int GoBackOnFootDistance = 10; // blocks, same for target on foot
 static const float VoiceDelay = 2.14f; // seconds
@@ -179,7 +180,7 @@ void PoliceManager::Chase(PoliceUnit& unit, Pedestrian* target, int wantedLevel)
         unit.mCar->EnableEmergencyLights(true);
         if (IsTargetInReach(unit))
         {
-            controller->ArrestPedestrian(target);
+            SetOfficerTask(unit, eOfficerTask_Arrest);
         }
         else if (isNewChase || (controller->GetAiMode() != ePedestrianAiMode_DrivingCar))
         {
@@ -190,9 +191,60 @@ void PoliceManager::Chase(PoliceUnit& unit, Pedestrian* target, int wantedLevel)
     {
         ReturnToCar(unit);
     }
-    else if (isNewChase)
+    else
     {
-        controller->ArrestPedestrian(target);
+        const eOfficerTask nextTask = GetNextTask(unit);
+        if (isNewChase || (nextTask != unit.mTask))
+        {
+            SetOfficerTask(unit, nextTask);
+        }
+        PlayVoice(unit.mOfficer, target->mCurrentCar ? SfxVoice_PoliceNearCar : SfxVoice_PoliceChase);
+    }
+}
+
+static bool IsShooting(Pedestrian* target)
+{
+    return target->GetCtlState().mShoot && (target->GetWeapon().mWeaponID != eWeapon_Fists);
+}
+
+PoliceManager::eOfficerTask PoliceManager::GetNextTask(const PoliceUnit& unit)
+{
+    if (const Vehicle* targetCar = unit.mTarget->mCurrentCar)
+    {
+        const bool isCarClosed = targetCar->IsLocked() || (targetCar->GetSpeedPixels() >= GetOutSpeed);
+        return isCarClosed ? eOfficerTask_ShootCar : eOfficerTask_Arrest;
+    }
+
+    const bool isArmed = (unit.mWantedLevel >= ShootWantedLevel) || IsShooting(unit.mTarget) || (unit.mTask == eOfficerTask_ArmedArrest);
+    return isArmed ? eOfficerTask_ArmedArrest : eOfficerTask_Arrest;
+}
+
+void PoliceManager::SetOfficerTask(PoliceUnit& unit, eOfficerTask task)
+{
+    unit.mTask = task;
+
+    Pedestrian* officer = unit.mOfficer;
+    if (task == eOfficerTask_Arrest)
+    {
+        officer->ChangeWeapon(eWeapon_Fists);
+    }
+    else
+    {
+        officer->GetWeapon(eWeapon_Pistol).SetUnlimited();
+        officer->ChangeWeapon(eWeapon_Pistol);
+    }
+
+    AiCharacterController* controller = AiManager::GetAiController(officer);
+    if (task == eOfficerTask_ShootCar)
+    {
+        controller->AttackTarget(unit.mTarget, PedestrianAttackParams {});
+        return;
+    }
+
+    controller->ArrestPedestrian(unit.mTarget);
+    if (IsShooting(unit.mTarget))
+    {
+        controller->DelayShot();
     }
 }
 
@@ -212,6 +264,7 @@ void PoliceManager::StopChase(PoliceUnit& unit)
     {
         if (controller)
         {
+            unit.mOfficer->ChangeWeapon(eWeapon_Fists);
             controller->StartWandering();
         }
     }
@@ -227,9 +280,12 @@ void PoliceManager::StopChase(PoliceUnit& unit)
 
 void PoliceManager::ReturnToCar(PoliceUnit& unit)
 {
+    unit.mTask = eOfficerTask_None;
+
     AiCharacterController* controller = AiManager::GetAiController(unit.mOfficer);
     if (controller->GetAiMode() != ePedestrianAiMode_EnteringCar)
     {
+        unit.mOfficer->ChangeWeapon(eWeapon_Fists);
         controller->EnterCar(unit.mCar, eCarSeat_Driver);
     }
 
