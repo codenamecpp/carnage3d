@@ -258,6 +258,17 @@ void CarnageGame::InputEvent(KeyCharEvent& inputEvent)
 
 void CarnageGame::InputEvent(GamepadInputEvent& inputEvent)
 {
+    if (inputEvent.mButton == eGamepadButton_Back)
+    {
+        if (inputEvent.mPressed && mCurrentGamestate)
+        {
+            KeyInputEvent keyEvent(eKeycode_ESCAPE, 0, 0, true);
+            mCurrentGamestate->OnGamestateInputEvent(keyEvent);
+        }
+        inputEvent.SetConsumed();
+        return;
+    }
+
     if (mCurrentGamestate)
     {
         mCurrentGamestate->OnGamestateInputEvent(inputEvent);

@@ -112,6 +112,26 @@ void GameplayGamestate::OnGamestateInputEvent(KeyCharEvent& inputEvent)
 
 void GameplayGamestate::OnGamestateInputEvent(GamepadInputEvent& inputEvent)
 {
+    if (inputEvent.mPressed && ((inputEvent.mButton == eGamepadButton_A) || (inputEvent.mButton == eGamepadButton_B)))
+    {
+        if (gCarnageGame.IsPaused())
+        {
+            gCarnageGame.SetPaused(false);
+            inputEvent.SetConsumed();
+            return;
+        }
+
+        HUD& playerHUD = gCarnageGame.mHumanPlayers[0]->mHUD;
+        if (playerHUD.IsQuitQuestionVisible())
+        {
+            const eKeycode keycode = (inputEvent.mButton == eGamepadButton_A) ? eKeycode_ENTER : eKeycode_ESCAPE;
+            KeyInputEvent keyEvent(keycode, 0, 0, true);
+            OnGamestateInputEvent(keyEvent);
+            inputEvent.SetConsumed();
+            return;
+        }
+    }
+
     for (HumanPlayer* currPlayer: gCarnageGame.mHumanPlayers)
     {
         if (currPlayer)
