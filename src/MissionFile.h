@@ -257,6 +257,7 @@ enum eMissionCommand
     eMissionCommand_IsPowerUpDone,
 
     eMissionCommand_IsPlayerOnTrain,
+    eMissionCommand_WaitForPlayers,
     eMissionCommand_WreckTrain,
 
     eMissionCommand_ChangeBlock,

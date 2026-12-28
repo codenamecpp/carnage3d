@@ -211,6 +211,7 @@
     <ClInclude Include="MissionFile.h" />
     <ClInclude Include="MissionDoors.h" />
     <ClInclude Include="MissionObjects.h" />
+    <ClInclude Include="MissionRace.h" />
     <ClInclude Include="MissionScript.h" />
     <ClInclude Include="noncopyable.h" />
     <ClInclude Include="CameraController.h" />
@@ -337,6 +338,7 @@
     <ClCompile Include="MissionFile.cpp" />
     <ClCompile Include="MissionDoors.cpp" />
     <ClCompile Include="MissionObjects.cpp" />
+    <ClCompile Include="MissionRace.cpp" />
     <ClCompile Include="MissionScript.cpp" />
     <ClCompile Include="Obstacle.cpp" />
     <ClCompile Include="path_utils.cpp" />

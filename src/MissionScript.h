@@ -1,6 +1,6 @@
 #pragma once
 
-#include "MissionFile.h"
+#include "MissionRace.h"
 
 class HumanPlayer;
 class SfxEmitter;
@@ -96,6 +96,9 @@ private:
     void RunStartCommands(MissionProcess& process);
     void EndProcess(MissionProcess& process);
     void UpdateProcess(MissionProcess& process);
+    // Split screen players see the same arrows and messages
+    template<typename TFunc>
+    void ShowToPlayers(TFunc showProc) const;
     void EndKillFrenzyProcesses(const MissionProcess& currentProcess);
 
     eMissionCommandResult RunCommand(MissionProcess& process, const MissionCommandLine& commandLine);
@@ -143,6 +146,7 @@ private:
     MissionObjects& mMissionObjects;
     MissionDoors& mMissionDoors;
     std::vector<MissionTrigger> mTriggers;
+    MissionRace mMissionRace { mMissionFile };
     std::vector<MissionAlarm> mAlarms;
     MissionProcess mProcesses[GAME_MAX_MISSION_PROCESSES];
     GameTicksCounter mTicksCounter;

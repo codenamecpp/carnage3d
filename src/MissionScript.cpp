@@ -32,6 +32,7 @@ static const int DropoffTimeTicks = 8; // number of ticks for one time unit of c
 static const int MovingTriggerCarSpeed = 5; // pixels per tick
 static const int ThrowSpeed = 16; // pixels per tick
 static const int FailedLevelEndTicks = 90;
+static const int RaceEndTicks = 70;
 
 // Command goes to other line when its condition is false
 static bool HasBranch(eMissionCommand command)
@@ -71,6 +72,7 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_PedBack:
         case eMissionCommand_IsPowerUpDone:
         case eMissionCommand_IsPlayerOnTrain:
+        case eMissionCommand_WaitForPlayers:
         case eMissionCommand_FrenzyCheck:
             return true;
         default:
@@ -282,6 +284,7 @@ void MissionScript::Start(HumanPlayer* player)
 {
     Clear();
     CreateTriggers();
+    mMissionRace.Start();
 
     if (MissionCommandLine* startLine = mMissionFile.GetStartCommandLine())
     {
@@ -314,6 +317,7 @@ void MissionScript::Clear()
         currProcess = MissionProcess();
     }
     mTicksCounter.Reset();
+    mMissionRace.Clear();
     mLevelEndTicks = 0;
 }
 
@@ -325,6 +329,7 @@ void MissionScript::UpdateFrame()
         mMissionDoors.UpdateTick();
         UpdateAlarms();
         UpdateTriggers();
+        mMissionRace.UpdateTick();
         mMissionObjects.UpdateBikers();
         for (MissionProcess& currProcess: mProcesses)
         {
@@ -342,6 +347,11 @@ void MissionScript::UpdateFrame()
             }
         }
 
+        if ((mLevelEndTicks == 0) && mMissionRace.IsFinished())
+        {
+            mLevelResult = eMissionResult_Success;
+            mLevelEndTicks = RaceEndTicks;
+        }
         if ((mLevelEndTicks > 0) && (--mLevelEndTicks == 0))
         {
             gCarnageGame.RequestMissionQuit(mLevelResult);
@@ -353,7 +363,8 @@ void MissionScript::CreateTriggers()
 {
     for (const MissionObjectLine& objectLine: mMissionFile.mObjectLines)
     {
-        const bool isWithoutScript = IsShop(objectLine) || (objectLine.mType == eMissionObjectType_PhoneTogg) || IsMovingTrigger(objectLine);
+        const bool isWithoutScript = IsShop(objectLine) || (objectLine.mType == eMissionObjectType_PhoneTogg) || IsMovingTrigger(objectLine) ||
+            (objectLine.mType == eMissionObjectType_CannonStart);
         if (isWithoutScript || (IsScriptTrigger(objectLine) && IsScriptSupported(mMissionFile.GetCommandLine(GetScriptLineNumber(objectLine)))))
         {
             mTriggers.emplace_back();
@@ -392,6 +403,12 @@ void MissionScript::UpdateTriggers()
             }
 
             currTrigger.mIsEnabled = false;
+            if (currTrigger.mObjectLine->mType == eMissionObjectType_CannonStart)
+            {
+                currPlayer->PlayVoice(SfxVoice_RaceStart);
+                continue;
+            }
+
             if (IsMovingTrigger(*currTrigger.mObjectLine))
             {
                 Vehicle* car = ToVehicle(mMissionObjects.GetObject(mMissionFile.GetObjectLine(currTrigger.mObjectLine->mParams[0])));
@@ -918,6 +935,18 @@ void MissionScript::EndKillFrenzyProcesses(const MissionProcess& currentProcess)
             (currProcess.mType == eMissionProcessType_KillFrenzy))
         {
             EndProcess(currProcess);
+        }
+    }
+}
+
+template<typename TFunc>
+void MissionScript::ShowToPlayers(TFunc showProc) const
+{
+    for (HumanPlayer* currPlayer: gCarnageGame.mHumanPlayers)
+    {
+        if (currPlayer)
+        {
+            showProc(currPlayer);
         }
     }
 }
@@ -1489,7 +1518,8 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             if (objectLine)
             {
                 const eHUDArrow arrowType = (commandLine.mCommand == eMissionCommand_Arrow) ? eHUDArrow_Mission : eHUDArrow_Red;
-                player->mHUD.ShowArrow(arrowType, GetArrowPosition(*objectLine));
+                const glm::vec3 arrowPosition = GetArrowPosition(*objectLine);
+                ShowToPlayers([&](HumanPlayer* currPlayer) { currPlayer->mHUD.ShowArrow(arrowType, arrowPosition); });
             }
             else
             {
@@ -1526,6 +1556,9 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
 
         case eMissionCommand_IsPowerUpDone:
             return WaitForPowerup(process);
+
+        case eMissionCommand_WaitForPlayers:
+            return next_if(mMissionRace.HasEveryonePassed(objectLine));
 
         case eMissionCommand_IsPlayerOnTrain:
         {
@@ -1579,7 +1612,7 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             return WaitForParking(process);
 
         case eMissionCommand_MessageBrief:
-            player->ShowMissionMessage(params[4]);
+            ShowToPlayers([&](HumanPlayer* currPlayer) { currPlayer->ShowMissionMessage(params[4]); });
         break;
 
         case eMissionCommand_FrenzyBrief:
@@ -1595,7 +1628,7 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         break;
 
         case eMissionCommand_MobileBrief:
-            player->ShowMissionBriefing(GetBriefText(commandLine), eSpriteID_Arrow_MobileMessage);
+            ShowToPlayers([&](HumanPlayer* currPlayer) { currPlayer->ShowMissionBriefing(GetBriefText(commandLine), eSpriteID_Arrow_MobileMessage); });
         break;
 
         case eMissionCommand_PagerBrief:

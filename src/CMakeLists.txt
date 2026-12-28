@@ -58,6 +58,7 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/MissionDoors.cpp
 	${CMAKE_CURRENT_LIST_DIR}/MissionFile.cpp
 	${CMAKE_CURRENT_LIST_DIR}/MissionObjects.cpp
+	${CMAKE_CURRENT_LIST_DIR}/MissionRace.cpp
 	${CMAKE_CURRENT_LIST_DIR}/MissionScript.cpp
 	${CMAKE_CURRENT_LIST_DIR}/Obstacle.cpp
 	${CMAKE_CURRENT_LIST_DIR}/ParticleEffect.cpp
