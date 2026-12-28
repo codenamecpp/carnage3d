@@ -1,0 +1,88 @@
+name: Web
+
+on:
+  push:
+    branches: [master]
+
+  pull_request:
+    paths:
+      - cmake/**
+      - gamedata/**
+      - src/**
+      - third_party/**
+      - web/**
+      - CMakeLists.txt
+      - .github/workflows/web.yml
+
+  workflow_dispatch:
+
+concurrency:
+  group: web-${{ github.ref }}
+
+env:
+  EMSDK_VERSION: 7.0.5
+  PUBLISH: ${{ github.ref == 'refs/heads/master' && github.event.repository.has_pages }}
+
+jobs:
+  build:
+    name: "Web (Emscripten)"
+    runs-on: ubuntu-latest
+
+    outputs:
+      publish: ${{ env.PUBLISH }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Build site pages
+        if: ${{ env.PUBLISH == 'true' }}
+        uses: actions/jekyll-build-pages@v1
+
+      - uses: actions/checkout@v7
+        with:
+          repository: emscripten-core/emsdk
+          ref: ${{ env.EMSDK_VERSION }}
+          path: emsdk
+
+      - name: Install dependencies
+        run: |
+          sudo apt update
+          sudo apt install --yes cmake libglm-dev
+          ./emsdk/emsdk install $EMSDK_VERSION
+          ./emsdk/emsdk activate $EMSDK_VERSION
+
+      - name: Extract GTA data
+        run: python3 web/extract_gtadata.py build/gtadata
+
+      - name: cmake
+        run: |
+          source emsdk/emsdk_env.sh
+          emcmake cmake -S . -B build/web -DCMAKE_BUILD_TYPE=Release -DWEB_GTADATA_DIR=$PWD/build/gtadata
+          cmake --build build/web --parallel 2
+
+      - name: Copy game to site
+        if: ${{ env.PUBLISH == 'true' }}
+        run: sudo cp build/web/carnage3D* _site/web/
+
+      - uses: actions/upload-pages-artifact@v5
+        if: ${{ env.PUBLISH == 'true' }}
+
+  publish:
+    name: "Publish"
+    needs: build
+    if: ${{ needs.build.outputs.publish == 'true' }}
+    runs-on: ubuntu-latest
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}web/carnage3D_wasm.html
+
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deployment
