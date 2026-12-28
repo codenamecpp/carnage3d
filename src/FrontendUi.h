@@ -39,7 +39,6 @@ protected:
     public:
         float mTimeSinceLastFrame {};
         float mFrameDuration {};
-        float mTotalDuration {}; // frames count * frame duration
         int mFramesCount {};
         int mFrame {}; // current frame
     };

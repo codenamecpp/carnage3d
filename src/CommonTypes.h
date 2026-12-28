@@ -68,8 +68,6 @@ public:
     };
 };
 
-const unsigned int Sizeof_Color32 = sizeof(Color32);
-
 inline bool operator == (const Color32& LHS, const Color32& RHS) { return LHS.mRGBA == RHS.mRGBA; }
 inline bool operator != (const Color32& LHS, const Color32& RHS) { return LHS.mRGBA != RHS.mRGBA; }
 
@@ -178,13 +176,6 @@ enum eLogMessage
     eLogMessage_COUNT
 };
 
-enum eConsoleLineType
-{
-    eConsoleLineType_Message,
-    eConsoleLineType_Command,
-    eConsoleLineType_COUNT
-};
-
 // defines single record in console
 struct ConsoleLine
 {
@@ -192,8 +183,7 @@ public:
     ConsoleLine() = default;
 
 public:
-    eConsoleLineType mLineType = eConsoleLineType_Message;
-    eLogMessage mMessageCategory; // only valid if linetype is message
+    eLogMessage mMessageCategory;
     std::string mString;
 };
 
@@ -201,12 +191,6 @@ public:
 extern const glm::vec3 SceneAxisX;
 extern const glm::vec3 SceneAxisY;
 extern const glm::vec3 SceneAxisZ;
-
-enum eSceneCameraMode
-{
-    eSceneCameraMode_Perspective,
-    eSceneCameraMode_Orthographic,
-};
 
 // defines rgba palette with 256 colors
 struct Palette256

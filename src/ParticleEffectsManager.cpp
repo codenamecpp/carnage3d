@@ -87,7 +87,6 @@ void ParticleEffectsManager::CreateSparksParticleEffect()
     debug_assert(mSparksEffect == nullptr);
 
     ParticleEffectParams effectParams;
-    effectParams.mParticleSpace = eParticleSpace_Global;
     effectParams.mMaxParticlesCount = 1200;
     effectParams.mEffectDuration = 0.0f;
     effectParams.mParticlesPerSecond = 0.0f;

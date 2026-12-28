@@ -34,8 +34,6 @@ enum eFrontendMenuPage
 struct FrontendPicture
 {
 public:
-    std::string mFilePath;
-
     TextureRegion mTextureRegion;
     GpuTexture2D* mTexture = nullptr;
 };

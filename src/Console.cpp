@@ -36,7 +36,6 @@ void Console::LogMessage(eLogMessage messageCat, const char* format, ...)
         printf("%s\n", ConsoleMessageBuffer);
     }
     ConsoleLine consoleLine;
-    consoleLine.mLineType = eConsoleLineType_Message;
     consoleLine.mMessageCategory = messageCat;
     consoleLine.mString = ConsoleMessageBuffer;
     mLines.push_back(std::move(consoleLine));

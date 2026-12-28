@@ -23,7 +23,6 @@ void FrontendUi::AnimationState::Setup(float fps, int framesCount)
     mFrame = 0;
     mTimeSinceLastFrame = 0.0f;
     mFrameDuration = 1.0f / fps;
-    mTotalDuration = mFrameDuration * mFramesCount;
 }
 
 void FrontendUi::AnimationState::Update(float deltaTime, bool enableLoop)
@@ -65,7 +64,6 @@ void FrontendUi::AnimationState::Clear()
 {
     mTimeSinceLastFrame = 0.0f;
     mFrameDuration = 0.0f;
-    mTotalDuration = 0.0f;
     mFramesCount = 0;
     mFrame = 0;
 }

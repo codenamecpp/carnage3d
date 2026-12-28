@@ -126,9 +126,6 @@ bool SfxEmitter::StartSound(int ichannel, SfxSample* sfxSample, SfxFlags sfxFlag
             return false; // out of audio sources
     }
 
-    channel.mSfxFlags = sfxFlags;
-    channel.mSfxSample = sfxSample;
-
     channel.mHardwareSource->Stop();
     if (!channel.mHardwareSource->SetSampleBuffer(sfxSample->mSampleBuffer))
     {

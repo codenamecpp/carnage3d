@@ -88,8 +88,6 @@ public:
     Color32 mColor = Color32_White;
 };
 
-const unsigned int Sizeof_Particle = sizeof(Particle);
-
 enum eParticleEmitterShape
 {
     eParticleEmitterShape_Point,
@@ -106,12 +104,6 @@ public:
     cxx::aabbox_t mBox; // valid if spawn area is eParticleEmitterShape_Box
 };
 
-enum eParticleSpace
-{
-    eParticleSpace_Local, // particle position relative to emitter center
-    eParticleSpace_Global,
-};
-
 struct ParticleEffectParams
 {
 public:
@@ -121,7 +113,6 @@ public:
     bool IsEffectFinite() const { return mEffectDuration > 0.0f; }
 
 public:
-    eParticleSpace mParticleSpace = eParticleSpace_Local;
     int mMaxParticlesCount = 0;
     float mEffectDuration = 0.0f; // how long the effect will emit particles before stopping, seconds
     float mParticlesPerSecond = 0.0f; // emit frequency, 0 for manual particles generation

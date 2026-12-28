@@ -87,7 +87,6 @@ void WeatherManager::GetParticleEffectParams(eWeatherEffect weather, ParticleEff
 {
     if (weather == eWeatherEffect_Snow)
     {
-        params.mParticleSpace = eParticleSpace_Global;
         params.mMaxParticlesCount = 2000;
         params.mParticlesPerSecond = 520.0f;
         params.mParticleHorzVelocityRange.x = -0.2f;
@@ -109,7 +108,6 @@ void WeatherManager::GetParticleEffectParams(eWeatherEffect weather, ParticleEff
 
     if (weather == eWeatherEffect_Rain)
     {
-        params.mParticleSpace = eParticleSpace_Global;
         params.mMaxParticlesCount = 2200;
         params.mParticlesPerSecond = 1080.0f;
         params.mParticleHorzVelocityRange.x = -1.0f;

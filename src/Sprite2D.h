@@ -60,5 +60,3 @@ public:
     eSpriteOriginMode mOriginMode = eSpriteOrigin_Center;
     eSpriteDrawOrder mDrawOrder = eSpriteDrawOrder_Background;
 };
-
-const int Sizeof_Sprite2D = sizeof(Sprite2D);

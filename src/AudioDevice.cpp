@@ -32,7 +32,6 @@ bool AudioDevice::Initialize()
         return false;
     }
 
-    //alClearError();
     if (!::alcMakeContextCurrent(mContext))
     {
         gConsole.LogMessage(eLogMessage_Warning, "Audio device context error");

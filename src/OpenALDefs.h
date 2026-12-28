@@ -24,14 +24,6 @@
     #define alCheckError()
 #endif
 
-// resets current openal error code
-inline void alClearError()
-{
-    for (ALenum alErrorCode = ::alGetError(); alErrorCode != AL_NO_ERROR; alErrorCode = ::alGetError())
-    {
-    }
-}
-
 // Audio device capabilities
 struct AudioDeviceCaps
 {

@@ -13,7 +13,6 @@
 class Pedestrian final: public GameObject, public SpriteAnimListener
 {
     friend class GameObjectsManager;
-    friend class PedestrianPhysics;
     friend class PedestrianStatesManager;
     friend class GameCheatsWindow;
 
@@ -244,5 +243,3 @@ private:
     // active effects
     Decoration* mFireEffect = nullptr;
 };
-
-const int Sizeof_Pedestrian = sizeof(Pedestrian);

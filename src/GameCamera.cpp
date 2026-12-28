@@ -4,7 +4,6 @@
 GameCamera::GameCamera()
     : mProjMatrixDirty(true)
     , mViewMatrixDirty(true)
-    , mCurrentMode(eSceneCameraMode_Perspective)
     , mViewportRect()
     , mOnScreenMapArea()
 {
@@ -13,7 +12,6 @@ GameCamera::GameCamera()
 
 void GameCamera::SetPerspectiveProjection(float aspect, float fovy, float nearPlane, float farPlane)
 {
-    mCurrentMode = eSceneCameraMode_Perspective;
     mPerspectiveParams.mAspect = aspect;
     mPerspectiveParams.mFovy = fovy;
     mPerspectiveParams.mNearPlane = nearPlane;
@@ -26,16 +24,8 @@ void GameCamera::ComputeMatricesAndFrustum()
     bool computeViewProjectionMatrix = mProjMatrixDirty || mViewMatrixDirty;
     if (mProjMatrixDirty)
     {
-        if (mCurrentMode == eSceneCameraMode_Perspective)
-        {
-            mProjectionMatrix = glm::perspective(glm::radians(mPerspectiveParams.mFovy), 
-                mPerspectiveParams.mAspect, mPerspectiveParams.mNearPlane, mPerspectiveParams.mFarPlane);
-        }
-        else
-        {
-            mProjectionMatrix = glm::ortho(mOrthographicParams.mLeftP, mOrthographicParams.mRightP, 
-                mOrthographicParams.mBottomP, mOrthographicParams.mTopP);
-        }
+        mProjectionMatrix = glm::perspective(glm::radians(mPerspectiveParams.mFovy), 
+            mPerspectiveParams.mAspect, mPerspectiveParams.mNearPlane, mPerspectiveParams.mFarPlane);
         mProjMatrixDirty = false;
     }
 
@@ -129,20 +119,14 @@ void GameCamera::SetOrientation(const glm::vec3& dirForward, const glm::vec3& di
 
 void GameCamera::ComputeViewBounds2()
 {
-    cxx::aabbox2d_t areaBounds;
-    if (mCurrentMode == eSceneCameraMode_Perspective)
-    {
-        const float PiDiv180 = 0.017453f;
-        const float Hfar = tan(mPerspectiveParams.mFovy * PiDiv180 * 0.5f) * mPosition.y;
-        const float Wfar = Hfar * mPerspectiveParams.mAspect;
+    const float PiDiv180 = 0.017453f;
+    const float Hfar = tan(mPerspectiveParams.mFovy * PiDiv180 * 0.5f) * mPosition.y;
+    const float Wfar = Hfar * mPerspectiveParams.mAspect;
 
-        areaBounds.mMin.x = mPosition.x - Wfar;
-        areaBounds.mMin.y = mPosition.z - Hfar;
-        areaBounds.mMax.x = mPosition.x + Wfar;
-        areaBounds.mMax.y = mPosition.z + Hfar;
-    }
-
-    mOnScreenMapArea = areaBounds;
+    mOnScreenMapArea.mMin.x = mPosition.x - Wfar;
+    mOnScreenMapArea.mMin.y = mPosition.z - Hfar;
+    mOnScreenMapArea.mMax.x = mPosition.x + Wfar;
+    mOnScreenMapArea.mMax.y = mPosition.z + Hfar;
 }
 
 //////////////////////////////////////////////////////////////////////////
