@@ -565,6 +565,7 @@ struct MapBlockInfo
 {
     // Whether block has any road direction
     bool HasDirection() const { return mUpDirection || mDownDirection || mLeftDirection || mRightDirection; }
+    int GetDirectionsCount() const { return mUpDirection + mDownDirection + mLeftDirection + mRightDirection; }
 
     unsigned char mRemap;
 
@@ -1167,6 +1168,7 @@ public:
     std::vector<int> mProjectilePassTiles; // projectiles go through block faces with these tiles
     int mWantedLevelPoints[GAME_MAX_WANTED_LEVEL] { 100, 175, 250, 350 }; // player with more points gets this level
     std::vector<eVehicleModel> mTrafficCarModels;
+    bool mHasSecondLaneRoadblocks = false; // roadblock places in map file are one block away from side of road
 };
 
 //////////////////////////////////////////////////////////////////////////

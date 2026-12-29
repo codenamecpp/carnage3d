@@ -37,6 +37,9 @@ public:
     int CountTrafficPedestrians() const;
     int CountTrafficCars() const;
 
+    // attempt to remove traffic vehicle with its driver
+    bool TryRemoveTrafficCar(Vehicle* car);
+
 private:
     // traffic pedestrians generation
     void SpawnPeds();
@@ -77,9 +80,8 @@ private:
     Pedestrian* GenerateHareKrishnas(const glm::vec3& position, cxx::angle_t heading);
     Vehicle* CreateTrafficCar(const glm::vec3& position, cxx::angle_t heading, VehicleInfo* model);
 
-    // attempt to remove traffic pedestrian or vehicle
+    // attempt to remove traffic pedestrian
     bool TryRemoveTrafficPed(Pedestrian* ped);
-    bool TryRemoveTrafficCar(Vehicle* car);
 
 private:
     GameTicksCounter mTicks;

@@ -106,12 +106,6 @@ static const MapBlockInfo* GetTopMapBlock(int mapx, int mapy, int& outLayer)
     return nullptr;
 }
 
-static int GetDirectionsCount(const MapBlockInfo& mapBlock)
-{
-    return (int) mapBlock.mUpDirection + (int) mapBlock.mDownDirection +
-        (int) mapBlock.mLeftDirection + (int) mapBlock.mRightDirection;
-}
-
 TrafficManager::TrafficManager()
 {
 }
@@ -351,7 +345,7 @@ void TrafficManager::DebugDrawTrafficLanes(DebugRenderer& debugRender, GameCamer
         {
             mapBlock->mUpDirection, mapBlock->mDownDirection, mapBlock->mLeftDirection, mapBlock->mRightDirection
         };
-        int directionsCount = GetDirectionsCount(*mapBlock);
+        int directionsCount = mapBlock->GetDirectionsCount();
 
         // railway - gray, junction - yellow, single lane - green
         Color32 lineColor = mapBlock->mIsRailway ? Color32_Gray : (directionsCount > 1) ? Color32_Yellow : Color32_Green;
@@ -655,7 +649,7 @@ bool TrafficManager::IsCarSpawnBlock(const glm::ivec2& mapBlock, int laneSide, c
 {
     int layer = 0;
     const MapBlockInfo* blockInfo = GetTopMapBlock(mapBlock.x, mapBlock.y, layer);
-    if ((blockInfo == nullptr) || (blockInfo->mGroundType != eGroundType_Road) || (GetDirectionsCount(*blockInfo) != 1))
+    if ((blockInfo == nullptr) || (blockInfo->mGroundType != eGroundType_Road) || (blockInfo->GetDirectionsCount() != 1))
         return false;
 
     if (Convert::OrientationToFix16(GameMapHelpers::GetRoadHeading(blockInfo)) != laneSide)

@@ -61,6 +61,7 @@
             "posts": [21, 180],
             "projectile_pass_tiles": [ 20, 21, 58, 108, 112, 126, 160, 188, 193 ],
             "wanted_level_points": [ 100, 200, 250, 375 ],
+            "second_lane_roadblocks": true,
             "traffic_car_models":
             {
                 "taxi": 16,
@@ -175,6 +176,7 @@
             "posts": [21, 180],
             "projectile_pass_tiles": [ 20, 21, 58, 108, 112, 126, 160, 188, 193 ],
             "wanted_level_points": [ 100, 200, 250, 375 ],
+            "second_lane_roadblocks": true,
             "traffic_car_models":
             {
                 "taxi": 16,
