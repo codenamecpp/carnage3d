@@ -4,22 +4,12 @@
 #include "GameMapManager.h"
 #include "Pedestrian.h"
 
-bool GameMission::Load(const std::string& fileName, const GameMissionInfo& missionInfo, const GameCityInfo& cityInfo)
+bool GameMission::Load(const std::string& fileName, const GameMissionInfo& missionInfo)
 {
     Clear();
 
     mSection = missionInfo.mSection;
-    if (!mMissionFile.LoadSection(fileName, mSection))
-        return false;
-
-    if (cxx_stricmp(mMissionFile.mMapName.c_str(), cityInfo.mMapName.c_str()) != 0)
-    {
-        gConsole.LogMessage(eLogMessage_Warning, "Mission %d is for map '%s', but the city map is '%s'",
-            mSection, mMissionFile.mMapName.c_str(), cityInfo.mMapName.c_str());
-        Clear();
-        return false;
-    }
-    return true;
+    return mMissionFile.LoadSection(fileName, mSection);
 }
 
 void GameMission::Start()

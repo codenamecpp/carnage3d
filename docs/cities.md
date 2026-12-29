@@ -32,7 +32,7 @@ The file has one list of cities for each GTA1 version: `demo`, `full`, `uk69` (L
 |---|---|
 | `id` | City name for the command line, for example `-city liberty_city`. |
 | `title_textid` | Text id of the city name in the menu. |
-| `map` | Map file of the city. |
+| `map` | Map file of the city. The game hides the city if this file does not exist. See below. |
 | `missions` | Missions in the menu. See below. |
 | `multiplayer_missions` | Optional. Missions in the menu when there is more than one player. |
 | `fences` | Tile numbers that become thin walls. |
@@ -42,6 +42,8 @@ The file has one list of cities for each GTA1 version: `demo`, `full`, `uk69` (L
 ## Missions
 
 `section` is the number of the mission section in `MISSION.INI`, for example `1` for `[1]`.
+
+The game loads the map that the mission section names. It uses `map` of the city only when it cannot load a mission.
 
 ## Traffic car models
 

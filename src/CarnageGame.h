@@ -81,6 +81,8 @@ public:
     const GameMissionInfo* GetMission(std::string_view cityId, int missionSection) const;
     const std::vector<GameMissionInfo>& GetCityMissions(const GameCityInfo& cityInfo) const;
     const GameMission& GetGameMission() const { return mMission; }
+    // @returns map of the loaded mission, or map of the city when no mission is loaded
+    const std::string& GetMapName(const GameCityInfo& cityInfo) const;
     const HighScores& GetHighScores() const { return mHighScores; }
 
     // playable characters
