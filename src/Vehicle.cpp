@@ -690,6 +690,12 @@ glm::vec2 Vehicle::GetEnterPosition(eCarSeat carSeat) const
 
 bool Vehicle::GetSeatPosLocal(eCarSeat carSeat, glm::vec2& out) const
 {
+    if (mCarInfo->mDoorsCount == 0)
+    {
+        out = glm::vec2(0.0f);
+        return true;
+    }
+
     int doorIndex = GetDoorIndexForSeat(carSeat);
 
     glm::vec2 doorLocalPos;
