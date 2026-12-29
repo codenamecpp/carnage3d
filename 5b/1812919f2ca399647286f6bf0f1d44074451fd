@@ -1,0 +1,14 @@
+src/GameCheatsWindow.cpp
+  h_2bcd98c360af81 44,48-51,58-70,72-105,110,112,115,117-119,172,206,215-216,218-226,229-230,235-236,306-307,323-338,408
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5b1812919f2ca399647286f6bf0f1d44074451fd",
+  "prompts": {},
+  "humans": {
+    "h_2bcd98c360af81": {
+      "author": "Marcin Michalski <evulmastah@gmail.com>"
+    }
+  }
+}
