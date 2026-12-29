@@ -1,0 +1,39 @@
+docs/cities.md
+  s_fd1cb0984cf11d::t_5acfe06cf56a1b 35,46-47
+src/CarnageGame.cpp
+  s_fd1cb0984cf11d::t_27bc8644aacf73 450,452,454-455,457,1127-1132
+src/CarnageGame.h
+  s_fd1cb0984cf11d::t_6f9d2342f8da75 84-85
+src/FileSystem.cpp
+  s_fd1cb0984cf11d::t_6027daacb537f7 152,155
+src/FileSystem.h
+  s_fd1cb0984cf11d::t_64b5e2d0ca9907 57-58
+src/GameMission.cpp
+  s_fd1cb0984cf11d::t_317ac9381f0b8d 7,12
+src/GameMission.h
+  s_fd1cb0984cf11d::t_bb72e2891a17fc 11,20-22
+src/MainMenuGamestate.cpp
+  s_fd1cb0984cf11d::t_9fd7200a1edda9 155
+src/MissionFile.cpp
+  s_fd1cb0984cf11d::t_a6348ec7572405 319,322
+src/path_utils.cpp
+  s_fd1cb0984cf11d::t_6e19fc182d4481 59-94
+src/path_utils.h
+  s_fd1cb0984cf11d::t_d5ac84eac90c4a 22-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1349e16a8cafd9bc733a734a643126b28282d189",
+  "prompts": {},
+  "sessions": {
+    "s_fd1cb0984cf11d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4beb88db-2fe2-4f6b-9c3d-e1291e2e1262",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Marcin Michalski <evulmastah@gmail.com>"
+    }
+  }
+}
