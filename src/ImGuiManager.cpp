@@ -85,7 +85,6 @@ void ImGuiManager::Deinit()
  
 void ImGuiManager::RenderFrame()
 {
-    ImGui::EndFrame();
     ImGui::Render();
 
     ImDrawData* imGuiDrawData = ImGui::GetDrawData();
@@ -185,6 +184,8 @@ void ImGuiManager::UpdateFrame()
     // fullscreen hides the system cursor, the game draws its own when there is something to point at
     gGraphicsDevice.SetCursorVisible(!gGraphicsDevice.IsFullscreen());
     io.MouseDrawCursor = gGraphicsDevice.IsCursorHidden() && (anyWindowShown || gCvarMouseAiming.mValue);
+
+    ImGui::EndFrame();
 }
 
 void ImGuiManager::InputEvent(MouseMovedInputEvent& inputEvent)
