@@ -302,13 +302,15 @@ void MissionScript::Start(HumanPlayer* player)
 
 void MissionScript::RunStartCommands(MissionProcess& process)
 {
+    bool isStarted = false;
     // limit is for scripts that go back to their own lines
     for (size_t icommand = 0; icommand < mMissionFile.mCommandLines.size(); ++icommand)
     {
-        const bool isDone = (process.mCommandLine == nullptr) || !process.mIsNewCommand || HasBranch(process.mCommandLine->mCommand);
+        const bool isDone = (process.mCommandLine == nullptr) || (isStarted && (!process.mIsNewCommand || HasBranch(process.mCommandLine->mCommand)));
         if (isDone)
             return;
 
+        isStarted = isStarted || (process.mCommandLine->mCommand == eMissionCommand_Startup);
         UpdateProcess(process);
     }
 }

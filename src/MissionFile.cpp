@@ -367,7 +367,10 @@ MissionCommandLine* MissionFile::GetStartCommandLine()
     for (MissionCommandLine& currLine: mCommandLines)
     {
         if (currLine.mCommand == eMissionCommand_Startup)
-            return &currLine;
+        {
+            const MissionObjectLine* triggerLine = GetObjectLine(currLine.mParams[0]);
+            return triggerLine ? GetCommandLine(triggerLine->mParams[0]) : &currLine;
+        }
     }
     return nullptr;
 }
