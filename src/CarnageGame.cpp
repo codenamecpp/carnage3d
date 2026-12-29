@@ -858,6 +858,7 @@ bool CarnageGame::ReadCities(eGtaGameVersion gameVersion)
         cxx::json_get_attribute(cityNode, "posts", cityInfo.mPostTiles);
         cxx::json_get_attribute(cityNode, "projectile_pass_tiles", cityInfo.mProjectilePassTiles);
         cxx::json_get_attribute(cityNode, "dirt_lids", cityInfo.mDirtLids);
+        cxx::json_get_attribute(cityNode, "second_lane_roadblocks", cityInfo.mHasSecondLaneRoadblocks);
 
         if (cxx::json_node_array levelPointsNode = cityNode["wanted_level_points"])
         {

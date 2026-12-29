@@ -6,10 +6,13 @@
 #include "GameCheatsWindow.h"
 #include "GameMapHelpers.h"
 #include "GameMapManager.h"
+#include "GameObjectHelpers.h"
 #include "GameObjectsManager.h"
 #include "HumanPlayer.h"
 #include "Pedestrian.h"
+#include "PhysicsManager.h"
 #include "TimeManager.h"
+#include "TrafficLights.h"
 #include "TrafficManager.h"
 #include "Vehicle.h"
 
@@ -24,11 +27,51 @@ static const int GetOutSpeed = 4; // pixels per tick, officer gets out when both
 static const int ShootWantedLevel = 3; // officers shoot at target on foot
 static const int GoBackDistance = 6; // blocks, officer goes back to car when target drives further away
 static const int GoBackOnFootDistance = 10; // blocks, same for target on foot
+static const int MaxUnits = 100;
+static const int RoadblockWantedLevel = 3;
+static const int RoadblockMachineGunLevel = 4;
+static const int RoadblockChaseDistance = 15; // blocks, between target and nearest police car
+static const int RoadblockLookAhead = 10; // blocks
+static const int RoadblockMaxWidth = 6; // blocks
+static const int RoadblockShootDistance = 6; // blocks
+static const float RoadblockTime = 16.0f; // seconds, after police or player saw it
 static const float VoiceDelay = 2.14f; // seconds
 static const int VoiceVariants = 3;
 static const int VoiceVariantStep = 4;
 
 PoliceManager gPolice;
+
+// Position of roadblock parts on road, angles are fix16
+struct RoadblockLayout
+{
+    glm::ivec3 mStep; // to next block across road
+    int mCarAngle;
+    int mBarrierAngle;
+    glm::ivec3 mOfficerOffset; // pixels, from block center
+};
+
+// @returns null when block does not have exactly one road direction
+static const RoadblockLayout* GetRoadblockLayout(const glm::ivec3& roadBlock)
+{
+    static const RoadblockLayout Layouts[] = // for roads to south, east, north and west
+    {
+        { {1, 0, 0}, 0xfa, FIX16_NORTH, {0, 0, -8} },
+        { {0, -1, 0}, 0x1fc, FIX16_WEST, {-8, 0, 0} },
+        { {-1, 0, 0}, 0x2f8, FIX16_SOUTH, {0, 0, -24} },
+        { {0, 1, 0}, 0x6, FIX16_EAST, {-24, 0, 0} },
+    };
+
+    const MapBlockInfo* blockInfo = gGameMap.GetBlockInfo(roadBlock);
+    const int roadDirection = Convert::OrientationToFix16(GameMapHelpers::GetRoadHeading(blockInfo));
+    return (blockInfo->GetDirectionsCount() == 1) ? &Layouts[roadDirection / FIX16_QUARTER_TURN] : nullptr;
+}
+
+static glm::vec3 GetGroundPosition(const glm::ivec3& mapBlock)
+{
+    glm::vec3 position = Convert::MapBlockToMeters(mapBlock);
+    position.y = gGameMap.GetHeightAtPosition(position);
+    return position;
+}
 
 static bool IsSeenByPlayer(const glm::vec3& position)
 {
@@ -37,11 +80,13 @@ static bool IsSeenByPlayer(const glm::vec3& position)
 
 void PoliceManager::EnterWorld()
 {
+    mUnits.reserve(MaxUnits);
+    mRoadblockEndTimes.assign(gGameMap.mRoadblocks.size(), 0.0f);
     for (const std::vector<glm::ivec3>& currRoute: gGameMap.mPoliceRoutes)
     {
         mUnits.emplace_back();
         mUnits.back().mRoute = currRoute;
-        CreateCar(mUnits.back());
+        CreatePatrol(mUnits.back());
     }
 }
 
@@ -53,6 +98,8 @@ void PoliceManager::ClearWorld()
 
 void PoliceManager::UpdateFrame()
 {
+    UpdateRoadblocks();
+
     // search of route is slow, only one unit does it in each frame
     bool isRouteFound = false;
     for (PoliceUnit& currUnit: mUnits)
@@ -74,24 +121,28 @@ void PoliceManager::UpdateFrame()
     UpdateChases();
 }
 
-void PoliceManager::CreateCar(PoliceUnit& unit)
+void PoliceManager::CreatePatrol(PoliceUnit& unit)
 {
     const glm::ivec3& mapBlock = unit.mRoute.front();
-    glm::vec3 position = Convert::MapBlockToMeters(mapBlock);
-    position.y = gGameMap.GetHeightAtPosition(position);
-    const cxx::angle_t heading = GameMapHelpers::GetRoadHeading(gGameMap.GetBlockInfo(mapBlock));
+    if (CreateCar(unit, mapBlock, GameMapHelpers::GetRoadHeading(gGameMap.GetBlockInfo(mapBlock))))
+    {
+        unit.mRoutePoint = 0;
+        unit.mTarget.reset();
+    }
+}
 
-    Vehicle* car = gGameObjectsManager.CreateVehicle(position, heading, eVehicle_Police);
+bool PoliceManager::CreateCar(PoliceUnit& unit, const glm::ivec3& mapBlock, cxx::angle_t heading)
+{
+    Vehicle* car = gGameObjectsManager.CreateVehicle(GetGroundPosition(mapBlock), heading, eVehicle_Police);
     if (car == nullptr)
-        return;
+        return false;
 
     Pedestrian* officer = gTrafficManager.GenerateRandomTrafficCarDriver(car);
     officer->mObjectFlags = officer->mObjectFlags & ~GameObjectFlags_Traffic;
 
-    unit.mRoutePoint = 0;
     unit.mCar = car;
     unit.mOfficer = officer;
-    unit.mTarget.reset();
+    return true;
 }
 
 bool PoliceManager::UpdatePatrol(PoliceUnit& unit)
@@ -101,6 +152,9 @@ bool PoliceManager::UpdatePatrol(PoliceUnit& unit)
         ReturnToCar(unit);
         return false;
     }
+
+    if (unit.mRoute.empty())
+        return false;
 
     AiCharacterController* controller = AiManager::GetAiController(unit.mOfficer);
     if (controller->IsOnRoute())
@@ -127,16 +181,23 @@ void PoliceManager::UpdateChases()
         const int wantedLevel = currPlayer->GetWantedLevel();
         for (int icar = 0; icar < wantedLevel; ++icar)
         {
-            if (PoliceUnit* unit = FindNearestFreeUnit(target->mTransform.GetPosition2()))
+            PoliceUnit* unit = FindNearestFreeUnit(target->mTransform.GetPosition2());
+            if (unit == nullptr)
+                break;
+
+            Chase(*unit, target, wantedLevel);
+
+            const bool isLeader = (icar == 0) && unit->mOfficer->IsCarDriver() && (GetTargetDistance(*unit) < RoadblockChaseDistance);
+            if (isLeader && (wantedLevel >= RoadblockWantedLevel) && target->mCurrentCar)
             {
-                Chase(*unit, target, wantedLevel);
+                CreateRoadblock(currPlayer);
             }
         }
     }
 
     for (PoliceUnit& currUnit: mUnits)
     {
-        if (!currUnit.mIsChasing)
+        if (!currUnit.mIsChasing && (currUnit.mRoadblock < 0))
         {
             StopChase(currUnit);
         }
@@ -149,7 +210,7 @@ PoliceManager::PoliceUnit* PoliceManager::FindNearestFreeUnit(const glm::vec2& p
     float nearestDistance2 = 0.0f;
     for (PoliceUnit& currUnit: mUnits)
     {
-        if (currUnit.mIsChasing || IsUnitLost(currUnit))
+        if (currUnit.mIsChasing || (currUnit.mRoadblock >= 0) || IsUnitLost(currUnit))
             continue;
 
         const float distance2 = glm::distance2(currUnit.mCar->mTransform.GetPosition2(), position);
@@ -230,14 +291,17 @@ void PoliceManager::SetOfficerTask(PoliceUnit& unit, eOfficerTask task)
     }
     else
     {
-        officer->GetWeapon(eWeapon_Pistol).SetUnlimited();
-        officer->ChangeWeapon(eWeapon_Pistol);
+        const bool isMachineGun = (unit.mRoadblock >= 0) && (unit.mWantedLevel >= RoadblockMachineGunLevel);
+        const eWeaponID weaponID = isMachineGun ? eWeapon_Machinegun : eWeapon_Pistol;
+        officer->GetWeapon(weaponID).SetUnlimited();
+        officer->ChangeWeapon(weaponID);
     }
 
     AiCharacterController* controller = AiManager::GetAiController(officer);
-    if (task == eOfficerTask_ShootCar)
+    if ((task == eOfficerTask_ShootCar) || (task == eOfficerTask_Guard))
     {
-        controller->AttackTarget(unit.mTarget, PedestrianAttackParams {});
+        Pedestrian* target = (task == eOfficerTask_Guard) ? nullptr : (Pedestrian*) unit.mTarget;
+        controller->AttackTarget(target, PedestrianAttackParams {});
         return;
     }
 
@@ -248,12 +312,185 @@ void PoliceManager::SetOfficerTask(PoliceUnit& unit, eOfficerTask task)
     }
 }
 
+void PoliceManager::UpdateRoadblocks()
+{
+    const bool isPlayerWanted = std::any_of(std::begin(gCarnageGame.mHumanPlayers), std::end(gCarnageGame.mHumanPlayers), [](const HumanPlayer* player)
+    {
+        return player && (player->GetWantedLevel() >= RoadblockWantedLevel);
+    });
+    if (!isPlayerWanted)
+    {
+        std::fill(mRoadblockEndTimes.begin(), mRoadblockEndTimes.end(), 0.0f);
+    }
+
+    for (PoliceUnit& currUnit: mUnits)
+    {
+        if ((currUnit.mRoadblock >= 0) && !IsUnitLost(currUnit))
+        {
+            GuardRoadblock(currUnit);
+        }
+    }
+
+    cxx::erase_elements_if(mUnits, [this](PoliceUnit& unit)
+    {
+        const bool isBusy = (unit.mRoadblock >= 0) ? (gTimeManager.mGameTime < mRoadblockEndTimes[unit.mRoadblock]) : (bool) unit.mTarget;
+        if (!unit.mRoute.empty() || (gGameCheatsWindow.mEnablePolice && (isBusy || IsUnitSeen(unit))))
+            return false;
+
+        RemoveUnit(unit);
+        return true;
+    });
+}
+
+void PoliceManager::GuardRoadblock(PoliceUnit& unit)
+{
+    if (gCarnageGame.IsWithinPlayerView(unit.mCar->mTransform.GetPosition2(), false))
+    {
+        mRoadblockEndTimes[unit.mRoadblock] = gTimeManager.mGameTime + RoadblockTime;
+    }
+
+    const HumanPlayer* player = unit.mTarget ? unit.mTarget->GetHumanPlayer() : nullptr;
+    const int wantedLevel = (player && !unit.mTarget->IsDeadOrArrested()) ? player->GetWantedLevel() : 0;
+    const bool isTargetNear = (wantedLevel > 0) && (GetTargetDistance(unit) < RoadblockShootDistance);
+    const Vehicle* targetCar = isTargetNear ? unit.mTarget->mCurrentCar : nullptr;
+    if (isTargetNear && ((targetCar == nullptr) || (targetCar->GetSpeedPixels() == 0)))
+    {
+        unit.mRoadblock = -1; // unit can chase
+        return;
+    }
+
+    const eOfficerTask nextTask = isTargetNear ? eOfficerTask_ShootCar : eOfficerTask_Guard;
+    if ((nextTask != unit.mTask) || (wantedLevel != unit.mWantedLevel))
+    {
+        unit.mWantedLevel = wantedLevel;
+        SetOfficerTask(unit, nextTask);
+    }
+}
+
+void PoliceManager::CreateRoadblock(const HumanPlayer* player)
+{
+    const Vehicle* car = player->mCharacter->mCurrentCar;
+    const int layer = GameMapManager::GetLayerAtPosition(car->mTransform.mPosition);
+    const glm::ivec2 position = Convert::MetersToFixed(car->mTransform.GetPosition2());
+    const glm::ivec2 direction = Convert::Fix16ToVector(Convert::SnapFix16ToAxis(Convert::OrientationToFix16(car->mTransform.mOrientation)));
+    for (int distance = 0; distance <= RoadblockLookAhead; ++distance)
+    {
+        const glm::ivec2 point = position + direction * (distance * PIXELS_PER_MAP_UNIT);
+        const glm::ivec3 mapBlock (Convert::FixedToBlocks(point.x), Convert::FixedToBlocks(point.y), layer);
+        if (!GameMapManager::IsInsideMap(mapBlock))
+            return;
+
+        if (gGameMap.GetBlockInfo(mapBlock)->mTrafficHint != eTrafficHint_TrafficLights)
+            continue;
+
+        const int roadblock = FindRoadblock(mapBlock);
+        if (roadblock < 0)
+            return;
+
+        const bool isClosed = (gTimeManager.mGameTime < mRoadblockEndTimes[roadblock]) ||
+            cxx::contains_if(mUnits, [roadblock](const PoliceUnit& unit) { return unit.mRoadblock == roadblock; });
+        mRoadblockEndTimes[roadblock] = gTimeManager.mGameTime + RoadblockTime;
+        if (isClosed)
+            return;
+
+        for (const glm::ivec3& currRoad: gGameMap.mRoadblocks[roadblock])
+        {
+            CloseRoad(roadblock, currRoad, player->mCharacter);
+        }
+        return;
+    }
+}
+
+int PoliceManager::FindRoadblock(const glm::ivec3& lightBlock)
+{
+    int junction = 0;
+    TrafficLightsManager::eLightColor color;
+    if (!gTrafficLights.GetLight(lightBlock.x, lightBlock.y, junction, color))
+        return -1;
+
+    // rotation of marker object at junction is index of roadblock
+    for (const StartupObjectPosStruct& currObject: gGameMap.mStartupObjects)
+    {
+        if (currObject.IsCarObject() || (currObject.mType != GameObjectType_MapMarker))
+            continue;
+
+        int markerJunction = 0;
+        const glm::ivec2 markerBlock = Convert::PixelsToMapUnits(glm::ivec2(currObject.mX, currObject.mY));
+        if (gTrafficLights.GetLight(markerBlock.x, markerBlock.y, markerJunction, color) && (markerJunction == junction))
+            return (currObject.mRotation < (int) gGameMap.mRoadblocks.size()) ? currObject.mRotation : -1;
+    }
+    return -1;
+}
+
+static bool IsPlaceFree(const glm::vec3& position)
+{
+    PhysicsQueryResult queryResult;
+    gPhysics.QueryObjectsWithinBox(position, glm::vec2(0.5f * METERS_PER_MAP_UNIT), queryResult,
+        CollisionGroup_Car | CollisionGroup_Pedestrian | CollisionGroup_Obstacle);
+
+    // place of removed car is free only next time
+    for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
+    {
+        Vehicle* car = ToVehicle(queryResult.mElements[icurr].mPhysicsObject->mGameObject);
+        if (car && !gCarnageGame.IsWithinPlayerView(car->mTransform.GetPosition2(), false))
+        {
+            gTrafficManager.TryRemoveTrafficCar(car);
+        }
+    }
+    return queryResult.IsNull();
+}
+
+void PoliceManager::CloseRoad(int roadblock, const glm::ivec3& roadBlock, Pedestrian* target)
+{
+    const RoadblockLayout* layout = GetRoadblockLayout(roadBlock);
+    if ((layout == nullptr) || IsSeenByPlayer(Convert::MapBlockToMeters(roadBlock)))
+        return;
+
+    glm::ivec3 mapBlock = roadBlock;
+    if (gCarnageGame.GetCurrentCity()->mHasSecondLaneRoadblocks)
+    {
+        mapBlock -= layout->mStep;
+    }
+
+    int width = 0;
+    while ((width < RoadblockMaxWidth) && (gGameMap.GetBlockInfo(mapBlock + layout->mStep * width)->mGroundType == eGroundType_Road))
+    {
+        ++width;
+    }
+
+    for (int iblock = 0; iblock < width; iblock += 2, mapBlock += layout->mStep)
+    {
+        const RoadblockLayout* laneLayout = GetRoadblockLayout(mapBlock);
+        if ((laneLayout == nullptr) || ((int) mUnits.size() >= MaxUnits) || !IsPlaceFree(GetGroundPosition(mapBlock)))
+            continue;
+
+        PoliceUnit unit;
+        if (!CreateCar(unit, mapBlock, Convert::Fix16ToOrientation(laneLayout->mCarAngle)))
+            continue;
+
+        // officer and barrier are on next block
+        mapBlock += layout->mStep;
+        const glm::vec3 barrierPosition = GetGroundPosition(mapBlock);
+        unit.mBarrier = gGameObjectsManager.CreateObstacle(barrierPosition, Convert::Fix16ToOrientation(layout->mBarrierAngle),
+            &gGameMap.mStyleData.mObjects[GameObjectType_Barrier3]);
+
+        unit.mOfficer->PutOnFoot();
+        unit.mOfficer->SetPosition(barrierPosition + Convert::PixelsToMeters(layout->mOfficerOffset));
+        unit.mCar->EnableEmergencyLights(true);
+        unit.mTarget = target;
+        unit.mRoadblock = roadblock;
+        SetOfficerTask(unit, eOfficerTask_Guard);
+        mUnits.push_back(unit);
+    }
+}
+
 void PoliceManager::StopChase(PoliceUnit& unit)
 {
     if (!unit.mTarget)
         return;
 
     unit.mTarget.reset();
+    unit.mRoadblock = -1;
     if (unit.mCar)
     {
         unit.mCar->EnableEmergencyLights(false);
@@ -353,18 +590,20 @@ bool PoliceManager::IsUnitLost(const PoliceUnit& unit)
 
 void PoliceManager::ReplaceLostUnit(PoliceUnit& unit)
 {
-    if (IsSeenByPlayer(Convert::MapBlockToMeters(unit.mRoute.front())))
-        return;
-
-    Vehicle* car = unit.mCar;
-    Pedestrian* officer = unit.mOfficer;
-    if ((car && IsSeenByPlayer(car->mTransform.mPosition)) || (officer && IsSeenByPlayer(officer->mTransform.mPosition)))
+    if (unit.mRoute.empty() || IsSeenByPlayer(Convert::MapBlockToMeters(unit.mRoute.front())) || IsUnitSeen(unit))
         return;
 
     if (RemoveUnit(unit))
     {
-        CreateCar(unit);
+        CreatePatrol(unit);
     }
+}
+
+bool PoliceManager::IsUnitSeen(const PoliceUnit& unit)
+{
+    return (unit.mCar && IsSeenByPlayer(unit.mCar->mTransform.mPosition)) ||
+        (unit.mOfficer && IsSeenByPlayer(unit.mOfficer->mTransform.mPosition)) ||
+        (unit.mBarrier && IsSeenByPlayer(unit.mBarrier->mTransform.mPosition));
 }
 
 bool PoliceManager::RemoveUnit(PoliceUnit& unit)
@@ -374,6 +613,10 @@ bool PoliceManager::RemoveUnit(PoliceUnit& unit)
     if (officer)
     {
         officer->MarkForDeletion();
+    }
+    if (unit.mBarrier)
+    {
+        unit.mBarrier->MarkForDeletion();
     }
 
     const bool isCarStolen = car && cxx::contains_if(car->mPassengers, [officer](const Pedestrian* pedestrian) { return pedestrian != officer; });

@@ -12,6 +12,7 @@ public:
 
     std::vector<StartupObjectPosStruct> mStartupObjects;
     std::vector<std::vector<glm::ivec3>> mPoliceRoutes; // map blocks of police patrols
+    std::vector<std::vector<glm::ivec3>> mRoadblocks; // first map blocks of roads that police closes around junction
 
     // audio bank and style numbers
     int mStyleFileNumber = 0;
