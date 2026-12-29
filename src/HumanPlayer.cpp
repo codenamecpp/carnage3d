@@ -1349,6 +1349,7 @@ void HumanPlayer::Cheat_GiveAllAmmunitions()
         mCharacter->mWeapons[icurr].AddAmmunition(99);
     }
     mCharacter->IncArmorMax();
+    GiveJailCard();
 }
 
 void HumanPlayer::ApplyCheats(const GameCheats& cheats)
@@ -1365,7 +1366,6 @@ void HumanPlayer::ApplyCheats(const GameCheats& cheats)
     if (cheats.mAllWeapons)
     {
         Cheat_GiveAllAmmunitions();
-        GiveJailCard();
     }
 }
 
