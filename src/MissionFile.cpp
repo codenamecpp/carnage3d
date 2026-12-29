@@ -316,13 +316,10 @@ bool MissionFile::ReadCommandLines(MissionTextReader& reader)
             return true;
 
         cxx::parse_enum(reader.ReadWord().c_str(), commandLine.mCommand);
+        // missing parameter is read from the next line same as the original parser
         for (int& currParam: commandLine.mParams)
         {
-            if (!reader.ReadNumber(currParam))
-            {
-                gConsole.LogMessage(eLogMessage_Warning, "Invalid mission command line %d", commandLine.mLineNumber);
-                return false;
-            }
+            currParam = reader.ReadLineNumber();
         }
         mCommandLines.push_back(commandLine);
     }

@@ -54,7 +54,8 @@ public:
     // @param objectName: Directory name
     bool IsDirectoryExists(const std::string& objectName);
 
-    // Find file within search places and get full path to it
+    // Find file or directory within search places and get full path to it
+    // Letter case of file name is ignored, because names in game data can differ from names on disk
     // @param objectName: File name
     // @param fullPath: Out full path
     bool GetFullPathToFile(const std::string& objectName, std::string& fullPath) const;

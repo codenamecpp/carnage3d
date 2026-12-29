@@ -149,16 +149,11 @@ bool FileSystem::GetFullPathToFile(const std::string& objectName, std::string& f
         fullPath = objectName;
         return true;
     }
-    std::string pathBuffer;
-    // search directory in search places
+    // search file in search places
     for (const std::string& currPlace: mSearchPlaces)
     {
-        pathBuffer = cxx::va("%s/%s", currPlace.c_str(), objectName.c_str());
-        if (cxx::is_file_exists(pathBuffer))
-        {
-            fullPath = pathBuffer;
+        if (cxx::find_file_ignore_case(currPlace, objectName, fullPath))
             return true;
-        }
     }
     return false;
 }

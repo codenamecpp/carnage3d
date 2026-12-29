@@ -56,6 +56,42 @@ bool is_file_exists(std::string pathto)
     return filesystem::is_regular_file(pathto);
 }
 
+bool find_file_ignore_case(const std::string& directory, const std::string& fileName, std::string& fullPath)
+{
+    filesystem::path currentPath {directory};
+    for (const filesystem::path& namePart: filesystem::path {fileName})
+    {
+        // exact name has priority
+        if (filesystem::exists(currentPath / namePart))
+        {
+            currentPath /= namePart;
+            continue;
+        }
+
+        if (!filesystem::is_directory(currentPath))
+            return false;
+
+        bool isFound = false;
+        for (const filesystem::directory_entry& entry: filesystem::directory_iterator(currentPath))
+        {
+            if (cxx_stricmp(entry.path().filename().string().c_str(), namePart.string().c_str()) == 0)
+            {
+                currentPath = entry.path();
+                isFound = true;
+                break;
+            }
+        }
+        if (!isFound)
+            return false;
+    }
+
+    if (!filesystem::is_regular_file(currentPath))
+        return false;
+
+    fullPath = currentPath.generic_string();
+    return true;
+}
+
 bool is_directory_exists(std::string pathto)
 {
     filesystem::path sourcePath {pathto};

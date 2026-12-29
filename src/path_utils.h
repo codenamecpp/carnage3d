@@ -19,6 +19,12 @@ namespace cxx
     // @param sourcePath: Path
     bool is_file_exists(std::string pathto);
 
+    // find file in directory, letter case of the name is ignored
+    // @param directory: Path of directory
+    // @param fileName: File name, can contain subdirectories
+    // @param fullPath: Out path with letter case from os
+    bool find_file_ignore_case(const std::string& directory, const std::string& fileName, std::string& fullPath);
+
     // test whether directory exists in os
     // @param sourcePath: Path
     bool is_directory_exists(std::string pathto);

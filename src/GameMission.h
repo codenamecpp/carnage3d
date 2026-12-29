@@ -8,7 +8,7 @@ class GameMission final: public cxx::noncopyable
 {
 public:
     // read mission section before the map loads
-    bool Load(const std::string& fileName, const GameMissionInfo& missionInfo, const GameCityInfo& cityInfo);
+    bool Load(const std::string& fileName, const GameMissionInfo& missionInfo);
     void CreateDoors() { mMissionDoors.Create(); }
     // make mission objects after the map loads
     void Start();
@@ -16,6 +16,9 @@ public:
     void StartScript(HumanPlayer* player);
     void UpdateFrame();
     void Clear();
+
+    // @returns empty name when no mission is loaded
+    const std::string& GetMapName() const { return mMissionFile.mMapName; }
 
     // @returns 0 when the mission uses the style of the map
     int GetStyleNumber() const { return mMissionFile.mStyleNumber; }

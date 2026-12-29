@@ -152,7 +152,7 @@ void MainMenuGamestate::UpdateNavigation()
 void MainMenuGamestate::OnMissionStartFailed(const std::string& cityId)
 {
     const GameCityInfo* city = gCarnageGame.GetCity(cityId);
-    mFrontendUi->ShowLoadError(city ? city->mMapName : cityId);
+    mFrontendUi->ShowLoadError(city ? gCarnageGame.GetMapName(*city) : cityId);
 }
 
 void MainMenuGamestate::OnMissionFinished(const MissionResultInfo& resultInfo)

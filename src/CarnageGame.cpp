@@ -447,12 +447,14 @@ bool CarnageGame::StartScenario(std::string_view cityId, int missionSection)
         return false;
     }
 
+    mMission.Clear();
     const GameMissionInfo* missionInfo = GetMission(cityId, missionSection);
-    const bool isMissionLoaded = (missionInfo != nullptr) && mMission.Load(GetMissionFileName(), *missionInfo, *cityInfo);
+    const bool isMissionLoaded = (missionInfo != nullptr) && mMission.Load(GetMissionFileName(), *missionInfo);
 
-    if (!gGameMap.LoadFromFile(cityInfo->mMapName, isMissionLoaded ? mMission.GetStyleNumber() : 0))
+    const std::string& mapName = GetMapName(*cityInfo);
+    if (!gGameMap.LoadFromFile(mapName, isMissionLoaded ? mMission.GetStyleNumber() : 0))
     {
-        gConsole.LogMessage(eLogMessage_Warning, "Cannot load city map '%s'", cityInfo->mMapName.c_str());
+        gConsole.LogMessage(eLogMessage_Warning, "Cannot load city map '%s'", mapName.c_str());
         return false;
     }
 
@@ -1120,6 +1122,12 @@ const std::vector<GameMissionInfo>& CarnageGame::GetCityMissions(const GameCityI
         return cityInfo.mMultiplayerMissions;
 
     return cityInfo.mMissions;
+}
+
+const std::string& CarnageGame::GetMapName(const GameCityInfo& cityInfo) const
+{
+    const std::string& missionMapName = mMission.GetMapName();
+    return missionMapName.empty() ? cityInfo.mMapName : missionMapName;
 }
 
 bool CarnageGame::HasFrontendImplementation(eGtaGameVersion gameVersion) const
