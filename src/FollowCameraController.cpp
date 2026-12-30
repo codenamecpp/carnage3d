@@ -162,7 +162,7 @@ FollowCameraController::CameraTarget FollowCameraController::GetTarget() const
     if (Vehicle* car = ToVehicle(target.mObject))
     {
         target.mDepth -= car->mGroundClearancePixels;
-        speed = (int) Convert::MetersPerSecondToPixelsPerTick(car->GetCurrentSpeed()) * CarSpeedScale;
+        speed = car->GetSpeedPixels() * CarSpeedScale;
         if (cxx::contains(FastZoomCarModels, (int) car->mCarInfo->mModelID))
         {
             speed *= CarSpeedScale;
@@ -186,7 +186,7 @@ FollowCameraController::CameraTarget FollowCameraController::GetTarget() const
 
     if (target.mObject && (target.mObject != mFollowPedestrian))
     {
-        // car that stands still has no look-ahead, car that drives back looks back
+        // car that stands still has no look-ahead, car that drives back looks forward too
         const int direction = Convert::OrientationToFix16(target.mObject->mTransformSmooth.mOrientation);
         target.mLookAhead = (Convert::Fix16ToVector(direction) * std::min(speed, MaxSpeed) * LookAheadScale) >> 16;
     }
