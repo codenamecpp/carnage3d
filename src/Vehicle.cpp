@@ -1269,12 +1269,6 @@ void Vehicle::HandleCollisionWithMap(const MapCollision& collision)
         mIsOutOfControl = true;
     }
 
-    // fast bike falls over at wall hit
-    if (IsStandingBike() && (GetHitSpeedPixels() > 12))
-    {
-        KnockOverBike();
-    }
-
     // car cannot turn while it touches wall
     mPhysicsBody->SetAngularVelocity(cxx::angle_t());
 }
