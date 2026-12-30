@@ -970,7 +970,9 @@ void AiCharacterController::TurnAwayFromDanger()
 
 bool AiCharacterController::CanTurnTo(cxx::angle_t direction) const
 {
-    return !GetBlockAhead(direction, RailwayDistance)->mIsRailway && IsWayFree(direction, FreeWayDistance, FreeWayBoxHalfSize, 0);
+    const glm::vec3 target (mWalkTarget.x, mCharacter->mTransform.mPosition.y, mWalkTarget.y);
+    const bool isTargetOnRailway = IsSentToPoint() && gGameMap.GetBlockAtPosition(target)->mIsRailway;
+    return (isTargetOnRailway || !GetBlockAhead(direction, RailwayDistance)->mIsRailway) && IsWayFree(direction, FreeWayDistance, FreeWayBoxHalfSize, 0);
 }
 
 void AiCharacterController::GoToDirection(cxx::angle_t direction)

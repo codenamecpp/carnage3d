@@ -332,7 +332,7 @@ void Pedestrian::UpdateLocomotion()
             // prevent walking through cars
             for (const Contact& currContact: mObjectsContacts)
             {
-                if (!currContact.mThatObject->IsVehicleClass())
+                if (!currContact.mThatObject->IsVehicleClass() || (mThroughCar == currContact.mThatObject))
                     continue;
 
                 const ContactPoint& cp = currContact.mContactPoints[0];
@@ -755,6 +755,16 @@ void Pedestrian::SetDead(ePedestrianDeathReason deathReason)
     mSpeedUpTime = 0.0f;
 }
 
+void Pedestrian::Revive()
+{
+    debug_assert(IsDead());
+    mDeathReason = ePedestrianDeathReason_null;
+    mIsAmbulanceCalled = false;
+
+    PedestrianStateEvent evData { ePedestrianStateEvent_None };
+    mStatesManager.ChangeState(ePedestrianState_StandingStill, evData);
+}
+
 void Pedestrian::DieFromDamage(const DamageInfo& damageInfo)
 {
     // death that started before cheat was enabled must end
@@ -1062,7 +1072,7 @@ Vehicle* Pedestrian::GetCarInBox(const glm::vec2& boxCenter, const glm::vec2& bo
     for (int icurr = 0; icurr < queryResult.mElementsCount; ++icurr)
     {
         Vehicle* carObject = ToVehicle(queryResult.mElements[icurr].mPhysicsObject->mGameObject);
-        if (carObject && (carObject != ignoreCar) && !carObject->IsModelCar())
+        if (carObject && (carObject != ignoreCar) && (mThroughCar != carObject) && !carObject->IsModelCar())
             return carObject;
     }
     return nullptr;
