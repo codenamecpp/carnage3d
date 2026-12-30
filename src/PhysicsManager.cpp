@@ -669,9 +669,11 @@ float PhysicsManager::GetGroundHeightUnder(const glm::vec2& position, float heig
     float searchHeight = height + gGameParams.mGameGroundSearchHeight;
     int searchLayer = (int) std::floor(Convert::MetersToMapUnits(searchHeight));
 
-    // building beside object is a wall, object stands only on roof that is below it
+    // building beside object is a wall, unless there is a floor on top of it
     const glm::vec3 objectPosition (position.x, height, position.y);
-    if (gGameMap.GetBlockAtPosition(objectPosition)->mGroundType == eGroundType_Building)
+    const eGroundType searchGround = gGameMap.GetBlockAtPosition(glm::vec3(position.x, searchHeight, position.y))->mGroundType;
+    if ((gGameMap.GetBlockAtPosition(objectPosition)->mGroundType == eGroundType_Building) &&
+        ((searchGround == eGroundType_Air) || (searchGround == eGroundType_Building)))
     {
         searchLayer = GameMapManager::GetLayerAtPosition(objectPosition);
     }
