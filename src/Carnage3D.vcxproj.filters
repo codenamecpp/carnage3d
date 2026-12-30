@@ -338,6 +338,12 @@
     <ClInclude Include="TrafficManager.h">
       <Filter>Game</Filter>
     </ClInclude>
+    <ClInclude Include="AmbulanceManager.h">
+      <Filter>Game</Filter>
+    </ClInclude>
+    <ClInclude Include="ServiceCar.h">
+      <Filter>Game</Filter>
+    </ClInclude>
     <ClInclude Include="PoliceManager.h">
       <Filter>Game</Filter>
     </ClInclude>
@@ -683,6 +689,12 @@
       <Filter>Game</Filter>
     </ClCompile>
     <ClCompile Include="TrafficManager.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
+    <ClCompile Include="AmbulanceManager.cpp">
+      <Filter>Game</Filter>
+    </ClCompile>
+    <ClCompile Include="ServiceCar.cpp">
       <Filter>Game</Filter>
     </ClCompile>
     <ClCompile Include="PoliceManager.cpp">

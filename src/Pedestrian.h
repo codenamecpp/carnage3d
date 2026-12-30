@@ -32,6 +32,7 @@ public:
 
     int mMaxMoveSpeed = 0; // pixels per tick, zero means no limit
     int mOffscreenTicks = 0; // ticks outside all player views
+    bool mIsAmbulanceCalled = false; // for dead pedestrian
 
     ePedestrianTeam mTeam = ePedestrianTeam_None;
     eScoreEvent mKillScoreEvent = eScoreEvent_KillPedestrian; // set for mission pedestrians

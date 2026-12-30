@@ -2,6 +2,7 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/AiCharacterController.cpp
 	${CMAKE_CURRENT_LIST_DIR}/AiManager.cpp
 	${CMAKE_CURRENT_LIST_DIR}/AiTrafficDriver.cpp
+	${CMAKE_CURRENT_LIST_DIR}/AmbulanceManager.cpp
 	${CMAKE_CURRENT_LIST_DIR}/AudioDataStream.cpp
 	${CMAKE_CURRENT_LIST_DIR}/AudioDevice.cpp
 	${CMAKE_CURRENT_LIST_DIR}/AudioManager.cpp
@@ -76,6 +77,7 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/Projectile.cpp
 	${CMAKE_CURRENT_LIST_DIR}/RenderProgram.cpp
 	${CMAKE_CURRENT_LIST_DIR}/RenderingManager.cpp
+	${CMAKE_CURRENT_LIST_DIR}/ServiceCar.cpp
 	${CMAKE_CURRENT_LIST_DIR}/SfxEmitter.cpp
 	${CMAKE_CURRENT_LIST_DIR}/Sprite2D.cpp
 	${CMAKE_CURRENT_LIST_DIR}/SpriteAnimation.cpp
