@@ -35,8 +35,5 @@ public:
     PedestrianHandle mDriver;
 
 private:
-    void DriveToBlockAt(const glm::vec3& position);
-
-private:
     eAccidentServise mService = eAccidentServise_Hospital;
 };
