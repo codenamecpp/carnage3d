@@ -12,30 +12,21 @@
 
 static const int StopDistance = 5; // blocks, car that cannot drive further stops here
 
-// Get place of nearest base, meters
-static bool FindNearestBase(eAccidentServise service, const glm::vec3& position, glm::vec3& outPosition)
+bool ServiceCar::Create(eAccidentServise service, eVehicleModel carModel, ePedestrianType driverType, const glm::vec3& position)
 {
     const std::vector<glm::ivec3> bases = gGameMap.GetServiceBases(service, position);
     if (bases.empty())
         return false;
 
-    outPosition = Convert::MapBlockToMeters(bases.front());
-    outPosition.y = gGameMap.GetHeightAtPosition(outPosition);
-    return true;
-}
-
-bool ServiceCar::Create(eAccidentServise service, eVehicleModel carModel, ePedestrianType driverType, const glm::vec3& position)
-{
-    glm::vec3 basePosition;
-    if (!FindNearestBase(service, position, basePosition))
-        return false;
+    glm::vec3 basePosition = Convert::MapBlockToMeters(bases.front());
+    basePosition.y = gGameMap.GetHeightAtPosition(basePosition);
 
     PhysicsQueryResult queryResult;
     gPhysics.QueryObjectsWithinBox(basePosition, glm::vec2(METERS_PER_MAP_UNIT * 0.5f), queryResult, CollisionGroup_Car);
     if (queryResult.mElementsCount > 0)
         return false;
 
-    const cxx::angle_t heading = GameMapHelpers::GetRoadHeading(gGameMap.GetBlockAtPosition(basePosition));
+    const cxx::angle_t heading = GameMapHelpers::GetRoadHeading(gGameMap.GetBlockInfo(bases.front()));
     Vehicle* car = gGameObjectsManager.CreateVehicle(basePosition, heading, carModel);
     if (car == nullptr)
         return false;
@@ -53,23 +44,16 @@ bool ServiceCar::Create(eAccidentServise service, eVehicleModel carModel, ePedes
 
 void ServiceCar::DriveTo(const glm::vec3& position)
 {
+    const glm::ivec3 mapBlock = Convert::MetersToMapUnits(position);
     mCar->EnableEmergencyLights(true);
-    DriveToBlockAt(position);
+    GetDriverController()->DriveToBlock(glm::ivec3(mapBlock.x, mapBlock.z, mapBlock.y), mCar->mCarInfo->mMaxSpeed);
 }
 
 void ServiceCar::DriveHome()
 {
-    glm::vec3 position = mCar->mTransform.mPosition;
-    FindNearestBase(mService, position, position);
-
+    const glm::ivec3 baseBlock = gGameMap.GetServiceBases(mService, mCar->mTransform.mPosition).front();
     mCar->EnableEmergencyLights(false);
-    DriveToBlockAt(position);
-}
-
-void ServiceCar::DriveToBlockAt(const glm::vec3& position)
-{
-    const glm::ivec3 mapBlock = Convert::MetersToMapUnits(position);
-    GetDriverController()->DriveToBlock(glm::ivec3(mapBlock.x, mapBlock.z, mapBlock.y), mCar->mCarInfo->mMaxSpeed);
+    GetDriverController()->DriveToBlock(baseBlock, mCar->mCarInfo->mMaxSpeed);
 }
 
 bool ServiceCar::UpdateDriveHome()
