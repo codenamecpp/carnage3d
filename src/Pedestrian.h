@@ -29,6 +29,7 @@ public:
     Decoration* mTrainCarriage = nullptr; // where pedestrian gets on, rides or gets off
     eCarSeat mCurrentSeat;
     VehicleHandle mRemoteCar;
+    VehicleHandle mThroughCar; // pedestrian on foot walks through this car
 
     int mMaxMoveSpeed = 0; // pixels per tick, zero means no limit
     int mOffscreenTicks = 0; // ticks outside all player views
@@ -92,6 +93,8 @@ public:
 
     // Instant kill, pedestrian will remain in dead state until respawn, does nothing when pedestrian is invincible
     void DieFromDamage(const DamageInfo& damageInfo);
+    // Dead pedestrian stands up again
+    void Revive();
 
     // Police cannot be punched
     bool CanBePunched() const;
