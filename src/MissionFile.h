@@ -237,6 +237,7 @@ enum eMissionCommand
     eMissionCommand_HuntOn,
     eMissionCommand_HuntOff,
     eMissionCommand_ModelHunt,
+    eMissionCommand_ModelFuture,
     eMissionCommand_SetBomb,
     eMissionCommand_ArmedMess,
     eMissionCommand_DisarmMess,

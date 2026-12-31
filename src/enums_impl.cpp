@@ -642,6 +642,7 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_HuntOn, "HUNTON"},
     {eMissionCommand_HuntOff, "HUNTOFF"},
     {eMissionCommand_ModelHunt, "MODEL_HUNT"},
+    {eMissionCommand_ModelFuture, "MODEL_FUTURE"},
     {eMissionCommand_SetBomb, "SETBOMB"},
     {eMissionCommand_ArmedMess, "ARMEDMESS"},
     {eMissionCommand_DisarmMess, "DISARMMESS"},
