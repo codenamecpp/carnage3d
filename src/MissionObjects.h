@@ -25,6 +25,9 @@ public:
     // Create driver for car without driver
     void CreateDriver(Vehicle* car);
 
+    // Car drives as traffic, it gets driver when it has none
+    void StartDriving(Vehicle* car);
+
     // @param objectType: Index of map object type
     // @param direction: Fix16 angle
     // @returns null when object cannot be created

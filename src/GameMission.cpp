@@ -40,6 +40,21 @@ void GameMission::Start()
             case eMissionObjectType_Model:
                 mMissionObjects.CreateModelCar(objectLine);
             break;
+            case eMissionObjectType_Car:
+                if (Vehicle* car = mMissionObjects.CreateCar(objectLine))
+                {
+                    mMissionObjects.StartDriving(car);
+                }
+            break;
+            case eMissionObjectType_DriverPark:
+            {
+                Vehicle* car = mMissionObjects.CreateCar(objectLine);
+                if (car && (car->mCarInfo->mClassID == eVehicleClass_Motorcycle)) // other cars stay without driver
+                {
+                    mMissionObjects.CreateDriver(car);
+                }
+            }
+            break;
             case eMissionObjectType_Hells:
                 mMissionObjects.CreateBiker(objectLine, objectLine.mParams[0]);
             break;

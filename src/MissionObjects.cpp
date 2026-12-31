@@ -138,6 +138,15 @@ void MissionObjects::CreateDriver(Vehicle* car)
     AiManager::GetAiController(driver)->WaitInCar();
 }
 
+void MissionObjects::StartDriving(Vehicle* car)
+{
+    CreateDriver(car);
+    if (AiCharacterController* controller = AiManager::GetAiController(car->GetCarDriver()))
+    {
+        controller->StartDrivingCar();
+    }
+}
+
 GameObject* MissionObjects::CreateObject(MissionObjectLine& objectLine, int objectType, int direction)
 {
     if ((objectType < 0) || (objectType >= GameObjectType_MAX))
