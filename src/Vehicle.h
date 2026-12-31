@@ -190,7 +190,7 @@ public:
 
     // New bomb also repairs car
     void SetBomb(eCarBomb bombType);
-    // Driver starts timer of bomb
+    // Driver starts timer of bomb or explodes it at once
     void ArmBomb();
 
     // Car moves slower than rest speed on each axis

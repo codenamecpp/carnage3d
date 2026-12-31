@@ -1987,6 +1987,12 @@ void Vehicle::ArmBomb()
         mBombType = eCarBomb_Armed;
         StartBombTimer();
     }
+    else if (mBombType == eCarBomb_Instant)
+    {
+        mAttacker = GetCarDriver();
+        mBombType = eCarBomb_None;
+        SetCurrentDamage(GetMaxDamage());
+    }
 }
 
 void Vehicle::StartBombTimer()

@@ -268,15 +268,9 @@ void HumanPlayer::ProcessInputAction(eInputAction action, bool isActivated)
         break;
 
         case eInputAction_FireCarWeapon:
-            if (isActivated && mCharacter->mRemoteCar)
+            if (isActivated && mCharacter->IsCarDriver())
             {
-                DamageInfo damageInfo;
-                damageInfo.SetExplosionDamage(mCharacter);
-                mCharacter->mRemoteCar->ReceiveDamage(damageInfo);
-            }
-            else if (isActivated && mCharacter->IsCarDriver())
-            {
-                mCharacter->mCurrentCar->ArmBomb();
+                mCharacter->GetControlledCar()->ArmBomb();
             }
         break;
 
@@ -1063,6 +1057,7 @@ bool HumanPlayer::StartRemoteCar()
     ownCar->SetLocked(true);
     remoteCar->mGroundClearancePixels = 1;
     remoteCar->mRemoteDriver = mCharacter;
+    remoteCar->SetBomb(eCarBomb_Instant);
     mCharacter->mRemoteCar = remoteCar;
     mRemoteCarActive = true;
     mRemoteCarWaitTime = 0.0f;
