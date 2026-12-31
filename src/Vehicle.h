@@ -229,6 +229,8 @@ private:
     void PlayLoopSound(eCarSfxChannelIndex channel, SfxSampleIndex sfxIndex, float pitch);
 
     void SetRemap(int remapIndex);
+    // Color changes only on screen and for cranes, scripts and shops still find old color
+    void SetDrawnRemap(int remapIndex);
     void SetBurnEffectActive(bool isActive);
     void UpdateBurnEffect();
     void CreateTurret(cxx::angle_t turretAngle);
@@ -388,6 +390,7 @@ private:
     glm::vec2 mStepStartVelocity; // velocity before last simulation step, meters per second
 
     int mRemapIndex = NO_REMAP;
+    int mDrawnRemapIndex = NO_REMAP;
     bool mIsMissionCar = false; // mission file created this car
     bool mIsLocked = false; // player cannot get in
     eCarBomb mBombType = eCarBomb_None;

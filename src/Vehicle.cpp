@@ -3264,6 +3264,12 @@ glm::vec2 Vehicle::GetTireLocalLateral(eCarTire tireID) const
 void Vehicle::SetRemap(int remapIndex)
 {
     mRemapIndex = remapIndex;
-    mRemapClut = (mRemapIndex == NO_REMAP) ? NO_REMAP : (mCarInfo->mRemapsBaseIndex + mRemapIndex);
+    SetDrawnRemap(remapIndex);
+}
+
+void Vehicle::SetDrawnRemap(int remapIndex)
+{
+    mDrawnRemapIndex = remapIndex;
+    mRemapClut = (mDrawnRemapIndex == NO_REMAP) ? NO_REMAP : (mCarInfo->mRemapsBaseIndex + mDrawnRemapIndex);
     SetSprite(mSpriteIndex, GetSpriteDeltas());
 }
