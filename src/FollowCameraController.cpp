@@ -279,7 +279,7 @@ void FollowCameraController::UpdateView(const CameraTarget& target)
     mPrevView = mLastView;
     mLastView.mOffset = Convert::PixelsToMeters(offset);
     mLastView.mHeight = Convert::MapUnitsToMeters(MAP_LAYERS_COUNT) + Convert::PixelsToMeters(height);
-    mLastView.mZoom = zoom;
+    mLastView.mZoom = (float) zoom;
 }
 
 void FollowCameraController::InputEvent(KeyInputEvent& inputEvent)
