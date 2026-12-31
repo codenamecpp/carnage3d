@@ -645,6 +645,7 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_DoRepo, "DO_REPO"},
     {eMissionCommand_Obtain, "OBTAIN"},
     {eMissionCommand_Throw, "THROW"},
+    {eMissionCommand_ThrowToPoint, "THROW_TO_POINT"},
     {eMissionCommand_HuntOn, "HUNTON"},
     {eMissionCommand_HuntOff, "HUNTOFF"},
     {eMissionCommand_ModelHunt, "MODEL_HUNT"},

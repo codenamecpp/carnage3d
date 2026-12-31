@@ -272,7 +272,7 @@
     // #41
     {
         "name": "briefcase",
-        "class": "decoration",
+        "class": "obstacle",
         "frameCount": 13
     },
     // #42

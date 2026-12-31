@@ -147,7 +147,7 @@ void MissionObjects::StartDriving(Vehicle* car)
     }
 }
 
-GameObject* MissionObjects::CreateObject(MissionObjectLine& objectLine, int objectType, int direction)
+GameObject* MissionObjects::CreateObject(MissionObjectLine& objectLine, const glm::vec3& position, int objectType, int direction)
 {
     if ((objectType < 0) || (objectType >= GameObjectType_MAX))
         return nullptr;
@@ -156,11 +156,11 @@ GameObject* MissionObjects::CreateObject(MissionObjectLine& objectLine, int obje
     GameObjectInfo& objectInfo = gGameMap.mStyleData.mObjects[objectType];
     if (objectInfo.mClassID == eGameObjectClass_Obstacle)
     {
-        object = gGameObjectsManager.CreateObstacle(objectLine.GetPosition(), Convert::Fix16ToOrientation(direction), &objectInfo);
+        object = gGameObjectsManager.CreateObstacle(position, Convert::Fix16ToOrientation(direction), &objectInfo);
     }
     else if (objectInfo.mClassID == eGameObjectClass_Decoration)
     {
-        object = gGameObjectsManager.CreateDecoration(objectLine.GetPosition(), Convert::Fix16ToOrientation(direction), &objectInfo);
+        object = gGameObjectsManager.CreateDecoration(position, Convert::Fix16ToOrientation(direction), &objectInfo);
     }
     if (object == nullptr)
     {

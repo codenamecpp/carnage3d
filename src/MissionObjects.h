@@ -28,10 +28,11 @@ public:
     // Car drives as traffic, it gets driver when it has none
     void StartDriving(Vehicle* car);
 
+    // @param position: Meters
     // @param objectType: Index of map object type
     // @param direction: Fix16 angle
     // @returns null when object cannot be created
-    GameObject* CreateObject(MissionObjectLine& objectLine, int objectType, int direction);
+    GameObject* CreateObject(MissionObjectLine& objectLine, const glm::vec3& position, int objectType, int direction);
 
     // Create explosion at wall of map block
     void ExplodeWall(Pedestrian* causer, const glm::ivec3& mapBlock, eBlockFace wall, bool hasFire, bool hasRubble);

@@ -240,6 +240,7 @@ enum eMissionCommand
     eMissionCommand_DoRepo,
     eMissionCommand_Obtain,
     eMissionCommand_Throw,
+    eMissionCommand_ThrowToPoint,
     eMissionCommand_HuntOn,
     eMissionCommand_HuntOff,
     eMissionCommand_ModelHunt,
