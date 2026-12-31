@@ -51,6 +51,11 @@ public:
     void AddWantedPoints(int points);
     void AddCrime(eCrime crime);
 
+    // Next crime of this type in this car counts later, one player can have only one delayed crime
+    void SetDelayedCrime(Vehicle* car, eCrime crime, int ticks);
+    // @returns true when crime does not count now
+    bool TryDelayCrime(eCrime crime);
+
     glm::ivec2 GetMapBlock() const;
 
     // score is also money of player
@@ -71,6 +76,7 @@ public:
 
     // @param attacker: Can be other pedestrian or null
     void OnKillPedestrian(Pedestrian* pedestrian, const Pedestrian* attacker, ePedestrianDeathReason deathReason);
+    void OnCrashCar(Vehicle* otherCar);
     void OnDestroyCar(const Vehicle* car);
     void OnStealCar(const Vehicle* car);
     // Player starts to drive a train, theft counts once per ride
@@ -180,6 +186,7 @@ private:
     void AddScoreEvent(eScoreEvent scoreEvent, int weight, const glm::vec3& position);
 
     void AddCrimeReport(eCrime crime);
+    void UpdateDelayedCrime();
     void UpdateCrimeReports();
     void UpdateDistrictLocation();
     void UpdateMouseAiming();
@@ -208,6 +215,16 @@ private:
 
     int mWantedPoints = 0;
     int mCrimesSinceArrest[eCrime_COUNT] = {};
+
+    struct DelayedCrime
+    {
+        VehicleHandle mCar;
+        VehicleHandle mHitCar; // only for crash
+        eCrime mCrime = eCrime_COUNT;
+        int mTicks = 0; // time from crime until it counts
+        bool mIsCommitted = false;
+    };
+    std::optional<DelayedCrime> mDelayedCrime;
 
     int mScore = 0;
     int mScoreMultiplier = 1;

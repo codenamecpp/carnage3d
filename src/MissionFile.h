@@ -195,6 +195,7 @@ enum eMissionCommand
     eMissionCommand_BankRobbery,
     eMissionCommand_BankAlarmOn,
     eMissionCommand_BankAlarmOff,
+    eMissionCommand_DelayCrime,
     eMissionCommand_IncHeads,
     eMissionCommand_ScoreCheck,
     eMissionCommand_FreezeEnter,
