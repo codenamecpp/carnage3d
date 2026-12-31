@@ -222,7 +222,7 @@ void Pedestrian::SimulationStep()
 
         // check car hit
         Vehicle* contactCar = ToVehicle(currContact.mThatObject);
-        if (contactCar && !contactCar->IsModelCar())
+        if (contactCar && (mThroughCar != contactCar) && !contactCar->IsModelCar())
         {
             if (IsSlidingOverCar())
             {

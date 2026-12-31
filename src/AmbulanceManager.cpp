@@ -13,6 +13,7 @@ static const int NextBodyDistance = 10; // blocks, ambulance also takes bodies n
 static const float CallDelay = 1.0f; // seconds, time to next try when ambulance cannot come
 static const int NearBodyDistance = 6; // blocks, medic walks to next body when it is nearer than this
 static const float ReviveTime = 75 / GTA_TICKS_PER_SECOND; // seconds
+static const float RearPointDistance = 0.75f; // car lengths from car center, next car in queue can stand close behind
 static const int RearDoor = 1; // car door index
 static const int OpenDoorFrame = 4;
 
@@ -246,7 +247,7 @@ void AmbulanceManager::SendMedic(Ambulance& ambulance, eAmbulanceTask task)
     }
     else if (task != eAmbulanceTask_GetIn)
     {
-        point -= car->mTransform.GetDirectionVector() * car->mCarInfo->mDimensions.z; // behind car
+        point -= car->mTransform.GetDirectionVector() * (car->mCarInfo->mDimensions.z * RearPointDistance);
     }
 
     const bool isInCar = (task == eAmbulanceTask_GetOut) || (task == eAmbulanceTask_GetIn);
