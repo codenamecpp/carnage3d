@@ -41,7 +41,7 @@ public:
     void SetObject(MissionObjectLine& objectLine, GameObject* object);
 
     // @param maxSpeed: Pixels per tick, optional
-    void SendCar(Vehicle* car, const MissionObjectLine& placeLine, int maxSpeed = 0);
+    void SendCar(Vehicle* car, const glm::ivec3& mapBlock, int maxSpeed = 0);
     void HuntPedestrian(Vehicle* car, Pedestrian* target);
     // Bikers hunt player that drives one of their bikes
     void UpdateBikers();
@@ -56,6 +56,7 @@ public:
 
     // @returns position of object, or position of its line when object is not on map
     glm::vec3 GetPosition(const MissionObjectLine& objectLine) const;
+    glm::ivec3 GetMapBlock(const MissionObjectLine& objectLine) const; // x, y and layer
 
     // @returns null when phone cannot ring any more
     Obstacle* GetPhone(const MissionObjectLine* objectLine) const;

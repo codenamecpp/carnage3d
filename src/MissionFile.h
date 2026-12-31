@@ -229,6 +229,8 @@ enum eMissionCommand
     eMissionCommand_GetCarInfo,
     eMissionCommand_PedBack,
     eMissionCommand_SendTo,
+    eMissionCommand_StartHiredEsc,
+    eMissionCommand_GarageSend,
     eMissionCommand_SetupRepo,
     eMissionCommand_DoRepo,
     eMissionCommand_Obtain,

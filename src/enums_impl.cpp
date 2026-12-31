@@ -634,6 +634,8 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_GetCarInfo, "GET_CAR_INFO"},
     {eMissionCommand_PedBack, "PED_BACK"},
     {eMissionCommand_SendTo, "SENDTO"},
+    {eMissionCommand_StartHiredEsc, "START_HIRED_ESC"},
+    {eMissionCommand_GarageSend, "GARAGE_SEND"},
     {eMissionCommand_SetupRepo, "SETUP_REPO"},
     {eMissionCommand_DoRepo, "DO_REPO"},
     {eMissionCommand_Obtain, "OBTAIN"},

@@ -30,7 +30,7 @@ static const int AnswerRingTicks = 51;
 static const int CarWaitTicks = 65;
 static const int CarGiveWayTicks = 400; // for car that waits at give-way line
 static const int DropoffTimeTicks = 8; // number of ticks for one time unit of command
-static const int MovingTriggerCarSpeed = 5; // pixels per tick
+static const int HiredCarSpeed = 5; // pixels per tick
 static const int ThrowSpeed = 16; // pixels per tick
 static const int StartVoiceTicks = 10;
 static const int FailedLevelEndTicks = 90;
@@ -451,7 +451,7 @@ void MissionScript::UpdateTriggers()
             if (IsMovingTrigger(*currTrigger.mObjectLine))
             {
                 Vehicle* car = ToVehicle(mMissionObjects.GetObject(mMissionFile.GetObjectLine(currTrigger.mObjectLine->mParams[0])));
-                mMissionObjects.SendCar(car, *currTrigger.mObjectLine, MovingTriggerCarSpeed);
+                mMissionObjects.SendCar(car, currTrigger.mObjectLine->GetMapBlock(), HiredCarSpeed);
                 continue;
             }
 
@@ -857,6 +857,8 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         }
 
         case eMissionCommand_GetDriverInfo:
+        case eMissionCommand_StartHiredEsc:
+        case eMissionCommand_GarageSend:
             return objectLine && IsCarLine(*objectLine) && mMissionFile.GetObjectLine(commandLine.mParams[3]);
 
         case eMissionCommand_GetCarInfo:
@@ -1430,8 +1432,23 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         case eMissionCommand_SendTo:
             if (car) // some lines have wrong object here
             {
-                mMissionObjects.SendCar(car, *mMissionFile.GetObjectLine(params[3]));
+                mMissionObjects.SendCar(car, mMissionFile.GetObjectLine(params[3])->GetMapBlock());
             }
+        break;
+
+        case eMissionCommand_StartHiredEsc:
+        case eMissionCommand_GarageSend:
+        {
+            const Pedestrian* driver = car ? car->GetCarDriver() : nullptr;
+            const AiCharacterController* controller = AiManager::GetAiController(driver);
+            if (!car || (controller && controller->HasDriveOrder())) // only HUNTOFF ends the order
+                return eMissionCommandResult_Wait;
+
+            if (driver && !driver->IsDead())
+            {
+                mMissionObjects.SendCar(car, mMissionObjects.GetMapBlock(*mMissionFile.GetObjectLine(params[3])), HiredCarSpeed);
+            }
+        }
         break;
 
         case eMissionCommand_HuntOn:

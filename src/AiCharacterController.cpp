@@ -1339,6 +1339,11 @@ bool AiCharacterController::IsOnRoute() const
     return (mAiMode == ePedestrianAiMode_DrivingCar) && mTrafficDriver.IsOnRoute();
 }
 
+bool AiCharacterController::HasDriveOrder() const
+{
+    return (mAiMode == ePedestrianAiMode_DrivingCar) && mTrafficDriver.HasOrder();
+}
+
 void AiCharacterController::UpdateDrivingCar()
 {
     if (!mCharacter->IsCarDriver())
