@@ -931,7 +931,7 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_DropOn:
         case eMissionCommand_KillDrop:
         case eMissionCommand_GotoDropoff:
-            return objectLine && (objectLine->mType == eMissionObjectType_Future);
+            return objectLine && ((objectLine->mType == eMissionObjectType_Future) || (objectLine->mType == eMissionObjectType_FutureDrop));
 
         case eMissionCommand_DoGta:
             return objectLine && (objectLine->mType == eMissionObjectType_GtaDemand) &&
