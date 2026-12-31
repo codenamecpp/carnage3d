@@ -8,6 +8,7 @@
 static const int MaxFireTrucks = 3;
 static const int NearFiresDistance = 40; // blocks, one fire truck works in this area
 static const int FireRoadDistance = 4; // blocks
+static const int FireStopDistance = 5; // blocks
 static const int MaxWaterDistance = 320; // pixels
 static const float HoseRotationSpeed = (3 * 360.0f / 1024) * GTA_TICKS_PER_SECOND; // degrees per second
 static const float SprayTime = 261 / GTA_TICKS_PER_SECOND; // seconds
@@ -151,7 +152,7 @@ bool FireTruckManager::UpdateFireTruck(FireTruck& fireTruck)
     switch (fireTruck.mTask)
     {
         case eFireTruckTask_DriveToFire:
-            if (fireTruck.IsArrived())
+            if (fireTruck.IsArrived() || IsPassingFire(fireTruck))
             {
                 driver->WaitInCar();
                 fireTruck.mTask = eFireTruckTask_AimHose;
@@ -160,7 +161,7 @@ bool FireTruckManager::UpdateFireTruck(FireTruck& fireTruck)
 
         case eFireTruckTask_AimHose:
             fireTruck.mFirePosition = fireTruck.mFire->mTransform.mPosition;
-            if (car->AimTurret(glm::vec2(fireTruck.mFirePosition.x, fireTruck.mFirePosition.z), hoseRotation))
+            if ((car->GetSpeedPixels() == 0) && car->AimTurret(glm::vec2(fireTruck.mFirePosition.x, fireTruck.mFirePosition.z), hoseRotation))
             {
                 fireTruck.mTask = StartSpray(fireTruck) ? eFireTruckTask_SprayWater : eFireTruckTask_ReturnHose;
             }
@@ -192,6 +193,19 @@ void FireTruckManager::DriveToStation(FireTruck& fireTruck)
     ReleaseFire(fireTruck);
     fireTruck.mTask = eFireTruckTask_DriveToStation;
     fireTruck.DriveHome();
+}
+
+bool FireTruckManager::IsPassingFire(const FireTruck& fireTruck)
+{
+    const glm::vec3& position = fireTruck.mCar->mTransform.mPosition;
+    if (GameMapManager::GetLayerAtPosition(position) != GameMapManager::GetLayerAtPosition(fireTruck.mFirePosition))
+        return false;
+
+    const glm::vec2 nextBlock = fireTruck.mCar->mTransform.GetDirectionVector() * METERS_PER_MAP_UNIT;
+    const glm::ivec2 distance = GameMapManager::GetBlockDistance(position, fireTruck.mFirePosition);
+    const glm::ivec2 nextDistance = GameMapManager::GetBlockDistance(position + glm::vec3(nextBlock.x, 0.0f, nextBlock.y), fireTruck.mFirePosition);
+    const int blocks = std::max(distance.x, distance.y);
+    return (blocks < FireStopDistance) && (std::max(nextDistance.x, nextDistance.y) >= blocks);
 }
 
 bool FireTruckManager::StartSpray(FireTruck& fireTruck)

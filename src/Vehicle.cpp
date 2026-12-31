@@ -334,6 +334,10 @@ void Vehicle::UpdateFrame()
             if (mExplosionWaitTime > 0.0f)
                 return;
         }
+        if (IsDrivenByAi())
+        {
+            mPhysicsBody->SetLinearVelocity(glm::vec2(0.0f)); // other cars slide after explosion
+        }
         SetWrecked();
         Explode();
         return;
