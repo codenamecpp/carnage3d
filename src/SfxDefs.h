@@ -100,6 +100,7 @@ enum : SfxSampleIndex
     SfxLevel_CarSkid = 65,
     SfxLevel_AmbulanceSiren = 66,
     SfxLevel_PoliceSiren = 67,
+    SfxLevel_Crane = 68,
     SfxLevel_CarReverseBeep = 69,
     SfxLevel_BankAlarm = 70,
     SfxLevel_Clock = 71,

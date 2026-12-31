@@ -42,6 +42,7 @@ public:
 private:
     // Crane goes back when it cannot take its car
     void CheckCar();
+    void UpdateSound();
     // @returns null when car is good
     const char* GetRefuseTextID(const Vehicle* car) const;
     // Other car stands at place for stored cars
