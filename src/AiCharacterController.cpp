@@ -294,7 +294,7 @@ void AiCharacterController::OnCharacterUpdateFrame()
 
     if (mAiMode == ePedestrianAiMode_RunToPoint)
     {
-        if (glm::distance(mWalkTarget, mCharacter->mTransform.GetPosition2()) < Convert::PixelsToMeters(PointReachDistance))
+        if (GetWalkTargetDistance() < PointReachDistance)
         {
             StandStill();
             return;
