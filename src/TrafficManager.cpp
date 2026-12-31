@@ -9,12 +9,14 @@
 #include "GameMapHelpers.h"
 #include "AudioManager.h"
 #include "PhysicsManager.h"
+#include "GameObjectHelpers.h"
 
 TrafficManager gTrafficManager;
 
 static const int PedSpawnFacingCycle = 10;
 static const int PedSpawnFacingAway = 8; // from this facing cycle value a new pedestrian faces away from view
 static const int CarSpawnSideCycle = 5;
+static const int ServiceCarDistance = 5; // blocks, no new car this far ahead of ambulance or other service car
 static const int MaxCarsLessForWantedLevel[GAME_MAX_WANTED_LEVEL + 1] = { 0, 1, 3, 4, 5 };
 
 struct ShoutInfo
@@ -682,7 +684,22 @@ bool TrafficManager::IsCarSpawnBlock(const glm::ivec2& mapBlock, int laneSide, c
 
     PhysicsQueryResult queryResult;
     gPhysics.QueryObjectsWithinBox(outPosition, extents, queryResult, CollisionGroup_Car | CollisionGroup_Pedestrian | CollisionGroup_Obstacle);
-    return queryResult.IsNull();
+    return queryResult.IsNull() && !IsServiceCarBehind(outPosition, laneSide);
+}
+
+bool TrafficManager::IsServiceCarBehind(const glm::vec3& position, int laneSide) const
+{
+    const glm::vec2 laneOffset = Convert::FixedToMeters(Convert::Fix16ToVector(laneSide) * (ServiceCarDistance * PIXELS_PER_MAP_UNIT / 2));
+    const glm::vec2 extents = glm::abs(laneOffset) + Convert::PixelsToMeters(1);
+    PhysicsQueryResult queryResult;
+    gPhysics.QueryObjectsWithinBox(position - glm::vec3(laneOffset.x, 0.0f, laneOffset.y), extents, queryResult, CollisionGroup_Car);
+    for (int ielement = 0; ielement < queryResult.mElementsCount; ++ielement)
+    {
+        const Vehicle* car = ToVehicle(queryResult.mElements[ielement].mPhysicsObject->mGameObject);
+        if (!car->IsTrafficFlag() && car->GetCarDriver())
+            return true;
+    }
+    return false;
 }
 
 Vehicle* TrafficManager::GetFreeTrafficCar() const

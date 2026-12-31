@@ -68,6 +68,9 @@ private:
     // one-way road block, where car is outside all views and place is free
     bool IsCarSpawnBlock(const glm::ivec2& mapBlock, int laneSide, const VehicleInfo& model, glm::vec3& outPosition) const;
 
+    // new traffic car must not block way of car that is not traffic
+    bool IsServiceCarBehind(const glm::vec3& position, int laneSide) const;
+
     // Get view area on map with margin around it, pixels
     static cxx::aabbox2d_t GetViewArea(const GameCamera& view, int margin);
     static bool IsNearPlayerView(const glm::ivec2& point, int distance);
