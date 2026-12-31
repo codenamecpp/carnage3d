@@ -11,6 +11,7 @@
 static const int MaxAmbulances = 10;
 static const int NextBodyDistance = 10; // blocks, ambulance also takes bodies nearer than this to its last one
 static const float CallDelay = 1.0f; // seconds, time to next try when ambulance cannot come
+static const int MaxWalkDistance = 16; // blocks, medic does not walk to body that is farther from road
 static const int NearBodyDistance = 6; // blocks, medic walks to next body when it is nearer than this
 static const float ReviveTime = 75 / GTA_TICKS_PER_SECOND; // seconds
 static const float RearPointDistance = 0.75f; // car lengths from car center, next car in queue can stand close behind
@@ -141,6 +142,13 @@ bool AmbulanceManager::UpdateAmbulance(Ambulance& ambulance)
 
     if (ambulance.IsArrived(body))
     {
+        const glm::ivec2 distance = GetBlockDistance(ambulance.mCar->mTransform.mPosition, body->mTransform.mPosition);
+        if (std::max(distance.x, distance.y) > MaxWalkDistance) // no road to body
+        {
+            FinishBody(ambulance);
+            return true;
+        }
+
         ambulance.GetDriverController()->WaitInCar();
         SetTask(ambulance, eAmbulanceTask_OpenDoors);
     }

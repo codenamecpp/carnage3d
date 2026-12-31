@@ -857,7 +857,13 @@ void AiTrafficDriver::UpdateTick(Vehicle* car)
     UpdateSpeed(car, CheckRoadAhead(car));
     if (mHasRoute && (mSpeed == 0))
     {
-        if (Vehicle* aheadCar = ToVehicle(FindObstacleAhead(car, std::min(GetLengthPixels(car) / 2, PIXELS_PER_MAP_UNIT), CollisionGroup_Car)))
+        const int halfLength = std::min(GetLengthPixels(car) / 2, PIXELS_PER_MAP_UNIT);
+        Vehicle* aheadCar = ToVehicle(FindObstacleAhead(car, halfLength, CollisionGroup_Car));
+        if (aheadCar == nullptr)
+        {
+            aheadCar = ToVehicle(FindObstacleAhead(car, halfLength + PIXELS_PER_MAP_UNIT, CollisionGroup_Car));
+        }
+        if (aheadCar)
         {
             PassQueue(car, aheadCar);
         }
