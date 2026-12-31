@@ -133,6 +133,11 @@ MissionDoor* MissionDoors::GetDoor(int objectLineNumber)
     return nullptr;
 }
 
+MissionDoor* MissionDoors::GetDoorByIndex(int doorIndex)
+{
+    return ((doorIndex >= 0) && (doorIndex < (int) mDoors.size())) ? &mDoors[doorIndex] : nullptr;
+}
+
 void MissionDoors::UpdateAnimation(MissionDoor& door)
 {
     if (++door.mFrameTicks < gGameParams.mDoorFrameTicks)

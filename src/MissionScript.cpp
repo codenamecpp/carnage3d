@@ -420,11 +420,12 @@ void MissionScript::CreateTriggers()
     for (const MissionObjectLine& objectLine: mMissionFile.mObjectLines)
     {
         const bool isWithoutScript = IsShop(objectLine) || (objectLine.mType == eMissionObjectType_PhoneTogg) || IsMovingTrigger(objectLine) ||
-            (objectLine.mType == eMissionObjectType_CannonStart);
+            (objectLine.mType == eMissionObjectType_CannonStart) || (objectLine.mType == eMissionObjectType_OneTrigger);
         if (isWithoutScript || (IsScriptTrigger(objectLine) && IsScriptSupported(mMissionFile.GetCommandLine(GetScriptLineNumber(objectLine)))))
         {
             mTriggers.emplace_back();
             mTriggers.back().mObjectLine = &objectLine;
+            mTriggers.back().mIsEnabled = (objectLine.mType != eMissionObjectType_OneTrigger); // it works only after ENABLE
         }
     }
     gConsole.LogMessage(eLogMessage_Info, "Mission has %d active triggers", (int) mTriggers.size());
@@ -462,6 +463,13 @@ void MissionScript::UpdateTriggers()
             if (currTrigger.mObjectLine->mType == eMissionObjectType_CannonStart)
             {
                 currPlayer->PlayVoice(SfxVoice_RaceStart);
+                continue;
+            }
+
+            if (currTrigger.mObjectLine->mType == eMissionObjectType_OneTrigger)
+            {
+                MissionDoor* door = mMissionDoors.GetDoorByIndex(currTrigger.mObjectLine->mParams[0]);
+                door->SetOpen(!door->mIsOpen);
                 continue;
             }
 
@@ -536,6 +544,12 @@ bool MissionScript::IsTriggered(MissionTrigger& trigger, HumanPlayer* player) co
     {
         case eMissionObjectType_CorrectCarTrig:
             return playerCar && IsPlayerAtTrigger(trigger, player) && (playerCar == GetMissionObject(params[2]));
+
+        case eMissionObjectType_OneTrigger:
+        {
+            const MissionDoor* door = mMissionDoors.GetDoorByIndex(params[0]);
+            return door && !door->IsMoving() && playerCar && IsPlayerAtTrigger(trigger, player) && (playerCar == GetMissionObject(params[2]));
+        }
 
         case eMissionObjectType_CorrectModTrig:
             return playerCar && IsPlayerAtTrigger(trigger, player) && (playerCar->mCarInfo->mModelID == params[2]);
@@ -800,7 +814,8 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
             return (objectLine != nullptr);
 
         case eMissionCommand_Enable:
-            return !objectLine || objectLine->IsPermanent() || IsScriptTrigger(*objectLine) || IsMovingTrigger(*objectLine) || (mMissionDoors.GetDoor(objectLine->mLineNumber) != nullptr);
+            return !objectLine || objectLine->IsPermanent() || IsScriptTrigger(*objectLine) || IsMovingTrigger(*objectLine) ||
+                (objectLine->mType == eMissionObjectType_OneTrigger) || (mMissionDoors.GetDoor(objectLine->mLineNumber) != nullptr);
 
         case eMissionCommand_SetKillTrig:
             return objectLine && IsScriptTrigger(*objectLine);
