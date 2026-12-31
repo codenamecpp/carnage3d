@@ -391,6 +391,7 @@ private:
     bool mIsMissionCar = false; // mission file created this car
     bool mIsLocked = false; // player cannot get in
     eCarBomb mBombType = eCarBomb_None;
+    bool mExplodesAtTarget = false; // for car that hunts pedestrian
     float mBombTimeLeft = 0.0f; // seconds
     int mSpriteIndex = 0;
     int mCurrentDamage = 0;

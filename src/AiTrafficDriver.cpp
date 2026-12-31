@@ -548,11 +548,9 @@ void AiTrafficDriver::HuntTarget(Vehicle* car)
     const glm::ivec2 toTarget = glm::abs(targetBlock - GetMapBlock(mPosition));
     const int targetDistance = std::max(toTarget.x, toTarget.y);
 
-    if (car->IsModelCar() && ((targetDistance == 0) || (mHuntExplosionTicks > 0)) && (++mHuntExplosionTicks == HuntExplosionTicks))
+    if (car->mExplodesAtTarget && ((targetDistance == 0) || (mHuntExplosionTicks > 0)) && (++mHuntExplosionTicks == HuntExplosionTicks))
     {
-        DamageInfo damageInfo;
-        damageInfo.SetExplosionDamage(nullptr);
-        car->ReceiveDamage(damageInfo);
+        car->SetCurrentDamage(car->GetMaxDamage());
     }
 
     UpdateHuntSpeed(car, targetDistance);
@@ -675,8 +673,8 @@ void AiTrafficDriver::UpdateHuntSpeed(Vehicle* car, int targetDistance)
         }
     }
 
-    // hunter hits only its target, model car goes under other cars
-    if (car->IsModelCar() || mRouteSteps.empty())
+    // hunter hits only its target, car that explodes does not wait for other cars
+    if (car->mExplodesAtTarget || mRouteSteps.empty())
         return;
 
     const int aheadDistance = std::min(GetLengthPixels(car) / 2 + mSpeed, PIXELS_PER_MAP_UNIT);

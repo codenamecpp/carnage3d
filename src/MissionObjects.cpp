@@ -353,6 +353,7 @@ void MissionObjects::CreateHunter(MissionObjectLine& objectLine, Pedestrian* tar
 {
     if (Vehicle* car = CreateModelCar(objectLine))
     {
+        car->mExplodesAtTarget = true;
         HuntPedestrian(car, target);
     }
 }

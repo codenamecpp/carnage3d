@@ -142,7 +142,7 @@ private:
     std::vector<RouteStep> mRouteSteps; // next step is last
     PedestrianHandle mHuntTarget;
     int mHuntMaxSpeed = 0; // pixels per tick, 0 when driver does not stop near target
-    int mHuntExplosionTicks = 0; // time since model car reached its target
+    int mHuntExplosionTicks = 0; // time since car that explodes reached its target
     GameTicksCounter mTicks;
     GameTicksCounter mHornTicksCounter;
     int mHornTicks = 0; // ticks until honk ends

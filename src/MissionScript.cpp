@@ -468,7 +468,14 @@ void MissionScript::UpdateTriggers()
             if (IsMovingTrigger(*currTrigger.mObjectLine))
             {
                 Vehicle* car = ToVehicle(mMissionObjects.GetObject(mMissionFile.GetObjectLine(currTrigger.mObjectLine->mParams[0])));
-                mMissionObjects.SendCar(car, currTrigger.mObjectLine->GetMapBlock(), HiredCarSpeed);
+                if (currTrigger.mObjectLine->mType == eMissionObjectType_MovingTrig)
+                {
+                    StartHunt(car, currPlayer->mCharacter, currTrigger.mObjectLine->mParams[2]);
+                }
+                else
+                {
+                    mMissionObjects.SendCar(car, currTrigger.mObjectLine->GetMapBlock(), HiredCarSpeed);
+                }
                 continue;
             }
 
@@ -1514,7 +1521,7 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             pedestrian = ToPedestrian(GetMissionObject(params[3]));
             if (car && pedestrian)
             {
-                mMissionObjects.HuntPedestrian(car, pedestrian);
+                StartHunt(car, pedestrian, params[2]);
             }
         break;
 
@@ -2172,6 +2179,27 @@ eMissionCommandResult MissionScript::WaitForParking(MissionProcess& process)
     door->SetOpen(false);
     process.mParkingCarID = GAMEOBJECT_ID_NULL;
     return eMissionCommandResult_Next;
+}
+
+void MissionScript::StartHunt(Vehicle* car, Pedestrian* target, int huntType)
+{
+    const AiCharacterController* controller = AiManager::GetAiController(car->GetCarDriver());
+    if (controller && controller->HasDriveOrder()) // only HUNTOFF ends the order
+        return;
+
+    switch (huntType)
+    {
+        case 4:
+        case 10:
+            // car does not hunt, it drives to corner of map
+            mMissionObjects.SendCar(car, glm::ivec3(0, 0, MAP_LAYERS_COUNT), HiredCarSpeed);
+        break;
+
+        default:
+            car->mExplodesAtTarget = (huntType == 3);
+            mMissionObjects.HuntPedestrian(car, target);
+        break;
+    }
 }
 
 eMissionCommandResult MissionScript::WaitForModelCars(MissionProcess& process)

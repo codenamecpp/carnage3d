@@ -111,6 +111,8 @@ private:
     eMissionCommandResult WaitForPowerup(MissionProcess& process);
     // Wait until player drives car into garage, then player gets out in front of door
     eMissionCommandResult WaitForParking(MissionProcess& process);
+    // @param huntType: Number from mission file
+    void StartHunt(Vehicle* car, Pedestrian* target, int huntType);
     // Player drives bomb model cars until target is destroyed
     eMissionCommandResult WaitForModelCars(MissionProcess& process);
     // @param startLine: Command that gives model cars, it keeps count of remaining cars
