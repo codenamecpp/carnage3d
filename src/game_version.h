@@ -1,8 +1,8 @@
 #pragma once
 
 #define GAME_VERSION_MAJOR 0
-#define GAME_VERSION_MINOR 1
-#define GAME_VERSION_BUILD 5
+#define GAME_VERSION_MINOR 2
+#define GAME_VERSION_BUILD 6
 
 #define STRINGIZE_NX(A) #A
 #define STRINGIZE(A) STRINGIZE_NX(A)
