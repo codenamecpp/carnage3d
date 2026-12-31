@@ -215,6 +215,7 @@ static bool IsCarLine(const MissionObjectLine& objectLine)
         case eMissionObjectType_Hells:
         case eMissionObjectType_FutureCar:
         case eMissionObjectType_Dummy:
+        case eMissionObjectType_CarBomb:
             return true;
         case eMissionObjectType_Target:
             return objectLine.mParams[0] != 0; // place with car model
