@@ -256,6 +256,7 @@ void Vehicle::HandleSpawn()
     mRotorSampleRate = RotorMinSampleRate;
     mIsDamageProof = false;
     mBombType = eCarBomb_None;
+    mExplodesAtTarget = false;
     mCurrentDamage = 0;
     mCurrentThrust = mCarInfo->mThrust;
     mDamageDeltaBits = 0;
