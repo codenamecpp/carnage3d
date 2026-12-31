@@ -1143,6 +1143,7 @@ struct GameMissionPlayerStart
 public:
     glm::ivec3 mBlock {0, 0, 0}; // map block x, y and layer
     int mDirection = 0; // fix16 angle
+    GameObjectID mCarID = GAMEOBJECT_ID_NULL; // player starts as driver of this car, optional
 };
 
 struct GameMissionInfo
