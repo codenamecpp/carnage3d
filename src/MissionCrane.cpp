@@ -14,6 +14,9 @@ static const int StoredCarHeight = -62; // pixels
 static const int StoredCarsInRow = 3;
 static const float CarTurnStep = 2.8125f; // degrees for each tick
 static const int MinCarPrice = 1000;
+static const int SoundSampleRate = 14000;
+static const int IdleSoundSampleRate = 12000;
+static const float SoundGain = 0.7f;
 
 MissionCrane::MissionCrane(const MissionObjectLine& objectLine, int priceIndex)
     : mObjectLine(&objectLine)
@@ -77,6 +80,20 @@ void MissionCrane::UpdateTick()
     {
         mState = (eMissionCraneState) (mState + 1);
     }
+
+    UpdateSound();
+}
+
+void MissionCrane::UpdateSound()
+{
+    if (mState == eMissionCraneState_Full)
+    {
+        mArm->StopGameObjectSounds();
+        return;
+    }
+
+    const bool isWaiting = (mState == eMissionCraneState_Idle) || (mState == eMissionCraneState_StoreCar);
+    mArm->UpdateGameObjectLoopSound(0, SfxLevel_Crane, isWaiting ? IdleSoundSampleRate : SoundSampleRate, isWaiting ? (SoundGain / 2) : SoundGain);
 }
 
 void MissionCrane::CheckCar()

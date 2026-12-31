@@ -678,6 +678,16 @@ void GameObject::SetGameObjectSoundPitch(int ichannel, float pitch)
     }
 }
 
+void GameObject::UpdateGameObjectLoopSound(int ichannel, SfxSampleIndex sampleIndex, int sampleRate, float gain)
+{
+    if (!CheckGameObjectSoundPlaying(ichannel) && !StartGameObjectSound(ichannel, eSfxSampleType_Level, sampleIndex, SfxFlags_Loop))
+        return;
+
+    const SfxSample* sfxSample = gAudioManager.GetSound(eSfxSampleType_Level, sampleIndex);
+    SetGameObjectSoundPitch(ichannel, (1.0f * sampleRate) / sfxSample->GetSampleRate());
+    SetGameObjectSoundGain(ichannel, gain);
+}
+
 bool GameObject::CheckGameObjectSoundPlaying(int ichannel) const
 {
     return mSfxEmitter && mSfxEmitter->IsPlaying(ichannel);

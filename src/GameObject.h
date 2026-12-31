@@ -107,6 +107,8 @@ public:
     void StopGameObjectSound(int ichannel);
     void SetGameObjectSoundGain(int ichannel, float gain);
     void SetGameObjectSoundPitch(int ichannel, float pitch);
+    // Sound stops while player is far away and starts again when player comes back, call it each tick
+    void UpdateGameObjectLoopSound(int ichannel, SfxSampleIndex sampleIndex, int sampleRate, float gain);
     void StopGameObjectSounds();
     
     // Class shortcuts

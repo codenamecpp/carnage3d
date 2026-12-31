@@ -603,14 +603,7 @@ void TrainsManager::UpdateMotorSound(const Train& train)
         return;
     }
 
-    // train is silent while player is far away, start sound again when it comes back
-    if (!carriage->CheckGameObjectSoundPlaying(0) && !carriage->StartGameObjectSound(0, eSfxSampleType_Level, SfxLevel_TrainMotor, SfxFlags_Loop))
-        return;
-
-    const int sampleRate = (train.mSpeed + 60) * 100;
-    const SfxSample* motorSample = gAudioManager.GetSound(eSfxSampleType_Level, SfxLevel_TrainMotor);
-    carriage->SetGameObjectSoundPitch(0, (1.0f * sampleRate) / motorSample->GetSampleRate());
-    carriage->SetGameObjectSoundGain(0, MotorSoundGain);
+    carriage->UpdateGameObjectLoopSound(0, SfxLevel_TrainMotor, (train.mSpeed + 60) * 100, MotorSoundGain);
 }
 
 void TrainsManager::PassengersExit(Train& train)
