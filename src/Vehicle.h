@@ -304,9 +304,6 @@ private:
     // Get speed before last simulation step, pixels per tick
     int GetHitSpeedPixels() const;
 
-    // Get speed before last simulation step along car heading, negative when car reverses, pixels per tick
-    int GetHitForwardSpeedPixels() const;
-
     void HandleObstacleHit(Obstacle* obstacle);
     void HandleCrateHit(Crate* crate);
     void HandlePowerupHit(Powerup* powerup);

@@ -113,7 +113,6 @@ public:
     int mScoreForRocketHitTank = 0; // rocket hits tank but does not destroy it
     int mScoreForCrashCar = 0;
     int mCrashScoreMinSpeed; // slower crash gives no score and no wanted points, pixels per tick
-    int mCrashScoreMinReverseSpeed;
 
     int mMaxWantedPoints = 0;
     int mWantedPointsForCrime[eCrime_COUNT] {};
