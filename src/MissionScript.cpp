@@ -48,10 +48,12 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_IsPedInCar:
         case eMissionCommand_Goto:
         case eMissionCommand_Locate:
+        case eMissionCommand_LocateStopped:
         case eMissionCommand_Destroy:
         case eMissionCommand_IsGoalDead:
         case eMissionCommand_GeneralOnscreen:
         case eMissionCommand_PlayerAreBothOnscreen:
+        case eMissionCommand_AreBothOnscreen:
         case eMissionCommand_ParkedOn:
         case eMissionCommand_CheckCar:
         case eMissionCommand_Steal:
@@ -75,6 +77,7 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_GetDriverInfo:
         case eMissionCommand_GetCarInfo:
         case eMissionCommand_PedBack:
+        case eMissionCommand_CheckPedBack:
         case eMissionCommand_IsPowerUpDone:
         case eMissionCommand_IsPlayerOnTrain:
         case eMissionCommand_WaitForPlayers:
@@ -98,6 +101,7 @@ static bool HasReward(eMissionCommand command)
         case eMissionCommand_MissionEnd:
         case eMissionCommand_SetKillTrig:
         case eMissionCommand_Locate:
+        case eMissionCommand_LocateStopped:
         case eMissionCommand_StartModel:
         case eMissionCommand_DoModel:
         case eMissionCommand_MPhone:
@@ -198,6 +202,11 @@ static bool IsOnFootAtPlace(const Pedestrian* pedestrian, const glm::vec3& place
 {
     const glm::vec3 distance = glm::abs(place - pedestrian->mTransform.mPosition);
     return !pedestrian->IsCarPassenger() && (std::max(distance.x, distance.z) < Convert::PixelsToMeters(maxDistance));
+}
+
+static bool IsCarOnscreen(const Vehicle* car)
+{
+    return car && gCarnageGame.IsWithinPlayerView(car->mTransform.GetPosition2(), true);
 }
 
 static void RingPhone(Obstacle* phone, int frame, bool hasSound)
@@ -778,6 +787,8 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_BankAlarmOff:
         case eMissionCommand_Goto:
         case eMissionCommand_Locate:
+        case eMissionCommand_LocateStopped:
+        case eMissionCommand_WaitForPlayer:
         case eMissionCommand_GeneralOnscreen:
         case eMissionCommand_LockDoor:
         case eMissionCommand_UnlockDoor:
@@ -843,6 +854,12 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         {
             const MissionObjectLine* targetLine = mMissionFile.GetObjectLine(commandLine.mParams[3]);
             return objectLine && IsCarLine(*objectLine) && targetLine && IsPedestrianLine(*targetLine);
+        }
+
+        case eMissionCommand_AreBothOnscreen:
+        {
+            const MissionObjectLine* otherCarLine = mMissionFile.GetObjectLine(commandLine.mParams[3]);
+            return objectLine && IsCarLine(*objectLine) && otherCarLine && IsCarLine(*otherCarLine);
         }
 
         case eMissionCommand_ModelHunt:
@@ -921,6 +938,7 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_IsPedArrested:
         case eMissionCommand_IsPedStunned:
         case eMissionCommand_SetPedSpeed:
+        case eMissionCommand_CheckPedBack:
             return objectLine && IsPedestrianLine(*objectLine);
 
         case eMissionCommand_PowerUpOn:
@@ -1201,14 +1219,24 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         break;
 
         case eMissionCommand_Goto:
-        {
-            const glm::vec3 position = mMissionObjects.GetPosition(*objectLine);
-            const glm::ivec2 block = Convert::MetersToMapUnits(glm::vec2(position.x, position.z));
-            return WaitForGoal(process, block == player->GetMapBlock());
-        }
+            return WaitForGoal(process, glm::ivec2(mMissionObjects.GetMapBlock(*objectLine)) == player->GetMapBlock());
 
         case eMissionCommand_Locate:
-            return WaitForGoal(process, IsOnFootAtPlace(player->mCharacter, mMissionObjects.GetPosition(*objectLine), (params[4] > 0) ? params[4] : DefaultGoalDistance));
+        case eMissionCommand_LocateStopped:
+        {
+            const bool isAtPlace = IsOnFootAtPlace(player->mCharacter, mMissionObjects.GetPosition(*objectLine), (params[4] > 0) ? params[4] : DefaultGoalDistance);
+            const bool canMove = (commandLine.mCommand == eMissionCommand_Locate);
+            return WaitForGoal(process, isAtPlace && (canMove || (player->mCharacter->GetMoveSpeed() == 0.0f)));
+        }
+
+        case eMissionCommand_WaitForPlayer: // despite its name, waits while player is near
+        {
+            const int distance = params[3];
+            const glm::ivec2 offset = player->GetMapBlock() - glm::ivec2(mMissionObjects.GetMapBlock(*objectLine));
+            // mistake of GTA1: area is not a square, it has no end to the north and east
+            const bool isNear = (offset.x >= -distance) && ((offset.x <= distance) || (offset.y >= -distance)) && (offset.y <= distance);
+            return isNear ? eMissionCommandResult_Wait : eMissionCommandResult_Next;
+        }
 
         case eMissionCommand_Destroy:
             return WaitForGoal(process, objectLine && mMissionObjects.IsDestroyed(*objectLine));
@@ -1307,7 +1335,10 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         }
 
         case eMissionCommand_PlayerAreBothOnscreen:
-            return next_if(car && !player->mCharacter->IsTrainPassenger() && gCarnageGame.IsWithinPlayerView(car->mTransform.GetPosition2(), true));
+            return next_if(!player->mCharacter->IsTrainPassenger() && IsCarOnscreen(car));
+
+        case eMissionCommand_AreBothOnscreen:
+            return next_if(IsCarOnscreen(car) && IsCarOnscreen(ToVehicle(GetMissionObject(params[3]))));
 
         case eMissionCommand_ParkedOn:
         case eMissionCommand_ParkedPixelsOn:
@@ -1376,6 +1407,15 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             mMissionObjects.SendPedestrianToCar(pedestrian, car, eCarSeat_Passenger);
         }
         break;
+
+        case eMissionCommand_CheckPedBack:
+        {
+            if (!pedestrian || mMissionObjects.IsDestroyed(*objectLine))
+                return eMissionCommandResult_Branch;
+
+            const bool isPassenger = pedestrian->IsCarPassenger() && (pedestrian->mCurrentSeat != eCarSeat_Driver);
+            return isPassenger ? eMissionCommandResult_Next : eMissionCommandResult_Wait;
+        }
 
         case eMissionCommand_CheckCar:
             return next_if(isDrivenByPlayer && ((params[3] < 0) || (params[3] == car->mRemapIndex)));
