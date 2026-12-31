@@ -39,6 +39,7 @@ private:
 
     // @returns false when fire truck is not necessary any more
     static bool UpdateFireTruck(FireTruck& fireTruck);
+    static bool IsPassingFire(const FireTruck& fireTruck); // near fire and next block is not nearer
     static void DriveToStation(FireTruck& fireTruck);
     static bool StartSpray(FireTruck& fireTruck); // returns false when water cannot reach fire
     static void PutOutFire(FireTruck& fireTruck);
