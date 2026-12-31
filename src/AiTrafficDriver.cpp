@@ -819,6 +819,15 @@ void AiTrafficDriver::UpdateFrame(Vehicle* car)
 {
     UpdateHorn();
 
+    // hit slows down mission car, but does not push it off its path
+    if (car->IsOutOfControl() && car->mIsMissionCar && HasOrder())
+    {
+        car->mIsOutOfControl = false;
+        mSpeed = car->mMapContact ? 0 : mSpeed / 2;
+        mPosition = Convert::MetersToFixed(car->mTransform.GetPosition2());
+        mPrevPosition = mPosition;
+    }
+
     // take over driving when car stops after hit
     if (car->IsOutOfControl())
     {
