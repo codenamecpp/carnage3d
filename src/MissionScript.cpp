@@ -1112,6 +1112,8 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         break;
 
         case eMissionCommand_DoNowt: // process stays here until other process stops it
+        case eMissionCommand_DriveOn:
+        case eMissionCommand_Xxxx:
             return eMissionCommandResult_Wait;
 
         case eMissionCommand_Enable:

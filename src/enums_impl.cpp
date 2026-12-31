@@ -565,6 +565,8 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_ResetWithBriefs, "RESET_WITH_BRIEFS"},
     {eMissionCommand_MissionEnd, "MISSION_END"},
     {eMissionCommand_DoNowt, "DONOWT"},
+    {eMissionCommand_DriveOn, "DRIVEON"},
+    {eMissionCommand_Xxxx, "XXXX"},
     {eMissionCommand_Enable, "ENABLE"},
     {eMissionCommand_Disable, "DISABLE"},
     {eMissionCommand_SetKillTrig, "SET_KILLTRIG"},

@@ -18,7 +18,7 @@ enum eMissionObjectType
     eMissionObjectType_Future,
     eMissionObjectType_Counter,
     eMissionObjectType_Crane,
-    eMissionObjectType_Clock,
+    eMissionObjectType_Clock, // game ignores this line
     eMissionObjectType_Dummy,
     eMissionObjectType_Spray,
     eMissionObjectType_Barrier,
@@ -27,7 +27,7 @@ enum eMissionObjectType
     eMissionObjectType_BombShop,
     eMissionObjectType_Escorted,
     eMissionObjectType_Stopped,
-    eMissionObjectType_Init,
+    eMissionObjectType_Init, // game ignores this line
     eMissionObjectType_FuturePed,
     eMissionObjectType_CarTrigger,
     eMissionObjectType_FutureDrop,
@@ -41,7 +41,7 @@ enum eMissionObjectType
     eMissionObjectType_MPhones,
     eMissionObjectType_ModelDoor,
     eMissionObjectType_GtaDemand,
-    eMissionObjectType_MyModel,
+    eMissionObjectType_MyModel, // game ignores this line
     eMissionObjectType_BombShopCost,
     eMissionObjectType_PhoneTogg,
     eMissionObjectType_SpecificDoor,
@@ -58,7 +58,7 @@ enum eMissionObjectType
     eMissionObjectType_BlockInfo,
     eMissionObjectType_SpecificDoorBomb,
     eMissionObjectType_MovingTrigHired,
-    eMissionObjectType_SetupSpeed,
+    eMissionObjectType_SetupSpeed, // game ignores this line
     eMissionObjectType_CarBombTrig,
     eMissionObjectType_DamageTrig,
     eMissionObjectType_GunTrig,
@@ -153,6 +153,8 @@ enum eMissionCommand
     eMissionCommand_ResetWithBriefs,
     eMissionCommand_MissionEnd,
     eMissionCommand_DoNowt,
+    eMissionCommand_DriveOn, // same as DONOWT
+    eMissionCommand_Xxxx, // same as DONOWT
     eMissionCommand_Enable,
     eMissionCommand_Disable,
     eMissionCommand_SetKillTrig,
