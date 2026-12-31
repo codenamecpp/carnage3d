@@ -158,6 +158,7 @@ void TrainsManager::ClearWorld()
 {
     mTracks.clear();
     mTrains.clear();
+    mHasDestroyedTrain = false;
     mElectricBlocks.clear();
 }
 
@@ -670,6 +671,11 @@ void TrainsManager::WreckTrain(int trainID)
     }
 }
 
+bool TrainsManager::IsAnyTrainWrecked() const
+{
+    return mHasDestroyedTrain || cxx::contains_if(mTrains, [](const Train& train) { return train.mIsWrecked; });
+}
+
 bool TrainsManager::IsTrainAhead(const Pedestrian* pedestrian) const
 {
     for (const Train& currTrain: mTrains)
@@ -774,6 +780,8 @@ void TrainsManager::HitOtherTrains(Train& train)
 
 void TrainsManager::DestroyTrain(Train& train)
 {
+    mHasDestroyedTrain = true;
+
     DamageInfo damageInfo;
     damageInfo.SetExplosionDamage(nullptr);
     for (const TrainCarriage& currCarriage: train.mCarriages)

@@ -24,6 +24,7 @@ public:
     // @returns -1 when pedestrian is not on train
     int GetTrainID(const Pedestrian* passenger);
     void WreckTrain(int trainID);
+    bool IsAnyTrainWrecked() const; // since level start
 
     // Whether pedestrian looks at carriage that is in its way
     bool IsTrainAhead(const Pedestrian* pedestrian) const;
@@ -147,6 +148,7 @@ private:
 private:
     std::vector<Track> mTracks;
     std::vector<Train> mTrains;
+    bool mHasDestroyedTrain = false;
     std::vector<glm::ivec3> mElectricBlocks; // of tracks with trains
     GameTicksCounter mTicks;
 };

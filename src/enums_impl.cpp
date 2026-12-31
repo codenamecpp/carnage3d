@@ -663,6 +663,8 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_IsPlayerOnTrain, "IS_PLAYER_ON_TRAIN"},
     {eMissionCommand_WaitForPlayers, "WAIT_FOR_PLAYERS"},
     {eMissionCommand_WreckTrain, "WRECK_A_TRAIN"},
+    {eMissionCommand_WreckCurrTrain, "WRECK_CURR_TRAIN"},
+    {eMissionCommand_IsATrainWrecked, "IS_A_TRAIN_WRECKED"},
     {eMissionCommand_ChangeBlock, "CHANGE_BLOCK"},
     {eMissionCommand_ChangeType, "CHANGE_TYPE"},
     {eMissionCommand_DoorOn, "DOOR_ON"},
