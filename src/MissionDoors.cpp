@@ -64,8 +64,9 @@ void MissionDoors::CreateDoor(const MissionObjectLine& objectLine)
     {
         case eMissionObjectType_Door:
         case eMissionObjectType_SpecificDoor:
+        case eMissionObjectType_SpecificDoorBomb:
             door.mFramesCount = GarageDoorFramesCount;
-            door.mRadius = (objectLine.mType == eMissionObjectType_Door) ? gGameParams.mDoorRadius : gGameParams.mSpecificDoorRadius;
+            door.mRadius = (objectLine.mType == eMissionObjectType_SpecificDoor) ? gGameParams.mSpecificDoorRadius : gGameParams.mDoorRadius;
             floorTile = params[2];
         break;
         case eMissionObjectType_ModelDoor:
@@ -87,7 +88,7 @@ void MissionDoors::CreateDoor(const MissionObjectLine& objectLine)
             door.mFramesCount = params[2];
             door.mRadius = gGameParams.mDoorRadius;
         break;
-        default: // todo: SPECIFIC_DOOR_BOMB
+        default:
             return;
     }
 
@@ -215,6 +216,12 @@ bool MissionDoors::CanPlayerOpen(const MissionDoor& door, HumanPlayer* player) c
             const MissionObjectLine* carLine = mMissionFile.GetObjectLine(params[3]);
             const bool isSameCar = (params[3] < 0) || (carLine && (carLine->mObjectID == car->mObjectID));
             return isSameCar && ((params[4] < 0) || (params[4] == car->mRemapIndex));
+        }
+        case eMissionObjectType_SpecificDoorBomb: // color is not tested
+        {
+            const MissionObjectLine* carLine = mMissionFile.GetObjectLine(params[3]);
+            const bool isAnyCar = (params[3] < 0) || (carLine && (carLine->mType == eMissionObjectType_FutureCar));
+            return (car->mBombType != eCarBomb_None) && (isAnyCar || (carLine && (carLine->mObjectID == car->mObjectID)));
         }
         default:
             return true;
