@@ -1025,14 +1025,8 @@ void PhysicsManager::HandleCollision_ObjectWithMap(b2Fixture* objectFixture, b2F
     int mapLayer = CheckCollisionGroup(mapFixture, CollisionGroup_Wall) ? fxdata.mLayer : GetObjectMapLayer(gameObject);
 
     // queue collision event
-    mObjectsCollisionList.emplace_back();
-
-    CollisionEvent& collisionEvent = mObjectsCollisionList.back();
-    collisionEvent.mBox2Contact = contact;
-    collisionEvent.mBox2FixtureA = objectFixture;
-    collisionEvent.mImpactSpeed = GetContactImpactSpeed(contact);
-    collisionEvent.mMapBlockInfo = gGameMap.GetBlockInfo(fxdata.mX, fxdata.mZ, mapLayer);
-    debug_assert(collisionEvent.mMapBlockInfo);
+    CollisionEvent& collisionEvent = mObjectsCollisionList.emplace_back();
+    collisionEvent.mMapCollision.SetupWithBox2Data(contact, objectFixture, gGameMap.GetBlockInfo(fxdata.mX, fxdata.mZ, mapLayer), GetContactImpactSpeed(contact));
 
     if (Vehicle* carObject = ToVehicle(gameObject))
     {
@@ -1044,13 +1038,10 @@ void PhysicsManager::HandleCollision_ObjectWithMap(b2Fixture* objectFixture, b2F
 void PhysicsManager::HandleCollision_Objects(b2Fixture* fixtureA, b2Fixture* fixtureB, b2Contact* contact, const b2ContactImpulse* impulse)
 {
     // queue collision event
-    mObjectsCollisionList.emplace_back();
-
-    CollisionEvent& collisionEvent = mObjectsCollisionList.back();
-    collisionEvent.mBox2Contact = contact;
-    collisionEvent.mBox2FixtureA = fixtureA;
-    collisionEvent.mBox2FixtureB = fixtureB;
-    collisionEvent.mImpactSpeed = GetContactImpactSpeed(contact);
+    const float impactSpeed = GetContactImpactSpeed(contact);
+    CollisionEvent& collisionEvent = mObjectsCollisionList.emplace_back();
+    collisionEvent.mCollisionA.SetupWithBox2Data(contact, fixtureA, fixtureB, impactSpeed);
+    collisionEvent.mCollisionB.SetupWithBox2Data(contact, fixtureB, fixtureA, impactSpeed);
 
     // handle collision
     GameObject* objectA = b2Fixture_get_game_object(fixtureA);
@@ -1154,22 +1145,14 @@ void PhysicsManager::DispatchCollisionEvents()
 {
     for (const CollisionEvent& currCollision: mObjectsCollisionList)
     {
-        if (currCollision.mMapBlockInfo)
+        if (GameObject* mapHitObject = currCollision.mMapCollision.mThisObject)
         {
-            MapCollision collisionInfo;
-
-            collisionInfo.SetupWithBox2Data(currCollision.mBox2Contact, currCollision.mBox2FixtureA, currCollision.mMapBlockInfo, currCollision.mImpactSpeed);
-            collisionInfo.mThisObject->HandleCollisionWithMap(collisionInfo);
+            mapHitObject->HandleCollisionWithMap(currCollision.mMapCollision);
         }
         else
         {
-            Collision collisionInfo;
-
-            collisionInfo.SetupWithBox2Data(currCollision.mBox2Contact, currCollision.mBox2FixtureA, currCollision.mBox2FixtureB, currCollision.mImpactSpeed);
-            collisionInfo.mContactInfo.mThisObject->HandleCollision(collisionInfo);
-
-            collisionInfo.SetupWithBox2Data(currCollision.mBox2Contact, currCollision.mBox2FixtureB, currCollision.mBox2FixtureA, currCollision.mImpactSpeed);
-            collisionInfo.mContactInfo.mThisObject->HandleCollision(collisionInfo);
+            currCollision.mCollisionA.mContactInfo.mThisObject->HandleCollision(currCollision.mCollisionA);
+            currCollision.mCollisionB.mContactInfo.mThisObject->HandleCollision(currCollision.mCollisionB);
         }
     }
     mObjectsCollisionList.clear();
