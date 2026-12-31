@@ -64,7 +64,7 @@ static const int QueueJumpBlocks = 10; // car in queue finds free place this far
 static const int HuntStepsCount = 3; // blocks that hunter plans ahead
 static const int HuntNearDistance = 3; // blocks, car drives straight to near target
 static const int HuntOnFootSpeed = 7; // pixels per tick, max speed when target is on foot
-static const int HuntSpeedBonus = 10; // pixels per tick, car is this much faster than car of target
+static const int HuntSpeedBonus = 11; // pixels per tick, car is this much faster than car of target
 static const int HuntModelCarAcceleration = 3; // pixels per tick
 static const int HuntModelCarSpeedLoss = 20; // pixels per tick, difference from max speed of model car
 static const int HuntExplosionTicks = 30;
@@ -72,6 +72,7 @@ static const int PursuitRouteDistance = 15; // blocks, police car finds route to
 static const int PursuitNearDistance = 5; // blocks, police car drives slower when target is nearer
 static const int PursuitStopSpeed = 4; // pixels per tick, police car stops near slower target
 static const int PursuitBrakeStep = 2; // pixels per tick
+static const int PursuitSpeedBonus = 10; // pixels per tick, police car is this much faster than car of target
 static const int BlockedRoadHonkChance = 49; // percent
 static const int BlockedRoadShoutChance = 25; // percent
 
@@ -634,29 +635,44 @@ void AiTrafficDriver::UpdateHuntSpeed(Vehicle* car, int targetDistance)
     }
 
     const Vehicle* targetCar = mHuntTarget->mCurrentCar;
-    const int carMaxSpeed = car->mCarInfo->mMaxSpeed;
-    int maxSpeed = HuntOnFootSpeed;
     if (mHuntMaxSpeed > 0)
     {
-        maxSpeed = GetPursuitSpeed(targetDistance);
+        const int maxSpeed = GetPursuitSpeed(targetDistance);
+        if (mSpeed > maxSpeed)
+        {
+            mSpeed = std::max(mSpeed - PursuitBrakeStep, maxSpeed);
+        }
+        else if (!car->IsInAir())
+        {
+            mSpeed = std::min(mSpeed + 1, maxSpeed);
+        }
     }
-    else if (targetCar && car->IsModelCar())
+    else if (targetCar == nullptr)
     {
-        maxSpeed = carMaxSpeed - HuntModelCarSpeedLoss;
-    }
-    else if (targetCar)
-    {
-        const bool isBike = (car->mCarInfo->mClassID == eVehicleClass_Motorcycle);
-        maxSpeed = isBike ? carMaxSpeed : std::min(carMaxSpeed, targetCar->GetSpeedPixels() + HuntSpeedBonus);
-    }
-
-    if (mSpeed > maxSpeed)
-    {
-        mSpeed = std::max(mSpeed - (mHuntMaxSpeed ? PursuitBrakeStep : 1), maxSpeed);
+        // car that stands does not start until target is in car
+        if (mSpeed > HuntOnFootSpeed)
+        {
+            --mSpeed;
+        }
     }
     else if (!car->IsInAir())
     {
-        mSpeed = std::min(mSpeed + (car->IsModelCar() ? HuntModelCarAcceleration : 1), maxSpeed);
+        int maxSpeed = car->mCarInfo->mMaxSpeed;
+        int acceleration = 1;
+        if (car->IsModelCar())
+        {
+            maxSpeed -= HuntModelCarSpeedLoss;
+            acceleration = HuntModelCarAcceleration;
+        }
+        else if (car->mCarInfo->mClassID != eVehicleClass_Motorcycle)
+        {
+            maxSpeed = std::min(maxSpeed, targetCar->GetSpeedPixels() + HuntSpeedBonus);
+        }
+
+        if (mSpeed < maxSpeed)
+        {
+            mSpeed += acceleration;
+        }
     }
 
     // hunter hits only its target, model car goes under other cars
@@ -666,10 +682,15 @@ void AiTrafficDriver::UpdateHuntSpeed(Vehicle* car, int targetDistance)
     const int aheadDistance = std::min(GetLengthPixels(car) / 2 + mSpeed, PIXELS_PER_MAP_UNIT);
     if (Vehicle* aheadCar = ToVehicle(FindObstacleAhead(car, aheadDistance, CollisionGroup_Car)))
     {
-        mSpeed = std::min(mSpeed, aheadCar->GetSpeedPixels());
+        const int aheadSpeed = aheadCar->GetSpeedPixels();
         if (mHuntMaxSpeed > 0)
         {
+            mSpeed = std::min(mSpeed, aheadSpeed);
             PassQueue(car, aheadCar);
+        }
+        else
+        {
+            mSpeed = aheadSpeed;
         }
     }
 }
@@ -687,7 +708,7 @@ int AiTrafficDriver::GetPursuitSpeed(int targetDistance) const
     if ((targetDistance < HuntNearDistance) && (targetSpeed < PursuitStopSpeed))
         return 0;
 
-    return std::min(mHuntMaxSpeed, targetSpeed + HuntSpeedBonus);
+    return std::min(mHuntMaxSpeed, targetSpeed + PursuitSpeedBonus);
 }
 
 void AiTrafficDriver::PassQueue(Vehicle* car, Vehicle* aheadCar)
