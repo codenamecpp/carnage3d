@@ -232,6 +232,7 @@
     <ClInclude Include="Crate.h" />
     <ClInclude Include="AmbulanceManager.h" />
     <ClInclude Include="ServiceCar.h" />
+    <ClInclude Include="FireTruckManager.h" />
     <ClInclude Include="PoliceManager.h" />
     <ClInclude Include="Powerup.h" />
     <ClInclude Include="Projectile.h" />
@@ -360,6 +361,7 @@
     <ClCompile Include="Crate.cpp" />
     <ClCompile Include="AmbulanceManager.cpp" />
     <ClCompile Include="ServiceCar.cpp" />
+    <ClCompile Include="FireTruckManager.cpp" />
     <ClCompile Include="PoliceManager.cpp" />
     <ClCompile Include="Powerup.cpp" />
     <ClCompile Include="Projectile.cpp" />

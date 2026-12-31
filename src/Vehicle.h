@@ -20,6 +20,7 @@ enum eCarTire
 class Vehicle final: public GameObject
 {
     friend class AiTrafficDriver;
+    friend class FireTruckManager;
     friend class GameObjectsManager;
     friend class GameCheatsWindow;
     friend class MissionCrane;
@@ -35,6 +36,7 @@ public:
     VehicleInfo* mCarInfo; // cannot be null
     std::vector<Pedestrian*> mPassengers;
     PedestrianHandle mTrafficDriver; // first driver of this car, optional
+    float mWaterJetLength = 0.0f; // meters, 0 is usual length
     Pedestrian* mRemoteDriver = nullptr; // drives this RC car from other car
     int mGroundClearancePixels = 3; // sort height above ground
 
@@ -238,6 +240,8 @@ private:
     void DestroyTurret();
     void UpdateTurret();
     void SetTurretAngle(cxx::angle_t turretAngle);
+    // Turn turret to point, @returns true when it aims at point
+    bool AimTurret(const glm::vec2& point, float maxRotationDegrees);
     glm::vec2 GetTurretMuzzlePosition() const;
     void SetWaterJetActive(bool isActive);
     void SetWaterJetLength(float jetLength);

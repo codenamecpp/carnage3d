@@ -135,7 +135,7 @@ bool AmbulanceManager::UpdateAmbulance(Ambulance& ambulance)
         return true;
     }
 
-    if (ambulance.IsArrived(body))
+    if (ambulance.IsArrived())
     {
         const glm::ivec2 distance = GameMapManager::GetBlockDistance(ambulance.mCar->mTransform.mPosition, body->mTransform.mPosition);
         if (std::max(distance.x, distance.y) > MaxWalkDistance) // no road to body

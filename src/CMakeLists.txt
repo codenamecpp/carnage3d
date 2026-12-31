@@ -23,6 +23,7 @@ set(CARNAGE3D_SRC
 	${CMAKE_CURRENT_LIST_DIR}/Decoration.cpp
 	${CMAKE_CURRENT_LIST_DIR}/Explosion.cpp
 	${CMAKE_CURRENT_LIST_DIR}/FileSystem.cpp
+	${CMAKE_CURRENT_LIST_DIR}/FireTruckManager.cpp
 	${CMAKE_CURRENT_LIST_DIR}/FollowCameraController.cpp
 	${CMAKE_CURRENT_LIST_DIR}/Font.cpp
 	${CMAKE_CURRENT_LIST_DIR}/FontManager.cpp

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Vehicle.h"
+#include "FireTruckManager.h"
 #include "PhysicsManager.h"
 #include "PhysicsBody.h"
 #include "GameMapManager.h"
@@ -1363,6 +1364,7 @@ void Vehicle::SetBurnEffectActive(bool activate)
             AttachObject(mFireEffect);
         }
         mBurnStartTime = gTimeManager.mGameTime;
+        gFireTrucks.CallFireTruck(mFireEffect);
     }
     else
     {
@@ -1505,6 +1507,25 @@ void Vehicle::UpdateTurret()
     }
 }
 
+bool Vehicle::AimTurret(const glm::vec2& point, float maxRotationDegrees)
+{
+    if (mTurret == nullptr)
+        return false;
+
+    const glm::vec2 pivot = mTransform.GetPoint2(glm::vec2(mTurretMountPosition.x, mTurretMountPosition.z), eTransformSpace_World);
+    const glm::vec2 direction = point - pivot;
+    const cxx::angle_t targetAngle = cxx::angle_t::from_radians(std::atan2(direction.y, direction.x)) - mTransform.mOrientation;
+    const float rotation = (targetAngle - mTurretAngle).to_degrees_normalize_180();
+    if (std::fabs(rotation) <= maxRotationDegrees)
+    {
+        SetTurretAngle(targetAngle);
+        return true;
+    }
+
+    SetTurretAngle(mTurretAngle + cxx::angle_t::from_degrees((rotation > 0.0f) ? maxRotationDegrees : -maxRotationDegrees));
+    return false;
+}
+
 glm::vec2 Vehicle::GetTurretMuzzlePosition() const
 {
     debug_assert(mTurret);
@@ -1514,8 +1535,6 @@ glm::vec2 Vehicle::GetTurretMuzzlePosition() const
 
 void Vehicle::SetWaterJetActive(bool isActive)
 {
-    const int WaterJetSegmentsCount = 4;
-
     if (isActive == !mWaterJetParts.empty())
         return;
 
@@ -1523,7 +1542,12 @@ void Vehicle::SetWaterJetActive(bool isActive)
     {
         debug_assert(mTurret);
 
-        for (int isegment = 0; isegment < WaterJetSegmentsCount; ++isegment)
+        int segmentsCount = 4;
+        if (mWaterJetLength > 0.0f)
+        {
+            segmentsCount = (int) std::ceil(mWaterJetLength / GetCarPartLength(GameObjectType_WaterJet));
+        }
+        for (int isegment = 0; isegment < segmentsCount; ++isegment)
         {
             Decoration* jetSegment = CreateCarPart(GameObjectType_WaterJet, mTurret->mTransform, eSpriteDrawOrder_Projectiles);
             mTurret->AttachObject(jetSegment);
@@ -1542,6 +1566,7 @@ void Vehicle::SetWaterJetActive(bool isActive)
             currPart->MarkForDeletion();
         }
         mWaterJetParts.clear();
+        mWaterJetLength = 0.0f;
     }
 }
 
@@ -1583,6 +1608,10 @@ void Vehicle::UpdateWaterJet(bool isActive)
 
     int jetSegmentsCount = (int) mWaterJetParts.size() - 1;
     float jetMaxLength = GetCarPartLength(GameObjectType_WaterJet) * jetSegmentsCount + GetCarPartLength(GameObjectType_WaterJetEnd) * 0.5f;
+    if (mWaterJetLength > 0.0f)
+    {
+        jetMaxLength = mWaterJetLength;
+    }
 
     glm::vec2 jetStart = GetTurretMuzzlePosition();
     glm::vec2 jetEnd = jetStart + mTurret->mTransform.GetDirectionVector() * jetMaxLength;
@@ -1745,7 +1774,7 @@ void Vehicle::BreakIntoDebris()
 
 void Vehicle::UpdateBurnEffect()
 {
-    if (!IsBurn())
+    if (!IsBurn() || gFireTrucks.IsFireTruckCalled(mFireEffect))
         return;
 
     if (gTimeManager.mGameTime > (mBurnStartTime + gGameParams.mCarBurnDuration))

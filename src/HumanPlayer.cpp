@@ -962,6 +962,9 @@ bool HumanPlayer::CanEnterCar(Vehicle* car, eCarSeat carSeat) const
     if (car->IsLocked() || car->IsWrecked() || car->IsBurn() || !car->IsSeatPresent(carSeat) || mCharacter->IsBurn())
         return false;
 
+    if (car->mWaterJetLength > 0.0f) // fire truck puts out fire
+        return false;
+
     // some missions order player to steal police car with driver
     const Pedestrian* carDriver = car->GetCarDriver();
     if (carDriver && (carDriver->mPedestrianTypeID == ePedestrianType_Police) && !carDriver->IsMissionFlag())
