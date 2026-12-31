@@ -169,10 +169,13 @@ enum eMissionCommand
 
     eMissionCommand_Goto,
     eMissionCommand_Locate,
+    eMissionCommand_LocateStopped,
+    eMissionCommand_WaitForPlayer,
     eMissionCommand_Destroy,
     eMissionCommand_IsGoalDead,
     eMissionCommand_GeneralOnscreen,
     eMissionCommand_PlayerAreBothOnscreen,
+    eMissionCommand_AreBothOnscreen,
 
     eMissionCommand_ParkedOn,
     eMissionCommand_CheckCar,
@@ -229,6 +232,7 @@ enum eMissionCommand
     eMissionCommand_GetDriverInfo,
     eMissionCommand_GetCarInfo,
     eMissionCommand_PedBack,
+    eMissionCommand_CheckPedBack,
     eMissionCommand_SendTo,
     eMissionCommand_StartHiredEsc,
     eMissionCommand_GarageSend,
