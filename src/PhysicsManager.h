@@ -1,6 +1,7 @@
 #pragma once
 
 #include "PhysicsDefs.h"
+#include "Collision.h"
 #include "GameDefs.h"
 
 // note that the physics only works with meter units (Mt) not map units
@@ -102,19 +103,17 @@ private:
 
 private:
 
+    // it has copy of contact points, because box2d can remove them later in same simulation step
     struct CollisionEvent
     {
     public:
         CollisionEvent() = default;
 
         // object vs map
-        const MapBlockInfo* mMapBlockInfo = nullptr;
+        MapCollision mMapCollision;
         // object vs object
-        b2Fixture* mBox2FixtureA = nullptr;
-        b2Fixture* mBox2FixtureB = nullptr;
-        // common
-        b2Contact* mBox2Contact = nullptr;
-        float mImpactSpeed = 0.0f; // meters per second
+        Collision mCollisionA;
+        Collision mCollisionB;
     };
 
 private:
