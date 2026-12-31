@@ -3,6 +3,7 @@
 #include "CarnageGame.h"
 #include "GameMapManager.h"
 #include "Pedestrian.h"
+#include "Vehicle.h"
 
 bool GameMission::Load(const std::string& fileName, const GameMissionInfo& missionInfo)
 {
@@ -29,6 +30,12 @@ void GameMission::Start()
             case eMissionObjectType_Parked:
             case eMissionObjectType_ParkedPixels:
                 mMissionObjects.CreateCar(objectLine);
+            break;
+            case eMissionObjectType_CarBomb:
+                if (Vehicle* car = mMissionObjects.CreateCar(objectLine))
+                {
+                    car->SetBomb((eCarBomb) objectLine.mParams[2]);
+                }
             break;
             case eMissionObjectType_Hells:
                 mMissionObjects.CreateBiker(objectLine, objectLine.mParams[0]);
