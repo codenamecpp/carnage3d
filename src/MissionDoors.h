@@ -37,6 +37,8 @@ public:
     void UpdateTick();
 
     MissionDoor* GetDoor(int objectLineNumber);
+    // @param doorIndex: Doors have same order as their lines in mission file
+    MissionDoor* GetDoorByIndex(int doorIndex);
 
 private:
     void CreateDoor(const MissionObjectLine& objectLine);
