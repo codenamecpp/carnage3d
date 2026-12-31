@@ -94,7 +94,6 @@ void GameParams::SetToDefaults()
     mSparksOnCarsContactThreshold = 60.0f;
     // scores
     mCrashScoreMinSpeed = 12;
-    mCrashScoreMinReverseSpeed = 6;
     mCarBombTime = 5.36f; // 125 ticks
     mCarBombMinDamage = 10;
     mDoorRadius = 2;

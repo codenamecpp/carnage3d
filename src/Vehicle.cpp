@@ -1206,25 +1206,25 @@ void Vehicle::HandleCollision(const Collision& collision)
             mHitSound = SfxLevel_CarCrash4;
         }
 
-        // faster car plays crash sound, reversing car is slower
+        // faster car plays crash sound
         Vehicle* otherCar = ToVehicle(otherObject);
         if (otherCar && !IsInAir() && !otherCar->IsInAir())
         {
-            int forwardSpeed = GetHitForwardSpeedPixels();
-            int otherForwardSpeed = otherCar->GetHitForwardSpeedPixels();
-            if ((forwardSpeed > otherForwardSpeed) || ((forwardSpeed == otherForwardSpeed) && (mObjectID < otherCar->mObjectID)))
+            const int hitSpeed = GetHitSpeedPixels();
+            const int otherHitSpeed = otherCar->GetHitSpeedPixels();
+            if ((hitSpeed > otherHitSpeed) || ((hitSpeed == otherHitSpeed) && (mObjectID < otherCar->mObjectID)))
             {
                 mHitSound = GetCrashSound();
             }
-            if (GetHitSpeedPixels() < otherCar->GetHitSpeedPixels())
+            if (hitSpeed < otherHitSpeed)
             {
                 StartAlarm();
             }
 
-            const bool isCrash = (forwardSpeed >= gGameParams.mCrashScoreMinSpeed) || (forwardSpeed <= -gGameParams.mCrashScoreMinReverseSpeed);
+            const bool isCrash = hitSpeed >= gGameParams.mCrashScoreMinSpeed;
             // cars must separate before next score and shout
             const bool isFirstHit = !mCarCollision && !mObstacleCollision;
-            if (isFirstHit && (std::abs(forwardSpeed) > CarHitShoutMinSpeed) && gCarnageGame.mGameRand.random_chance(CarHitShoutChance))
+            if (isFirstHit && (hitSpeed > CarHitShoutMinSpeed) && gCarnageGame.mGameRand.random_chance(CarHitShoutChance))
             {
                 gTrafficManager.TryShout(eShoutType_Angry, mTransform.mPosition);
             }
@@ -2115,12 +2115,6 @@ int Vehicle::GetHitSpeedPixels() const
     return (int) Convert::MetersPerSecondToPixelsPerTick(glm::length(mStepStartVelocity));
 }
 
-int Vehicle::GetHitForwardSpeedPixels() const
-{
-    glm::vec2 forward = mPhysicsBody->GetWorldVector(LocalForwardVector);
-    return (int) Convert::MetersPerSecondToPixelsPerTick(glm::dot(forward, mStepStartVelocity));
-}
-
 void Vehicle::UpdateMapContactDamage()
 {
     // wall hit damages car when it moves away from wall
@@ -2806,8 +2800,8 @@ void Vehicle::CrushCar(Vehicle* otherCar)
     }
     else
     {
-        // faster car plays crash sound, reversing car is slower
-        Vehicle* soundCar = (otherCar->GetHitForwardSpeedPixels() > GetHitForwardSpeedPixels()) ? otherCar : this;
+        // faster car plays crash sound
+        Vehicle* soundCar = (otherCar->GetHitSpeedPixels() > GetHitSpeedPixels()) ? otherCar : this;
         soundCar->StartPositionalSound(soundCar->GetCrashSound());
         otherCar->ReceiveCarHitDamage(this, hitPoint);
         otherCar->StartAlarm();
@@ -2824,9 +2818,9 @@ void Vehicle::CrushCar(Vehicle* otherCar)
 
 SfxSampleIndex Vehicle::GetCrashSound() const
 {
-    int forwardSpeed = GetHitForwardSpeedPixels();
-    return (forwardSpeed < CarCrash2MinSpeed) ? SfxLevel_CarCrash1 :
-        (forwardSpeed < CarCrash3MinSpeed) ? SfxLevel_CarCrash2 : SfxLevel_CarCrash3;
+    const int hitSpeed = GetHitSpeedPixels();
+    return (hitSpeed < CarCrash2MinSpeed) ? SfxLevel_CarCrash1 :
+        (hitSpeed < CarCrash3MinSpeed) ? SfxLevel_CarCrash2 : SfxLevel_CarCrash3;
 }
 
 void Vehicle::HandleTrainHit(const glm::vec2& hitPoint)
