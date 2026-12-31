@@ -261,6 +261,8 @@ enum eMissionCommand
     eMissionCommand_IsPlayerOnTrain,
     eMissionCommand_WaitForPlayers,
     eMissionCommand_WreckTrain,
+    eMissionCommand_WreckCurrTrain,
+    eMissionCommand_IsATrainWrecked,
 
     eMissionCommand_ChangeBlock,
     eMissionCommand_ChangeType,

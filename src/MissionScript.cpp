@@ -76,6 +76,8 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_IsPowerUpDone:
         case eMissionCommand_IsPlayerOnTrain:
         case eMissionCommand_WaitForPlayers:
+        case eMissionCommand_WreckCurrTrain:
+        case eMissionCommand_IsATrainWrecked:
         case eMissionCommand_FrenzyCheck:
             return true;
         default:
@@ -1626,6 +1628,19 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         case eMissionCommand_WreckTrain:
             gTrains.WreckTrain(objectLine->mParams[0]);
         break;
+
+        case eMissionCommand_WreckCurrTrain:
+        {
+            const int trainID = gTrains.GetTrainID(player->mCharacter);
+            if (trainID < 0)
+                return eMissionCommandResult_Branch;
+
+            gTrains.WreckTrain(trainID);
+        }
+        break;
+
+        case eMissionCommand_IsATrainWrecked:
+            return next_if(gTrains.IsAnyTrainWrecked());
 
         case eMissionCommand_ChangeBlock:
         case eMissionCommand_ChangeType:
