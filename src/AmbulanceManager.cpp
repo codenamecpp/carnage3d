@@ -305,6 +305,7 @@ void AmbulanceManager::ReleaseMedic(Ambulance& ambulance)
 {
     if (ambulance.mMedic)
     {
+        ambulance.mMedic->mThroughCar.reset();
         ambulance.mMedic->mObjectFlags = (ambulance.mMedic->mObjectFlags | GameObjectFlags_Traffic);
     }
 }
