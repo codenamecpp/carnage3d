@@ -83,6 +83,8 @@ private:
     bool IsTriggered(MissionTrigger& trigger, HumanPlayer* player) const;
     bool IsPlayerAtTrigger(const MissionTrigger& trigger, HumanPlayer* player) const;
     void EnableTrigger(int objectLineNumber, bool isEnabled);
+    // Start and stop of clock only turn each other on and off, game shows no time
+    void UseClockTrigger(const MissionObjectLine& clockLine);
     // Used phones can ring again
     void ResetPhones(int objectLineNumber);
 

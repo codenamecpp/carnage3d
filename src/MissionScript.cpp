@@ -167,6 +167,11 @@ static bool IsScriptTrigger(const MissionObjectLine& objectLine)
     }
 }
 
+static bool IsClockTrigger(const MissionObjectLine& objectLine)
+{
+    return (objectLine.mType == eMissionObjectType_ClockStart) || (objectLine.mType == eMissionObjectType_ClockStop);
+}
+
 // @returns first command line of trigger
 static int GetScriptLineNumber(const MissionObjectLine& triggerLine)
 {
@@ -420,7 +425,7 @@ void MissionScript::CreateTriggers()
     for (const MissionObjectLine& objectLine: mMissionFile.mObjectLines)
     {
         const bool isWithoutScript = IsShop(objectLine) || (objectLine.mType == eMissionObjectType_PhoneTogg) || IsMovingTrigger(objectLine) ||
-            (objectLine.mType == eMissionObjectType_CannonStart) || (objectLine.mType == eMissionObjectType_OneTrigger);
+            IsClockTrigger(objectLine) || (objectLine.mType == eMissionObjectType_CannonStart) || (objectLine.mType == eMissionObjectType_OneTrigger);
         if (isWithoutScript || (IsScriptTrigger(objectLine) && IsScriptSupported(mMissionFile.GetCommandLine(GetScriptLineNumber(objectLine)))))
         {
             mTriggers.emplace_back();
@@ -481,7 +486,11 @@ void MissionScript::UpdateTriggers()
             }
 
             currTrigger.mIsPhoneUsed = (currTrigger.mObjectLine->mType == eMissionObjectType_MPhones);
-            if (MissionProcess* process = StartProcess(mMissionFile.GetCommandLine(GetScriptLineNumber(*currTrigger.mObjectLine)), currPlayer))
+            if (IsClockTrigger(*currTrigger.mObjectLine))
+            {
+                UseClockTrigger(*currTrigger.mObjectLine);
+            }
+            else if (MissionProcess* process = StartProcess(mMissionFile.GetCommandLine(GetScriptLineNumber(*currTrigger.mObjectLine)), currPlayer))
             {
                 process->mTrigger = IsSingleTrigger(*currTrigger.mObjectLine) ? nullptr : &currTrigger;
             }
@@ -644,6 +653,24 @@ void MissionScript::EnableTrigger(int objectLineNumber, bool isEnabled)
         {
             currTrigger.mIsEnabled = isEnabled;
             currTrigger.mIsPhoneUsed = false;
+        }
+    }
+}
+
+void MissionScript::UseClockTrigger(const MissionObjectLine& clockLine)
+{
+    if (clockLine.mType == eMissionObjectType_ClockStop)
+    {
+        EnableTrigger(clockLine.mParams[0], false);
+        return;
+    }
+
+    for (MissionTrigger& currTrigger: mTriggers)
+    {
+        const MissionObjectLine& objectLine = *currTrigger.mObjectLine;
+        if ((objectLine.mType == eMissionObjectType_ClockStop) && (objectLine.mParams[0] == clockLine.mLineNumber))
+        {
+            currTrigger.mIsEnabled = true;
         }
     }
 }
@@ -815,10 +842,11 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
 
         case eMissionCommand_Enable:
             return !objectLine || objectLine->IsPermanent() || IsScriptTrigger(*objectLine) || IsMovingTrigger(*objectLine) ||
-                (objectLine->mType == eMissionObjectType_OneTrigger) || (mMissionDoors.GetDoor(objectLine->mLineNumber) != nullptr);
+                IsClockTrigger(*objectLine) || (objectLine->mType == eMissionObjectType_OneTrigger) ||
+                (mMissionDoors.GetDoor(objectLine->mLineNumber) != nullptr);
 
         case eMissionCommand_SetKillTrig:
-            return objectLine && IsScriptTrigger(*objectLine);
+            return objectLine && (IsScriptTrigger(*objectLine) || IsClockTrigger(*objectLine));
 
         case eMissionCommand_Destroy:
         case eMissionCommand_IsGoalDead:
