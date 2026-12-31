@@ -73,7 +73,7 @@ void GameMission::Start()
             }
             break;
             case eMissionObjectType_Telephone:
-                mMissionObjects.CreateObject(objectLine, GameObjectType_Phone, objectLine.mParams[1]);
+                mMissionObjects.CreateObject(objectLine, objectLine.GetPosition(), GameObjectType_Phone, objectLine.mParams[1]);
             break;
             default:
             break;

@@ -31,7 +31,7 @@ static const int CarWaitTicks = 65;
 static const int CarGiveWayTicks = 400; // for car that waits at give-way line
 static const int DropoffTimeTicks = 8; // number of ticks for one time unit of command
 static const int HiredCarSpeed = 5; // pixels per tick
-static const int ThrowSpeed = 16; // pixels per tick
+static const int ThrowSpeed = 14; // pixels per tick
 static const int StartVoiceTicks = 10;
 static const int FailedLevelEndTicks = 90;
 static const int RaceEndTicks = 70;
@@ -907,6 +907,7 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
             return objectLine && (objectLine->mType == eMissionObjectType_Telephone);
 
         case eMissionCommand_Throw:
+        case eMissionCommand_ThrowToPoint:
             return objectLine && mMissionFile.GetObjectLine(commandLine.mParams[3]);
 
         case eMissionCommand_Obtain:
@@ -1471,14 +1472,21 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         }
 
         case eMissionCommand_Obtain:
-            if (GameObject* object = mMissionObjects.CreateObject(*objectLine, objectLine->mParams[0], 0))
             {
-                object->SetPosition(player->mCharacter->mTransform.mPosition);
+                glm::vec3 position = player->mCharacter->mTransform.mPosition;
+                position.y += METERS_PER_MAP_UNIT; // game makes object above player
+                mMissionObjects.CreateObject(*objectLine, position, objectLine->mParams[0], 0);
             }
         break;
 
         case eMissionCommand_Throw:
-            return WaitForThrow(process);
+        case eMissionCommand_ThrowToPoint:
+            if (Obstacle* obstacle = ToObstacle(object))
+            {
+                const glm::vec3 toTarget = mMissionObjects.GetPosition(*mMissionFile.GetObjectLine(params[3])) - obstacle->mTransform.mPosition;
+                obstacle->Kick(ThrowSpeed, Convert::VectorToFix16(Convert::MetersToFixed(glm::vec2(toTarget.x, toTarget.z))));
+            }
+        break;
 
         case eMissionCommand_SendTo:
             if (car) // some lines have wrong object here
@@ -1613,11 +1621,11 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             return WaitForAnswer(process);
 
         case eMissionCommand_MakeObj:
-            mMissionObjects.CreateObject(*objectLine, objectLine->mParams[0], params[3]);
+            mMissionObjects.CreateObject(*objectLine, objectLine->GetPosition(), objectLine->mParams[0], params[3]);
         break;
 
         case eMissionCommand_DropOn:
-            object = mMissionObjects.CreateObject(*objectLine, objectLine->mParams[0], params[3]);
+            object = mMissionObjects.CreateObject(*objectLine, objectLine->GetPosition(), objectLine->mParams[0], params[3]);
             if (object)
             {
                 const glm::vec2 blockCenter = object->mTransform.GetPosition2() + METERS_PER_MAP_UNIT * 0.5f; // line has corner of block
@@ -1991,28 +1999,6 @@ eMissionCommandResult MissionScript::WaitForDriverExit(MissionProcess& process)
         driver->LeaveCar();
     }
     return eMissionCommandResult_Wait;
-}
-
-eMissionCommandResult MissionScript::WaitForThrow(const MissionProcess& process)
-{
-    const int* params = process.mCommandLine->mParams;
-    GameObject* object = GetMissionObject(params[0]);
-    GameObject* car = GetMissionObject(params[3]);
-    if (!object || !car)
-        return eMissionCommandResult_Next;
-
-    const glm::vec3 position = object->mTransform.mPosition;
-    const glm::vec3 toCar = car->mTransform.mPosition - position;
-    const float distance = glm::length(toCar);
-    const float step = Convert::PixelsToMeters(ThrowSpeed);
-    if (distance > step)
-    {
-        object->SetPosition(position + toCar * (step / distance));
-        return eMissionCommandResult_Wait;
-    }
-    object->SetPosition(car->mTransform.mPosition);
-    car->AttachObject(object);
-    return eMissionCommandResult_Next;
 }
 
 eMissionCommandResult MissionScript::WaitForAnswer(MissionProcess& process)

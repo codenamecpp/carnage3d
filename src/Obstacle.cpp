@@ -20,6 +20,7 @@ static const int AirSpeed = 3; // pixels per tick, while object flies up and aft
 static const int SinkSpeed = 2;
 static const int SpeedDrop = 2; // each tick
 static const int PedestrianKickSpeed = 3;
+static const int BriefcaseSpeed = 16;
 static const int FallHeight = 8 * FIXED_ONE; // object falls when ground is lower
 static const int LandHeight = 10 * FIXED_ONE; // falling object lands when ground is nearer
 static const int MaxFlyUpTicks = 16; // heavier object flies up fewer ticks
@@ -247,6 +248,12 @@ void Obstacle::UpdateMovement()
     const int halfLength = GetHalfPixels(mGameObjectDesc->mHeight);
     const int halfWidth = GetHalfPixels(mGameObjectDesc->mWidth);
 
+    if (GetObjectType() == GameObjectType_Briefcase)
+    {
+        // game ignores direction of throw, briefcase always flies north
+        mDirection = FIX16_NORTH;
+        mSpeed = BriefcaseSpeed;
+    }
     mSpeed = std::min(mSpeed, MaxSpeed);
 
     glm::ivec2 nextPosition = GetNextPosition(mPosition, mDirection, mSpeed);
