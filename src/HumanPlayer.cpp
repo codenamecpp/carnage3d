@@ -409,6 +409,57 @@ void HumanPlayer::AddCrime(eCrime crime)
     AddCrimeReport(crime);
 }
 
+void HumanPlayer::SetDelayedCrime(Vehicle* car, eCrime crime, int ticks)
+{
+    if (mDelayedCrime)
+        return;
+
+    mDelayedCrime.emplace();
+    mDelayedCrime->mCar = car;
+    mDelayedCrime->mCrime = crime;
+    mDelayedCrime->mTicks = ticks;
+}
+
+bool HumanPlayer::TryDelayCrime(eCrime crime)
+{
+    if (!mDelayedCrime || (mDelayedCrime->mCrime != crime) || !mCharacter->IsCarDriver() || (mDelayedCrime->mCar != mCharacter->mCurrentCar))
+        return false;
+
+    mDelayedCrime->mIsCommitted = true;
+    return true;
+}
+
+void HumanPlayer::UpdateDelayedCrime()
+{
+    if (!mDelayedCrime || !mDelayedCrime->mIsCommitted || (mDelayedCrime->mTicks-- > 0))
+        return;
+
+    Vehicle* car = mDelayedCrime->mCar;
+    Vehicle* hitCar = mDelayedCrime->mHitCar;
+    const eCrime crime = mDelayedCrime->mCrime;
+    mDelayedCrime.reset();
+
+    // crime does not count when player is not in this car anymore
+    if ((car == nullptr) || (car->GetCarDriver() != mCharacter))
+        return;
+
+    switch (crime)
+    {
+        case eCrime_CrashCar:
+            if (car->GetSpeedPixels() >= gGameParams.mCrashScoreMinSpeed)
+            {
+                OnCrashCar(hitCar ? hitCar : car);
+            }
+        break;
+        case eCrime_StealCar:
+            OnStealCar(car);
+        break;
+        default:
+            AddCrime(crime);
+        break;
+    }
+}
+
 void HumanPlayer::AddCrimeReport(eCrime crime)
 {
     static const SfxSampleIndex CrimeSounds[] =
@@ -609,10 +660,29 @@ void HumanPlayer::OnKillPedestrian(Pedestrian* pedestrian, const Pedestrian* att
     {
         AddCrime(eCrime_KillPedestrian);
     }
-    else if (deathReason == ePedestrianDeathReason_Smashed)
+    else if ((deathReason == ePedestrianDeathReason_Smashed) && !TryDelayCrime(eCrime_RunOverPedestrian))
     {
         AddCrime(eCrime_RunOverPedestrian);
     }
+}
+
+void HumanPlayer::OnCrashCar(Vehicle* otherCar)
+{
+    debug_assert(otherCar);
+
+    if (TryDelayCrime(eCrime_CrashCar))
+    {
+        mDelayedCrime->mHitCar = otherCar;
+        return;
+    }
+
+    const Pedestrian* otherDriver = otherCar->GetCarDriver();
+    if (otherDriver && (otherDriver->mPedestrianTypeID == ePedestrianType_Police) && (GetWantedLevel() == 0))
+    {
+        SetWantedLevel(1);
+    }
+    AddScorePoints(gGameParams.mScoreForCrashCar, otherCar->mTransform.mPosition);
+    AddCrime(eCrime_CrashCar);
 }
 
 void HumanPlayer::OnDestroyCar(const Vehicle* car)
@@ -634,6 +704,9 @@ void HumanPlayer::OnDestroyCar(const Vehicle* car)
 void HumanPlayer::OnStealCar(const Vehicle* car)
 {
     debug_assert(car);
+
+    if (TryDelayCrime(eCrime_StealCar))
+        return;
 
     eScoreEvent scoreEvent = eScoreEvent_StealCar;
     switch (car->mCarInfo->mModelID)
@@ -800,6 +873,7 @@ void HumanPlayer::UpdateMissionTimers()
         currTimer = std::max(currTimer - 1, -1);
     }
     mPhoneDelayTicks = std::max(mPhoneDelayTicks - 1, 0);
+    UpdateDelayedCrime();
 
     if (mHUD.HasTimedPagerMessage() && !mCharacter->CheckGameObjectSoundPlaying(ePedSfxChannelIndex_Pager))
     {

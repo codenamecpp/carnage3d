@@ -131,6 +131,19 @@ static const std::string& GetBriefText(const MissionCommandLine& commandLine)
     return gGameTexts.GetText(cxx::va("%d", commandLine.mParams[4]));
 }
 
+// @returns eCrime_COUNT when game cannot delay this crime
+static eCrime GetDelayedCrime(int crimeNumber)
+{
+    switch (crimeNumber)
+    {
+        case 2: return eCrime_CrashCar;
+        case 3: return eCrime_RunOverPedestrian;
+        case 5: return eCrime_StealCar;
+        case 9: return eCrime_RobBank;
+        default: return eCrime_COUNT;
+    }
+}
+
 static bool IsShop(const MissionObjectLine& objectLine)
 {
     return (objectLine.mType == eMissionObjectType_Spray) || (objectLine.mType == eMissionObjectType_BombShop);
@@ -1221,7 +1234,7 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
 
         case eMissionCommand_BankRobbery:
             player->AddWantedPoints(gGameParams.mWantedPointsForRobBank);
-            if (isDrivenByPlayer)
+            if (isDrivenByPlayer && !player->TryDelayCrime(eCrime_RobBank))
             {
                 player->AddCrime(eCrime_RobBank);
             }
@@ -1233,6 +1246,16 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
 
         case eMissionCommand_BankAlarmOff:
             StopAlarm(*objectLine);
+        break;
+
+        case eMissionCommand_DelayCrime:
+        {
+            const eCrime crime = GetDelayedCrime(params[2]);
+            if (car && (crime != eCrime_COUNT))
+            {
+                player->SetDelayedCrime(car, crime, params[3]);
+            }
+        }
         break;
 
         case eMissionCommand_IncHeads:
