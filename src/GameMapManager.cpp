@@ -283,6 +283,12 @@ int GameMapManager::GetLayerAtPosition(const glm::vec3& position)
     return (int) Convert::MetersToMapUnits(position).y;
 }
 
+glm::ivec2 GameMapManager::GetBlockDistance(const glm::vec3& positionA, const glm::vec3& positionB)
+{
+    const glm::ivec3 distance = glm::ivec3(Convert::MetersToMapUnits(positionA)) - glm::ivec3(Convert::MetersToMapUnits(positionB));
+    return glm::abs(glm::ivec2(distance.x, distance.z));
+}
+
 bool GameMapManager::IsWaterAtPosition(const glm::vec3& position) const
 {
     return GetBlockAtPosition(position)->mGroundType == eGroundType_Water;

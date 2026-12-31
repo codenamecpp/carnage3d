@@ -40,6 +40,8 @@ public:
     // @param position: Current position on map, meters
     const MapBlockInfo* GetBlockAtPosition(const glm::vec3& position) const;
     static int GetLayerAtPosition(const glm::vec3& position);
+    // @returns number of blocks on x and y axis of map
+    static glm::ivec2 GetBlockDistance(const glm::vec3& positionA, const glm::vec3& positionB);
 
     // Get navigation data sector at specific map point
     // @param position: Current position on map, meters

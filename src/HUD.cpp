@@ -1280,6 +1280,8 @@ void HUD::ShowCarNameMessage(eVehicleModel carModel)
     debug_assert(carModel < eVehicle_COUNT);
 
     std::string textID = cxx::va("car%d", carModel);
+    if (!gGameTexts.HasText(textID)) // helicopter has no name
+        return;
 
     const std::string& messageText = gGameTexts.GetText(textID);
     mCarNamePanel.SetMessageText(messageText);

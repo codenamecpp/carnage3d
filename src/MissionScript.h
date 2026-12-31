@@ -1,6 +1,7 @@
 #pragma once
 
 #include "MissionCrane.h"
+#include "MissionHelicopter.h"
 #include "MissionRace.h"
 
 class HumanPlayer;
@@ -156,6 +157,7 @@ private:
     std::vector<MissionTrigger> mTriggers;
     std::vector<MissionCrane> mCranes;
     MissionRace mMissionRace { mMissionFile };
+    MissionHelicopter mMissionHelicopter;
     std::vector<MissionAlarm> mAlarms;
     MissionProcess mProcesses[GAME_MAX_MISSION_PROCESSES];
     GameTicksCounter mTicksCounter;

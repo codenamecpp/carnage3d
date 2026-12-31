@@ -159,6 +159,7 @@ static bool IsPixelPosition(eMissionObjectType objectType)
         case eMissionObjectType_FuturePed:
         case eMissionObjectType_ParkedPixels:
         case eMissionObjectType_Crane:
+        case eMissionObjectType_ChopperEndpoint:
             return true;
         default:
             return false;

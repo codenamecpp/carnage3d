@@ -318,7 +318,7 @@ void Vehicle::UpdateFrame()
     UpdateAlarm();
     if (mRotorBlades)
     {
-        mRotorBlades->SetAnimationPaused(GetControllingDriver() == nullptr);
+        mRotorBlades->SetAnimationPaused(!mIsFlying && (GetControllingDriver() == nullptr));
     }
     UpdateBomb(); // also explodes on wrecked car
     if (IsWrecked())
@@ -1722,8 +1722,13 @@ void Vehicle::UpdateFlight()
         }
     }
 
-    const float sampleRateChange = RotorSampleRateStep * GTA_TICKS_PER_SECOND * timeDelta;
-    mRotorSampleRate += isRotorFaster ? sampleRateChange : -sampleRateChange;
+    UpdateRotorSpeed(isRotorFaster, GTA_TICKS_PER_SECOND * timeDelta);
+}
+
+void Vehicle::UpdateRotorSpeed(bool isFaster, float ticks)
+{
+    const float sampleRateChange = RotorSampleRateStep * ticks;
+    mRotorSampleRate += isFaster ? sampleRateChange : -sampleRateChange;
     mRotorSampleRate = glm::clamp(mRotorSampleRate, 1.0f * RotorMinSampleRate, 1.0f * RotorMaxSampleRate);
 }
 
@@ -2385,7 +2390,7 @@ void Vehicle::UpdateEngineSound()
 
     UpdateBurningSound();
 
-    if (IsWrecked() || (!HasPassengers() && !mRemoteDriver))
+    if (IsWrecked() || (!HasPassengers() && !mRemoteDriver && !mIsFlying))
     {
         mSfxEmitter->StopSound(eCarSfxChannelIndex_Engine);
         mSfxEmitter->StopSound(eCarSfxChannelIndex_Skid);

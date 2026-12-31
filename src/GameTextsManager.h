@@ -15,6 +15,7 @@ public:
     // Find game text by text identifier
     // @returns default error message on nothing found
     const std::string& GetText(std::string_view textID) const;
+    bool HasText(std::string_view textID) const { return FindText(textID) != nullptr; }
     const std::string& GetCrimeText(eCrime crime) const;
 
     // get game text by id with formatting
