@@ -221,6 +221,8 @@ static bool IsCarLine(const MissionObjectLine& objectLine)
         case eMissionObjectType_Dummy:
         case eMissionObjectType_CarBomb:
         case eMissionObjectType_Model:
+        case eMissionObjectType_Car:
+        case eMissionObjectType_DriverPark:
             return true;
         case eMissionObjectType_Target:
             return objectLine.mParams[0] != 0; // place with car model
@@ -1326,8 +1328,7 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         case eMissionCommand_DummyOn:
             if (car)
             {
-                mMissionObjects.CreateDriver(car);
-                SetCarDriving(car, true);
+                mMissionObjects.StartDriving(car);
             }
         break;
 
