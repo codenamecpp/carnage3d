@@ -55,6 +55,7 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_ParkedOn:
         case eMissionCommand_CheckCar:
         case eMissionCommand_Steal:
+        case eMissionCommand_RemapCar:
         case eMissionCommand_StartModel:
         case eMissionCommand_DoModel:
         case eMissionCommand_ScoreCheck:
@@ -823,6 +824,9 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_HuntOff:
             return objectLine && IsCarLine(*objectLine);
 
+        case eMissionCommand_RemapCar:
+            return objectLine && IsCarLine(*objectLine) && (commandLine.mParams[3] >= NO_REMAP) && (commandLine.mParams[3] <= MAX_CAR_REMAPS);
+
         case eMissionCommand_DoModel:
         case eMissionCommand_ReturnControl:
         {
@@ -1506,6 +1510,13 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             {
                 mMissionObjects.RemoveCar(car);
             }
+        break;
+
+        case eMissionCommand_RemapCar:
+            if (car == nullptr)
+                return eMissionCommandResult_Branch;
+
+            car->SetDrawnRemap(params[3]);
         break;
 
         case eMissionCommand_StartModel:

@@ -181,6 +181,7 @@ enum eMissionCommand
     eMissionCommand_UnlockDoor,
     eMissionCommand_ExplodeCar,
     eMissionCommand_KillCar,
+    eMissionCommand_RemapCar,
 
     eMissionCommand_StartModel,
     eMissionCommand_DoModel,

@@ -234,7 +234,7 @@ bool MissionCrane::IsCarInDemand(const Vehicle* car) const
 
     const int modelID = mDemandLine->mParams[1];
     const int remapIndex = mDemandLine->mParams[2];
-    return ((modelID == -1) || (modelID == car->mCarInfo->mModelID)) && ((remapIndex == -1) || (remapIndex == car->mRemapIndex));
+    return ((modelID == -1) || (modelID == car->mCarInfo->mModelID)) && ((remapIndex == -1) || (remapIndex == car->mDrawnRemapIndex));
 }
 
 glm::vec3 MissionCrane::GetPosition(int distance, int height) const
