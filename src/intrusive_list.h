@@ -180,8 +180,7 @@ namespace cxx
 
     // defines intrusive list bidirectional iterator
     template<typename TClass>
-    class intrusive_iterator: 
-        public std::iterator<std::bidirectional_iterator_tag, TClass*> 
+    class intrusive_iterator
     {
     public:
         friend class intrusive_list<typename std::remove_const<TClass>::type>;

@@ -109,7 +109,7 @@ void MissionHelicopter::UpdateTick()
     const glm::vec2 direction = mTransform.GetDirectionVector();
     position.x += direction.x * Convert::PixelsToMeters(mSpeed);
     position.z += direction.y * Convert::PixelsToMeters(mSpeed);
-    mHelicopter->mPhysicsBody->SetLinearVelocity(direction * Convert::PixelsPerTickToMetersPerSecond(mSpeed)); // for camera
+    mHelicopter->mPhysicsBody->SetLinearVelocity(direction * Convert::PixelsPerTickToMetersPerSecond((float) mSpeed)); // for camera
 
     const bool isGoingDown = (mState == eMissionHelicopterState_GoDown) || (mState == eMissionHelicopterState_Wait);
     mHelicopter->UpdateRotorSpeed(!isGoingDown, 1.0f);
