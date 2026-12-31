@@ -380,6 +380,11 @@ bool AiTrafficDriver::IsOnRoute() const
     return mHasRoute && !mIsRouteEnd && (mRouteSteps.size() != 1);
 }
 
+bool AiTrafficDriver::HasOrder() const
+{
+    return mHuntTarget || (mHasRoute && (mRouteMaxSpeed > 0));
+}
+
 void AiTrafficDriver::FindRoute(Vehicle* car)
 {
     glm::ivec3 startBlock;

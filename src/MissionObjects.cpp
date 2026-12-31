@@ -285,12 +285,12 @@ void MissionObjects::SendPedestrian(const Pedestrian* pedestrian, const MissionO
     }
 }
 
-void MissionObjects::SendCar(Vehicle* car, const MissionObjectLine& placeLine, int maxSpeed)
+void MissionObjects::SendCar(Vehicle* car, const glm::ivec3& mapBlock, int maxSpeed)
 {
     CreateDriver(car);
     if (AiCharacterController* controller = AiManager::GetAiController(car->GetCarDriver()))
     {
-        controller->DriveToBlock(placeLine.GetMapBlock(), maxSpeed);
+        controller->DriveToBlock(mapBlock, maxSpeed);
     }
 }
 
@@ -394,6 +394,12 @@ glm::vec3 MissionObjects::GetPosition(const MissionObjectLine& objectLine) const
 {
     const GameObject* object = GetObject(&objectLine);
     return object ? object->mTransform.mPosition : objectLine.GetPosition();
+}
+
+glm::ivec3 MissionObjects::GetMapBlock(const MissionObjectLine& objectLine) const
+{
+    const glm::vec3 position = GetPosition(objectLine);
+    return glm::ivec3(Convert::MetersToMapUnits(glm::vec2(position.x, position.z)), GameMapManager::GetLayerAtPosition(position));
 }
 
 Obstacle* MissionObjects::GetPhone(const MissionObjectLine* objectLine) const

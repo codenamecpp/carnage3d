@@ -19,6 +19,8 @@ public:
     // Driver chases target and does not obey traffic lights
     // @param maxSpeed: Pixels per tick, optional, driver with this limit finds route to far target and stops near slow target
     void SetHuntTarget(Pedestrian* target, int maxSpeed = 0);
+    // Driver chases target or drives on route with speed limit, end of route does not end the order
+    bool HasOrder() const;
 
     // Process driver logic and move car
     // @param car: Car that driver drives
