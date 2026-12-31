@@ -602,6 +602,7 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_BankAlarmOn, "BANK_ALARM_ON"},
     {eMissionCommand_BankAlarmOff, "BANK_ALARM_OFF"},
     {eMissionCommand_DelayCrime, "DELAY_CRIME"},
+    {eMissionCommand_StartChopper, "START_CHOPPER"},
     {eMissionCommand_IncHeads, "INC_HEADS"},
     {eMissionCommand_ScoreCheck, "SCORE_CHECK"},
     {eMissionCommand_FreezeEnter, "FREEZE_ENTER"},

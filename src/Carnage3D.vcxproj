@@ -211,6 +211,7 @@
     <ClInclude Include="MissionFile.h" />
     <ClInclude Include="MissionCrane.h" />
     <ClInclude Include="MissionDoors.h" />
+    <ClInclude Include="MissionHelicopter.h" />
     <ClInclude Include="MissionObjects.h" />
     <ClInclude Include="MissionRace.h" />
     <ClInclude Include="MissionScript.h" />
@@ -344,6 +345,7 @@
     <ClCompile Include="MissionFile.cpp" />
     <ClCompile Include="MissionCrane.cpp" />
     <ClCompile Include="MissionDoors.cpp" />
+    <ClCompile Include="MissionHelicopter.cpp" />
     <ClCompile Include="MissionObjects.cpp" />
     <ClCompile Include="MissionRace.cpp" />
     <ClCompile Include="MissionScript.cpp" />

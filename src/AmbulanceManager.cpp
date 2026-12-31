@@ -3,6 +3,7 @@
 #include "AiCharacterController.h"
 #include "AiManager.h"
 #include "CarnageGame.h"
+#include "GameMapManager.h"
 #include "GameObjectsManager.h"
 #include "Pedestrian.h"
 #include "TimeManager.h"
@@ -19,12 +20,6 @@ static const int RearDoor = 1; // car door index
 static const int OpenDoorFrame = 4;
 
 AmbulanceManager gAmbulances;
-
-static glm::ivec2 GetBlockDistance(const glm::vec3& positionA, const glm::vec3& positionB)
-{
-    const glm::ivec3 distance = glm::ivec3(Convert::MetersToMapUnits(positionA)) - glm::ivec3(Convert::MetersToMapUnits(positionB));
-    return glm::abs(glm::ivec2(distance.x, distance.z));
-}
 
 static bool IsSeenByPlayer(const GameObject* object)
 {
@@ -87,7 +82,7 @@ bool AmbulanceManager::CallAmbulance(Pedestrian* body)
         if ((currAmbulance.mTask == eAmbulanceTask_DriveToHospital) || (currAmbulance.mBodiesCount == MaxBodies))
             continue;
 
-        const glm::ivec2 distance = GetBlockDistance(body->mTransform.mPosition, currAmbulance.mLastBodyPosition);
+        const glm::ivec2 distance = GameMapManager::GetBlockDistance(body->mTransform.mPosition, currAmbulance.mLastBodyPosition);
         if (distance.x + distance.y < NextBodyDistance)
         {
             AddBody(currAmbulance, body);
@@ -142,7 +137,7 @@ bool AmbulanceManager::UpdateAmbulance(Ambulance& ambulance)
 
     if (ambulance.IsArrived(body))
     {
-        const glm::ivec2 distance = GetBlockDistance(ambulance.mCar->mTransform.mPosition, body->mTransform.mPosition);
+        const glm::ivec2 distance = GameMapManager::GetBlockDistance(ambulance.mCar->mTransform.mPosition, body->mTransform.mPosition);
         if (std::max(distance.x, distance.y) > MaxWalkDistance) // no road to body
         {
             FinishBody(ambulance);
@@ -292,7 +287,7 @@ void AmbulanceManager::FinishBody(Ambulance& ambulance)
         if (!body || !body->IsDead())
             continue;
 
-        const glm::ivec2 distance = GetBlockDistance(ambulance.mCar->mTransform.mPosition, body->mTransform.mPosition);
+        const glm::ivec2 distance = GameMapManager::GetBlockDistance(ambulance.mCar->mTransform.mPosition, body->mTransform.mPosition);
         if (std::max(distance.x, distance.y) < NearBodyDistance)
         {
             SetTask(ambulance, eAmbulanceTask_OpenDoors);

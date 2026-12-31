@@ -117,6 +117,8 @@ public:
 
     // Camera stays at this position while player is near it
     void HoldCamera(const glm::vec3& position) { mFollowCameraController.HoldPosition(position); }
+    // Camera follows this vehicle instead of player
+    void FollowVehicle(Vehicle* vehicle) { mFollowCameraController.FollowVehicle(vehicle); }
     void ReleaseCamera() { mFollowCameraController.ReleasePosition(); }
 
     // process players inputs

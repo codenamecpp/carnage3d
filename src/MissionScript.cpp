@@ -35,6 +35,7 @@ static const int ThrowSpeed = 14; // pixels per tick
 static const int StartVoiceTicks = 10;
 static const int FailedLevelEndTicks = 90;
 static const int RaceEndTicks = 70;
+static const int HelicopterEndTicks = 30;
 
 // Command goes to other line when its condition is false
 static bool HasBranch(eMissionCommand command)
@@ -378,6 +379,7 @@ void MissionScript::UpdateFrame()
         }
         UpdateTriggers();
         mMissionRace.UpdateTick();
+        mMissionHelicopter.UpdateTick();
         mMissionObjects.UpdateBikers();
         for (MissionProcess& currProcess: mProcesses)
         {
@@ -399,16 +401,17 @@ void MissionScript::UpdateFrame()
         {
             gCarnageGame.mHumanPlayers[0]->PlayVoice(SfxVoice_GrandTheftAuto);
         }
-        if ((mLevelEndTicks == 0) && mMissionRace.IsFinished())
+        if ((mLevelEndTicks == 0) && (mMissionRace.IsFinished() || mMissionHelicopter.IsFinished()))
         {
             mLevelResult = eMissionResult_Success;
-            mLevelEndTicks = RaceEndTicks;
+            mLevelEndTicks = mMissionRace.IsFinished() ? RaceEndTicks : HelicopterEndTicks;
         }
         if ((mLevelEndTicks > 0) && (--mLevelEndTicks == 0))
         {
             gCarnageGame.RequestMissionQuit(mLevelResult);
         }
     }
+    mMissionHelicopter.UpdateFrame(mTicksCounter.GetTickFraction());
 }
 
 void MissionScript::CreateCranes()
@@ -444,6 +447,10 @@ void MissionScript::CreateTriggers()
             mTriggers.emplace_back();
             mTriggers.back().mObjectLine = &objectLine;
             mTriggers.back().mIsEnabled = (objectLine.mType != eMissionObjectType_OneTrigger); // it works only after ENABLE
+        }
+        else if (objectLine.mType == eMissionObjectType_ChopperEndpoint)
+        {
+            mMissionHelicopter.mEndPosition = objectLine.GetPosition();
         }
     }
     gConsole.LogMessage(eLogMessage_Info, "Mission has %d active triggers", (int) mTriggers.size());
@@ -988,6 +995,9 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_Crane:
             return GetCrane(commandLine.mParams[0]) && mMissionFile.GetObjectLine(commandLine.mParams[3]);
 
+        case eMissionCommand_StartChopper:
+            return objectLine && mMissionFile.GetObjectLine(commandLine.mParams[3]);
+
         case eMissionCommand_Arrow:
         case eMissionCommand_RedArrow:
             return objectLine || (commandLine.mParams[0] < 0);
@@ -1256,6 +1266,10 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
                 player->SetDelayedCrime(car, crime, params[3]);
             }
         }
+        break;
+
+        case eMissionCommand_StartChopper:
+            mMissionHelicopter.Start(player, objectLine->GetPosition(), objectLine->mParams[1], mMissionObjects.GetPosition(*mMissionFile.GetObjectLine(params[3])));
         break;
 
         case eMissionCommand_IncHeads:

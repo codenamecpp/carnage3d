@@ -24,6 +24,7 @@ class Vehicle final: public GameObject
     friend class GameCheatsWindow;
     friend class MissionCrane;
     friend class MissionDoors;
+    friend class MissionHelicopter;
     friend class MissionObjects;
     friend class MissionScript;
     friend class PhysicsManager;
@@ -248,6 +249,7 @@ private:
     void DestroyRotorBlades();
     // Special key moves helicopter up, fire key moves it down
     void UpdateFlight();
+    void UpdateRotorSpeed(bool isFaster, float ticks);
     // Helicopter wreck on ground does not block cars and pedestrians, they go over its pieces
     void BreakIntoDebris();
     void UpdateDamageFromRailways();

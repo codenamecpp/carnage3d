@@ -14,6 +14,7 @@ public:
     // Look at this position until target gets to edge of screen
     void HoldPosition(const glm::vec3& position);
     void ReleasePosition();
+    void FollowVehicle(Vehicle* vehicle);
 
     // Go to target at once
     void ResetCamera(int zoomBaseExtra = 0);
@@ -74,6 +75,7 @@ private:
 
 private:
     Pedestrian* mFollowPedestrian = nullptr;
+    VehicleHandle mFollowVehicle; // optional, camera follows it instead of pedestrian
     bool mIsHeld = false;
     glm::vec3 mHeldPosition;
     GameObject* mTargetObject = nullptr;

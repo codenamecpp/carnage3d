@@ -81,7 +81,7 @@ void FollowCameraController::UpdateFrame()
     if (mFollowPedestrian == nullptr)
         return;
 
-    if (mIsHeld)
+    if (mIsHeld && !mFollowVehicle)
     {
         cxx::aabbox2d_t heldArea = mCamera->mOnScreenMapArea;
         heldArea.mMin += METERS_PER_MAP_UNIT;
@@ -133,6 +133,9 @@ GameObject* FollowCameraController::GetTargetObject() const
     if (mIsHeld)
         return nullptr;
 
+    if (mFollowVehicle)
+        return mFollowVehicle;
+
     if (mFollowPedestrian->mRemoteCar)
         return mFollowPedestrian->mRemoteCar;
 
@@ -162,7 +165,7 @@ FollowCameraController::CameraTarget FollowCameraController::GetTarget() const
     if (Vehicle* car = ToVehicle(target.mObject))
     {
         target.mDepth -= car->mGroundClearancePixels;
-        speed = car->GetSpeedPixels() * CarSpeedScale;
+        speed = car->GetSpeedPixels() * ((car == mFollowVehicle) ? 1 : CarSpeedScale);
         if (cxx::contains(FastZoomCarModels, (int) car->mCarInfo->mModelID))
         {
             speed *= CarSpeedScale;
@@ -309,6 +312,11 @@ void FollowCameraController::HoldPosition(const glm::vec3& position)
 void FollowCameraController::ReleasePosition()
 {
     mIsHeld = false;
+}
+
+void FollowCameraController::FollowVehicle(Vehicle* vehicle)
+{
+    mFollowVehicle = vehicle;
 }
 
 void FollowCameraController::InputEventLost()
