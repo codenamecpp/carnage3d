@@ -27,6 +27,14 @@ void GameMission::Start()
                 playerStart.mDirection = objectLine.mParams[1];
             }
             break;
+            case eMissionObjectType_Driver:
+            {
+                const MissionObjectLine* carLine = mMissionFile.GetObjectLine(objectLine.mParams[1]);
+                GameMissionPlayerStart& playerStart = mPlayerStarts.emplace_back();
+                playerStart.mBlock = mMissionObjects.GetMapBlock(carLine ? *carLine : objectLine);
+                playerStart.mCarID = carLine ? carLine->mObjectID : GAMEOBJECT_ID_NULL;
+            }
+            break;
             case eMissionObjectType_Parked:
             case eMissionObjectType_ParkedPixels:
                 mMissionObjects.CreateCar(objectLine);
@@ -112,7 +120,11 @@ void GameMission::StartScript(HumanPlayer* player)
     int iplayer = 0;
     for (MissionObjectLine& objectLine: mMissionFile.mObjectLines)
     {
-        if ((objectLine.mType == eMissionObjectType_Player) && (iplayer < GAME_MAX_PLAYERS))
+        if (objectLine.mType == eMissionObjectType_Driver)
+        {
+            ++iplayer; // game does not store player of this line
+        }
+        else if ((objectLine.mType == eMissionObjectType_Player) && (iplayer < GAME_MAX_PLAYERS))
         {
             const HumanPlayer* currPlayer = gCarnageGame.mHumanPlayers[iplayer++];
             objectLine.mObjectID = currPlayer ? currPlayer->mCharacter->mObjectID : GAMEOBJECT_ID_NULL;

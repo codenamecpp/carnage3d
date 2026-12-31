@@ -6,6 +6,7 @@
 #include "GameCheatsWindow.h"
 #include "GuiManager.h"
 #include "PhysicsManager.h"
+#include "GameObjectHelpers.h"
 #include "Pedestrian.h"
 #include "TimeManager.h"
 #include "TrafficManager.h"
@@ -421,6 +422,7 @@ static void AddExtraPlayerStarts(std::vector<GameMissionPlayerStart>& playerStar
         GameMissionPlayerStart extraStart = firstStart;
         extraStart.mBlock.x += offset.x;
         extraStart.mBlock.y += offset.y;
+        extraStart.mCarID = GAMEOBJECT_ID_NULL;
         if (gGameMap.IsWalkableBlock(extraStart.mBlock.x, extraStart.mBlock.y, extraStart.mBlock.z))
         {
             playerStarts.push_back(extraStart);
@@ -528,16 +530,22 @@ bool CarnageGame::StartScenario(std::string_view cityId, int missionSection)
 
     for (int icurr = 0; icurr < gCvarNumPlayers.mValue; ++icurr)
     {
+        Vehicle* car = nullptr;
         cxx::angle_t heading = cxx::angle_t::from_degrees(360.0f * gCarnageGame.mGameRand.generate_float());
         if (icurr < (int) playerStarts.size())
         {
             const GameMissionPlayerStart& playerStart = playerStarts[icurr];
             pos[icurr] = Convert::MapBlockToMeters(playerStart.mBlock);
             heading = Convert::Fix16ToOrientation(playerStart.mDirection);
+            car = ToVehicle(gGameObjectsManager.GetGameObjectByID(playerStart.mCarID));
         }
 
         Pedestrian* pedestrian = gGameObjectsManager.CreatePedestrian(pos[icurr], heading, playerPedTypes[icurr]);
         SetupHumanPlayer(icurr, pedestrian);
+        if (car && !car->GetCarDriver())
+        {
+            pedestrian->PutInsideCar(car, eCarSeat_Driver);
+        }
     }
 
     if (GetHumanPlayersCount() == 1)
