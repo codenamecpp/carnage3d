@@ -69,6 +69,7 @@ static bool HasBranch(eMissionCommand command)
         case eMissionCommand_CarOn:
         case eMissionCommand_PixelCarOn:
         case eMissionCommand_HellOn:
+        case eMissionCommand_ModelFuture:
         case eMissionCommand_PedOutOfCar:
         case eMissionCommand_GotoDropoff:
         case eMissionCommand_GetDriverInfo:
@@ -219,6 +220,7 @@ static bool IsCarLine(const MissionObjectLine& objectLine)
         case eMissionObjectType_FutureCar:
         case eMissionObjectType_Dummy:
         case eMissionObjectType_CarBomb:
+        case eMissionObjectType_Model:
             return true;
         case eMissionObjectType_Target:
             return objectLine.mParams[0] != 0; // place with car model
@@ -781,6 +783,7 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         case eMissionCommand_SetNoCollide:
         case eMissionCommand_SetCollide:
         case eMissionCommand_FreeUpCar:
+        case eMissionCommand_ModelFuture:
             return (objectLine != nullptr);
 
         case eMissionCommand_Enable:
@@ -1479,6 +1482,9 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
                 mMissionObjects.CreateHunter(*mMissionFile.GetObjectLine(params[0] + icar), player->mCharacter);
             }
         break;
+
+        case eMissionCommand_ModelFuture:
+            return next_if(mMissionObjects.CreateModelCar(*objectLine) != nullptr);
 
         case eMissionCommand_SetBomb:
             if (car)

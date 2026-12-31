@@ -18,6 +18,10 @@ public:
     // @returns null when bike cannot be created
     Vehicle* CreateBiker(MissionObjectLine& objectLine, int modelID);
 
+    // Create model car with hidden driver, it stands on road and looks along its lane
+    // @returns null when block is not road with one direction
+    Vehicle* CreateModelCar(MissionObjectLine& objectLine);
+
     // Create driver for car without driver
     void CreateDriver(Vehicle* car);
 

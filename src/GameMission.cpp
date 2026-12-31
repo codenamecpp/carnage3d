@@ -37,6 +37,9 @@ void GameMission::Start()
                     car->SetBomb((eCarBomb) objectLine.mParams[2]);
                 }
             break;
+            case eMissionObjectType_Model:
+                mMissionObjects.CreateModelCar(objectLine);
+            break;
             case eMissionObjectType_Hells:
                 mMissionObjects.CreateBiker(objectLine, objectLine.mParams[0]);
             break;

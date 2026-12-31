@@ -113,6 +113,21 @@ Vehicle* MissionObjects::CreateBiker(MissionObjectLine& objectLine, int modelID)
     return bike;
 }
 
+Vehicle* MissionObjects::CreateModelCar(MissionObjectLine& objectLine)
+{
+    const MapBlockInfo* blockInfo = gGameMap.GetBlockAtPosition(objectLine.GetPosition());
+    if ((blockInfo->mGroundType != eGroundType_Road) || (blockInfo->GetDirectionsCount() != 1))
+        return nullptr;
+
+    Vehicle* car = CreateCar(objectLine, eVehicle_ModelCar);
+    if (car)
+    {
+        car->SetOrientation(GameMapHelpers::GetRoadHeading(blockInfo));
+        CreateDriver(car);
+    }
+    return car;
+}
+
 void MissionObjects::CreateDriver(Vehicle* car)
 {
     if (car->GetCarDriver())
@@ -327,10 +342,8 @@ void MissionObjects::UpdateBikers()
 
 void MissionObjects::CreateHunter(MissionObjectLine& objectLine, Pedestrian* target)
 {
-    if (Vehicle* car = CreateCar(objectLine, eVehicle_ModelCar))
+    if (Vehicle* car = CreateModelCar(objectLine))
     {
-        const glm::ivec3 mapBlock = objectLine.GetMapBlock();
-        car->SetOrientation(GameMapHelpers::GetRoadHeading(gGameMap.GetBlockInfo(mapBlock)));
         HuntPedestrian(car, target);
     }
 }
