@@ -9,7 +9,7 @@ This is open source Grand Theft Auto 1 remake project.
 ![Platforms](https://img.shields.io/badge/platform-windows%20%7C%20linux-blue) ![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)
 
 ## Status ##
-Currently it is in very early stage, a progress so far: https://youtu.be/KnqaO0YZzZY
+Currently it is in early stage, a progress so far: https://www.youtube.com/watch?v=vTEADJLMqCI
 
 Thanks to modern technologies, it is now possible to play directly in web browser! Try it https://codenamecpp.github.io/carnage3d/web/carnage3D_wasm.html (tested in Chrome v85 64 bits and Firefox v81.0.1 64 bits, will not work in Edge).
 
