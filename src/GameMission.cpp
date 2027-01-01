@@ -54,6 +54,14 @@ void GameMission::Start()
                     mMissionObjects.StartDriving(car);
                 }
             break;
+            case eMissionObjectType_Escort:
+            case eMissionObjectType_Escorted:
+            case eMissionObjectType_Stopped:
+                if (Vehicle* car = mMissionObjects.CreateCar(objectLine))
+                {
+                    mMissionObjects.CreateDriver(car);
+                }
+            break;
             case eMissionObjectType_DriverPark:
             {
                 Vehicle* car = mMissionObjects.CreateCar(objectLine);

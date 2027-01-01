@@ -1339,6 +1339,11 @@ bool AiCharacterController::IsOnRoute() const
     return (mAiMode == ePedestrianAiMode_DrivingCar) && mTrafficDriver.IsOnRoute();
 }
 
+const glm::ivec3* AiCharacterController::GetRouteTarget() const
+{
+    return (mAiMode == ePedestrianAiMode_DrivingCar) ? mTrafficDriver.GetRouteTarget() : nullptr;
+}
+
 bool AiCharacterController::HasDriveOrder() const
 {
     return (mAiMode == ePedestrianAiMode_DrivingCar) && mTrafficDriver.HasOrder();

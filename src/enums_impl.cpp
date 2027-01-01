@@ -643,6 +643,7 @@ impl_enum_strings(eMissionCommand)
     {eMissionCommand_PedBack, "PED_BACK"},
     {eMissionCommand_CheckPedBack, "CHECK_PEDBACK"},
     {eMissionCommand_SendTo, "SENDTO"},
+    {eMissionCommand_Escort, "ESCORT"},
     {eMissionCommand_StartHiredEsc, "START_HIRED_ESC"},
     {eMissionCommand_GarageSend, "GARAGE_SEND"},
     {eMissionCommand_SetupRepo, "SETUP_REPO"},

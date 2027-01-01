@@ -238,6 +238,7 @@ enum eMissionCommand
     eMissionCommand_PedBack,
     eMissionCommand_CheckPedBack,
     eMissionCommand_SendTo,
+    eMissionCommand_Escort,
     eMissionCommand_StartHiredEsc,
     eMissionCommand_GarageSend,
     eMissionCommand_SetupRepo,
