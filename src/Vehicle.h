@@ -276,8 +276,21 @@ private:
     // Move car back from side of ledge that is too high for it
     void BounceFromLedge();
 
+    // @param hitPoint: Hit car corner and direction from wall to car
+    void BounceFromWall(const ContactPoint& hitPoint);
+
+    // Car stays at wall in game tick of hit
+    void UpdateWallHit();
+
+    // Car that still drives into wall after hit stays in place, until wall pushes it away
+    void StopAtWall(const ContactPoint& hitPoint);
+
+    // Get velocity of last simulation step without effect of wall
+    glm::vec2 GetDriveVelocity() const;
+
     // @param wallNormal: Direction from wall to car
-    void BounceFromWall(const glm::vec2& wallNormal);
+    // @returns false when car only touches wall
+    bool IsDrivingInto(const glm::vec2& wallNormal) const;
 
     // Get reversed velocity without part that car loses at hit
     glm::vec2 GetBounceVelocity(const glm::vec2& hitVelocity) const;
@@ -395,6 +408,10 @@ private:
     SfxSampleIndex mHitSound = SfxLevel_COUNT; // level sound of hit since last game tick, SfxLevel_COUNT is no hit
     bool mPrevMapContact = false;
     glm::vec2 mStepStartVelocity; // velocity before last simulation step, meters per second
+    cxx::angle_t mStepStartOrientation;
+    float mWallHitTicks = 0.0f; // game ticks until car moves away from wall
+    glm::vec2 mWallBounceVelocity; // car gets it when it moves away from wall, meters per second
+    float mWallStopTicks = 0.0f; // game ticks that car drives into wall without move
 
     int mRemapIndex = NO_REMAP;
     int mDrawnRemapIndex = NO_REMAP;
