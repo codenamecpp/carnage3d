@@ -42,10 +42,9 @@ bool AudioSampleBuffer::SetupBufferData(int sampleRate, int bitsPerSample, int c
             (bitsPerSample == 8 ? AL_FORMAT_MONO8 : AL_FORMAT_MONO16) : 
             (bitsPerSample == 8 ? AL_FORMAT_STEREO8 : AL_FORMAT_STEREO16);
 
+        ::alGetError(); // forget errors of earlier calls
         ::alBufferData(mBufferID, alFormat, bufferData, dataLength, sampleRate);
-        alCheckError();
-
-        return true;
+        return ::alGetError() == AL_NO_ERROR;
     }
     return false;
 }

@@ -404,7 +404,9 @@ SfxSample* AudioManager::SetupSpeechSample(int sampleRate, const std::vector<uns
             source->SetSampleBuffer(nullptr);
         }
     }
-    speechBuffer->SetupBufferData(sampleRate, 8, 1, (int) speechData.size(), speechData.data());
+    if (!speechBuffer->SetupBufferData(sampleRate, 8, 1, (int) speechData.size(), speechData.data()))
+        return nullptr; // macOS can lock the buffer for a short time after speech stops
+
     return mSpeechSample;
 }
 
