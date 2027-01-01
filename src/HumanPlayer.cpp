@@ -405,6 +405,7 @@ void HumanPlayer::ShowCrimesSinceArrest()
 void HumanPlayer::AddCrime(eCrime crime)
 {
     ++mCrimesSinceArrest[crime];
+    ++mCrimes[crime];
     AddWantedPoints(gGameParams.mWantedPointsForCrime[crime]);
     AddCrimeReport(crime);
 }
