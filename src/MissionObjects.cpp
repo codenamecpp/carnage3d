@@ -19,6 +19,7 @@ static const int BikerRemapID = 33;
 static const int BikersHuntDelayTicks = 30;
 static const int WallFireDistance = 8; // pixels
 static const int WallRubbleDistance = 4; // pixels
+static const glm::ivec3 EscapeBlock (0, 0, MAP_LAYERS_COUNT); // corner of map
 
 struct MissionAttackTask
 {
@@ -346,6 +347,54 @@ void MissionObjects::UpdateBikers()
                 HuntPedestrian(bike, thief);
             }
         }
+    }
+}
+
+void MissionObjects::UpdateEscorts()
+{
+    auto getAttackingPlayer = [](const Vehicle* car) -> Pedestrian*
+    {
+        Pedestrian* attacker = car->mDestroyedBy;
+        if (attacker == nullptr)
+        {
+            attacker = car->mShooter;
+        }
+        return (attacker && attacker->IsHumanPlayerCharacter()) ? attacker : nullptr;
+    };
+    auto react = [this](Vehicle* car, Pedestrian* huntTarget)
+    {
+        const Pedestrian* driver = car->GetCarDriver();
+        if (!driver || driver->IsDead())
+            return;
+
+        if (huntTarget)
+        {
+            HuntPedestrian(car, huntTarget);
+        }
+        else
+        {
+            SendCar(car, EscapeBlock, car->mCarInfo->mMaxSpeed);
+        }
+    };
+
+    for (Vehicle* car: gGameObjectsManager.mVehiclesList)
+    {
+        Vehicle* leader = car->mEscortLeader;
+        if (leader == nullptr)
+            continue;
+
+        Pedestrian* attacker = getAttackingPlayer(car);
+        if (attacker == nullptr)
+        {
+            attacker = getAttackingPlayer(leader);
+        }
+        if (attacker == nullptr)
+            continue;
+
+        leader->mShooter = attacker; // other cars of this leader react too
+        react(leader, nullptr);
+        react(car, car->mIsEscortGuard ? attacker : nullptr);
+        car->mEscortLeader.reset();
     }
 }
 

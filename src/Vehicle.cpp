@@ -826,14 +826,14 @@ void Vehicle::Explode()
     // helicopter wreck is only red pieces
     DestroyRotorBlades();
 
-    Explosion* explosion = gGameObjectsManager.CreateExplosion(mAttacker, explosionPos);
+    Explosion* explosion = gGameObjectsManager.CreateExplosion(mDestroyedBy, explosionPos);
     debug_assert(explosion);
 
     SetBurnEffectActive(true);
 
     // kill passengers inside
     DamageInfo damageInfo;
-    damageInfo.SetExplosionDamage(mAttacker);
+    damageInfo.SetExplosionDamage(mDestroyedBy);
     for (Pedestrian* currentPed: mPassengers)
     {
         if (IsModelCar())
@@ -854,7 +854,7 @@ void Vehicle::Explode()
     }
     mExplosionWaitTime = 0.0f;
 
-    HumanPlayer* player = mAttacker ? mAttacker->GetHumanPlayer() : nullptr;
+    HumanPlayer* player = mDestroyedBy ? mDestroyedBy->GetHumanPlayer() : nullptr;
     if (player && !IsModelCar() && (mCarInfo->mModelID != eVehicle_Tank))
     {
         player->OnDestroyCar(this);
@@ -966,7 +966,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
                 AddDamage(TankRocketDamage);
                 if (IsCriticalDamageState())
                 {
-                    mAttacker = attacker;
+                    mDestroyedBy = attacker;
                 }
                 else
                 {
@@ -985,7 +985,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
             mExplosionWaitTime = gGameParams.mCarExplosionChainDelayTime;
         }
         SetCurrentDamage(GetMaxDamage()); // force max damage
-        mAttacker = attacker;
+        mDestroyedBy = attacker;
         if (!IsModelCar())
         {
             AddPlayerCrime(attacker, eCrime_HitCar);
@@ -1014,7 +1014,7 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         if (isBullet && (mCurrentDamage >= gGameParams.mCarBulletWreckDamage))
         {
             AddDamage(GetMaxDamage());
-            mAttacker = attacker;
+            mDestroyedBy = attacker;
             AddPlayerScore(attacker, gGameParams.mScoreForShootDamagedCar, this);
             AddPlayerCrime(attacker, eCrime_HitCar);
             return true;
@@ -1024,9 +1024,10 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         const bool isDurable = (carClass == eVehicleClass_Bus) || (carClass == eVehicleClass_FrontOfJuggernaut) ||
             (carClass == eVehicleClass_BackOfJuggernaut) || (mCarInfo->mModelID == eVehicle_Jugular);
         AddDamage(isDurable ? damageInfo.mVehicleDamageDurable : damageInfo.mVehicleDamage);
+        mShooter = attacker;
         if (IsCriticalDamageState())
         {
-            mAttacker = attacker;
+            mDestroyedBy = attacker;
         }
         AddPlayerScore(attacker, gGameParams.mScoreForShootCar, isBullet ? this : damageInfo.mSourceObject);
         HumanPlayer* player = attacker ? attacker->GetHumanPlayer() : nullptr;
@@ -1112,7 +1113,7 @@ bool Vehicle::ReceiveCarHitDamage(Vehicle* otherCar, const glm::vec2& hitPoint)
     AddCollisionDamage(collisionDamage);
     if (IsCriticalDamageState())
     {
-        mAttacker = otherCar->GetCarDriver();
+        mDestroyedBy = otherCar->GetCarDriver();
     }
     return true;
 }
@@ -2033,13 +2034,13 @@ void Vehicle::ArmBomb()
 {
     if (mBombType == eCarBomb_Timer)
     {
-        mAttacker = GetCarDriver();
+        mDestroyedBy = GetCarDriver();
         mBombType = eCarBomb_Armed;
         StartBombTimer();
     }
     else if (mBombType == eCarBomb_Instant)
     {
-        mAttacker = GetCarDriver();
+        mDestroyedBy = GetCarDriver();
         mBombType = eCarBomb_None;
         SetCurrentDamage(GetMaxDamage());
     }
@@ -2099,7 +2100,7 @@ void Vehicle::ExplodeBomb()
     mBombType = eCarBomb_None;
 
     const glm::vec3 position = mTransform.mPosition;
-    gGameObjectsManager.CreateExplosion(mAttacker, position);
+    gGameObjectsManager.CreateExplosion(mDestroyedBy, position);
 
     // explosions at corners are 8 pixels higher
     const float cornerHeight = position.y + Convert::PixelsToMeters(8);
@@ -2107,7 +2108,7 @@ void Vehicle::ExplodeBomb()
     GetChassisCorners(corners);
     for (const glm::vec2& currCorner: corners)
     {
-        gGameObjectsManager.CreateExplosion(mAttacker, glm::vec3(currCorner.x, cornerHeight, currCorner.y));
+        gGameObjectsManager.CreateExplosion(mDestroyedBy, glm::vec3(currCorner.x, cornerHeight, currCorner.y));
     }
 }
 
