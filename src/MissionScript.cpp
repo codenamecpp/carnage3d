@@ -384,6 +384,7 @@ void MissionScript::UpdateFrame()
         mMissionRace.UpdateTick();
         mMissionHelicopter.UpdateTick();
         mMissionObjects.UpdateBikers();
+        mMissionObjects.UpdateEscorts();
         for (MissionProcess& currProcess: mProcesses)
         {
             if (currProcess.mCommandLine)
@@ -1591,12 +1592,16 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
 
         case eMissionCommand_Escort: // car does not follow leader, it drives to same target
         {
-            const Vehicle* leader = ToVehicle(GetMissionObject(params[3]));
+            Vehicle* leader = ToVehicle(GetMissionObject(params[3]));
             const AiCharacterController* controller = AiManager::GetAiController(leader ? leader->GetCarDriver() : nullptr);
             const glm::ivec3* targetBlock = controller ? controller->GetRouteTarget() : nullptr;
             if (car && targetBlock)
             {
                 mMissionObjects.SendCar(car, *targetBlock);
+                car->mEscortLeader = leader;
+                car->mIsEscortGuard = (objectLine->mType == eMissionObjectType_Escort);
+                car->mShooter.reset();
+                leader->mShooter.reset();
             }
         }
         break;

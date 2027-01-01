@@ -406,7 +406,10 @@ private:
     int mSpriteIndex = 0;
     int mCurrentDamage = 0;
     bool mIsDamageProof = false; // no damage from hits and falls, until someone enters this car or player leaves it
-    PedestrianHandle mAttacker; // who destroyed this car, optional
+    PedestrianHandle mDestroyedBy; // who destroyed this car, optional
+    PedestrianHandle mShooter; // who shot or burned this car last, optional
+    VehicleHandle mEscortLeader; // optional
+    bool mIsEscortGuard = false; // hunts player that attacks escort
     float mCurrentThrust = 0.0f; // engine force, damage makes it lower
     eCarAlarm mAlarmType = eCarAlarm_COUNT; // eCarAlarm_COUNT is no alarm
     bool mIsAlarmActive = false;

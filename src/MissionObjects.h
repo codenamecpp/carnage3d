@@ -53,6 +53,8 @@ public:
     void HuntPedestrian(Vehicle* car, Pedestrian* target);
     // Bikers hunt player that drives one of their bikes
     void UpdateBikers();
+    // When player attacks one car of escort, guards hunt this player and other cars drive away
+    void UpdateEscorts();
     // Create model car that hunts target and explodes near it
     void CreateHunter(MissionObjectLine& objectLine, Pedestrian* target);
     static void SetPedestrianWeapon(Pedestrian* pedestrian, int weaponID);
