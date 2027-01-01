@@ -54,6 +54,12 @@ public:
     // Join level sounds into one radio speech, it stops the current speech
     SfxSample* CreateRadioSpeechSound(const std::vector<SfxSampleIndex>& levelSounds);
 
+    // Play speech of cutscene, music stops until it ends
+    bool StartCutsceneSpeech(const std::string& fileName);
+    void StopCutsceneSpeech();
+    bool IsCutsceneSpeechPlaying() const;
+    float GetCutsceneSpeechTime() const; // seconds
+
     // Allocate new sound emitter instance
     // @param gameObject: Game object which emitting sounds, optional
     SfxEmitter* CreateEmitter(GameObject* gameObject, const glm::vec3& emitterPosition, SfxEmitterFlags emitterFlags = SfxEmitterFlags_None);
@@ -115,6 +121,8 @@ private:
     std::vector<SfxEmitter*> mActiveEmitters;
     AudioSource* mMusicAudioSource = nullptr;
     std::deque<AudioSampleBuffer*> mMusicSampleBuffers;
+    AudioSource* mCutsceneSpeechSource = nullptr;
+    AudioSampleBuffer* mCutsceneSpeechBuffer = nullptr;
 
     AudioSampleArchive mAudioSampleArchives[eSfxSampleType_COUNT];
     bool mIsPaused = false;

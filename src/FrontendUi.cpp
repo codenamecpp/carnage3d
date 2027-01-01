@@ -1053,11 +1053,115 @@ void FrontendUi::MenuPage_Loading::DrawMenuPage(FrontendUi& frontend, GuiDrawCon
 
 //////////////////////////////////////////////////////////////////////////
 
+static const float CutsceneFramesPerSecond = 10.0f;
+static const float CutsceneRepeatTime = 19.2f; // seconds, without speech
+
+bool FrontendUi::MenuPage_Cutscene::SetMission(FrontendUi& frontend, int missionSection)
+{
+    mCutscene = nullptr;
+    for (const FrontendConfig::Cutscene& currCutscene: frontend.mFrontendController.GetFrontendConfig().mCutscenes)
+    {
+        if (currCutscene.mMissionSection == missionSection)
+        {
+            mCutscene = &currCutscene;
+        }
+    }
+    if (mCutscene == nullptr)
+        return false;
+
+    mPicture = frontend.mFrontendPictures.GetPicture(mCutscene->mPicture);
+    mSubtitleFont = gFontManager.GetFont("CUTTEXT.FON");
+    mPartFonts.clear();
+    for (const FrontendConfig::CutscenePart& currPart: mCutscene->mParts)
+    {
+        mPartFonts.push_back(gFontManager.GetFont(currPart.mFont));
+    }
+    return mPicture != nullptr;
+}
+
+void FrontendUi::MenuPage_Cutscene::EnterMenuPage(FrontendUi& frontend)
+{
+    MenuPage::EnterMenuPage(frontend);
+
+    mTime = 0.0f;
+    mHasSpeech = gAudioManager.StartCutsceneSpeech(mCutscene->mSpeech);
+}
+
+void FrontendUi::MenuPage_Cutscene::LeaveMenuPage(FrontendUi& frontend)
+{
+    gAudioManager.StopCutsceneSpeech();
+}
+
+void FrontendUi::MenuPage_Cutscene::UpdateMenuPage(FrontendUi& frontend, float deltaTime)
+{
+    // without speech cutscene repeats until key press
+    if (!mHasSpeech)
+    {
+        mTime = std::fmod(mTime + deltaTime, CutsceneRepeatTime);
+    }
+    else if (gAudioManager.IsCutsceneSpeechPlaying())
+    {
+        mTime = std::max(mTime, gAudioManager.GetCutsceneSpeechTime()); // play time is 0 after speech ends
+    }
+    else
+    {
+        EndCutscene(frontend);
+    }
+}
+
+void FrontendUi::MenuPage_Cutscene::EndCutscene(FrontendUi& frontend)
+{
+    PlayFrontendSfx(SfxFrontend_Enter);
+    frontend.ChangeMenuPage(eFrontendMenuPage_MissionResult);
+}
+
+void FrontendUi::MenuPage_Cutscene::DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context)
+{
+    frontend.DrawFrontendPicture(mPicture, context, {});
+
+    const size_t frame = (size_t) (mTime * CutsceneFramesPerSecond);
+    for (size_t ipart = 0; ipart < mPartFonts.size(); ++ipart)
+    {
+        const FrontendConfig::CutscenePart& part = mCutscene->mParts[ipart];
+        const char image = part.mFrames[std::min(frame, part.mFrames.length() - 1)];
+        if ((image != '.') && mPartFonts[ipart])
+        {
+            const char imageCharacter[] = { static_cast<char>(mPartFonts[ipart]->GetFontBaseCharCode() + image - '0'), 0 };
+            mPartFonts[ipart]->DrawString(context, imageCharacter, part.mPosition);
+        }
+    }
+
+    const int subtitle = (int) std::count_if(mCutscene->mSubtitleTimes.begin(), mCutscene->mSubtitleTimes.end(), [this](float startTime)
+        {
+            return mTime >= startTime;
+        });
+    if ((subtitle > 0) && mSubtitleFont)
+    {
+        const std::string& text = gGameTexts.GetText(mCutscene->mSubtitle + std::to_string(subtitle - 1));
+        Point textDims;
+        mSubtitleFont->MeasureString(text, textDims);
+        const Point resolution = frontend.mReferenceResolution;
+        mSubtitleFont->DrawString(context, text, {(resolution.x - textDims.x) / 2, resolution.y - mSubtitleFont->GetLineHeight() * 2});
+    }
+}
+
+void FrontendUi::MenuPage_Cutscene::HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent)
+{
+    if (inputEvent.HasPressed(eKeycode_ENTER) || inputEvent.HasPressed(eKeycode_ESCAPE) || inputEvent.HasPressed(eKeycode_SPACE))
+    {
+        inputEvent.SetConsumed();
+        EndCutscene(frontend);
+    }
+}
+
+//////////////////////////////////////////////////////////////////////////
+
 void FrontendUi::MenuPage_MissionResult::SetResult(FrontendUi& frontend, const MissionResultInfo& resultInfo)
 {
     const PlayableCharacterInfo* character = gCarnageGame.GetCurrentPlayableCharacter();
     mPicPortrait = character ? frontend.mFrontendPictures.GetPicture(character->mPortraitId) : nullptr;
 
+    mHasCutscene = (resultInfo.mResult == eMissionResult_Success) && frontend.mMenuPage_Cutscene.SetMission(frontend, resultInfo.mSection);
     mMissionSection = resultInfo.mSection;
     mHighScorePlace = resultInfo.mHighScorePlace;
     gGameTexts.GetTextF("sdcolon", mScoreText, gGameTexts.GetText("Score").c_str(), resultInfo.mScore);
@@ -1077,6 +1181,10 @@ void FrontendUi::MenuPage_MissionResult::EnterMenuPage(FrontendUi& frontend)
     MenuPage::EnterMenuPage(frontend);
 
     SetKeyPrompt(eKeyPromptAlign_Left, "esc-key", "menu");
+    if (mHasCutscene)
+    {
+        SetKeyPrompt(eKeyPromptAlign_Center, "spc-key", "story");
+    }
     SetKeyPrompt(eKeyPromptAlign_Right, "rtn-key", "Play");
 }
 
@@ -1114,6 +1222,18 @@ void FrontendUi::MenuPage_MissionResult::DrawMenuPage(FrontendUi& frontend, GuiD
     }
 }
 
+void FrontendUi::MenuPage_MissionResult::HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent)
+{
+    MenuPage::HandleMenuPageInputEvent(frontend, inputEvent);
+
+    if (mHasCutscene && inputEvent.HasPressed(eKeycode_SPACE))
+    {
+        inputEvent.SetConsumed();
+        PlayFrontendSfx(SfxFrontend_Back);
+        frontend.ChangeMenuPage(eFrontendMenuPage_Cutscene);
+    }
+}
+
 bool FrontendUi::MenuPage_MissionResult::GetNextMenuPage(eFrontendMenuPage& pageId) const
 {
     pageId = eFrontendMenuPage_SelectMission;
@@ -1137,6 +1257,7 @@ FrontendUi::FrontendUi(MainMenuGamestate& frontendController)
     mMenuPages[eFrontendMenuPage_SelectPlayer] = &mMenuPage_SelectPlayer;
     mMenuPages[eFrontendMenuPage_SelectMission] = &mMenuPage_SelectMission;
     mMenuPages[eFrontendMenuPage_Loading] = &mMenuPage_Loading;
+    mMenuPages[eFrontendMenuPage_Cutscene] = &mMenuPage_Cutscene;
     mMenuPages[eFrontendMenuPage_MissionResult] = &mMenuPage_MissionResult;
     mMenuPages[eFrontendMenuPage_EndCredits] = &mMenuPage_EndCredits;
 }
@@ -1192,7 +1313,7 @@ void FrontendUi::StopFrontend()
 void FrontendUi::ShowMissionResult(const MissionResultInfo& resultInfo)
 {
     mMenuPage_MissionResult.SetResult(*this, resultInfo);
-    ChangeMenuPage(eFrontendMenuPage_MissionResult);
+    ChangeMenuPage(mMenuPage_MissionResult.HasCutscene() ? eFrontendMenuPage_Cutscene : eFrontendMenuPage_MissionResult);
 }
 
 void FrontendUi::HandleInputEvent(KeyInputEvent& inputEvent)

@@ -209,16 +209,42 @@ protected:
 
     //////////////////////////////////////////////////////////////////////////
 
+    class MenuPage_Cutscene: public MenuPage
+    {
+    public:
+        // @returns false if there is no cutscene for this mission
+        bool SetMission(FrontendUi& frontend, int missionSection);
+        void EnterMenuPage(FrontendUi& frontend) override;
+        void LeaveMenuPage(FrontendUi& frontend) override;
+        void UpdateMenuPage(FrontendUi& frontend, float deltaTime) override;
+        void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context) override;
+        void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent) override;
+    private:
+        void EndCutscene(FrontendUi& frontend);
+    private:
+        const FrontendConfig::Cutscene* mCutscene {};
+        const FrontendPicture* mPicture {};
+        std::vector<Font*> mPartFonts;
+        Font* mSubtitleFont {};
+        bool mHasSpeech {};
+        float mTime {}; // seconds
+    };
+
+    //////////////////////////////////////////////////////////////////////////
+
     class MenuPage_MissionResult: public MenuPage
     {
     public:
         void SetResult(FrontendUi& frontend, const MissionResultInfo& resultInfo);
+        bool HasCutscene() const { return mHasCutscene; }
         void EnterMenuPage(FrontendUi& frontend) override;
         void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context) override;
+        void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent) override;
         bool GetNextMenuPage(eFrontendMenuPage& pageId) const override;
         bool GetPrevMenuPage(eFrontendMenuPage& pageId) const override;
     private:
         const FrontendPicture* mPicPortrait {};
+        bool mHasCutscene = false;
         int mMissionSection = 0;
         int mHighScorePlace = -1;
         std::string mScoreText;
@@ -287,6 +313,7 @@ protected:
     MenuPage_SelectPlayer mMenuPage_SelectPlayer;
     MenuPage_SelectMission mMenuPage_SelectMission;
     MenuPage_Loading mMenuPage_Loading;
+    MenuPage_Cutscene mMenuPage_Cutscene;
     MenuPage_MissionResult mMenuPage_MissionResult;
     MenuPage_EndCredits mMenuPage_EndCredits;
 

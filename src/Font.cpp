@@ -52,7 +52,7 @@ bool Font::LoadFromFile()
     mFontData.mRawCharacters.resize(numChars);
     for (int iChar = 0; iChar < numChars; ++iChar)
     {
-        char charWidth = 0;
+        unsigned char charWidth = 0;
         READ_I8(inStream, charWidth);
 
         mMaxCharWidth = std::max<int>(charWidth, mMaxCharWidth);

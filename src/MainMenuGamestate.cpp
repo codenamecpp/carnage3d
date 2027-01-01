@@ -212,6 +212,39 @@ bool MainMenuGamestate::LoadFrontendConfig(cxx::json_node_object config)
         }
     }
 
+    // read cutscenes
+    cxx::json_node_array cutscenesNode = config["cutscenes"];
+    for (cxx::json_document_node rollerNode = cutscenesNode.first_child(); rollerNode; rollerNode = rollerNode.next_sibling())
+    {
+        FrontendConfig::Cutscene& cutscene = mFrontendConfig.mCutscenes.emplace_back();
+        cxx::json_get_attribute(rollerNode, "missionSection", cutscene.mMissionSection);
+        cxx::json_get_attribute(rollerNode, "picture", cutscene.mPicture);
+        cxx::json_get_attribute(rollerNode, "speech", cutscene.mSpeech);
+        cxx::json_get_attribute(rollerNode, "subtitle", cutscene.mSubtitle);
+
+        cxx::json_node_array timesNode = cxx::json_node_object(rollerNode)["subtitleTimes"];
+        for (cxx::json_node_numeric timeNode = timesNode.first_child(); timeNode; timeNode = timeNode.next_sibling())
+        {
+            cutscene.mSubtitleTimes.push_back(timeNode.get_value_float());
+        }
+
+        cxx::json_node_array partsNode = cxx::json_node_object(rollerNode)["parts"];
+        for (cxx::json_document_node partNode = partsNode.first_child(); partNode; partNode = partNode.next_sibling())
+        {
+            FrontendConfig::CutscenePart& part = cutscene.mParts.emplace_back();
+            cxx::json_get_attribute(partNode, "font", part.mFont);
+            cxx::json_get_attribute(partNode, "position", part.mPosition);
+
+            // one string per second
+            cxx::json_node_array framesNode = cxx::json_node_object(partNode)["frames"];
+            for (cxx::json_node_string secondNode = framesNode.first_child(); secondNode; secondNode = secondNode.next_sibling())
+            {
+                part.mFrames += secondNode.get_value();
+            }
+            cxx_assert(!part.mFrames.empty());
+        }
+    }
+
     cxx_assert(!mFrontendConfig.mRawPictures.empty());
     return true;
 }
