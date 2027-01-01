@@ -25,7 +25,8 @@
 // original game physics constants
 static const float CarMassScale = 60.0f; // style data mass to kilograms
 static const int BikeSeatDistance = 6; // pixels, behind center of bike
-static const float CarForceScale = CarMassScale * Convert::PixelsPerTickToMetersPerSecond(1.0f) * GTA_TICKS_PER_SECOND; // mass * pixels per tick squared to newtons
+static const float CarImpulseScale = CarMassScale * Convert::PixelsPerTickToMetersPerSecond(1.0f); // mass * pixels per tick to newton seconds
+static const float CarForceScale = CarImpulseScale * GTA_TICKS_PER_SECOND; // mass * pixels per tick squared to newtons
 static const float CarRearTyreCoef = 1.5f;
 static const float CoachRearTyreCoef = 3.0f;
 static const float CarHandBrakeLateralCoef = 0.6f;
@@ -61,6 +62,7 @@ static const int TankExplosionDamage = 4;
 static const int TankExplosionMaxDamage = 97; // tank gets explosion damage only below this
 static const float CarPushMaxMass = 20.0f;
 static const float CarPushScale = 1.0f / 42.0f;
+static const float CarHitStopMaxMass = 15.0f;
 static const float CarHeldSpeedScale = 0.5f; // each game tick
 static const int SirenHornValue = 127;
 static const float PlayerHornGain = 80.0f / 127.0f;
@@ -399,6 +401,8 @@ void Vehicle::SimulationStep()
         glm::vec3 position(mHeldTransform.mPosition.x, mPhysicsBody->mPositionY, mHeldTransform.mPosition.z);
         mPhysicsBody->SetTransform(position, mHeldTransform.mOrientation);
     }
+
+    WaitForHitCar();
 
     mStepStartVelocity = mPhysicsBody->GetLinearVelocity();
     mStepStartOrientation = mPhysicsBody->GetOrientation();
@@ -884,6 +888,11 @@ bool Vehicle::IsRailCar() const
     return (mCarInfo->mClassID == eVehicleClass_Train) || (mCarInfo->mClassID == eVehicleClass_Tram);
 }
 
+bool Vehicle::IsTrain() const
+{
+    return IsRailCar() && !IsWrecked();
+}
+
 bool Vehicle::IsLongVehicle() const
 {
     const eVehicleClass carClass = mCarInfo->mClassID;
@@ -1062,32 +1071,19 @@ bool Vehicle::ReceiveDamage(const DamageInfo& damageInfo)
         return true;
     }
 
-    if (damageInfo.mDamageCause == eDamageCause_Collision)
-    {
-        Vehicle* otherCar = ToVehicle(damageInfo.mSourceObject);
-        if (otherCar == nullptr)
-            return false;
-
-        // cars explode when they hit each other in air
-        if (IsInAir() || otherCar->IsInAir())
-        {
-            AddCollisionDamage(GetMaxDamage());
-            return true;
-        }
-
-        // ignore cars that only touch each other
-        if (damageInfo.mImpactSpeed < gGameParams.mCarMinImpactSpeed)
-            return false;
-
-        return ReceiveCarHitDamage(otherCar, damageInfo.mContactPoint.mPosition);
-    }
-
     return false;
 }
 
-bool Vehicle::ReceiveCarHitDamage(Vehicle* otherCar, const glm::vec2& hitPoint)
+void Vehicle::ReceiveCarHit(Vehicle* otherCar, const glm::vec2& hitPoint)
 {
     mIsOutOfControl = true;
+
+    const Pedestrian* driver = GetCarDriver();
+    HumanPlayer* player = driver ? driver->GetHumanPlayer() : nullptr;
+    if (player && (GetHitSpeedPixels() >= gGameParams.mCrashScoreMinSpeed) && !IsWrecked() && !IsModelCar())
+    {
+        player->OnCrashCar(otherCar);
+    }
 
     // bike gets damage at hit, fast hit knocks it over
     if (IsStandingBike())
@@ -1110,14 +1106,13 @@ bool Vehicle::ReceiveCarHitDamage(Vehicle* otherCar, const glm::vec2& hitPoint)
 
     int collisionDamage = ComputeCollisionDamage(otherCar);
     if (collisionDamage < 1)
-        return false;
+        return;
 
     AddCollisionDamage(collisionDamage);
     if (IsCriticalDamageState())
     {
         mDestroyedBy = otherCar->GetCarDriver();
     }
-    return true;
 }
 
 void Vehicle::SetDamageDeltaAtPoint(const glm::vec2& worldPoint)
@@ -1206,52 +1201,127 @@ bool Vehicle::ShouldCollide(GameObject* otherObject) const
 
 void Vehicle::HandleCollision(const Collision& collision)
 {
-    // game tick plays hit sound
     GameObject* otherObject = collision.mContactInfo.mThatObject;
     if (collision.GetImpactSpeed() > 0)
     {
+        // game tick plays hit sound
         if (otherObject->IsObstacleClass() && (GetHitSpeedPixels() > 1))
         {
             mHitSound = SfxLevel_CarCrash4;
         }
-
-        // faster car plays crash sound
-        Vehicle* otherCar = ToVehicle(otherObject);
-        if (otherCar && !IsInAir() && !otherCar->IsInAir())
-        {
-            const int hitSpeed = GetHitSpeedPixels();
-            const int otherHitSpeed = otherCar->GetHitSpeedPixels();
-            if ((hitSpeed > otherHitSpeed) || ((hitSpeed == otherHitSpeed) && (mObjectID < otherCar->mObjectID)))
-            {
-                mHitSound = GetCrashSound();
-            }
-            if (hitSpeed < otherHitSpeed)
-            {
-                StartAlarm();
-            }
-
-            const bool isCrash = hitSpeed >= gGameParams.mCrashScoreMinSpeed;
-            // cars must separate before next score and shout
-            const bool isFirstHit = !mCarCollision && !mObstacleCollision;
-            if (isFirstHit && (hitSpeed > CarHitShoutMinSpeed) && gCarnageGame.mGameRand.random_chance(CarHitShoutChance))
-            {
-                gTrafficManager.TryShout(eShoutType_Angry, mTransform.mPosition);
-            }
-            if (isCrash && isFirstHit && !IsWrecked() && !IsModelCar() && !otherCar->IsRailCar())
-            {
-                const Pedestrian* driver = GetCarDriver();
-                if (HumanPlayer* player = driver ? driver->GetHumanPlayer() : nullptr)
-                {
-                    player->OnCrashCar(otherCar);
-                }
-            }
-            mCarCollision = true;
-        }
     }
 
-    DamageInfo damageInfo;
-    damageInfo.SetCollisionDamage(collision);
-    ReceiveDamage(damageInfo);
+    Vehicle* otherCar = ToVehicle(otherObject);
+    if (otherCar && collision.mContactInfo.HasContactPoints())
+    {
+        HandleCarCollision(otherCar, collision.mContactInfo.mContactPoints[0]);
+    }
+}
+
+void Vehicle::HandleCarCollision(Vehicle* otherCar, const ContactPoint& hitPoint)
+{
+    // train stops car like wall
+    if (IsTrain() || otherCar->IsTrain())
+    {
+        mCarCollision = true;
+        mIsOutOfControl = true;
+        return;
+    }
+
+    // only car that drives into other car hits it
+    if (glm::dot(mPhysicsBody->GetLinearVelocityFromWorldPoint(hitPoint.mPosition), hitPoint.mNormal) >= 0.0f)
+        return;
+
+    // car that only touches other car does not hit it
+    if (!mHitCar && (GetHitSpeedPixels() > 0))
+    {
+        HitCar(otherCar, hitPoint.mPosition);
+        ReceiveCarHit(otherCar, hitPoint.mPosition);
+        // heavy car loses no speed at first
+        if (mCarInfo->mMass < CarHitStopMaxMass)
+        {
+            mPhysicsBody->SetLinearVelocity(mPhysicsBody->GetLinearVelocity() * gGameParams.mCarWallStopSpeed);
+        }
+        mHitCar = otherCar;
+        mHitCarPosition = otherCar->mTransform.GetPosition2();
+        mCarHitNormal = hitPoint.mNormal;
+        mCarHitTicks = 0.0f;
+    }
+    if (!IsAtRest())
+    {
+        mCarCollision = true;
+        mIsOutOfControl = true;
+    }
+
+    // car goes back to position before simulation step
+    const glm::vec2 position = mTransform.GetPosition2() + hitPoint.mNormal * std::max(-hitPoint.mSeparation, 0.0f);
+    mPhysicsBody->SetTransform(glm::vec3(position.x, mPhysicsBody->mPositionY, position.y), mTransform.mOrientation);
+    mPhysicsBody->SetAngularVelocity(cxx::angle_t());
+}
+
+void Vehicle::WaitForHitCar()
+{
+    if (!mHitCar)
+        return;
+
+    const float stepTime = gPhysics.GetSimulationStepTime();
+    const float stepTicks = stepTime * GTA_TICKS_PER_SECOND;
+    mCarHitTicks += stepTicks;
+
+    // car moves again when other car is one move away
+    glm::vec2 velocity = mPhysicsBody->GetLinearVelocity();
+    const float hitMove = -glm::dot(velocity, mCarHitNormal) / GTA_TICKS_PER_SECOND;
+    const float otherMove = glm::distance(mHitCar->mTransform.GetPosition2(), mHitCarPosition);
+    const bool isHitTick = mCarHitTicks < 1.0f;
+    if (IsAtRest() || (hitMove <= 0.0f) || (!isHitTick && (otherMove >= hitMove)))
+    {
+        mHitCar = nullptr;
+        return;
+    }
+    mCarCollision = true;
+
+    // next simulation step moves car to same position
+    if (!isHitTick)
+    {
+        velocity *= std::pow(gGameParams.mCarWallStopSpeed, stepTicks);
+    }
+    const glm::vec2 moveBack = velocity * stepTime;
+    mPhysicsBody->SetTransform(mPhysicsBody->GetPosition() - glm::vec3(moveBack.x, 0.0f, moveBack.y));
+    mPhysicsBody->SetLinearVelocity(velocity);
+    mPhysicsBody->SetAngularVelocity(cxx::angle_t());
+}
+
+void Vehicle::HitCar(Vehicle* otherCar, const glm::vec2& hitPoint)
+{
+    // cars explode when they hit each other in air
+    if (IsInAir() || otherCar->IsInAir())
+    {
+        AddCollisionDamage(GetMaxDamage());
+        otherCar->AddCollisionDamage(GetMaxDamage());
+    }
+    else
+    {
+        Vehicle* fastCar = this;
+        Vehicle* slowCar = otherCar;
+        if (otherCar->GetHitSpeedPixels() > GetHitSpeedPixels())
+        {
+            std::swap(fastCar, slowCar);
+        }
+        fastCar->StartPositionalSound(fastCar->GetCrashSound());
+        slowCar->StartAlarm();
+
+        if ((GetHitSpeedPixels() > CarHitShoutMinSpeed) && gCarnageGame.mGameRand.random_chance(CarHitShoutChance))
+        {
+            gTrafficManager.TryShout(eShoutType_Angry, mTransform.mPosition);
+        }
+        otherCar->ReceiveCarHit(this, hitPoint);
+    }
+
+    // push other car away from this car and along its move
+    const glm::vec2 move = mPhysicsBody->GetLinearVelocity() / Convert::PixelsPerTickToMetersPerSecond(1.0f);
+    const glm::vec2 offset = Convert::MetersToPixels(otherCar->mTransform.GetPosition2() - mTransform.GetPosition2());
+    const glm::vec2 push = ((move + offset) * std::min(mCarInfo->mMass, CarPushMaxMass) + mDriveForce) * CarPushScale;
+    otherCar->mPhysicsBody->ApplyLinearImpulse(push * CarImpulseScale, (hitPoint + otherCar->mTransform.GetPosition2()) * 0.5f);
 }
 
 void Vehicle::HandleCollisionWithMap(const MapCollision& collision)
@@ -1995,7 +2065,7 @@ bool Vehicle::IsAtRest() const
 bool Vehicle::DrivesThrough(const Vehicle* otherCar) const
 {
     // car that is already under tank stays there when tank stops
-    return (mCarInfo->mModelID == eVehicle_Tank) && (otherCar->mCarInfo->mModelID != eVehicle_Tank) && (!otherCar->IsRailCar() || otherCar->IsWrecked()) && (!IsAtRest() || otherCar->mIsHeld);
+    return (mCarInfo->mModelID == eVehicle_Tank) && (otherCar->mCarInfo->mModelID != eVehicle_Tank) && !otherCar->IsTrain() && (!IsAtRest() || otherCar->mIsHeld);
 }
 
 bool Vehicle::IsStandingBike() const
@@ -2920,41 +2990,13 @@ void Vehicle::UpdateHits()
         }
         for (int icurr = 0; icurr < crushCount; ++icurr)
         {
-            CrushCar(crushedCars[icurr]);
+            HitCar(crushedCars[icurr], mTransform.GetPosition2());
         }
     }
     // solid object or car hit also blocks when car moved away from it before tick
     mObstacleCollision = isBlocked || mCarCollision || (mHitSound != SfxLevel_COUNT);
     mHitSound = SfxLevel_COUNT;
     mCarCollision = false;
-}
-
-void Vehicle::CrushCar(Vehicle* otherCar)
-{
-    glm::vec2 hitPoint = (mTransform.GetPosition2() + otherCar->mTransform.GetPosition2()) * 0.5f;
-
-    // cars explode when they hit each other in air
-    if (IsInAir() || otherCar->IsInAir())
-    {
-        AddCollisionDamage(GetMaxDamage());
-        otherCar->AddCollisionDamage(GetMaxDamage());
-    }
-    else
-    {
-        // faster car plays crash sound
-        Vehicle* soundCar = (otherCar->GetHitSpeedPixels() > GetHitSpeedPixels()) ? otherCar : this;
-        soundCar->StartPositionalSound(soundCar->GetCrashSound());
-        otherCar->ReceiveCarHitDamage(this, hitPoint);
-        otherCar->StartAlarm();
-    }
-
-    // push car away from tank position before move and along move
-    float metersPerSecond = Convert::PixelsPerTickToMetersPerSecond(1.0f);
-    glm::vec2 move = mPhysicsBody->GetLinearVelocity() / metersPerSecond;
-    glm::vec2 prevPosition = glm::vec2(Convert::MetersToPixels(mTransform.GetPosition2())) - move;
-    glm::vec2 offset = glm::vec2(Convert::MetersToPixels(otherCar->mTransform.GetPosition2())) - prevPosition;
-    glm::vec2 push = ((move + offset) * std::min(mCarInfo->mMass, CarPushMaxMass) + mDriveForce) * CarPushScale;
-    otherCar->mPhysicsBody->ApplyLinearImpulse(push * CarMassScale * metersPerSecond, hitPoint);
 }
 
 SfxSampleIndex Vehicle::GetCrashSound() const

@@ -2,7 +2,6 @@
 
 #include "GameDefs.h"
 #include "WeaponInfo.h"
-#include "Collision.h"
 
 // Game object damage type
 enum eDamageCause
@@ -11,8 +10,6 @@ enum eDamageCause
     eDamageCause_Electricity, // rails
     eDamageCause_Flame,
     eDamageCause_Water,
-    eDamageCause_Collision, // physics contact between two object
-    eDamageCause_MapCollision, // physics contact with map blocks or walls
     eDamageCause_Explosion,
     eDamageCause_ExplosionChain,
     eDamageCause_Bullet,
@@ -33,8 +30,6 @@ public:
     void SetFireDamage(GameObject* object);
     void SetDamage(const WeaponInfo& weaponInfo, GameObject* object);
     void SetWaterDamage();
-    void SetCollisionDamage(const Collision& collisionInfo);
-    void SetCollisionDamage(const MapCollision& collisionInfo);
     void SetExplosionDamage(GameObject* object);
     void SetExplosionChainDamage(GameObject* object);
     void SetBulletDamage(GameObject* object);
@@ -51,9 +46,6 @@ public:
     // object which cause damage, optional
     GameObject* mSourceObject = nullptr;
 
-    // collision specific data
-    ContactPoint mContactPoint;
-    float mImpactSpeed = 0.0f; // speed at which objects move to each other before collision, meters per second
     float mFallHeight = 0.0f; // has meaning only if fall
 
     int mVehicleDamage = 0; // bullet/flame damage to vehicle

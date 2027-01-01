@@ -1,6 +1,5 @@
 #include "stdafx.h"
 #include "DamageInfo.h"
-#include "Collision.h"
 #include "GameObjectHelpers.h"
 
 void DamageInfo::SetFallDamage(float fallHeight)
@@ -59,30 +58,6 @@ void DamageInfo::SetDamage(const WeaponInfo& weaponInfo, GameObject* object)
 void DamageInfo::SetWaterDamage()
 {
     mDamageCause = eDamageCause_Water;
-}
-
-void DamageInfo::SetCollisionDamage(const Collision& collisionInfo)
-{
-    mDamageCause = eDamageCause_Collision;
-    mImpactSpeed = collisionInfo.GetImpactSpeed();
-    if (!collisionInfo.mContactInfo.HasContactPoints())
-    {
-        debug_assert(false);
-        return;
-    }
-    mContactPoint = collisionInfo.mContactInfo.mContactPoints[0];
-    mSourceObject = collisionInfo.mContactInfo.mThatObject;
-    debug_assert(mSourceObject);
-}
-
-void DamageInfo::SetCollisionDamage(const MapCollision& collisionInfo)
-{
-    mDamageCause = eDamageCause_MapCollision;
-    mImpactSpeed = collisionInfo.GetImpactSpeed();
-    if (!collisionInfo.HasContactPoints())
-        return;
-
-    mContactPoint = collisionInfo.mContactPoints[0];
 }
 
 void DamageInfo::SetExplosionDamage(GameObject* object)

@@ -78,7 +78,7 @@ public:
     float mCarFallStartHeight; // vehicle falls only when ground is lower than this, meters
     float mCarFallHoldHeight; // vehicle in air lands or stays on ledge when ground is closer than this, meters
     float mCarWallRestitution; // part of speed towards wall that vehicle keeps after hit
-    float mCarWallStopSpeed; // part of speed that vehicle keeps on each game tick when it drives into wall
+    float mCarWallStopSpeed; // part of speed that vehicle keeps on each game tick when it drives into wall or car
     float mCarMinImpactSpeed; // slower hits do not bounce and do not damage, meters per second
     float mCarRestSpeed; // car is at rest when it moves slower than this on each axis, meters per second
     int mCarSkidMarksMaxCount; // max skid marks on map, 0 for no limit
