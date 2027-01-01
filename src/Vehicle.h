@@ -114,10 +114,13 @@ public:
     // Static car does not move and gets no damage from hits
     void SetStatic(bool isStatic);
 
-    // emergency lights animation
-    bool HasEmergencyLightsAnimation() const;
-    bool IsEmergencyLightsEnabled() const;
-    void EnableEmergencyLights(bool isEnabled);
+    // Siren and its lights, only police car, ambulance and fire truck have them
+    bool IsSirenOn() const { return mIsSirenOn; }
+    void SetSirenOn(bool isSirenOn);
+    // First press starts siren, next ones turn on horn until key is released
+    void PressSirenKey();
+    // Second siren sound, for police car that chases player
+    void SetSirenHorn(bool isSirenHorn) { mIsSirenHorn = isSirenHorn; }
 
     // Alarm starts only one time, it has no effect on cars without alarm
     void StartAlarm();
@@ -247,8 +250,9 @@ private:
     void SetWaterJetLength(float jetLength);
     void UpdateWaterJet(bool isActive);
     void FireTankGun(Pedestrian* carDriver);
-    // Special key turns turret of tank and fire truck and moves helicopter up, so they have no horn
-    bool HasHorn() const;
+    // Horn key turns turret of tank and moves helicopter up, so they have no horn
+    // Fire truck has no horn while player turns its hose
+    bool IsHornOn() const;
     void CreateRotorBlades();
     void DestroyRotorBlades();
     // Special key moves helicopter up, fire key moves it down
@@ -406,6 +410,8 @@ private:
     float mCurrentThrust = 0.0f; // engine force, damage makes it lower
     eCarAlarm mAlarmType = eCarAlarm_COUNT; // eCarAlarm_COUNT is no alarm
     bool mIsAlarmActive = false;
+    bool mIsSirenOn = false;
+    bool mIsSirenHorn = false; // siren was on at last press of horn key, or police car has obstacle ahead
 
     bool mCarWrecked = false;
     bool mStatic = false;

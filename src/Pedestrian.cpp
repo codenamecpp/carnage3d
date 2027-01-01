@@ -491,6 +491,11 @@ void Pedestrian::LeaveCar()
         if ((std::fabs(mCurrentCar->GetCurrentSpeed()) >= maxSpeed) || mCurrentCar->IsFlying())
             return;
 
+        if (IsCarDriver() && IsHumanPlayerCharacter())
+        {
+            mCurrentCar->SetSirenOn(false); // police officer leaves it on
+        }
+
         // ped goes out over front of car when its door is blocked
         glm::vec2 doorPosition;
         const bool hasDoor = mCurrentCar->GetDoorPos(mCurrentCar->GetDoorIndexForSeat(mCurrentSeat), doorPosition);

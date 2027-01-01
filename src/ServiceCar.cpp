@@ -46,14 +46,14 @@ void ServiceCar::DriveTo(const glm::vec3& position)
 {
     mDestination = position;
     const glm::ivec3 mapBlock = Convert::MetersToMapUnits(position);
-    mCar->EnableEmergencyLights(true);
+    mCar->SetSirenOn(true);
     GetDriverController()->DriveToBlock(glm::ivec3(mapBlock.x, mapBlock.z, mapBlock.y), mCar->mCarInfo->mMaxSpeed);
 }
 
 void ServiceCar::DriveHome()
 {
     const glm::ivec3 baseBlock = gGameMap.GetServiceBases(mService, mCar->mTransform.mPosition).front();
-    mCar->EnableEmergencyLights(false);
+    mCar->SetSirenOn(false);
     GetDriverController()->DriveToBlock(baseBlock, mCar->mCarInfo->mMaxSpeed);
 }
 
