@@ -76,6 +76,7 @@ public:
     void HuntPedestrian(Pedestrian* target, int maxSpeed = 0);
     bool IsGivingWay() const;
     bool IsOnRoute() const;
+    const glm::ivec3* GetRouteTarget() const; // null when driver has no route
     bool HasDriveOrder() const; // see AiTrafficDriver::HasOrder
     void StartWandering();
     // Run away from pedestrian or its car, or straight ahead

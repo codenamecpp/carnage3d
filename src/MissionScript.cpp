@@ -251,6 +251,9 @@ static bool IsCarLine(const MissionObjectLine& objectLine)
         case eMissionObjectType_Model:
         case eMissionObjectType_Car:
         case eMissionObjectType_DriverPark:
+        case eMissionObjectType_Escort:
+        case eMissionObjectType_Escorted:
+        case eMissionObjectType_Stopped:
             return true;
         case eMissionObjectType_Target:
             return objectLine.mParams[0] != 0; // place with car model
@@ -927,6 +930,7 @@ bool MissionScript::IsCommandSupported(const MissionCommandLine& commandLine)
         }
 
         case eMissionCommand_AreBothOnscreen:
+        case eMissionCommand_Escort:
         {
             const MissionObjectLine* otherCarLine = mMissionFile.GetObjectLine(commandLine.mParams[3]);
             return objectLine && IsCarLine(*objectLine) && otherCarLine && IsCarLine(*otherCarLine);
@@ -1583,6 +1587,18 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
             {
                 mMissionObjects.SendCar(car, mMissionFile.GetObjectLine(params[3])->GetMapBlock());
             }
+        break;
+
+        case eMissionCommand_Escort: // car does not follow leader, it drives to same target
+        {
+            const Vehicle* leader = ToVehicle(GetMissionObject(params[3]));
+            const AiCharacterController* controller = AiManager::GetAiController(leader ? leader->GetCarDriver() : nullptr);
+            const glm::ivec3* targetBlock = controller ? controller->GetRouteTarget() : nullptr;
+            if (car && targetBlock)
+            {
+                mMissionObjects.SendCar(car, *targetBlock);
+            }
+        }
         break;
 
         case eMissionCommand_StartHiredEsc:

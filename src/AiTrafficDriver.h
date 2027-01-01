@@ -15,6 +15,8 @@ public:
     void SetRoute(const glm::ivec3& targetBlock, int maxSpeed = 0);
     // @returns false at last block too, so driver can get next route before it stops
     bool IsOnRoute() const;
+    // @returns map block, null when driver has no route
+    const glm::ivec3* GetRouteTarget() const { return mHasRoute ? &mRouteTarget : nullptr; }
 
     // Driver chases target and does not obey traffic lights
     // @param maxSpeed: Pixels per tick, optional, driver with this limit finds route to far target and stops near slow target
