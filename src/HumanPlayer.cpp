@@ -262,7 +262,7 @@ void HumanPlayer::ProcessInputAction(eInputAction action, bool isActivated)
                 Vehicle* currentCar = mCharacter->mCurrentCar;
                 if (currentCar->GetCarDriver() == mCharacter)
                 {
-                    currentCar->EnableEmergencyLights(!currentCar->IsEmergencyLightsEnabled());
+                    currentCar->PressSirenKey();
                 }
             }
         break;
@@ -791,7 +791,9 @@ void HumanPlayer::UpdateCarAlarm()
     if (!mCharacter->IsCarDriver())
         return;
 
-    if (!mCharacter->mCurrentCar->IsAlarmActive())
+    Vehicle* currentCar = mCharacter->mCurrentCar;
+    const bool isSiren = currentCar->IsSirenOn() && !mCtlState.mHorn;
+    if (!currentCar->IsAlarmActive() && !isSiren)
     {
         mCarAlarmTime = gGameParams.mCarAlarmDuration;
         return;
@@ -800,7 +802,8 @@ void HumanPlayer::UpdateCarAlarm()
     mCarAlarmTime -= gTimeManager.mGameFrameDelta;
     if (mCarAlarmTime <= 0.0f)
     {
-        mCharacter->mCurrentCar->StopAlarm();
+        currentCar->StopAlarm();
+        currentCar->SetSirenOn(false);
     }
 }
 

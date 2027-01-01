@@ -59,6 +59,8 @@ private:
     void HuntTarget(Vehicle* car);
     void UpdateHuntSpeed(Vehicle* car, int targetDistance);
     int GetPursuitSpeed(int targetDistance) const;
+    // police car changes to second siren near obstacle, free road does not change it back
+    void UpdateSirenHorn(Vehicle* car);
     // car that players do not see jumps out of queue or changes places with car ahead
     void PassQueue(Vehicle* car, Vehicle* aheadCar);
     // @returns false when there is no free place on route

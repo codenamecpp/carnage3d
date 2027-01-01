@@ -238,7 +238,7 @@ void PoliceManager::Chase(PoliceUnit& unit, Pedestrian* target, int wantedLevel)
     AiCharacterController* controller = AiManager::GetAiController(unit.mOfficer);
     if (unit.mOfficer->IsCarDriver())
     {
-        unit.mCar->EnableEmergencyLights(true);
+        unit.mCar->SetSirenOn(true);
         if (IsTargetInReach(unit))
         {
             SetOfficerTask(unit, eOfficerTask_Arrest);
@@ -476,7 +476,7 @@ void PoliceManager::CloseRoad(int roadblock, const glm::ivec3& roadBlock, Pedest
 
         unit.mOfficer->PutOnFoot();
         unit.mOfficer->SetPosition(barrierPosition + Convert::PixelsToMeters(layout->mOfficerOffset));
-        unit.mCar->EnableEmergencyLights(true);
+        unit.mCar->SetSirenOn(true);
         unit.mTarget = target;
         unit.mRoadblock = roadblock;
         SetOfficerTask(unit, eOfficerTask_Guard);
@@ -493,7 +493,7 @@ void PoliceManager::StopChase(PoliceUnit& unit)
     unit.mRoadblock = -1;
     if (unit.mCar)
     {
-        unit.mCar->EnableEmergencyLights(false);
+        unit.mCar->SetSirenOn(false);
     }
 
     AiCharacterController* controller = AiManager::GetAiController(unit.mOfficer);

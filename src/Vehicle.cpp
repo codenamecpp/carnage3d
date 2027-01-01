@@ -65,6 +65,7 @@ static const float CarHeldSpeedScale = 0.5f; // each game tick
 static const int SirenHornValue = 127;
 static const float PlayerHornGain = 80.0f / 127.0f;
 static const float AiHornGain = 0.4f;
+static const float SirenGain = 0.5f; // siren, its horn and alarm
 static const float PlayerEngineGain = 0.8f;
 static const float OtherCarGain = 0.6f; // engine and skid
 static const float RotorGain = 0.7f;
@@ -616,33 +617,32 @@ void Vehicle::StartDoorSound(bool isOpening)
     StartGameObjectSound(eCarSfxChannelIndex_Doors, eSfxSampleType_Level, isOpening ? SfxLevel_CarDoorOpen : SfxLevel_CarDoorClose, SfxFlags_RandomPitch);
 }
 
-bool Vehicle::HasEmergencyLightsAnimation() const
+void Vehicle::SetSirenOn(bool isSirenOn)
 {
-    return !mEmergLightsAnim.IsNull();
-}
+    if ((isSirenOn == mIsSirenOn) || !IsEmergencyCar())
+        return;
 
-bool Vehicle::IsEmergencyLightsEnabled() const
-{
-    return HasEmergencyLightsAnimation() && mEmergLightsAnim.IsActive();
-}
+    mIsSirenOn = isSirenOn;
+    mIsSirenHorn = false;
+    // fire truck has no lights
+    if (mEmergLightsAnim.IsNull())
+        return;
 
-void Vehicle::EnableEmergencyLights(bool isEnabled)
-{
-    if (HasEmergencyLightsAnimation())
+    if (isSirenOn)
     {
-        if (isEnabled == mEmergLightsAnim.IsActive())
-            return;
-
-        if (isEnabled)
-        {
-            mEmergLightsAnim.PlayAnimation(eSpriteAnimLoop_FromStart);
-        }
-        else
-        {
-            mEmergLightsAnim.StopAnimation();
-            mEmergLightsAnim.RewindToStart();
-        }
+        mEmergLightsAnim.PlayAnimation(eSpriteAnimLoop_FromStart);
     }
+    else
+    {
+        mEmergLightsAnim.StopAnimation();
+        mEmergLightsAnim.RewindToStart();
+    }
+}
+
+void Vehicle::PressSirenKey()
+{
+    mIsSirenHorn = mIsSirenOn;
+    SetSirenOn(true);
 }
 
 int Vehicle::GetDoorIndexForSeat(eCarSeat carSeat) const
@@ -778,7 +778,7 @@ void Vehicle::UnregisterPassenger(Pedestrian* pedestrian)
     if (pedestrian->IsHumanPlayerCharacter())
     {
         mIsDamageProof = false;
-        EnableEmergencyLights(false); // police officer leaves them on
+        mIsSirenHorn = false;
     }
 }
 
@@ -1689,9 +1689,25 @@ void Vehicle::FireTankGun(Pedestrian* carDriver)
     }
 }
 
-bool Vehicle::HasHorn() const
+bool Vehicle::IsHornOn() const
 {
-    return (mTurret == nullptr) && (mCarInfo->mModelID != eVehicle_Helicopter);
+    Pedestrian* carDriver = GetControllingDriver();
+    const bool isPlayer = carDriver && carDriver->IsHumanPlayerCharacter();
+    if (!isPlayer && (mCarInfo->mHorn == SirenHornValue))
+        return mIsSirenHorn;
+
+    if ((carDriver == nullptr) || !carDriver->GetCtlState().mHorn)
+        return false;
+
+    if ((mCarInfo->mClassID == eVehicleClass_Tank) || (mCarInfo->mModelID == eVehicle_Helicopter))
+        return false;
+
+    if (isPlayer && IsEmergencyCar())
+    {
+        const bool isTurretControl = (mTurret != nullptr) && (carDriver->GetCtlState().mSteerDirection != 0.0f);
+        return mIsSirenHorn && !isTurretControl;
+    }
+    return mCarInfo->mHorn != SirenHornValue;
 }
 
 void Vehicle::CreateRotorBlades()
@@ -2368,7 +2384,7 @@ bool Vehicle::IsScaringPedestrianAt(const glm::vec3& position) const
         return false;
 
     // ai car scares at any forward speed
-    // player car, car without driver and car out of control scares while it moves, at speed above 2 or with horn or siren
+    // player car, car without driver and car out of control scares while it moves, at speed above 2 or with horn
     Pedestrian* carDriver = GetControllingDriver();
     const bool isAiCar = carDriver && !carDriver->IsHumanPlayerCharacter() && !IsOutOfControl();
     int pointsOffset = 0;
@@ -2380,8 +2396,7 @@ bool Vehicle::IsScaringPedestrianAt(const glm::vec3& position) const
     }
     else
     {
-        const bool isHorn = carDriver && carDriver->GetCtlState().mHorn && HasHorn();
-        if (!mPhysicsBody->IsMoving() || ((GetSpeedPixels() <= 2) && !isHorn && !IsEmergencyLightsEnabled()))
+        if (!mPhysicsBody->IsMoving() || ((GetSpeedPixels() <= 2) && !IsHornOn()))
             return false;
     }
 
@@ -2663,34 +2678,37 @@ void Vehicle::CreateSkidMark(const glm::vec2& localPosition, cxx::angle_t headin
 
 void Vehicle::UpdateHorn()
 {
-    Pedestrian* carDriver = GetControllingDriver();
     if (IsWrecked())
     {
-        EnableEmergencyLights(false);
+        SetSirenOn(false);
     }
 
     if (mSfxEmitter == nullptr)
         return;
 
-    const bool isSiren = (mCarInfo->mHorn == SirenHornValue);
-    const bool isSoundActive = isSiren ? IsEmergencyLightsEnabled() : (carDriver && carDriver->GetCtlState().mHorn && HasHorn());
-    if (!isSoundActive)
+    if (!IsHornOn())
     {
         mSfxEmitter->StopSound(eCarSfxChannelIndex_Misc);
+        return;
     }
-    else if (isSiren)
+
+    PlayHornSound(eCarSfxChannelIndex_Misc);
+    float gain = SirenGain;
+    if (!mIsSirenHorn)
     {
-        PlayLoopSound(eCarSfxChannelIndex_Misc, (mCarInfo->mModelID == eVehicle_Ambulance) ? SfxLevel_AmbulanceSiren : SfxLevel_PoliceSiren, 1.0f);
+        gain = GetControllingDriver()->IsHumanPlayerCharacter() ? PlayerHornGain : AiHornGain;
     }
-    else
-    {
-        PlayHornSound(eCarSfxChannelIndex_Misc);
-        mSfxEmitter->SetGain(eCarSfxChannelIndex_Misc, carDriver->IsHumanPlayerCharacter() ? PlayerHornGain : AiHornGain);
-    }
+    mSfxEmitter->SetGain(eCarSfxChannelIndex_Misc, gain);
 }
 
 void Vehicle::PlayHornSound(eCarSfxChannelIndex channel)
 {
+    if (mCarInfo->mHorn == SirenHornValue)
+    {
+        PlayLoopSound(channel, SfxLevel_SirenHorn, 1.0f);
+        return;
+    }
+
     // tens digit is sound, ones digit is pitch
     const SfxSampleIndex sfxIndex = SfxLevel_FirstCarHornSound + (mCarInfo->mHorn / 10);
     if (const SfxSample* sfxSample = gAudioManager.GetSound(eSfxSampleType_Level, sfxIndex))
@@ -2723,15 +2741,16 @@ void Vehicle::UpdateAlarm()
     if (mSfxEmitter == nullptr)
         return;
 
-    if (!mIsAlarmActive || IsWrecked() || IsEmergencyLightsEnabled())
+    const bool hasSirenHorn = (mCarInfo->mHorn == SirenHornValue);
+    if ((!mIsAlarmActive && !mIsSirenOn) || IsWrecked() || (hasSirenHorn && IsHornOn()))
     {
         mSfxEmitter->StopSound(eCarSfxChannelIndex_Alarm);
         return;
     }
 
-    if (mCarInfo->mHorn == SirenHornValue)
+    if (mIsSirenOn || hasSirenHorn)
     {
-        PlayLoopSound(eCarSfxChannelIndex_Alarm, SfxLevel_PoliceSiren, 1.0f);
+        PlayLoopSound(eCarSfxChannelIndex_Alarm, SfxLevel_Siren, 1.0f);
     }
     else if (mAlarmType == eCarAlarm_Horn)
     {
@@ -2741,7 +2760,7 @@ void Vehicle::UpdateAlarm()
     {
         PlayLoopSound(eCarSfxChannelIndex_Alarm, SfxLevel_CarAlarm, (mAlarmType == eCarAlarm_Fast) ? 1.7f : 1.0f);
     }
-    mSfxEmitter->SetGain(eCarSfxChannelIndex_Alarm, 0.5f);
+    mSfxEmitter->SetGain(eCarSfxChannelIndex_Alarm, SirenGain);
 }
 
 void Vehicle::UpdateHits()

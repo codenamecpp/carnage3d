@@ -73,6 +73,10 @@ static const int PursuitNearDistance = 5; // blocks, police car drives slower wh
 static const int PursuitStopSpeed = 4; // pixels per tick, police car stops near slower target
 static const int PursuitBrakeStep = 2; // pixels per tick
 static const int PursuitSpeedBonus = 10; // pixels per tick, police car is this much faster than car of target
+static const int SirenHornBlocks = 2; // police car plays second siren when obstacle is this near
+static const int SirenMinLookAhead = 5; // blocks
+static const int SirenMaxLookAhead = 10; // blocks
+static const int SirenFollowSpeed = 5; // pixels per tick, faster police car ignores cars ahead that are not slower
 static const int BlockedRoadHonkChance = 49; // percent
 static const int BlockedRoadShoutChance = 25; // percent
 
@@ -554,6 +558,11 @@ void AiTrafficDriver::HuntTarget(Vehicle* car)
     }
 
     UpdateHuntSpeed(car, targetDistance);
+    if (mHuntMaxSpeed > 0)
+    {
+        UpdateSirenHorn(car);
+    }
+
     if (targetDistance < HuntNearDistance)
     {
         mRouteSteps.clear();
@@ -709,6 +718,44 @@ int AiTrafficDriver::GetPursuitSpeed(int targetDistance) const
     return std::min(mHuntMaxSpeed, targetSpeed + PursuitSpeedBonus);
 }
 
+void AiTrafficDriver::UpdateSirenHorn(Vehicle* car)
+{
+    if ((mSpeed == 0) || (GetRoadDirections(GetGroundBlockAt(mPosition, car)) == 0))
+        return;
+
+    const glm::ivec2 frontVector = Convert::Fix16ToVector(mFrontDirection);
+    const int lookAhead = glm::clamp(mSpeed, SirenMinLookAhead, SirenMaxLookAhead);
+    for (int distance = 1; distance < lookAhead; ++distance)
+    {
+        const int pixels = distance * PIXELS_PER_MAP_UNIT;
+        if (GetRoadDirections(GetGroundBlockAt(mPosition + frontVector * pixels, car)) == 0)
+            return;
+
+        GameObject* obstacle = FindObstacleAhead(car, pixels);
+        if (obstacle == nullptr)
+            continue;
+
+        int obstacleDistance = distance;
+        if (Vehicle* aheadCar = ToVehicle(obstacle))
+        {
+            if (aheadCar == mHuntTarget->mCurrentCar)
+                return;
+
+            // physics can make car a little slower than its driver wants
+            const int aheadSpeed = (int) std::lround(Convert::MetersPerSecondToPixelsPerTick(glm::length(aheadCar->mPhysicsBody->GetLinearVelocity())));
+            const int aheadCompass = GetCompass(Convert::OrientationToFix16(aheadCar->mTransform.mOrientation));
+            if (aheadCompass == GetOppositeCompass(mCompass))
+            {
+                obstacleDistance = (aheadSpeed > 0) ? (distance / 2 + 1) : distance;
+            }
+            else if ((mSpeed > SirenFollowSpeed) && (aheadSpeed >= mSpeed))
+                continue;
+        }
+        car->SetSirenHorn(obstacleDistance <= SirenHornBlocks);
+        return;
+    }
+}
+
 void AiTrafficDriver::PassQueue(Vehicle* car, Vehicle* aheadCar)
 {
     if ((mSpeed > 0) || !JumpToFreePlace(car))
@@ -753,7 +800,7 @@ bool AiTrafficDriver::JumpToFreePlace(Vehicle* car)
 
 void AiTrafficDriver::PassCar(Vehicle* car, Vehicle* otherCar)
 {
-    if (otherCar->mIsMissionCar || otherCar->IsLongVehicle() || otherCar->IsEmergencyLightsEnabled())
+    if (otherCar->mIsMissionCar || otherCar->IsLongVehicle() || otherCar->IsSirenOn())
         return;
 
     AiCharacterController* otherController = AiManager::GetAiController(otherCar->GetCarDriver());
@@ -861,7 +908,7 @@ void AiTrafficDriver::UpdateTick(Vehicle* car)
     mPrevPosition = mPosition;
     mPrevHeading = mHeading;
 
-    if (car->IsEmergencyLightsEnabled())
+    if (car->IsSirenOn())
     {
         StopJunctionAhead(car);
     }
@@ -999,7 +1046,7 @@ AiTrafficDriver::eRoadAhead AiTrafficDriver::CheckRoadAhead(Vehicle* car)
     }
 
     const eRoadAhead roadAhead = CheckRoadFurtherAhead(car, halfLength);
-    if (!car->IsEmergencyLightsEnabled())
+    if (!car->IsSirenOn())
     {
         CheckJunctionAhead(car, halfLength);
     }
