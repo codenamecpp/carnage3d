@@ -80,6 +80,7 @@ private:
     // other cars stop at junction that car with siren comes to
     void StopJunctionAhead(Vehicle* car) const;
     void UpdateSpeed(Vehicle* car, eRoadAhead roadAhead);
+    void SpeedUp(Vehicle* car, int acceleration, int speedLimit);
     void MoveCar(Vehicle* car);
     void UpdateBrake();
     void UpdateShiftMode();
@@ -145,6 +146,7 @@ private:
     int mRouteMaxSpeed = 0; // pixels per tick, 0 when route has no own limit
     std::vector<RouteStep> mRouteSteps; // next step is last
     PedestrianHandle mHuntTarget;
+    bool mIsTurning = false; // on way to route step or target
     int mHuntMaxSpeed = 0; // pixels per tick, 0 when driver does not stop near target
     int mHuntExplosionTicks = 0; // time since car that explodes reached its target
     GameTicksCounter mTicks;
