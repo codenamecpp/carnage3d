@@ -383,10 +383,11 @@ void Vehicle::SimulationStep()
 
     UpdateMapContactDamage();
     UpdateFallDamage();
+    UpdateWallHit();
     UpdateOutOfControl();
     mDriveForce = 0.0f;
     // ai driver moves car by itself until car is out of control (hit)
-    if (!IsDrivenByAi())
+    if (!IsDrivenByAi() && (mWallHitTicks <= 0.0f))
     {
         UpdateSteer(currCtlState);
         UpdateTyreForces(currCtlState);
@@ -400,6 +401,7 @@ void Vehicle::SimulationStep()
     }
 
     mStepStartVelocity = mPhysicsBody->GetLinearVelocity();
+    mStepStartOrientation = mPhysicsBody->GetOrientation();
 }
 
 void Vehicle::DebugDraw(DebugRenderer& debugRender)
@@ -1254,12 +1256,23 @@ void Vehicle::HandleCollision(const Collision& collision)
 
 void Vehicle::HandleCollisionWithMap(const MapCollision& collision)
 {
-    if (!mMapContact && !mPrevMapContact && collision.HasContactPoints())
+    // car can drive along wall that it only touches
+    if (collision.HasContactPoints() && !IsDrivingInto(collision.mContactPoints[0].mNormal))
+        return;
+
+    if (!mMapContact && collision.HasContactPoints())
     {
-        BounceFromWall(collision.mContactPoints[0].mNormal);
+        if (mPrevMapContact)
+        {
+            StopAtWall(collision.mContactPoints[0]);
+        }
+        else
+        {
+            BounceFromWall(collision.mContactPoints[0]);
+        }
     }
 
-    if (!mMapContact && !mPrevMapContact && !IsWrecked() && (GetSpeedPixels() > 1) && collision.HasContactPoints())
+    if (!mMapContact && !mPrevMapContact && !IsWrecked() && (glm::length(mStepStartVelocity) > gGameParams.mCarMinImpactSpeed) && collision.HasContactPoints())
     {
         SetDamageDeltaAtPoint(collision.mContactPoints[0].mPosition);
         StartPositionalSound(SfxLevel_CarCrash4);
@@ -1273,6 +1286,7 @@ void Vehicle::HandleCollisionWithMap(const MapCollision& collision)
     }
 
     // car cannot turn while it touches wall
+    mPhysicsBody->SetOrientation(mStepStartOrientation);
     mPhysicsBody->SetAngularVelocity(cxx::angle_t());
 }
 
@@ -2184,9 +2198,22 @@ void Vehicle::UpdateMapContactDamage()
     mMapContact = false;
 }
 
+void Vehicle::UpdateWallHit()
+{
+    if (mWallHitTicks <= 0.0f)
+        return;
+
+    mMapContact = true;
+    mWallHitTicks -= GTA_TICKS_PER_SECOND * gPhysics.GetSimulationStepTime();
+    if (mWallHitTicks <= 0.0f)
+    {
+        mPhysicsBody->SetLinearVelocity(mPhysicsBody->GetLinearVelocity() + mWallBounceVelocity);
+    }
+}
+
 void Vehicle::UpdateOutOfControl()
 {
-    if (!mIsOutOfControl || IsDrivenByPlayer())
+    if (!mIsOutOfControl || IsDrivenByPlayer() || (mWallHitTicks > 0.0f))
         return;
 
     if (IsAtRest())
@@ -2288,15 +2315,62 @@ void Vehicle::BounceFromLedge()
     mMapContact = true;
 }
 
-void Vehicle::BounceFromWall(const glm::vec2& wallNormal)
+void Vehicle::BounceFromWall(const ContactPoint& hitPoint)
 {
+    const glm::vec2 wallNormal = hitPoint.mNormal;
+
     // car slides along wall only if it hits it with one corner
     glm::vec2 hitVelocity = mStepStartVelocity;
+    glm::vec2 pushVelocity {};
     if (GetCornersInWallCount() < 2)
     {
         hitVelocity = wallNormal * std::min(glm::dot(mStepStartVelocity, wallNormal), 0.0f);
+
+        // wall pushes hit corner, so car turns along wall
+        const glm::vec2 lever = Convert::MetersToPixels(hitPoint.mPosition - mPhysicsBody->GetPosition2());
+        // game compares velocities with their signs, so push depends on direction
+        const int force = std::abs((int) Convert::MetersPerSecondToPixelsPerTick(std::max(mStepStartVelocity.x, mStepStartVelocity.y)));
+        const float torque = (lever.x * wallNormal.y - lever.y * wallNormal.x) * force;
+        mStepStartOrientation += cxx::angle_t::from_radians(torque / mCarInfo->mMoment);
+        pushVelocity = wallNormal * Convert::PixelsPerTickToMetersPerSecond(force / mCarInfo->mMass);
     }
-    mPhysicsBody->SetLinearVelocity(mStepStartVelocity - hitVelocity + GetBounceVelocity(hitVelocity));
+    mWallBounceVelocity = mStepStartVelocity - hitVelocity + GetBounceVelocity(hitVelocity) + pushVelocity;
+    mPhysicsBody->SetLinearVelocity(glm::vec2());
+    mWallHitTicks = 1.0f;
+    mWallStopTicks = 0.0f;
+}
+
+void Vehicle::StopAtWall(const ContactPoint& hitPoint)
+{
+    const float StopTicks = 3.0f; // then wall pushes car away
+    const float stepTicks = GTA_TICKS_PER_SECOND * gPhysics.GetSimulationStepTime();
+
+    const glm::vec2 position = mPhysicsBody->GetPosition2();
+    const glm::vec2 stopPosition = position - mPhysicsBody->GetLinearVelocity() * gPhysics.GetSimulationStepTime();
+    mPhysicsBody->SetTransform(glm::vec3(stopPosition.x, mPhysicsBody->mPositionY, stopPosition.y));
+
+    glm::vec2 velocity = GetDriveVelocity() * std::pow(gGameParams.mCarWallStopSpeed, stepTicks);
+    mWallStopTicks += stepTicks;
+    if ((mWallStopTicks > StopTicks) && (GetCornersInWallCount() < 2))
+    {
+        const glm::vec2 push = Convert::MetersToPixels(position - hitPoint.mPosition) / 2;
+        velocity += push * Convert::PixelsPerTickToMetersPerSecond(1.0f / mCarInfo->mMass);
+        mWallStopTicks = 0.0f;
+    }
+    mPhysicsBody->SetLinearVelocity(velocity);
+}
+
+glm::vec2 Vehicle::GetDriveVelocity() const
+{
+    const float driveSpeed = Convert::PixelsPerTickToMetersPerSecond(mDriveForce / mCarInfo->mMass) * GTA_TICKS_PER_SECOND * gPhysics.GetSimulationStepTime();
+    return mStepStartVelocity + mPhysicsBody->GetWorldVector(LocalForwardVector) * driveSpeed;
+}
+
+bool Vehicle::IsDrivingInto(const glm::vec2& wallNormal) const
+{
+    const float MinAngleSin = 0.01f;
+    const glm::vec2 velocity = GetDriveVelocity();
+    return glm::dot(velocity, wallNormal) < -MinAngleSin * glm::length(velocity);
 }
 
 glm::vec2 Vehicle::GetBounceVelocity(const glm::vec2& hitVelocity) const
@@ -2307,6 +2381,12 @@ glm::vec2 Vehicle::GetBounceVelocity(const glm::vec2& hitVelocity) const
 
 int Vehicle::GetCornersInWallCount() const
 {
+    // car along map axis always hits wall with two corners
+    const int AxisMaxAngle = 8;
+    const int axisAngle = Convert::OrientationToFix16(mStepStartOrientation) % FIX16_QUARTER_TURN;
+    if (std::min(axisAngle, FIX16_QUARTER_TURN - axisAngle) <= AxisMaxAngle)
+        return 2;
+
     glm::vec2 corners[4];
     GetChassisCorners(corners);
 

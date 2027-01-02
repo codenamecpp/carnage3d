@@ -71,6 +71,7 @@ void GameParams::SetToDefaults()
     mCarFallStartHeight = Convert::PixelsToMeters(32);
     mCarFallHoldHeight = Convert::PixelsToMeters(16);
     mCarWallRestitution = 0.625f;
+    mCarWallStopSpeed = 0.5f;
     mCarMinImpactSpeed = Convert::PixelsPerTickToMetersPerSecond(1.0f);
     mCarRestSpeed = Convert::PixelsPerTickToMetersPerSecond(0.1f);
     mCarSkidMarksMaxCount = 0; // original game has 200
