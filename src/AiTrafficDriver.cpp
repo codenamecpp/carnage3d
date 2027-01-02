@@ -516,6 +516,20 @@ void AiTrafficDriver::FollowRoute(Vehicle* car)
         {
             mSpeed = std::min(mSpeed, std::max(distance - LaneCenter, 0) / RouteStopTicks + 1);
         }
+
+        // direction to near step can look like turn, so car only shifts to center of its lane
+        const int axis = Convert::SnapFix16ToAxis(mHeading);
+        const glm::ivec2 toLane = mapBlock - GetMapBlock(mPosition);
+        const bool isInLane = (mCompass == step.mCompass) && ((IsNorthOrSouth(mCompass) ? toLane.x : toLane.y) == 0);
+        if (isInLane && (GetCompass(mHeading) == mCompass) && (GetDirectionDistance(mHeading, axis) <= TrafficTurnStep))
+        {
+            mSteer = 0;
+            mIsTurning = false;
+            mFrontDirection = axis;
+            UpdateShiftMode();
+            return;
+        }
+
         mCompass = step.mCompass;
         SteerTo(toBlock);
         if (Convert::FixedToPixels(std::max(std::abs(toBlock.x), std::abs(toBlock.y))) > RouteLostDistance)
