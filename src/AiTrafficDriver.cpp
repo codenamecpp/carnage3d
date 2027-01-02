@@ -347,6 +347,8 @@ void AiTrafficDriver::Start(Vehicle* car)
     mRouteMaxSpeed = 0;
     mRouteSteps.clear();
     mHuntTarget.reset();
+    mHuntMaxSpeed = 0;
+    mIsTurning = false;
     mHuntExplosionTicks = 0;
 }
 
@@ -533,7 +535,10 @@ void AiTrafficDriver::SteerTo(const glm::ivec2& direction)
 
     const int turnAngle = Convert::WrapFix16(Convert::VectorToFix16(direction) - mHeading + FIX16_HALF_TURN) - FIX16_HALF_TURN;
     mFrontDirection = Convert::WrapFix16(mHeading + glm::clamp(turnAngle, -RouteMaxTurnAngle, RouteMaxTurnAngle));
-    if (std::abs(turnAngle) > TrafficTurnStep)
+    const bool wasTurning = mIsTurning;
+    mIsTurning = std::abs(turnAngle) > TrafficTurnStep;
+    // police car speeds up again in turn
+    if (mIsTurning && ((mHuntMaxSpeed == 0) || !wasTurning))
     {
         mSpeed = std::min(mSpeed, TrafficTurnSpeed);
     }
@@ -651,7 +656,15 @@ void AiTrafficDriver::UpdateHuntSpeed(Vehicle* car, int targetDistance)
         }
         else if (!car->IsInAir())
         {
-            mSpeed = std::min(mSpeed + 1, maxSpeed);
+            const bool isSeen = gCarnageGame.IsWithinPlayerView(car->mTransform.GetPosition2(), true);
+            if (isSeen || mIsTurning)
+            {
+                SpeedUp(car, car->mCarInfo->mAcceleration, maxSpeed);
+            }
+            else
+            {
+                mSpeed = maxSpeed;
+            }
         }
     }
     else if (targetCar == nullptr)
@@ -1226,30 +1239,7 @@ void AiTrafficDriver::UpdateSpeed(Vehicle* car, eRoadAhead roadAhead)
     // update speed only while accelerating
     if (acceleration != 0)
     {
-        if (!IsAlmostWrecked(car) && (mSpeedTicks >= SpeedChangeTicks) && (mSpeed < maxSpeed))
-        {
-            if (!car->IsInAir())
-            {
-                if (mSpeed <= speedLimit)
-                {
-                    mSpeedFraction += acceleration;
-                }
-
-                mSpeed += mSpeedFraction / SpeedFractionSteps;
-                if (mSpeedFraction > SpeedFractionSteps)
-                {
-                    mSpeedFraction %= SpeedFractionSteps;
-                }
-            }
-            mSpeedTicks = 0;
-        }
-
-        ++mSpeedTicks;
-        if (mSpeedTicks > SpeedChangeTicks * 2)
-        {
-            mSpeedTicks = SpeedChangeTicks;
-        }
-        mSpeed = std::min({mSpeed, maxSpeed, speedLimit});
+        SpeedUp(car, acceleration, speedLimit);
     }
 
     // roll to stop
@@ -1257,6 +1247,35 @@ void AiTrafficDriver::UpdateSpeed(Vehicle* car, eRoadAhead roadAhead)
     {
         --mSpeed;
     }
+}
+
+void AiTrafficDriver::SpeedUp(Vehicle* car, int acceleration, int speedLimit)
+{
+    const int maxSpeed = car->mCarInfo->mMaxSpeed;
+    if (!IsAlmostWrecked(car) && (mSpeedTicks >= SpeedChangeTicks) && (mSpeed < maxSpeed))
+    {
+        if (!car->IsInAir())
+        {
+            if (mSpeed <= speedLimit)
+            {
+                mSpeedFraction += acceleration;
+            }
+
+            mSpeed += mSpeedFraction / SpeedFractionSteps;
+            if (mSpeedFraction > SpeedFractionSteps)
+            {
+                mSpeedFraction %= SpeedFractionSteps;
+            }
+        }
+        mSpeedTicks = 0;
+    }
+
+    ++mSpeedTicks;
+    if (mSpeedTicks > SpeedChangeTicks * 2)
+    {
+        mSpeedTicks = SpeedChangeTicks;
+    }
+    mSpeed = std::min({mSpeed, maxSpeed, speedLimit});
 }
 
 int AiTrafficDriver::FindJunctionBehind(Vehicle* car) const
