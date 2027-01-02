@@ -14,6 +14,7 @@ public:
     void Start();
     // run mission commands after players enter the game
     void StartScript(HumanPlayer* player);
+    void EndLevel(eMissionResult result) { mMissionScript.EndLevel(result); }
     void UpdateFrame();
     void Clear();
 

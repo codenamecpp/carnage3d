@@ -70,7 +70,8 @@ public:
 
     int GetLives() const { return mLives; }
     void AddLife();
-    void LoseLife();
+    // @returns false when player has no more lives
+    bool LoseLife();
 
     bool HasJailCard() const { return mHasJailCard; }
     void GiveJailCard() { mHasJailCard = true; }

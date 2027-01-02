@@ -33,7 +33,6 @@ static const int DropoffTimeTicks = 8; // number of ticks for one time unit of c
 static const int HiredCarSpeed = 5; // pixels per tick
 static const int ThrowSpeed = 14; // pixels per tick
 static const int StartVoiceTicks = 10;
-static const int FailedLevelEndTicks = 90;
 static const int RaceEndTicks = 70;
 static const int HelicopterEndTicks = 30;
 
@@ -369,6 +368,15 @@ void MissionScript::Clear()
     mLevelEndTicks = 0;
 }
 
+void MissionScript::EndLevel(eMissionResult result, int ticks)
+{
+    if (mLevelEndTicks > 0)
+        return;
+
+    mLevelResult = result;
+    mLevelEndTicks = ticks;
+}
+
 void MissionScript::UpdateFrame()
 {
     mTicksCounter.AddTime(gTimeManager.mGameFrameDelta);
@@ -405,10 +413,9 @@ void MissionScript::UpdateFrame()
         {
             gCarnageGame.mHumanPlayers[0]->PlayVoice(SfxVoice_GrandTheftAuto);
         }
-        if ((mLevelEndTicks == 0) && (mMissionRace.IsFinished() || mMissionHelicopter.IsFinished()))
+        if (mMissionRace.IsFinished() || mMissionHelicopter.IsFinished())
         {
-            mLevelResult = eMissionResult_Success;
-            mLevelEndTicks = mMissionRace.IsFinished() ? RaceEndTicks : HelicopterEndTicks;
+            EndLevel(eMissionResult_Success, mMissionRace.IsFinished() ? RaceEndTicks : HelicopterEndTicks);
         }
         if ((mLevelEndTicks > 0) && (--mLevelEndTicks == 0))
         {
@@ -1297,8 +1304,14 @@ eMissionCommandResult MissionScript::RunCommand(MissionProcess& process, const M
         break;
 
         case eMissionCommand_End:
-            mLevelResult = (params[0] == eMissionResult_Success) ? eMissionResult_Success : eMissionResult_Failed;
-            mLevelEndTicks = (mLevelResult == eMissionResult_Success) ? 1 : FailedLevelEndTicks;
+            if (params[0] == eMissionResult_Success)
+            {
+                EndLevel(eMissionResult_Success, 1);
+            }
+            else
+            {
+                EndLevel(eMissionResult_Failed);
+            }
             process.mTrigger = nullptr;
             EndProcess(process);
             return eMissionCommandResult_Wait;
