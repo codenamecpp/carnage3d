@@ -68,6 +68,7 @@ public:
     Collider* mThisCollider = nullptr;
     GameObject* mThisObject = nullptr;
     const MapBlockInfo* mMapBlockInfo = nullptr;
+    bool mIsFence = false; // fence or post
 
     ContactPoint mContactPoints[MaxCollisionContactPoints];
     int mContactPointsCount = 0;

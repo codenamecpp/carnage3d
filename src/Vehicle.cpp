@@ -1332,9 +1332,9 @@ void Vehicle::HandleCollisionWithMap(const MapCollision& collision)
 
     if (!mMapContact && collision.HasContactPoints())
     {
-        if (mPrevMapContact)
+        if (mPrevMapContact || collision.mIsFence)
         {
-            StopAtWall(collision.mContactPoints[0]);
+            StopAtWall(collision.mContactPoints[0], collision.mIsFence);
         }
         else
         {
@@ -2410,9 +2410,9 @@ void Vehicle::BounceFromWall(const ContactPoint& hitPoint)
     mWallStopTicks = 0.0f;
 }
 
-void Vehicle::StopAtWall(const ContactPoint& hitPoint)
+void Vehicle::StopAtWall(const ContactPoint& hitPoint, bool isFence)
 {
-    const float StopTicks = 3.0f; // then wall pushes car away
+    const float stopTicks = isFence ? 2.0f : 3.0f; // then wall pushes car away
     const float stepTicks = GTA_TICKS_PER_SECOND * gPhysics.GetSimulationStepTime();
 
     const glm::vec2 position = mPhysicsBody->GetPosition2();
@@ -2421,10 +2421,12 @@ void Vehicle::StopAtWall(const ContactPoint& hitPoint)
 
     glm::vec2 velocity = GetDriveVelocity() * std::pow(gGameParams.mCarWallStopSpeed, stepTicks);
     mWallStopTicks += stepTicks;
-    if ((mWallStopTicks > StopTicks) && (GetCornersInWallCount() < 2))
+    if ((mWallStopTicks > stopTicks) && (isFence || (GetCornersInWallCount() < 2)))
     {
-        const glm::vec2 push = Convert::MetersToPixels(position - hitPoint.mPosition) / 2;
-        velocity += push * Convert::PixelsPerTickToMetersPerSecond(1.0f / mCarInfo->mMass);
+        const int force = GetHitSpeedPixels() + std::abs((int) mDriveForce);
+        const float pushScale = (force < 3) ? 0.125f : (force < 10) ? 0.25f : 0.5f;
+        const glm::vec2 push = Convert::MetersToPixels(position - hitPoint.mPosition);
+        velocity += push * Convert::PixelsPerTickToMetersPerSecond(pushScale / mCarInfo->mMass);
         mWallStopTicks = 0.0f;
     }
     mPhysicsBody->SetLinearVelocity(velocity);
