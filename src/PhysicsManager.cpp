@@ -1034,11 +1034,18 @@ void PhysicsManager::HandleCollision_ObjectWithMap(b2Fixture* objectFixture, b2F
     debug_assert(gameObject);
 
     b2FixtureData_map fxdata = (b2FixtureData_map*) mapFixture->GetUserData().pointer;
-    int mapLayer = CheckCollisionGroup(mapFixture, CollisionGroup_Wall) ? fxdata.mLayer : GetObjectMapLayer(gameObject);
+    const bool isWall = CheckCollisionGroup(mapFixture, CollisionGroup_Wall);
+    int mapLayer = isWall ? fxdata.mLayer : GetObjectMapLayer(gameObject);
 
     // queue collision event
     CollisionEvent& collisionEvent = mObjectsCollisionList.emplace_back();
     collisionEvent.mMapCollision.SetupWithBox2Data(contact, objectFixture, gGameMap.GetBlockInfo(fxdata.mX, fxdata.mZ, mapLayer), GetContactImpactSpeed(contact));
+    if (isWall && (fxdata.mWall != eMapWall_SlopeSide))
+    {
+        // fence hit goes first, so car does not bounce from building behind it
+        collisionEvent.mMapCollision.mIsFence = true;
+        std::swap(collisionEvent, mObjectsCollisionList.front());
+    }
 
     if (Vehicle* carObject = ToVehicle(gameObject))
     {

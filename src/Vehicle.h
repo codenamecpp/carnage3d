@@ -284,7 +284,7 @@ private:
     void UpdateWallHit();
 
     // Car that still drives into wall after hit stays in place, until wall pushes it away
-    void StopAtWall(const ContactPoint& hitPoint);
+    void StopAtWall(const ContactPoint& hitPoint, bool isFence);
 
     // Get velocity of last simulation step without effect of wall
     glm::vec2 GetDriveVelocity() const;
