@@ -245,6 +245,13 @@ bool MainMenuGamestate::LoadFrontendConfig(cxx::json_node_object config)
         }
     }
 
+    // read credits
+    cxx::json_node_array creditsNode = config["credits"];
+    for (cxx::json_node_string lineNode = creditsNode.first_child(); lineNode; lineNode = lineNode.next_sibling())
+    {
+        mFrontendConfig.mCredits.emplace_back(lineNode.get_value());
+    }
+
     cxx_assert(!mFrontendConfig.mRawPictures.empty());
     return true;
 }

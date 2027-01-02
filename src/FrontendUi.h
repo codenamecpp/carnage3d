@@ -258,10 +258,15 @@ protected:
 
     //////////////////////////////////////////////////////////////////////////
 
+    // Game ends after this page
     class MenuPage_EndCredits: public MenuPage
     {
     public:
-
+        void UpdateMenuPage(FrontendUi& frontend, float deltaTime) override;
+        void DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context) override;
+        void HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent) override;
+    private:
+        float mScrollPosition = -288.0f; // pixels, text starts below the screen
     };
 
     //////////////////////////////////////////////////////////////////////////

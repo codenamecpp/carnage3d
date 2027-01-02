@@ -193,6 +193,45 @@
                     ]}
                 ]
             }
+        ],
+
+        "credits":
+        [
+            "Grand Theft Auto", "Original game by", "",
+            "Team Leader and Lead Programmer", "@Keith Hamilton", "",
+            "Lead Artist", "@Ian McQue", "",
+            "Programming", "@Alan Campbell", "@Toby Atkin", "@Brian Baird", "@Iain Ross", "@Ian Johnson", "@Cameron Rattray", "@James Watson",
+                "@David Kivlin", "",
+            "Additional Programming", "@Sandeep Singh Bisla", "",
+            "Artwork", "@Donald Robertson", "@Craig Moore", "@Stewart Waterson", "",
+            "Map Design and Mission Programming:", "",
+            "San Andreas", "@Steve Banks", "",
+            "Liberty City", "@Paul Farley", "",
+            "Vice City", "@Billy Thomson", "",
+            "Writers", "@Brian Baglow", "@Brian Lawson", "",
+            "Music Written, Produced and Performed by", "@Craig Conner", "@Colin Anderson", "@Grant Middleton", "",
+            "Audio Programming", "@Raymond Usher", "@Grant Middleton", "",
+            "Sound Effects", "@Allan Walker", "@Raymond Usher", "@Colin Anderson", "@Craig Conner", "@Grant Middleton", "",
+            "Additional Musicians", "@Brian Baglow", "@Robert De Negro", "@John Gurney", "@Eugene Henderson", "@Michael James", "@Drew Larg",
+                "@Paul Mackie", "@Chris Marra", "@Gennine Peirce", "@Stephen Porter", "@Melissa Ripley", "@Ciaran Rooney", "@Stuart Ross",
+                "@Brian Socha", "@Heather Sowards", "@Karen Taylor", "@Allan Walker", "@Julie Wemyss", "",
+            "Graphics Engine", "@Mike Dailly", "@Aaron Puzey", "",
+            "Physics Programming", "@Pat Kerr", "",
+            "Tools Programming", "@Iain Macdonald", "@Andrew Patterson", "@Robert Parsons", "",
+            "Additional Artwork", "@Darren Baines", "@Jamie Bryan", "@Jeff Cairns", "@Ken Fee", "@Aaron Garbut", "@Martin Good", "@Andy Hay",
+                "@Stacey Jamieson", "@Rob Jeffrey", "@Lenny Lane", "@Pat McGovern", "@Liam O'Neill", "@Paul Reeves", "@Andrew Strachan", "",
+            "Quality Assurance", "@Craig Arbuthnott", "@William Mills", "@Michael Stirling", "@John Ree", "@Sean Taylor", "@Graeme Laws",
+                "@Fiona Robertson", "@Kevin Finnigan", "@Alan Dobson", "@Gordon Ross", "@Lee Bekier", "",
+            "Additional Design", "@Lesley Firth", "",
+            "BMG Chief Whip", "@Sam Houser", "",
+            "BMG Senior Technical Manager", "@Gary J. Foreman", "",
+            "BMG Technical Manager", "@Mark Crane", "",
+            "BMG Production Co-ordinator", "@Claire Cuthill", "",
+            "BMG QA Manager", "@Steve Mann", "",
+            "BMG QA Department", "@Darren Lloyd", "@Mike Wenn", "@Adam Rabin", "@Ken Jordan", "@Paul Cuthill", "@Ronnie Jackson", "@Sean James",
+                "@Jeremy Goldstein", "", "",
+            "Project Blokes", "@Gary Penn", "@Brian Lawson", "",
+            "Capo Di Tutte Cappa", "@David Jones", ""
         ]
     },
 

@@ -49,6 +49,7 @@ public:
     {
         mRawPictures.clear();
         mCutscenes.clear();
+        mCredits.clear();
     }
 public:
 
@@ -80,6 +81,7 @@ public:
         std::vector<CutscenePart> mParts;
     };
     std::vector<Cutscene> mCutscenes;
+    std::vector<std::string> mCredits; // lines of text, name starts with @
 };
 
 //////////////////////////////////////////////////////////////////////////
