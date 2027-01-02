@@ -64,6 +64,8 @@ static const int QueueJumpBlocks = 10; // car in queue finds free place this far
 static const int HuntStepsCount = 3; // blocks that hunter plans ahead
 static const int HuntNearDistance = 3; // blocks, car drives straight to near target
 static const int HuntOnFootSpeed = 7; // pixels per tick, max speed when target is on foot
+static const int HuntTurnSpeed = 5; // pixels per tick, faster hunter brakes at start of junction turn
+static const int HuntTurnBrakeStep = 2; // pixels per tick
 static const int HuntSpeedBonus = 11; // pixels per tick, car is this much faster than car of target
 static const int HuntModelCarAcceleration = 3; // pixels per tick
 static const int HuntModelCarSpeedLoss = 20; // pixels per tick, difference from max speed of model car
@@ -537,10 +539,18 @@ void AiTrafficDriver::SteerTo(const glm::ivec2& direction)
     mFrontDirection = Convert::WrapFix16(mHeading + glm::clamp(turnAngle, -RouteMaxTurnAngle, RouteMaxTurnAngle));
     const bool wasTurning = mIsTurning;
     mIsTurning = std::abs(turnAngle) > TrafficTurnStep;
-    // police car speeds up again in turn
-    if (mIsTurning && ((mHuntMaxSpeed == 0) || !wasTurning))
+    // hunter speeds up again in turn
+    if (!mIsTurning || (mHuntTarget && wasTurning))
+        return;
+
+    const bool isMissionHunter = mHuntTarget && (mHuntMaxSpeed == 0);
+    if (!isMissionHunter)
     {
         mSpeed = std::min(mSpeed, TrafficTurnSpeed);
+    }
+    else if (!mRouteSteps.empty() && (mSpeed > HuntTurnSpeed))
+    {
+        mSpeed -= HuntTurnBrakeStep;
     }
 }
 
