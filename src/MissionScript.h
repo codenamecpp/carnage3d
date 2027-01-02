@@ -67,9 +67,13 @@ public:
 
     void Start(HumanPlayer* player);
     void Clear();
+    // Show result page after some time, first result counts
+    void EndLevel(eMissionResult result, int ticks = FailedLevelEndTicks);
     void UpdateFrame();
 
 private:
+    static const int FailedLevelEndTicks = 90;
+
     void CreateCranes();
     MissionCrane* GetCrane(int objectLineNumber);
 

@@ -373,8 +373,14 @@ void HumanPlayer::OnArrested()
 void HumanPlayer::OnDie()
 {
     PlayVoice(SfxVoice_PlayerDies);
-    LoseLife();
-    SetRespawnTimer();
+    if (LoseLife())
+    {
+        SetRespawnTimer();
+    }
+    else
+    {
+        gCarnageGame.EndLevel(eMissionResult_Dead);
+    }
     gConsole.LogMessage(eLogMessage_Info, "Player %d died (%s)", gCarnageGame.GetHumanPlayerIndex(mCharacter) + 1, cxx::enum_to_string(mCharacter->mDeathReason));
     mHUD.ShowBigFontMessage(eHUDBigFontMessage_Wasted);
 }
@@ -548,12 +554,17 @@ void HumanPlayer::AddLife()
     mLives = std::min(mLives + 1, GAME_MAX_LIVES);
 }
 
-void HumanPlayer::LoseLife()
+bool HumanPlayer::LoseLife()
 {
-    if (mHasUnlimitedLives)
-        return;
+    // split screen has no limit
+    if (mHasUnlimitedLives || (gCarnageGame.GetHumanPlayersCount() > 1))
+        return true;
 
-    mLives = std::max(mLives - 1, 1); // todo: end game after last life
+    if (mLives < 1)
+        return false;
+
+    --mLives;
+    return true;
 }
 
 void HumanPlayer::AddScorePoints(long long points, const glm::vec3& position)

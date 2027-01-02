@@ -1169,12 +1169,10 @@ void FrontendUi::MenuPage_MissionResult::SetResult(FrontendUi& frontend, const M
     mMissionsText = gGameTexts.GetText("missions-comp") + cxx::va(" %d / %d", resultInfo.mPassedMissions, resultInfo.mTotalMissions);
     mSecretMissionsText = gGameTexts.GetText("secrets_found") + cxx::va(" %d / %d", resultInfo.mPassedSecretMissions, resultInfo.mTotalSecretMissions);
 
-    const char* textId = "m22incomplete";
-    if (resultInfo.mResult != eMissionResult_Quit)
-    {
-        textId = (resultInfo.mResult == eMissionResult_Success) ? "m22success" : "m22failed";
-    }
-    mResultText = mFontMenuText ? mFontMenuText->WrapText(gGameTexts.GetText(textId), 510) : gGameTexts.GetText(textId);
+    static const char* textIDs[] = { "m22incomplete", "m22success", "m22failed", "m22dead" };
+    static_assert(CountOf(textIDs) == eMissionResult_COUNT, "Mission result texts count mismatch");
+    const std::string& resultText = gGameTexts.GetText(textIDs[resultInfo.mResult]);
+    mResultText = mFontMenuText ? mFontMenuText->WrapText(resultText, 510) : resultText;
 }
 
 void FrontendUi::MenuPage_MissionResult::EnterMenuPage(FrontendUi& frontend)

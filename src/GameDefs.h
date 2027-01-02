@@ -1207,6 +1207,8 @@ enum eMissionResult
     eMissionResult_Quit,
     eMissionResult_Success,
     eMissionResult_Failed,
+    eMissionResult_Dead, // no lives left
+    eMissionResult_COUNT
 };
 
 // State of game when player leaves mission

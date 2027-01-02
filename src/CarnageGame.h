@@ -32,6 +32,7 @@ public:
 
     bool RequestMissionStart(std::string_view cityId, int missionSection);
     bool RequestMissionQuit(eMissionResult result = eMissionResult_Quit);
+    void EndLevel(eMissionResult result) { mMission.EndLevel(result); }
 
     // override InputEventsHandler
     void InputEvent(KeyInputEvent& inputEvent) override;
