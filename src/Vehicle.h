@@ -98,6 +98,7 @@ public:
 
     // Train or tram
     bool IsRailCar() const;
+    bool IsTrain() const; // not wrecked, cars cannot push it
 
     // Moving train pushes car away from hit point
     void HandleTrainHit(const glm::vec2& hitPoint);
@@ -316,12 +317,20 @@ private:
 
     int ComputeCollisionDamage(const Vehicle* otherCar) const;
 
-    // Get damage from hit with other car, both cars are on ground
+    // Get damage and crash score from hit with other car, both cars are on ground
     // @param hitPoint: Position, meters
-    bool ReceiveCarHitDamage(Vehicle* otherCar, const glm::vec2& hitPoint);
+    void ReceiveCarHit(Vehicle* otherCar, const glm::vec2& hitPoint);
 
-    // Tank drives over car, one game tick
-    void CrushCar(Vehicle* otherCar);
+    // Hit other car and stop at it
+    // @param hitPoint: Position and direction from other car to this car
+    void HandleCarCollision(Vehicle* otherCar, const ContactPoint& hitPoint);
+
+    // Keep car in place after hit, it loses speed until hit car moves away
+    void WaitForHitCar();
+
+    // Damage other car and push it away
+    // @param hitPoint: Position, meters, center of tank that drives over car
+    void HitCar(Vehicle* otherCar, const glm::vec2& hitPoint);
 
     // Get crash sound by speed before last simulation step
     SfxSampleIndex GetCrashSound() const;
@@ -405,6 +414,10 @@ private:
     bool mMapContact = false; // touched map in last simulation step
     bool mObstacleCollision = false; // touched solid object or car on last game tick
     bool mCarCollision = false; // hit other car since last game tick
+    VehicleHandle mHitCar; // optional, car waits until hit car moves away
+    glm::vec2 mHitCarPosition; // at hit, meters
+    glm::vec2 mCarHitNormal; // direction from hit car to this car
+    float mCarHitTicks = 0.0f; // game ticks after hit
     SfxSampleIndex mHitSound = SfxLevel_COUNT; // level sound of hit since last game tick, SfxLevel_COUNT is no hit
     bool mPrevMapContact = false;
     glm::vec2 mStepStartVelocity; // velocity before last simulation step, meters per second

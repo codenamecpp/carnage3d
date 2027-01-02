@@ -461,6 +461,18 @@ void PhysicsManager::PreSolve(b2Contact* contact, const b2Manifold* oldManifold)
     {
         mContactsImpactSpeed.emplace_back(contact, ComputeContactImpactSpeed(contact));
     }
+
+    // cars stop and push each other themselves, so they do not stick together
+    if (enableCollisionResponse && CheckCollisionGroup(fixtureA, CollisionGroup_Car) && CheckCollisionGroup(fixtureB, CollisionGroup_Car))
+    {
+        const Vehicle* carA = ToVehicle(b2Fixture_get_game_object(fixtureA));
+        const Vehicle* carB = ToVehicle(b2Fixture_get_game_object(fixtureB));
+        if (!carA->IsTrain() && !carB->IsTrain())
+        {
+            HandleCollision_Objects(fixtureA, fixtureB, contact);
+            contact->SetEnabled(false);
+        }
+    }
 }
 
 float PhysicsManager::ComputeContactImpactSpeed(b2Contact* contact) const
@@ -523,7 +535,7 @@ void PhysicsManager::PostSolve(b2Contact* contact, const b2ContactImpulse* impul
 
     // object vs object
     {
-        HandleCollision_Objects(fixtureA, fixtureB, contact, impulse);
+        HandleCollision_Objects(fixtureA, fixtureB, contact);
         return;
     }
 }
@@ -1035,7 +1047,7 @@ void PhysicsManager::HandleCollision_ObjectWithMap(b2Fixture* objectFixture, b2F
     }
 }
 
-void PhysicsManager::HandleCollision_Objects(b2Fixture* fixtureA, b2Fixture* fixtureB, b2Contact* contact, const b2ContactImpulse* impulse)
+void PhysicsManager::HandleCollision_Objects(b2Fixture* fixtureA, b2Fixture* fixtureB, b2Contact* contact)
 {
     // queue collision event
     const float impactSpeed = GetContactImpactSpeed(contact);
@@ -1053,7 +1065,7 @@ void PhysicsManager::HandleCollision_Objects(b2Fixture* fixtureA, b2Fixture* fix
         Vehicle* carA = ToVehicle(objectA);
         Vehicle* carB = ToVehicle(objectB);
 
-        HandleCollision_CarVsCar(carA, carB, contact, impulse);
+        HandleCollision_CarVsCar(carA, carB, contact);
         return;
     }
 }
@@ -1070,22 +1082,16 @@ static void StartCarSparks(const glm::vec3& position, const glm::vec2& carVeloci
     gParticleManager.StartCarSparks(position, velocity, 3);
 }
 
-void PhysicsManager::HandleCollision_CarVsCar(Vehicle* carA, Vehicle* carB, b2Contact* contact, const b2ContactImpulse* impulse)
+void PhysicsManager::HandleCollision_CarVsCar(Vehicle* carA, Vehicle* carB, b2Contact* contact)
 {
     debug_assert(carA && carB);
 
     if (gParticleManager.IsCarSparksEffectEnabled())
     {
-        int pointCount = contact->GetManifold()->pointCount;
-        float impact = 0.0f;
-        for (int i = 0; i < pointCount; ++i)
-        {
-            impact = b2Max(impact, impulse->normalImpulses[i]);
-        }
         b2WorldManifold wmanifold;
         contact->GetWorldManifold(&wmanifold);
 
-        if (impact > gGameParams.mSparksOnCarsContactThreshold)
+        if (GetContactImpactSpeed(contact) > gGameParams.mCarMinImpactSpeed)
         {
             glm::vec3 contactPoint(wmanifold.points->x, carA->mPhysicsBody->mPositionY, wmanifold.points->y);
             StartCarSparks(contactPoint, carA->mPhysicsBody->GetLinearVelocity() + carB->mPhysicsBody->GetLinearVelocity());
