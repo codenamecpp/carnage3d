@@ -498,7 +498,7 @@ void AiTrafficDriver::FollowRoute(Vehicle* car)
         const glm::ivec2 mapBlock (step.mMapBlock);
         const glm::ivec2 compassVector = GetCompassVector(step.mCompass);
         // front of car goes over each block, center of car stops in last block
-        const bool isLastStep = (mRouteSteps.size() == 1);
+        const bool isLastStep = mHasRoute && (mRouteSteps.size() == 1);
         const glm::ivec2 toBlock = (mapBlock * PIXELS_PER_MAP_UNIT + LaneCenter) * FIXED_ONE - (isLastStep ? mPosition : front);
         const int distance = Convert::FixedToPixels(toBlock.x * compassVector.x + toBlock.y * compassVector.y); // along road
 
