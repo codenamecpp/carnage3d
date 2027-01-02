@@ -280,12 +280,6 @@ void FrontendUi::MenuPage_Main::HandleMenuPageInputEvent(FrontendUi& frontend, K
 {
     MenuPage::HandleMenuPageInputEvent(frontend, inputEvent);
 
-    if (inputEvent.HasPressed(eKeycode_ESCAPE))
-    {
-        inputEvent.SetConsumed();
-        frontend.mFrontendController.OnPlayerQuittingGame();
-    }
-
     if (inputEvent.HasPressed(eKeycode_UP))
     {
         inputEvent.SetConsumed();
@@ -345,7 +339,8 @@ bool FrontendUi::MenuPage_Main::GetNextMenuPage(eFrontendMenuPage& pageId) const
 
 bool FrontendUi::MenuPage_Main::GetPrevMenuPage(eFrontendMenuPage& pageId) const
 {
-    return false;
+    pageId = eFrontendMenuPage_EndCredits;
+    return true;
 }
 
 int FrontendUi::MenuPage_Main::GetMenuItemHeight() const
@@ -1266,6 +1261,50 @@ bool FrontendUi::MenuPage_MissionResult::GetPrevMenuPage(eFrontendMenuPage& page
 {
     pageId = eFrontendMenuPage_Main;
     return true;
+}
+
+//////////////////////////////////////////////////////////////////////////
+
+void FrontendUi::MenuPage_EndCredits::UpdateMenuPage(FrontendUi& frontend, float deltaTime)
+{
+    const float scrollSpeed = 57.0f; // pixels per second
+    mScrollPosition += scrollSpeed * deltaTime;
+
+    const int linesCount = (int) frontend.mFrontendController.GetFrontendConfig().mCredits.size();
+    if ((linesCount == 0) || (mFontMenuText == nullptr) || (mScrollPosition >= linesCount * mFontMenuText->GetLineHeight()))
+    {
+        frontend.mFrontendController.OnPlayerQuittingGame();
+    }
+}
+
+void FrontendUi::MenuPage_EndCredits::DrawMenuPage(FrontendUi& frontend, GuiDrawContext& context)
+{
+    MenuPage::DrawMenuPage(frontend, context);
+
+    const Rect textArea {0, 192, 640, 288};
+    if ((mFontMenuText == nullptr) || !context.EnterChildClipArea(textArea))
+        return;
+
+    int positionY = textArea.y - (int) mScrollPosition;
+    for (const std::string& line: frontend.mFrontendController.GetFrontendConfig().mCredits)
+    {
+        if (!line.empty() && (positionY + mFontMenuText->GetLineHeight() > textArea.y) && (positionY < textArea.y + textArea.h))
+        {
+            const bool isName = (line[0] == '@');
+            mFontMenuText->DrawString(context, std::string_view(line).substr(isName ? 1 : 0), {isName ? 128 : 64, positionY});
+        }
+        positionY += mFontMenuText->GetLineHeight();
+    }
+    context.LeaveChildClipArea();
+}
+
+void FrontendUi::MenuPage_EndCredits::HandleMenuPageInputEvent(FrontendUi& frontend, KeyInputEvent& inputEvent)
+{
+    if (inputEvent.HasPressed(eKeycode_ENTER) || inputEvent.HasPressed(eKeycode_ESCAPE) || inputEvent.HasPressed(eKeycode_SPACE))
+    {
+        inputEvent.SetConsumed();
+        frontend.mFrontendController.OnPlayerQuittingGame();
+    }
 }
 
 //////////////////////////////////////////////////////////////////////////
