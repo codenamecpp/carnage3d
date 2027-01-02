@@ -2416,7 +2416,7 @@ void Vehicle::StopAtWall(const ContactPoint& hitPoint, bool isFence)
     const float stepTicks = GTA_TICKS_PER_SECOND * gPhysics.GetSimulationStepTime();
 
     const glm::vec2 position = mPhysicsBody->GetPosition2();
-    const glm::vec2 stopPosition = position - mPhysicsBody->GetLinearVelocity() * gPhysics.GetSimulationStepTime();
+    const glm::vec2 stopPosition = mTransform.GetPosition2(); // position before simulation step
     mPhysicsBody->SetTransform(glm::vec3(stopPosition.x, mPhysicsBody->mPositionY, stopPosition.y));
 
     glm::vec2 velocity = GetDriveVelocity() * std::pow(gGameParams.mCarWallStopSpeed, stepTicks);
